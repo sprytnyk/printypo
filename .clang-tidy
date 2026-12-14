@@ -1,0 +1,9 @@
+Checks: >
+  -*,
+  clang-analyzer-*,
+  bugprone-*,
+  performance-*,
+  readability-redundant-*,
+  readability-simplify-boolean-expr,
+  readability-avoid-nested-conditional-operator
+WarningsAsErrors: ''

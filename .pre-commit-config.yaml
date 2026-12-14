@@ -1,0 +1,24 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+      - id: detect-private-key
+  - repo: local
+    hooks:
+      - id: clang-format
+        name: Format C++
+        entry: clang-format -i --style=file
+        language: system
+        files: \.(cpp|h)$
+      - id: clang-tidy
+        name: Check C++ with clang-tidy (advisory)
+        entry: sh tools/check-cpp.sh
+        language: system
+        files: ^(src|tests)/.*\.cpp$
+        verbose: true
