@@ -3,30 +3,30 @@ name: CI
 on:
   push:
     branches: [master]
-    tags: ['v*']
   pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   tests:
-    name: Test suite (Ubuntu 22.04)
-    runs-on: ubuntu-22.04
+    name: Test suite (Fedora 44)
+    runs-on: ubuntu-24.04
+    container: fedora:44
     env:
       PRINTYPO_TEST_PHOTO: /tmp/printypo-test-photo.png
     steps:
-      - uses: actions/checkout@v5
-      - name: Install build dependencies
+      - name: Install checkout and build dependencies
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends \
-              cmake ninja-build g++ pkg-config \
-              libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-0 \
-              liblcms2-dev libcups2-dev zlib1g-dev \
-              python3 poppler-utils fonts-dejavu-core
-      - name: Install Qt
-        uses: jurplel/install-qt-action@v4
+          dnf install -y --setopt=install_weak_deps=False \
+              git cmake ninja-build gcc-c++ python3 \
+              qt6-qtbase-devel qt6-linguist \
+              lcms2-devel cups-devel zlib-devel \
+              poppler-utils dejavu-sans-fonts
+      - uses: actions/checkout@v5
         with:
-          version: '6.5.3'
-          cache: true
+          persist-credentials: false
       - name: Create the sample photo
         run: |
           python3 tests/fixtures/make_print_sample.py /tmp/printypo-test-photo.png

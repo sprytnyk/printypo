@@ -92,8 +92,9 @@ The test suite covers layout, projects, rendering, PDF export, translations
 and printer options. CI creates the sample before running the suite. Tests do
 not send a job to a printer.
 
-CI runs on Ubuntu 22.04 with a newer Qt installed for the build. Tagged releases
-build DEB, RPM and AppImage artifacts and publish their SHA-256 checksums.
+CI runs the tests in a Fedora 44 container using Fedora's Qt packages.
+Tagged releases build DEB, RPM and AppImage artifacts and publish their
+SHA-256 checksums.
 The development test preset runs up to four test programs at a time.
 
 ## Pre-commit checks
