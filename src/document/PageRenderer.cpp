@@ -468,11 +468,6 @@ Result<QImage> PageRenderer::renderPageUsing(const DocumentSnapshot &snapshot, i
     QHash<QString, SourceImage> *alreadyVerified = verified ? verified : &localVerified;
 
     QHash<QString, QImage> images;
-    // The snapshot may come straight from a project file or from a caller that
-    // filled paperStrength from a preset. MainWindow clamps it for the preview,
-    // so the renderer clamps the same recipe here: otherwise a crafted value
-    // would print a page the preview never showed.
-    const ColorRecipe baseRecipe = sanitiseRecipe(snapshot.recipe);
     for (const Frame &frame : page.frames) {
         if (token.stop_requested())
             return error(QStringLiteral("cancelled"),
@@ -504,14 +499,7 @@ Result<QImage> PageRenderer::renderPageUsing(const DocumentSnapshot &snapshot, i
         Result<SourceImage> source = loadSource();
         if (!source)
             return source.error();
-        ColorRecipe recipe = baseRecipe;
-        recipe.tone = effectiveTone(frame);
-        if (frame.paperOverride)
-            recipe.paperStrength = frame.paperEv;
-        // The per-frame paper override comes from the same untrusted frame, so
-        // it goes through the recipe clamp as well instead of reaching std::pow
-        // unbounded.
-        recipe = sanitiseRecipe(recipe);
+        const ColorRecipe recipe = colorRecipeForFrame(frame, snapshot.recipe);
         Result<QImage> converted =
             m_store.linear(source.value(), recipe, options.sourceMaxDimension, token);
         if (!converted)

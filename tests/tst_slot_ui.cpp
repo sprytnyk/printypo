@@ -612,6 +612,7 @@ private slots:
     void libraryListAndMenuFitALargeFont();
     void sectionOutlineIsVisibleWhenFilledAndDeselected();
     void imageRotationControlWritesAndPersists();
+    void legacyPaperAdjustmentMatchesOutput();
     void clipAwareHitTest();
     void danglingSlotFrameIsHitAsFree();
     void addPhotoFillsFirstEmptySlot();
@@ -2813,6 +2814,43 @@ void TestSlotUi::sectionOutlineIsVisibleWhenFilledAndDeselected()
     QVERIFY2(
         accentPixels > 20,
         qPrintable(QStringLiteral("the selected cell has no accent ring: %1").arg(accentPixels)));
+}
+
+void TestSlotUi::legacyPaperAdjustmentMatchesOutput()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("gray.png"), QColor(128, 128, 128));
+    QVERIFY(!photo.isEmpty());
+
+    DocumentSnapshot document = documentWithFreeFrames({photo, photo});
+    Page &page = document.pages.first();
+    page.frames[1].paperOverride = true;
+    page.frames[1].paperEv = kTrialPaperEv;
+
+    MainWindow window;
+    window.show();
+    QVERIFY(loadDocument(window, dir, document, QStringLiteral("legacy-paper.ppj")));
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+    const QImage preview = view->composedImage();
+    QVERIFY(!preview.isNull());
+
+    ImageStore store;
+    const auto rendered = PageRenderer(store).renderPage(window.document(), 0, 100.0);
+    QVERIFY(rendered.ok());
+    const QSizeF paper = pageSizeMm(page);
+    const auto greyAtPhoto = [paper](const QImage &image, const Frame &frame) {
+        const int x = qRound(frame.cx * image.width() / paper.width());
+        const int y = qRound(frame.cy * image.height() / paper.height());
+        return qGreen(image.pixel(x, y));
+    };
+
+    const int normalOutput = greyAtPhoto(rendered.value(), page.frames[0]);
+    const int adjustedOutput = greyAtPhoto(rendered.value(), page.frames[1]);
+    QVERIFY(adjustedOutput > normalOutput + 2);
+    QCOMPARE(greyAtPhoto(preview, page.frames[0]), normalOutput);
+    QCOMPARE(greyAtPhoto(preview, page.frames[1]), adjustedOutput);
 }
 
 void TestSlotUi::imageRotationControlWritesAndPersists()

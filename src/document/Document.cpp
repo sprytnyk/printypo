@@ -128,6 +128,14 @@ PhotoTone effectiveTone(const Frame &frame)
     return tone;
 }
 
+ColorRecipe colorRecipeForFrame(const Frame &frame, ColorRecipe recipe)
+{
+    recipe.tone = effectiveTone(frame);
+    if (frame.paperOverride)
+        recipe.paperStrength = frame.paperEv;
+    return sanitiseRecipe(recipe);
+}
+
 QSizeF pageSizeMm(const Page &page)
 {
     return page.landscape ? QSizeF(page.paper.physicalHeightMm, page.paper.physicalWidthMm)

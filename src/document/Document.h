@@ -420,4 +420,7 @@ QSizeF pageSizeMm(const Page &page);
 /// suggestion when enabled, plus the clamped manual brightness offset.
 PhotoTone effectiveTone(const Frame &frame);
 
+/// Colour settings shared by the canvas and the output renderer.
+ColorRecipe colorRecipeForFrame(const Frame &frame, ColorRecipe recipe);
+
 } // namespace pp

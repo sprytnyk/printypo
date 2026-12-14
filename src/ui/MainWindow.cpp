@@ -4713,8 +4713,7 @@ void MainWindow::startPreviewJob()
             Result<SourceImage> source = store->load(frame.sourcePath, ImportPolicy{}, token);
             if (!source)
                 continue;
-            ColorRecipe recipe = sanitiseRecipe(job->document.recipe);
-            recipe.tone = effectiveTone(frame);
+            const ColorRecipe recipe = colorRecipeForFrame(frame, job->document.recipe);
             Result<QImage> converted = store->linear(source.value(), recipe, 1600, token);
             if (converted)
                 result.images.insert(frame.id, converted.value());
