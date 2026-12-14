@@ -371,7 +371,7 @@ void TestTemplateBrowser::browseWorksWithZeroOneAndThreePhotos()
             QVERIFY2(dialog.applyEnabled(), qPrintable(where));
             QVERIFY2(!dialog.positionNoticeText().isEmpty(), qPrintable(where));
         }
-        // The old mismatch machinery is gone from the surface, not just hidden.
+        // The picker no longer creates the old mismatch controls.
         QVERIFY(!dialog.findChild<QLabel *>(QStringLiteral("templateMismatch")));
         QVERIFY(!dialog.findChild<QLabel *>(QStringLiteral("templateDirection")));
         QVERIFY(!dialog.findChild<QLabel *>(QStringLiteral("templateCapacity")));

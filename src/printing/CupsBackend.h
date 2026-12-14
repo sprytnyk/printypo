@@ -14,7 +14,7 @@ enum class SubmitStatus { KnownJob, Rejected, Uncertain };
 struct SubmitOutcome {
     SubmitStatus status = SubmitStatus::Uncertain;
     qint64 jobId = -1;
-    QString detail; ///< developer detail only; never shown as the user message
+    QString detail; ///< diagnostic detail for the print log
 };
 
 struct QueuedPrintJob {
@@ -23,8 +23,7 @@ struct QueuedPrintJob {
     enum class State { Waiting, Held, Printing, Stopped, Other } state;
 };
 
-/// The only place that talks to the existing CUPS queue. One call per print
-/// action; no retry lives below this boundary.
+/// Makes one submission attempt per print action.
 class CupsBackend
 {
 public:
@@ -33,8 +32,7 @@ public:
                                  const PrintTicket &ticket) = 0;
 };
 
-/// Injected boundary around the single libcups call, so the real adapter's
-/// classification can be tested without a printer.
+/// Result of the libcups call. Tests supply this result without a printer.
 struct CupsCallResult {
     int jobId = 0;
     int ippStatus = 0;

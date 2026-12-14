@@ -9,7 +9,7 @@
 namespace pp {
 
 /// Reads the PPD subset that matters for a correct ticket. Legacy PPD data
-/// never leaks past this class.
+/// stays in this reader.
 class LegacyPpdReader
 {
 public:

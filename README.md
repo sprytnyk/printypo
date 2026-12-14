@@ -4,8 +4,8 @@
 
 <h1 align="center">Printypo</h1>
 
-Use Printypo to arrange photos on paper and print them on Linux. You can also
-save the pages as a PDF.
+Printypo lets you arrange photos on paper, print them on Linux, and save pages
+as a PDF.
 
 ![Printypo fitting a photograph to 10 × 15 cm paper with a 5 mm margin](assets/screenshot.jpg)
 
@@ -142,5 +142,4 @@ gh release create vX.Y.Z --verify-tag --title 'Printypo X.Y.Z' --generate-notes 
 
 ## License
 
-Printypo is available under the MIT license. See [LICENSE](LICENSE) for the
-copyright and license notices.
+See [LICENSE](LICENSE) for the MIT license and copyright notices.

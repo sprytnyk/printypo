@@ -36,14 +36,11 @@ struct LoadedProject {
 /// Versioned JSON project. Saves atomically, keeps the original files
 /// untouched, and never guesses a source's identity from a cached preview.
 ///
-/// Path policy. The file is data, not code, and it may arrive from somebody
-/// else:
-///  * `source` is project-relative by contract. It is resolved only when it
-///    stays inside the project directory (the portable `.files` directory is
-///    inside it). `..` escapes, symlinks leading out and absolute values are
-///    rejected, never opened, and reported as a blocked issue; an absolute
-///    value is kept only as a relink hint. The layout is still restored so the
-///    user can relink the photo.
+/// Path rules for project files, including files from other users.
+///  * `source` must resolve to a path inside the project directory. The loader
+///    reports a blocked source for absolute paths, `..` escapes and symlinks
+///    leading out. It keeps an absolute value as a relink hint and restores
+///    the layout so the user can relink the photo.
 ///  * `original` is the absolute path recorded for relinking, and the only
 ///    thing a refused `source` may resolve through. 1.0.0 projects rely on it
 ///    because their photos normally live outside the project directory, and

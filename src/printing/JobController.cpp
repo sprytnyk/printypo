@@ -270,16 +270,14 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
         return intent.error();
     }
 
-    // Starts the double-start window only after the intent is durable: a
-    // failed intent submitted nothing, so an immediate retry must go through.
+    // Start the duplicate-print timer after saving the intent so a failed save
+    // can be retried immediately.
     m_lastStartMsecs.store(QDateTime::currentMSecsSinceEpoch(), std::memory_order_release);
 
     const SubmitOutcome outcome = m_backend->submit(ticket.queueName, artifact.value(), ticket);
 
-    // A submission whose outcome cannot be written down is not a finished job:
-    // the journal already holds the intent, and a restart treats an intent as
-    // uncertain. Record that explicitly and report it as uncertain instead of
-    // pretending the outcome is known.
+    // Report an uncertain job if recording the outcome fails. Recovery also
+    // treats a recorded intent without an outcome as uncertain.
     SubmitStatus status = outcome.status;
     QString message = messageFor(status);
     const auto recorded =
@@ -291,19 +289,16 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
         status = SubmitStatus::Uncertain;
         message = messageFor(status);
         if (!fallback) {
-            // Nothing beyond the intent reached the journal, so no record says
-            // the outcome was lost. The person has to be told, not just the
-            // log that does not exist.
+            // Tell the user when the journal still has only the intent.
             message += QStringLiteral(" ") +
                        QCoreApplication::translate(
                            "Printypo", "The result could not be written to the print log.");
         }
     }
 
-    // Keep the spool only when the outcome is uncertain: then it is evidence,
-    // not something a restart may silently resubmit. Normal closures drop it.
-    // The manifest stays for every submitted job as the record of what was
-    // sent; pre-submit failures remove it with the spool.
+    // Keep the PDF for uncertain jobs so the user can check what was sent.
+    // Recovery leaves submission to the user. Keep the manifest for every
+    // submitted job.
     const bool keepSpool = status == SubmitStatus::Uncertain;
     if (!keepSpool)
         removeFile(pdfPath);

@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 # Build the Debian package inside a Debian container.
 #
-# The host is Fedora; the Debian build dependencies (qt6-base-dev,
-# distribution-specific build dependencies) do not exist there. The package is
-# built in a Debian trixie container. The source is mounted read-only at
-# /src and copied to a writable directory inside the container, because
-# dpkg-buildpackage needs to write build artefacts next to the source.
+# Build in a Debian trixie container to use Debian build dependencies on Fedora.
+# Mount the source at /src read-only and copy it to a writable directory.
+# dpkg-buildpackage writes files next to the source.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -28,8 +26,7 @@ apt-get install -y --no-install-recommends \
     liblcms2-dev libcups2-dev zlib1g-dev poppler-utils
 
 echo "=== Copying source to writable dir ==="
-# build/ and Testing/ hold multi-gigabyte build artefacts the package build
-# never reads; copying them slows the container down for nothing.
+# Skip build/ and Testing/. The package build does not use those files.
 rm -rf /work
 mkdir -p /work
 tar -C /src --exclude=./build --exclude=./Testing -cf - . | tar -C /work -xf -

@@ -1,22 +1,18 @@
 #!/usr/bin/env bash
 # Build a portable AppImage for Printypo.
 #
-# The helper tools are downloaded once into build/appimage-tools (not
-# committed) and reused afterwards: a rebuild with the tools already present
-# never touches the network.
+# Cache downloads in build/appimage-tools. Rebuilds can use a verified cache offline.
 #
-# Every tool is verified against a pinned SHA-256 before it is executed. The
-# pins name the current upstream "continuous" builds, which are mutable, so a
-# new upstream build needs a new pin here (sha256sum <file>). Each pin can be
-# overridden for a single run when a different build is trusted:
+# Check each tool's pinned SHA-256 before running it. Upstream can replace a
+# "continuous" build, so check the new build before updating its pin. Set one
+# of these variables to use a different verified hash for a single run.
 #
 #   LINUXDEPLOY_SHA256=<hex>     linuxdeploy-x86_64.AppImage
 #   LINUXDEPLOY_QT_SHA256=<hex>  linuxdeploy-plugin-qt-x86_64.AppImage
 #   APPIMAGETOOL_SHA256=<hex>    appimagetool-x86_64.AppImage
 #
-# A cached tool that does not match its pin is discarded and fetched again
-# automatically. If a freshly downloaded tool mismatches, the pin itself has
-# to be updated; the override variables above take a hash you trust instead.
+# Redownload cached tools that fail verification. If a fresh download fails,
+# verify the upstream build before changing the pin or setting an override.
 set -euo pipefail
 
 # The AppImage tooling needs the file(1) utility, which the minimal Fedora
@@ -54,7 +50,7 @@ hash_of() {
     sha256sum "$1" | awk '{print $1}'
 }
 
-# Compares a file against its pin and explains both ways out of a mismatch.
+# Checks the file against its pinned hash and reports a mismatch.
 check_hash() {
     local path="$1" expected="$2" name="$3" override="$4"
     local actual
@@ -72,8 +68,7 @@ check_hash() {
     return 1
 }
 
-# Fetch once, verify, then move into place, so a partial or wrong download is
-# never executed. A tool that is already present is verified but not fetched.
+# Verify downloads before putting them in the cache. Check cached tools before reuse.
 ensure_tool() {
     local name="$1" expected="$2" url="$3" override="$4"
     local path="$tools_dir/$name"
@@ -184,10 +179,8 @@ for _ in 1 2 3; do
     done
 done
 
-# Replace the symlinked AppRun with a launcher that also registers a desktop
-# entry the first time the AppImage runs. Wayland compositors take the window
-# icon and the launcher name from that entry, not from the binary, so without
-# it KDE and GNOME show a generic icon in the title bar.
+# Replace the AppRun symlink with a launcher that registers a desktop entry on
+# first run. KDE and GNOME use this entry for the window icon and app name on Wayland.
 rm -f "$appdir/AppRun"
 cat > "$appdir/AppRun" <<'LAUNCHER'
 #!/bin/sh
@@ -211,9 +204,8 @@ desktop_exec_value() {
 # desktop Exec line that every reader accepts (GLib rejects %% in a quoted
 # argument), so such a path keeps the generic icon.
 #
-# Wayland compositors take the window icon and the launcher entry from a
-# desktop file the session can see, not from the binary. Register one on the
-# first run and refresh the caches so the icon appears without a re-login.
+# Refresh the desktop caches after writing the entry so the icon appears in
+# the current session.
 configure_desktop() {
     [ -n "${APPIMAGE:-}" ] || return 0
     data="${XDG_DATA_HOME:-$HOME/.local/share}"

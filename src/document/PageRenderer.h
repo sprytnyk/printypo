@@ -97,16 +97,13 @@ public:
                                     std::stop_token token = {},
                                     const RenderOptions &options = {}) const;
 
-    /// How many sources this renderer verified in total. A batch job verifies
-    /// one source once however many copies share it, and this is the seam a
-    /// test counts instead of trusting the wall clock. Atomic because the
-    /// counter is incremented on whichever worker runs the job.
+    /// Counts source verifications across jobs. Tests use the count to check
+    /// that a batch verifies a shared source once. Workers update it atomically.
     int verificationCount() const { return m_verificationCount.load(std::memory_order_relaxed); }
     void resetVerificationCount() { m_verificationCount.store(0, std::memory_order_relaxed); }
 
-    /// Test seam: called with the page index after that page has been written.
-    /// It lets a test change a source file halfway through a job without a
-    /// second writer or a fake store.
+    /// Calls the test hook with the page index after writing the page. A test
+    /// can use it to change a source file during a job.
     void setAfterPageHookForTest(std::function<void(int)> hook) { m_afterPage = std::move(hook); }
 
 private:

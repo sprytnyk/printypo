@@ -388,7 +388,7 @@ void TestToneEngine::brightnessReachesThePdf()
     const QImage pdfPage(baseName + QStringLiteral(".png"));
     QVERIFY(!pdfPage.isNull());
     QVERIFY2(qGreen(pdfPage.pixel(x, y)) > qGreen(base.value().pixel(x, y)) + 5,
-             "the brightness must reach the exported PDF, not just the screen");
+             "the brightness adjustment must appear in the exported PDF");
 }
 
 QTEST_GUILESS_MAIN(TestToneEngine)

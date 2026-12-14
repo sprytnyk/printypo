@@ -60,9 +60,8 @@ private:
     std::variant<T, Error> m_value;
 };
 
-/// A result that only carries failure information. Success is the absence of an
-/// error, not an empty error code: every Error, even one without a code, means
-/// failure, so a message can never be swallowed by an "empty code is fine" rule.
+/// A default result represents success. Every Error represents failure, even
+/// if its code is empty.
 template <> class Result<void>
 {
 public:
@@ -72,9 +71,8 @@ public:
     bool ok() const { return !m_error.has_value(); }
     explicit operator bool() const { return ok(); }
 
-    /// Only valid on a failed result. Misuse asserts in a debug build; with
-    /// assertions compiled out it throws std::bad_optional_access, the same
-    /// contract Result<T>::error() has through std::get.
+    /// Call on a failed result. Calling on success asserts in a debug build
+    /// and throws std::bad_optional_access when assertions are disabled.
     const Error &error() const
     {
         Q_ASSERT_X(!ok(), "Result::error", "called on a successful result");

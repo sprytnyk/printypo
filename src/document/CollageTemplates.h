@@ -14,26 +14,19 @@
 
 namespace pp {
 
-/// One slot of a collage template, normalised to the content box: 0..1 with the
-/// origin at the top-left of the content box, x to the right, y down, exactly
-/// like Frame in millimetres. The rectangle is a partition cell, not a print
-/// rectangle: the gutter is cut at map time, so the cells still tile the unit
-/// square without a gap of their own.
+/// A template cell in 0..1 coordinates, with the origin at the top left of
+/// the content box. x increases to the right and y increases down. The cells
+/// tile the content box. The mapper adds gutters when it lays out the page.
 struct CollageSlot {
     QRectF rect{0.0, 0.0, 1.0, 1.0};
-    /// The advisory aspect hint from the data, computed from the *normalised*
-    /// rectangle only. It is not the aspect a photograph will be printed at: a
-    /// square cell on a 10 × 15 cm sheet prints as 42.5 × 67.5 mm, because the
-    /// content box is not square. The picker must call collageAspectMm() on the
-    /// mapped millimetres instead. This field is kept only because the data
-    /// records it and the loader checks it against the rectangle.
+    /// Aspect hint from the template data. The loader checks it against the
+    /// normalised rectangle. The picker uses collageAspectMm() on the mapped
+    /// cell because the sheet dimensions affect the printed aspect ratio.
     QString normalizedAspect = QStringLiteral("any");
 };
 
-/// One entry of the shipped collage catalogue. Slot order is the fill order:
-/// slot 0 is the feature slot and the first photograph goes there. Never sort
-/// the slots by centre, because on a hero layout the hero may sit below a
-/// satellite and a sort would put the first photograph in the wrong slot.
+/// The catalogue lists slots in fill order. The first photograph goes in slot 0,
+/// which can be below another slot on the page.
 struct CollageTemplate {
     QString id;     ///< stable key, n plus the count and the layout name
     QString name;   ///< English name used in the interface
@@ -75,27 +68,15 @@ struct CollageApplyReport {
 class CollageTemplates
 {
 public:
-    /// The embedded catalogue. A malformed catalogue is a bug in the shipped
-    /// data, so instance() reports it loudly and returns an empty catalogue
-    /// rather than guessing at half a layout. loadError() then carries the
-    /// reason, so a picker can tell broken data from a product without
-    /// templates instead of showing an innocent empty list.
+    /// Loads the embedded catalogue. On invalid data, logs the error, returns
+    /// an empty catalogue, and makes the reason available through loadError().
     static const CollageTemplates &instance();
 
-    /// Empty when the embedded catalogue loaded, otherwise the failure the
-    /// instance logged. A malformed count is data corruption, not an empty
-    /// catalogue.
+    /// The embedded catalogue's load error. Empty when the load succeeds.
     static QString loadError();
 
-    /// Strict parser, used by instance() and by the tests. Every rule the
-    /// format states is enforced: the format key, the lattice, the full-page fallback,
-    /// unique ids, families, slot counts, lattice values, bounds, exact tiling
-    /// and the advisory aspect hints. A malformed entry fails the whole
-    /// catalogue, so a template that loads is always a complete layout.
-    ///
-    /// `landscapeSlots` is rejected rather than ignored: this build has one
-    /// geometry for both orientations, and silently dropping an orientation
-    /// override would print a different composition than the file describes.
+    /// Validates the entire catalogue. A malformed entry fails the load.
+    /// Rejects `landscapeSlots` because both orientations use the same geometry.
     static Result<CollageTemplates> fromJson(const QByteArray &json);
 
     /// Every template, in catalogue order.
