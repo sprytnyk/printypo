@@ -2,6 +2,7 @@
 
 #include "AboutDialog.h"
 #include "ActionIcons.h"
+#include "AppSettings.h"
 #include "CollageTemplates.h"
 #include "ColorPipeline.h"
 #include "JobJournal.h"
@@ -6125,7 +6126,7 @@ void MainWindow::managePrinterPresets()
 {
     const bool persist = !qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS");
     const QString key = QStringLiteral("printer/presets");
-    QVariantMap presets = persist ? QSettings().value(key).toMap() : QVariantMap{};
+    QVariantMap presets = persist ? appSettings().value(key).toMap() : QVariantMap{};
     QDialog dialog(this);
     dialog.setWindowTitle(QCoreApplication::translate("Printypo", "Printer presets"));
     auto *layout = new QVBoxLayout(&dialog);
@@ -6182,7 +6183,7 @@ void MainWindow::managePrinterPresets()
                                  {QStringLiteral("copies"), m_copiesSpin->value()},
                              });
         if (persist)
-            QSettings().setValue(key, presets);
+            appSettings().setValue(key, presets);
         list->clear();
         list->addItems(presets.keys());
         list->setCurrentRow(presets.keys().indexOf(name));
@@ -6192,7 +6193,7 @@ void MainWindow::managePrinterPresets()
             presets.remove(item->text());
             delete item;
             if (persist)
-                QSettings().setValue(key, presets);
+                appSettings().setValue(key, presets);
         }
     });
     connect(apply, &QPushButton::clicked, &dialog, [&] {
@@ -6577,7 +6578,7 @@ void MainWindow::saveSettings()
 {
     if (qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS"))
         return;
-    QSettings settings;
+    QSettings settings = appSettings();
     settings.setValue(QStringLiteral("printer/queue"), m_queue);
     settings.setValue(QStringLiteral("printer/mediaByQueue"), m_mediaByQueue);
     settings.setValue(QStringLiteral("paper/name"), m_paperName);
@@ -6593,7 +6594,7 @@ void MainWindow::restoreSettings()
         m_restoring = false;
         return;
     }
-    QSettings settings;
+    QSettings settings = appSettings();
     m_queue = settings.value(QStringLiteral("printer/queue")).toString();
     m_mediaByQueue = settings.value(QStringLiteral("printer/mediaByQueue")).toMap();
     m_paperName = settings.value(QStringLiteral("paper/name"), QStringLiteral("A4")).toString();

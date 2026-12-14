@@ -1,5 +1,7 @@
 #include "PaperCatalog.h"
 
+#include "AppSettings.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -275,14 +277,13 @@ std::unique_ptr<QSettings> CustomPaperStore::openSettings() const
 {
     // A new object per operation, on purpose: see the header. Constructing it is
     // cheap and does not read the file until the first value access.
-    if (m_settingsFile.isEmpty())
-        return std::make_unique<QSettings>();
-    return std::make_unique<QSettings>(m_settingsFile, QSettings::IniFormat);
+    const QString path = m_settingsFile.isEmpty() ? settingsFilePath() : m_settingsFile;
+    return std::make_unique<QSettings>(path, QSettings::IniFormat);
 }
 
 QString CustomPaperStore::writeLockPath() const
 {
-    const QString fileName = m_settingsFile.isEmpty() ? QSettings().fileName() : m_settingsFile;
+    const QString fileName = m_settingsFile.isEmpty() ? settingsFilePath() : m_settingsFile;
     return fileName + QStringLiteral(".papers.lock");
 }
 

@@ -1,4 +1,5 @@
 #include "SheetToolsDialog.h"
+#include "AppSettings.h"
 #include "ColorPipeline.h"
 #include "PageRenderer.h"
 #include "PhotoItem.h"
@@ -404,7 +405,7 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
     m_batchPreset->setCurrentIndex(0);
 
     if (settingsEnabled()) {
-        QSettings settings;
+        QSettings settings = appSettings();
         const QString sizeId =
             settings.value(QStringLiteral("layout/batch/sizeId"), QStringLiteral("passport"))
                 .toString();
@@ -612,7 +613,7 @@ void SheetToolsDialog::buildAlignForm(QWidget *page, QVBoxLayout *v)
     int axis = int(SheetLayout::DistributeAxis::Horizontal);
     bool fill = true;
     if (settingsEnabled()) {
-        QSettings settings;
+        QSettings settings = appSettings();
         const QString savedMode =
             settings.value(QStringLiteral("layout/align/mode"), QStringLiteral("grid")).toString();
         mode = savedMode == QLatin1String("gap") ? 1 : 0;
@@ -1268,7 +1269,7 @@ void SheetToolsDialog::saveSettings() const
 {
     if (!settingsEnabled())
         return;
-    QSettings settings;
+    QSettings settings = appSettings();
     if (m_mode == Mode::Batch) {
         const double copyWidth = m_batchWidthCm->value();
         const double copyHeight = m_batchHeightCm->value();

@@ -1,5 +1,6 @@
 #include "AppSettings.h"
 #include "MainWindow.h"
+#include "PaperCatalog.h"
 
 #include <QComboBox>
 #include <QDir>
@@ -187,7 +188,33 @@ void TestWindowSmoke::rememberedChoicesComeBack()
 
     configureSettings();
     const QDir config(profile.filePath(QStringLiteral("sprytnyk.dev/Printypo")));
-    QCOMPARE(QSettings().fileName(), config.filePath(QStringLiteral("Printypo.ini")));
+    const QString legacyPath = config.filePath(QStringLiteral("Printypo.ini"));
+    QSettings legacy(legacyPath, QSettings::IniFormat);
+    legacy.setValue(QStringLiteral("paper/name"), QStringLiteral("A5"));
+    legacy.setValue(QStringLiteral("language"), QStringLiteral("de"));
+    legacy.sync();
+    QCOMPARE(legacy.status(), QSettings::NoError);
+
+    QSettings organizationSettings(QSettings::IniFormat, QSettings::UserScope,
+                                   QCoreApplication::organizationName());
+    organizationSettings.setValue(QStringLiteral("language"), QStringLiteral("uk"));
+    organizationSettings.sync();
+    QCOMPARE(organizationSettings.status(), QSettings::NoError);
+
+    PaperSpec custom;
+    custom.name = QStringLiteral("Custom square");
+    custom.physicalWidthMm = 150.0;
+    custom.physicalHeightMm = 150.0;
+    QVERIFY(CustomPaperStore(legacyPath).save(custom).ok());
+
+    QCOMPARE(appSettings().fileName(), config.filePath(QStringLiteral("settings.ini")));
+    QVERIFY(appSettings().allKeys().isEmpty());
+    QVERIFY(CustomPaperStore().all().isEmpty());
+    QVERIFY(!QFileInfo::exists(settingsFilePath()));
+
+    custom.name = QStringLiteral("New square paper");
+    QVERIFY(CustomPaperStore().save(custom).ok());
+    QCOMPARE(appSettings().value(QStringLiteral("customPapers/1/name")).toString(), custom.name);
 
     {
         MainWindow window;
@@ -195,6 +222,7 @@ void TestWindowSmoke::rememberedChoicesComeBack()
         QTest::qWait(80);
         const QList<QComboBox *> combos = window.findChildren<QComboBox *>();
         QVERIFY(combos.size() >= 3);
+        QVERIFY(combos.at(1)->currentText().startsWith(QStringLiteral("A4")));
         for (int i = 0; i < combos.at(1)->count(); ++i) {
             if (combos.at(1)->itemText(i).startsWith(QStringLiteral("10 × 15 cm")))
                 combos.at(1)->setCurrentIndex(i);
@@ -214,6 +242,11 @@ void TestWindowSmoke::rememberedChoicesComeBack()
         QCOMPARE(document.pages.first().paper.name, QStringLiteral("10 × 15 cm"));
         QVERIFY(document.pages.first().landscape);
     }
+    QCOMPARE(appSettings().value(QStringLiteral("paper/name")).toString(),
+             QStringLiteral("10 × 15 cm"));
+    QCOMPARE(legacy.value(QStringLiteral("paper/name")).toString(), QStringLiteral("A5"));
+    QCOMPARE(legacy.value(QStringLiteral("customPapers/1/name")).toString(),
+             QStringLiteral("Custom square"));
 }
 
 QTEST_MAIN(TestWindowSmoke)

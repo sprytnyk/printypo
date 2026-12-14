@@ -1,5 +1,7 @@
 #include "Translation.h"
 
+#include "AppSettings.h"
+
 #include <QCoreApplication>
 #include <QLibraryInfo>
 #include <QLocale>
@@ -124,7 +126,7 @@ QString resolveLocale(const QString &localeName)
 
 QString selectedLanguage()
 {
-    QSettings settings;
+    QSettings settings = appSettings();
     const QVariant saved = settings.value(QString::fromLatin1(kSettingsKey));
     if (saved.isValid()) {
         const QString name = normalized(saved.toString());
@@ -138,7 +140,7 @@ QString selectedLanguage()
 
 void saveLanguage(const QString &code)
 {
-    QSettings settings;
+    QSettings settings = appSettings();
     settings.setValue(QString::fromLatin1(kSettingsKey), resolveLocale(code));
 }
 

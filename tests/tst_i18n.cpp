@@ -1,3 +1,4 @@
+#include "AppSettings.h"
 #include "MainWindow.h"
 #include "Translation.h"
 
@@ -138,7 +139,7 @@ void TestI18n::initTestCase()
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
     QCoreApplication::setOrganizationName(QStringLiteral("PrintypoTest"));
     QCoreApplication::setApplicationName(QStringLiteral("PrintypoTest"));
-    QSettings().clear();
+    appSettings().clear();
 }
 
 void TestI18n::translationFileLoads_data()
@@ -218,7 +219,7 @@ void TestI18n::languageSettingRoundTrips()
 {
     i18n::saveLanguage(QStringLiteral("de"));
     QCOMPARE(i18n::selectedLanguage(), QStringLiteral("de"));
-    QCOMPARE(QSettings().value(QStringLiteral("language")).toString(), QStringLiteral("de"));
+    QCOMPARE(appSettings().value(QStringLiteral("language")).toString(), QStringLiteral("de"));
 
     i18n::saveLanguage(QStringLiteral("zh_CN"));
     QCOMPARE(i18n::selectedLanguage(), QStringLiteral("zh_CN"));
@@ -226,18 +227,18 @@ void TestI18n::languageSettingRoundTrips()
     // An explicit Hungarian choice survives a supported system locale.
     i18n::saveLanguage(QStringLiteral("hu"));
     QCOMPARE(i18n::selectedLanguage(), QStringLiteral("hu"));
-    QCOMPARE(QSettings().value(QStringLiteral("language")).toString(), QStringLiteral("hu"));
+    QCOMPARE(appSettings().value(QStringLiteral("language")).toString(), QStringLiteral("hu"));
 
-    QSettings().remove(QStringLiteral("language"));
-    QVERIFY(!QSettings().contains(QStringLiteral("language")));
-    QSettings().setValue(QStringLiteral("language"), QString());
+    appSettings().remove(QStringLiteral("language"));
+    QVERIFY(!appSettings().contains(QStringLiteral("language")));
+    appSettings().setValue(QStringLiteral("language"), QString());
     QCOMPARE(i18n::selectedLanguage(), QStringLiteral("hu"));
-    QSettings().remove(QStringLiteral("language"));
+    appSettings().remove(QStringLiteral("language"));
 }
 
 void TestI18n::englishIsTheDefault()
 {
-    QSettings().remove(QStringLiteral("language"));
+    appSettings().remove(QStringLiteral("language"));
     // Nothing saved uses English regardless of the system locale.
     QCOMPARE(i18n::selectedLanguage(), QStringLiteral("en"));
     QCOMPARE(i18n::resolveLocale(QStringLiteral("ko_KR")), QStringLiteral("en"));
@@ -245,10 +246,10 @@ void TestI18n::englishIsTheDefault()
 
 void TestI18n::retiredLanguageFallsBackToEnglish()
 {
-    QSettings().setValue(QStringLiteral("language"), QStringLiteral("ru"));
+    appSettings().setValue(QStringLiteral("language"), QStringLiteral("ru"));
     QCOMPARE(i18n::selectedLanguage(), QStringLiteral("en"));
     QVERIFY(!QTranslator().load(cataloguePath(QStringLiteral("ru"))));
-    QSettings().remove(QStringLiteral("language"));
+    appSettings().remove(QStringLiteral("language"));
 
     const InstalledCatalogue ukrainian(QStringLiteral("uk"));
     QVERIFY(ukrainian.loaded());
@@ -309,7 +310,7 @@ void TestI18n::installedTranslatorChangesTheInterface()
 
 void TestI18n::languageMenuIsInFile()
 {
-    QSettings().remove(QStringLiteral("language"));
+    appSettings().remove(QStringLiteral("language"));
     MainWindow window;
     window.show();
     QTest::qWait(50);
@@ -348,7 +349,7 @@ void TestI18n::languageMenuIsInFile()
 
 void TestI18n::choosingALanguageAppliesImmediately()
 {
-    QSettings().remove(QStringLiteral("language"));
+    appSettings().remove(QStringLiteral("language"));
     MainWindow window;
     window.show();
     QTest::qWait(50);
@@ -367,7 +368,7 @@ void TestI18n::choosingALanguageAppliesImmediately()
     QTest::qWait(50);
 
     QCOMPARE(i18n::selectedLanguage(), QStringLiteral("de"));
-    QCOMPARE(QSettings().value(QStringLiteral("language")).toString(), QStringLiteral("de"));
+    QCOMPARE(appSettings().value(QStringLiteral("language")).toString(), QStringLiteral("de"));
 
     // The window itself has already switched; no restart is needed.
     auto *printButton = window.findChild<QPushButton *>(QStringLiteral("printButton"));
@@ -396,7 +397,7 @@ void TestI18n::choosingALanguageAppliesImmediately()
     QVERIFY2(window.document().pages.size() >= 1, "the document was lost with the rebuild");
 
     QVERIFY(i18n::installLanguage(QString()));
-    QSettings().remove(QStringLiteral("language"));
+    appSettings().remove(QStringLiteral("language"));
 }
 
 void TestI18n::singularFormIsUsedForOne_data()
