@@ -645,7 +645,7 @@ void TestI18n::everyCatalogueTranslatesTheSlotUiMessages()
              QStringLiteral("90° left"),
              QStringLiteral("90° right"),
              QStringLiteral("Reset"),
-             QStringLiteral("Restores the photo's zoom, position and rotation."),
+             QStringLiteral("Resets the photo's brightness, zoom, position and rotation."),
          }) {
         const QString text = translated("Printypo", source);
         const QString where = QStringLiteral("%1: %2").arg(code, source);

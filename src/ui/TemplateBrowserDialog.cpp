@@ -103,6 +103,7 @@ TemplateBrowserDialog::TemplateBrowserDialog(const TemplateBrowserRequest &reque
     setWindowTitle(title);
     setAccessibleName(title);
     setModal(false);
+    setAttribute(Qt::WA_WindowPropagation);
     setWindowFlag(Qt::WindowContextHelpButtonHint, false);
     setMinimumSize(500, 600);
     resize(540, 720);
@@ -130,16 +131,12 @@ QString TemplateBrowserDialog::countLabel(int count) const
 void TemplateBrowserDialog::buildUi()
 {
     auto *outer = new QVBoxLayout(this);
-    outer->setContentsMargins(16, 14, 16, 14);
-    outer->setSpacing(10);
 
     // The page the picker describes: its paper and its orientation, so it is
     // clear which sheet the layouts are mapped onto.
     m_subtitle = new QLabel(this);
     m_subtitle->setObjectName(QStringLiteral("templateSubtitle"));
-    QPalette secondary = m_subtitle->palette();
-    secondary.setColor(QPalette::WindowText, secondary.color(QPalette::PlaceholderText));
-    m_subtitle->setPalette(secondary);
+    m_subtitle->setProperty("secondary", true);
     outer->addWidget(m_subtitle);
 
     // The layout the page already uses, named by its catalogue label. It is a

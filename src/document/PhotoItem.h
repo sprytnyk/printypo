@@ -46,8 +46,7 @@ Frame rotateImageTo(Frame frame, double degrees, const QSize &pixels);
 /// frame rectangle is never touched either.
 Frame rotateImageBy(Frame frame, double delta, const QSize &pixels);
 
-/// Puts the photograph back to its neutral state inside the frame without
-/// touching the frame's own fit: zoom 1, centred crop and no rotation.
+/// Resets the photo's zoom, crop centre, rotation and manual brightness.
 Frame resetInsideFrame(Frame frame);
 
 } // namespace pp::PhotoItem

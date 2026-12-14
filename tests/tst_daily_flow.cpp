@@ -924,6 +924,14 @@ void TestDailyFlow::buttonLabelsAndMenuIconsAreVisible()
     window.show();
     QTest::qWait(50);
 
+    const auto *orientation = window.findChild<QComboBox *>(QStringLiteral("pageOrientation"));
+    QVERIFY(orientation && orientation->isVisible());
+    for (const char *name : {"recheckPrinterButton", "customPaperButton", "printSettingsButton"}) {
+        const auto *button = window.findChild<QPushButton *>(QString::fromLatin1(name));
+        QVERIFY2(button, name);
+        QCOMPARE(button->height(), orientation->height());
+    }
+
     for (const char *name :
          {"recheckPrinterButton", "customPaperButton", "printSettingsButton", "addButton",
           "pageStripTemplatesButton", "savePdfButton", "printButton"}) {

@@ -1413,8 +1413,8 @@
         <translation>Скинути</translation>
     </message>
     <message>
-        <source>Restores the photo's zoom, position and rotation.</source>
-        <translation>Відновлює масштаб, положення й поворот фотографії.</translation>
+        <source>Resets the photo's brightness, zoom, position and rotation.</source>
+        <translation>Скидає яскравість, масштаб, положення й поворот фотографії.</translation>
     </message>
     <message>
         <source>Photo rotation</source>

@@ -2839,11 +2839,14 @@ void TestSlotUi::imageRotationControlWritesAndPersists()
 
     auto *slider = window.findChild<QSlider *>(QStringLiteral("imageRotationSlider"));
     auto *value = window.findChild<QLabel *>(QStringLiteral("imageRotationValue"));
+    auto *brightness = window.findChild<QSlider *>(QStringLiteral("brightnessSlider"));
+    auto *brightnessValue = window.findChild<QLabel *>(QStringLiteral("brightnessValue"));
     auto *right = window.findChild<QPushButton *>(QStringLiteral("imageRotateRight"));
     auto *left = window.findChild<QPushButton *>(QStringLiteral("imageRotateLeft"));
     auto *reset = window.findChild<QPushButton *>(QStringLiteral("imageRotationReset"));
     QVERIFY(slider);
     QVERIFY(value);
+    QVERIFY(brightness && brightnessValue);
     QVERIFY(right);
     QVERIFY(left);
     QVERIFY(reset);
@@ -2851,9 +2854,17 @@ void TestSlotUi::imageRotationControlWritesAndPersists()
     QCOMPARE(slider->minimum(), -180);
     QCOMPARE(slider->maximum(), 180);
     QCOMPARE(slider->value(), 0);
+    QCOMPARE(brightness->x(), slider->x());
+    QCOMPARE(brightness->width(), slider->width());
+    QCOMPARE(brightness->value(), (brightness->minimum() + brightness->maximum()) / 2);
+    QCOMPARE(brightnessValue->text(), QStringLiteral("0"));
 
     const DocumentSnapshot before = window.document();
-    slider->setValue(45);
+    slider->setSliderDown(true);
+    slider->setSliderPosition(45);
+    QCOMPARE(value->text(), QStringLiteral("45°"));
+    QCOMPARE(frameInSlot(window.document().pages.first(), slotId)->imageRotationDeg, 0.0);
+    slider->setSliderDown(false);
     QTest::qWait(60);
     Frame after = *frameInSlot(window.document().pages.first(), slotId);
     QCOMPARE(after.imageRotationDeg, 45.0);
@@ -2870,13 +2881,25 @@ void TestSlotUi::imageRotationControlWritesAndPersists()
     after = *frameInSlot(window.document().pages.first(), slotId);
     QCOMPARE(after.imageRotationDeg, 45.0);
 
-    // The reset puts the picture back inside the frame.
+    // The number follows the drag before the value is committed on release.
+    brightness->setSliderDown(true);
+    brightness->setSliderPosition(kBrightnessSliderNeutral - 12);
+    QCOMPARE(brightnessValue->text(), QStringLiteral("-12"));
+    brightness->setSliderPosition(kBrightnessSliderNeutral + 25);
+    QCOMPARE(brightnessValue->text(), QStringLiteral("+25"));
+    QCOMPARE(frameInSlot(window.document().pages.first(), slotId)->brightness, 0.0);
+    brightness->setSliderDown(false);
+    QCOMPARE(frameInSlot(window.document().pages.first(), slotId)->brightness, 0.25);
+
     reset->click();
     QTest::qWait(60);
     after = *frameInSlot(window.document().pages.first(), slotId);
     QCOMPARE(after.imageRotationDeg, 0.0);
     QCOMPARE(after.zoom, 1.0);
     QCOMPARE(after.cropCenter, QPointF(0.5, 0.5));
+    QCOMPARE(after.brightness, 0.0);
+    QCOMPARE(brightness->value(), kBrightnessSliderNeutral);
+    QCOMPARE(brightnessValue->text(), QStringLiteral("0"));
 
     // Each action is one undo step.
     QAction *undo = undoAction(window);
@@ -2884,6 +2907,10 @@ void TestSlotUi::imageRotationControlWritesAndPersists()
     undo->trigger();
     QTest::qWait(50);
     QCOMPARE(frameInSlot(window.document().pages.first(), slotId)->imageRotationDeg, 45.0);
+    QCOMPARE(frameInSlot(window.document().pages.first(), slotId)->brightness, 0.25);
+    QCOMPARE(brightnessValue->text(), QStringLiteral("+25"));
+    undo->trigger();
+    QCOMPARE(frameInSlot(window.document().pages.first(), slotId)->brightness, 0.0);
     undo->trigger();
     QTest::qWait(50);
     QCOMPARE(frameInSlot(window.document().pages.first(), slotId)->imageRotationDeg, 135.0);
@@ -5132,9 +5159,10 @@ void TestSlotUi::inspectorTabsHoldTheRightControls()
     // Everything a photograph is edited with is in Fotó.
     for (const char *name :
          {"fitButton", "fillButton", "cropButton", "deleteButton", "forwardButton",
-          "backwardButton", "autoToneSwitch", "brightnessSlider", "originalButton",
-          "imageRotationSlider", "imageRotateLeft", "imageRotateRight", "imageRotationReset",
-          "widthSpin", "heightSpin", "angleSpin", "replaceInSlotButton", "batchCopiesButton"}) {
+          "backwardButton", "autoToneSwitch", "brightnessSlider", "brightnessValue",
+          "originalButton", "imageRotationSlider", "imageRotateLeft", "imageRotateRight",
+          "imageRotationReset", "widthSpin", "heightSpin", "angleSpin", "replaceInSlotButton",
+          "batchCopiesButton"}) {
         auto *widget = window.findChild<QWidget *>(QString::fromLatin1(name));
         QVERIFY2(widget, name);
         QVERIFY2(

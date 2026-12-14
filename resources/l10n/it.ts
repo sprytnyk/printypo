@@ -1400,8 +1400,8 @@
         <translation>Reimposta</translation>
     </message>
     <message>
-        <source>Restores the photo's zoom, position and rotation.</source>
-        <translation>Ripristina ingrandimento, posizione e rotazione della foto.</translation>
+        <source>Resets the photo's brightness, zoom, position and rotation.</source>
+        <translation>Ripristina luminosità, ingrandimento, posizione e rotazione della foto.</translation>
     </message>
     <message>
         <source>Photo rotation</source>

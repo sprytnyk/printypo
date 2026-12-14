@@ -1387,8 +1387,8 @@
         <translation>重置</translation>
     </message>
     <message>
-        <source>Restores the photo's zoom, position and rotation.</source>
-        <translation>恢复照片的缩放、位置和旋转。</translation>
+        <source>Resets the photo's brightness, zoom, position and rotation.</source>
+        <translation>重置照片的亮度、缩放、位置和旋转。</translation>
     </message>
     <message>
         <source>Photo rotation</source>

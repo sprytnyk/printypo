@@ -1400,8 +1400,8 @@
         <translation>रीसेट</translation>
     </message>
     <message>
-        <source>Restores the photo's zoom, position and rotation.</source>
-        <translation>फ़ोटो का ज़ूम, स्थान और घुमाव वापस डिफ़ॉल्ट करता है।</translation>
+        <source>Resets the photo's brightness, zoom, position and rotation.</source>
+        <translation>फ़ोटो की चमक, ज़ूम, स्थान और घुमाव को डिफ़ॉल्ट पर वापस लाता है।</translation>
     </message>
     <message>
         <source>Photo rotation</source>

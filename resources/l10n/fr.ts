@@ -1400,8 +1400,8 @@
         <translation>Réinitialiser</translation>
     </message>
     <message>
-        <source>Restores the photo's zoom, position and rotation.</source>
-        <translation>Rétablit l'agrandissement, la position et la rotation de la photo.</translation>
+        <source>Resets the photo's brightness, zoom, position and rotation.</source>
+        <translation>Réinitialise la luminosité, le zoom, la position et la rotation de la photo.</translation>
     </message>
     <message>
         <source>Photo rotation</source>

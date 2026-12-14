@@ -216,6 +216,7 @@ Frame resetInsideFrame(Frame frame)
     frame.zoom = 1.0;
     frame.cropCenter = QPointF(0.5, 0.5);
     frame.imageRotationDeg = 0.0;
+    frame.brightness = 0.0;
     return frame;
 }
 

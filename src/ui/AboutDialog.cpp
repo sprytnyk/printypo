@@ -95,11 +95,7 @@ AboutDialog::AboutDialog(QWidget *parent, QNetworkAccessManager *network)
     setAccessibleName(windowTitle());
     setModal(true);
     setWindowFlag(Qt::WindowContextHelpButtonHint, false);
-    if (parent)
-        setPalette(parent->palette());
-    QFont dialogFont = font();
-    dialogFont.setPointSizeF(std::max(10.5, dialogFont.pointSizeF()));
-    setFont(dialogFont);
+    setAttribute(Qt::WA_WindowPropagation);
 
     auto *picture = new QLabel(this);
     picture->setObjectName(QStringLiteral("aboutIcon"));

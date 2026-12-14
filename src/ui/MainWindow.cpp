@@ -295,7 +295,8 @@ QMenu::icon { padding-left: 6px; }
 QMenu::indicator { width: 8px; height: 8px; margin-left: 8px; }
 QMenu::indicator:checked { background: @accent; border-radius: 4px; }
 QMenu::separator { height: 1px; background: @border; margin: 4px 8px; }
-QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox { background: @input; border: 1px solid @border; border-radius: 5px; padding: 3px 8px; min-height: 22px; color: @text; selection-background-color: @selected; selection-color: @text; }
+QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox, QPushButton, QToolButton { background: @input; border: 1px solid @border; border-radius: 6px; padding: 3px 8px; min-height: 22px; color: @text; }
+QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox { selection-background-color: @selected; selection-color: @text; }
 QComboBox, QSpinBox, QDoubleSpinBox { padding-right: 20px; }
 QComboBox QLineEdit, QSpinBox QLineEdit, QDoubleSpinBox QLineEdit { background: transparent; border: none; padding: 0; min-height: 0; }
 QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right; border: none; width: 19px; }
@@ -306,8 +307,9 @@ QComboBox::down-arrow, QSpinBox::down-arrow, QDoubleSpinBox::down-arrow { image:
 QComboBox QAbstractItemView { border: 1px solid @border; background: @panel; color: @text; selection-background-color: @selected; selection-color: @text; }
 QComboBox QAbstractItemView::item { color: @text; min-height: 24px; padding: 3px 8px; }
 QComboBox QAbstractItemView::item:selected { background: @selected; color: @text; }
-QPushButton, QToolButton { background: @input; border: 1px solid @border; border-radius: 8px; padding: 6px 12px; color: @text; }
-QPushButton#recheckPrinterButton, QPushButton#customPaperButton { padding: 6px 7px; }
+QPushButton, QToolButton { padding-left: 12px; padding-right: 12px; }
+QToolBar QComboBox, QToolBar QPushButton { min-height: 24px; }
+QPushButton#recheckPrinterButton, QPushButton#customPaperButton { min-width: 22px; padding: 3px; }
 QPushButton:hover, QToolButton:hover { background: @hover; border-color: @secondary; }
 QPushButton:pressed, QToolButton:pressed { background: @selected; border-color: @accent; }
 QPushButton:checked, QToolButton:checked { background: @selected; border-color: @accent; color: @text; }
@@ -317,7 +319,7 @@ QPushButton#addButton:hover, QPushButton#printButton:hover, QDialogButtonBox QPu
 QPushButton#addButton:pressed, QPushButton#printButton:pressed, QDialogButtonBox QPushButton:default:pressed { background: @primaryPressed; color: #ffffff; border-color: @primaryPressed; }
 QPushButton#addButton:focus, QPushButton#printButton:focus, QDialogButtonBox QPushButton:default:focus { border-color: @accent; }
 QPushButton#addButton:disabled, QPushButton#printButton:disabled, QDialogButtonBox QPushButton:default:disabled { background: @hover; color: @secondary; border-color: @border; }
-QLabel#sectionHeader { color: @secondary; font-size: 11px; font-weight: 600; margin-top: 10px; }
+QLabel#sectionHeader, QLabel#brightnessValue, QLabel#imageRotationValue { color: @secondary; font-size: 11px; font-weight: 600; margin-top: 10px; }
 QListWidget { border: none; background: transparent; outline: none; color: @text; }
 QListWidget::item { border-radius: 9px; padding: 4px; color: @text; }
 QListWidget::item:selected { background: @selected; color: @text; }
@@ -345,13 +347,6 @@ QCheckBox { spacing: 7px; color: @text; }
 QStatusBar { background: @window; color: @secondary; }
 QDialog, QMessageBox { background: @panel; color: @text; }
 QDialogButtonBox { dialogbuttonbox-buttons-have-icons: 0; }
-QDialog#aboutDialog { background: @aboutSurface; }
-QDialog#aboutDialog QPushButton { background: @input; color: @text; border: 1px solid @border; border-radius: 9px; padding: 7px 18px; min-width: 64px; font-weight: normal; }
-QDialog#aboutDialog QPushButton:focus { border-color: @accent; }
-QDialog#aboutDialog QPushButton:hover { border-color: @secondary; }
-QDialog#aboutDialog QPushButton:pressed { background: @selected; }
-QMessageBox QLabel { color: @text; }
-QMessageBox QPushButton { padding: 6px 12px; }
 QToolTip { background: @panel; color: @text; border: 1px solid @border; padding: 4px 6px; border-radius: 5px; }
 QLabel { color: @text; }
 QLabel[secondary="true"] { color: @secondary; }
@@ -363,7 +358,6 @@ QLabel[warning="true"] { color: @warning; }
     };
     replace("@window", c.window);
     replace("@panel", c.panel);
-    replace("@aboutSurface", c.dark ? c.panel : c.hover);
     replace("@text", c.text);
     replace("@secondary", c.secondary);
     replace("@disabled", c.disabledText);
@@ -2743,7 +2737,8 @@ void MainWindow::buildUi()
     m_printerCombo = new QComboBox(this);
     printerLabel->setBuddy(m_printerCombo);
     m_printerCombo->setMinimumContentsLength(9);
-    m_printerCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_printerCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    m_printerCombo->setMaximumWidth(240);
     m_printerCombo->setAccessibleName(QCoreApplication::translate("Printypo", "Printer"));
     m_printerCombo->setPlaceholderText(QCoreApplication::translate("Printypo", "No printer"));
     toolbar->addWidget(m_printerCombo);
@@ -2766,7 +2761,8 @@ void MainWindow::buildUi()
     paperLabel->setBuddy(m_paperCombo);
     m_paperCombo->setAccessibleName(paperLabel->text());
     m_paperCombo->setMinimumContentsLength(10);
-    m_paperCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_paperCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    m_paperCombo->setMaximumWidth(228);
     connect(m_paperCombo, &QComboBox::currentTextChanged, m_paperCombo, &QWidget::setToolTip);
     toolbar->addWidget(m_paperCombo);
     m_customPaperButton = new QPushButton(QStringLiteral("+"), this);
@@ -2779,8 +2775,11 @@ void MainWindow::buildUi()
     rebuildPaperCombo(m_paperName);
     connect(m_paperCombo, &QComboBox::currentIndexChanged, this, &MainWindow::paperChanged);
 
-    toolbar->addWidget(new QLabel(QCoreApplication::translate("Printypo", "Orientation:"), this));
+    auto *orientationLabel =
+        new QLabel(QCoreApplication::translate("Printypo", "Orientation:"), this);
+    toolbar->addWidget(orientationLabel);
     m_orientationCombo = new QComboBox(this);
+    orientationLabel->setBuddy(m_orientationCombo);
     m_orientationCombo->setObjectName(QStringLiteral("pageOrientation"));
     m_orientationCombo->setAccessibleName(QCoreApplication::translate("Printypo", "Orientation"));
     m_orientationCombo->addItem(QCoreApplication::translate("Printypo", "Portrait"));
@@ -2795,8 +2794,10 @@ void MainWindow::buildUi()
 
     addPrintSettings(*toolbar);
     toolbar->addSeparator();
-    toolbar->addWidget(new QLabel(QCoreApplication::translate("Printypo", "View:"), this));
+    auto *viewLabel = new QLabel(QCoreApplication::translate("Printypo", "View:"), this);
+    toolbar->addWidget(viewLabel);
     m_zoomCombo = new QComboBox(this);
+    viewLabel->setBuddy(m_zoomCombo);
     m_zoomCombo->setAccessibleName(QCoreApplication::translate("Printypo", "View zoom"));
     m_zoomCombo->addItem(QStringLiteral("50%"), 0.5);
     m_zoomCombo->addItem(QStringLiteral("100%"), 1.0);
@@ -2819,18 +2820,18 @@ void MainWindow::buildUi()
     side->setMinimumWidth(240);
     auto *sideLayout = new QVBoxLayout(side);
     sideLayout->setContentsMargins(12, 12, 12, 12);
-    // A section header for one of the inspector's tabs. The parent follows the
-    // layout it is added to, so a header inside the Photo tab never lives in the
-    // column behind it.
-    const auto addSectionTo = [](QVBoxLayout *into, const QString &text) {
-        QWidget *parent = into->parentWidget();
-        auto *label = new QLabel(text, parent);
+    const auto addSectionHeading = [](QVBoxLayout &column, const QString &text,
+                                      QLabel *value = nullptr) {
+        auto *label = new QLabel(text, column.parentWidget());
         label->setObjectName(QStringLiteral("sectionHeader"));
-        QFont font = label->font();
-        font.setBold(true);
-        label->setFont(font);
-        label->setStyleSheet(QStringLiteral("margin-top: 8px;"));
-        into->addWidget(label);
+        if (!value) {
+            column.addWidget(label);
+            return;
+        }
+        auto *row = new QHBoxLayout;
+        row->addWidget(label, 1);
+        row->addWidget(value, 0, Qt::AlignRight);
+        column.addLayout(row);
     };
 
     auto *library = new QWidget(central);
@@ -3286,15 +3287,20 @@ void MainWindow::buildUi()
     m_brightnessSlider->setRange(kBrightnessSliderMin, kBrightnessSliderMax);
     m_brightnessSlider->setValue(kBrightnessSliderNeutral);
     m_brightnessSlider->setTracking(false);
-    photoLayout->addWidget(
-        new QLabel(QCoreApplication::translate("Printypo", "Brightness"), photoTab));
+    auto *brightnessValue = new QLabel(QStringLiteral("0"), photoTab);
+    brightnessValue->setObjectName(QStringLiteral("brightnessValue"));
+    addSectionHeading(*photoLayout, m_brightnessSlider->accessibleName(), brightnessValue);
     photoLayout->addWidget(m_brightnessSlider);
+    const auto showBrightness = [brightnessValue](int position) {
+        const int offset = position - kBrightnessSliderNeutral;
+        brightnessValue->setText(offset > 0 ? QStringLiteral("+%1").arg(offset)
+                                            : QString::number(offset));
+    };
+    connect(m_brightnessSlider, &QSlider::sliderMoved, brightnessValue, showBrightness);
+    connect(m_brightnessSlider, &QSlider::valueChanged, brightnessValue, showBrightness);
     connect(m_brightnessSlider, &QSlider::valueChanged, this, &MainWindow::brightnessChanged);
 
-    // The frame angle below turns the window; this turns the picture inside it.
-    // One slider, the two quarter turns and a reset, each one undo step.
-    addSectionTo(photoLayout, QCoreApplication::translate("Printypo", "Photo rotation"));
-    auto *imageRotationRow = new QHBoxLayout;
+    // This turns the photo inside its frame. Angle below turns the frame itself.
     m_imageRotationSlider = new QSlider(Qt::Horizontal, photoTab);
     m_imageRotationSlider->setObjectName(QStringLiteral("imageRotationSlider"));
     m_imageRotationSlider->setAccessibleName(
@@ -3306,11 +3312,12 @@ void MainWindow::buildUi()
     m_imageRotationSlider->setTracking(false);
     m_imageRotationValue = new QLabel(QStringLiteral("0°"), photoTab);
     m_imageRotationValue->setObjectName(QStringLiteral("imageRotationValue"));
-    m_imageRotationValue->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    markSecondaryText(m_imageRotationValue);
-    imageRotationRow->addWidget(m_imageRotationSlider, 1);
-    imageRotationRow->addWidget(m_imageRotationValue);
-    photoLayout->addLayout(imageRotationRow);
+    addSectionHeading(*photoLayout, m_imageRotationSlider->accessibleName(), m_imageRotationValue);
+    photoLayout->addWidget(m_imageRotationSlider);
+    connect(m_imageRotationSlider, &QSlider::sliderMoved, m_imageRotationValue,
+            [label = m_imageRotationValue](int degrees) {
+                label->setText(QStringLiteral("%1°").arg(degrees));
+            });
     connect(m_imageRotationSlider, &QSlider::valueChanged, this, &MainWindow::imageRotationChanged);
 
     auto *imageTurnRow = new QHBoxLayout;
@@ -3324,7 +3331,7 @@ void MainWindow::buildUi()
         new QPushButton(QCoreApplication::translate("Printypo", "Reset"), photoTab);
     m_imageResetButton->setObjectName(QStringLiteral("imageRotationReset"));
     m_imageResetButton->setToolTip(QCoreApplication::translate(
-        "Printypo", "Restores the photo's zoom, position and rotation."));
+        "Printypo", "Resets the photo's brightness, zoom, position and rotation."));
     imageTurnRow->addWidget(m_imageRotateLeftButton);
     imageTurnRow->addWidget(m_imageRotateRightButton);
     imageTurnRow->addWidget(m_imageResetButton);
@@ -3333,7 +3340,7 @@ void MainWindow::buildUi()
     connect(m_imageRotateRightButton, &QPushButton::clicked, this, [this] { rotateImageBy(90.0); });
     connect(m_imageResetButton, &QPushButton::clicked, this, &MainWindow::resetImageInsideFrame);
 
-    addSectionTo(photoLayout, QCoreApplication::translate("Printypo", "Size"));
+    addSectionHeading(*photoLayout, QCoreApplication::translate("Printypo", "Size"));
     auto *grid = new QGridLayout;
     grid->setContentsMargins(0, 0, 0, 0);
     m_widthSpin = new QDoubleSpinBox(photoTab);
@@ -5459,6 +5466,7 @@ void MainWindow::syncFrameControls()
                 QCoreApplication::translate("Printypo", "At this size the photo may look soft."));
         }
     } else {
+        m_brightnessSlider->setValue(kBrightnessSliderNeutral);
         if (m_replaceInSlotButton)
             m_replaceInSlotButton->setVisible(false);
         if (m_clippedHint)

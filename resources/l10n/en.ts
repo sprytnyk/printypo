@@ -1400,8 +1400,8 @@
         <translation>Reset</translation>
     </message>
     <message>
-        <source>Restores the photo's zoom, position and rotation.</source>
-        <translation>Restores the photo's zoom, position and rotation.</translation>
+        <source>Resets the photo's brightness, zoom, position and rotation.</source>
+        <translation>Resets the photo's brightness, zoom, position and rotation.</translation>
     </message>
     <message>
         <source>Photo rotation</source>

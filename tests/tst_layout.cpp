@@ -334,10 +334,12 @@ void TestLayout::imageRotationHelpersClampAndReset()
     worked.zoom = 4.0;
     worked.imageRotationDeg = -30.0;
     worked.cropCenter = QPointF(0.31, 0.62);
+    worked.brightness = -0.3;
     const Frame reset = PhotoItem::resetInsideFrame(worked);
     QCOMPARE(reset.zoom, 1.0);
     QCOMPARE(reset.imageRotationDeg, 0.0);
     QCOMPARE(reset.cropCenter, QPointF(0.5, 0.5));
+    QCOMPARE(reset.brightness, 0.0);
     // Fit is the user's choice and survives a reset.
     QCOMPARE(reset.fit, worked.fit);
     QCOMPARE(reset.width, worked.width);

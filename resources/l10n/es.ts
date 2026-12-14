@@ -1400,8 +1400,8 @@
         <translation>Restablecer</translation>
     </message>
     <message>
-        <source>Restores the photo's zoom, position and rotation.</source>
-        <translation>Restaura la ampliación, la posición y la rotación de la foto.</translation>
+        <source>Resets the photo's brightness, zoom, position and rotation.</source>
+        <translation>Restablece el brillo, el zoom, la posición y la rotación de la foto.</translation>
     </message>
     <message>
         <source>Photo rotation</source>

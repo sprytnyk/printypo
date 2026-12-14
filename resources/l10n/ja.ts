@@ -1387,8 +1387,8 @@
         <translation>リセット</translation>
     </message>
     <message>
-        <source>Restores the photo's zoom, position and rotation.</source>
-        <translation>写真の拡大率、位置、回転を元に戻します。</translation>
+        <source>Resets the photo's brightness, zoom, position and rotation.</source>
+        <translation>写真の明るさ、拡大率、位置、回転を元に戻します。</translation>
     </message>
     <message>
         <source>Photo rotation</source>

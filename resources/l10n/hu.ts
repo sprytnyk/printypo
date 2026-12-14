@@ -1387,8 +1387,8 @@
             <translation>Alaphelyzet</translation>
         </message>
         <message>
-            <source>Restores the photo's zoom, position and rotation.</source>
-            <translation>Visszaállítja a kép nagyítását, helyét és forgatását.</translation>
+            <source>Resets the photo's brightness, zoom, position and rotation.</source>
+            <translation>Visszaállítja a kép fényerejét, nagyítását, helyét és forgatását.</translation>
         </message>
         <message>
             <source>Photo rotation</source>

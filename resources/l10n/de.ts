@@ -1400,8 +1400,8 @@
         <translation>Zurücksetzen</translation>
     </message>
     <message>
-        <source>Restores the photo's zoom, position and rotation.</source>
-        <translation>Setzt Vergrößerung, Position und Drehung des Fotos zurück.</translation>
+        <source>Resets the photo's brightness, zoom, position and rotation.</source>
+        <translation>Setzt Helligkeit, Vergrößerung, Position und Drehung des Fotos zurück.</translation>
     </message>
     <message>
         <source>Photo rotation</source>

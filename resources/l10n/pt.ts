@@ -1400,8 +1400,8 @@
         <translation>Redefinir</translation>
     </message>
     <message>
-        <source>Restores the photo's zoom, position and rotation.</source>
-        <translation>Restaura a ampliação, a posição e a rotação da foto.</translation>
+        <source>Resets the photo's brightness, zoom, position and rotation.</source>
+        <translation>Restaura o brilho, a ampliação, a posição e a rotação da foto.</translation>
     </message>
     <message>
         <source>Photo rotation</source>

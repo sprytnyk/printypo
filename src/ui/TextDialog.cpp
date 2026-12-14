@@ -55,6 +55,7 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
     setWindowTitle(editing ? QCoreApplication::translate("Printypo", "Edit text")
                            : QCoreApplication::translate("Printypo", "Text on the page"));
     setModal(true);
+    setAttribute(Qt::WA_WindowPropagation);
     // The height follows the content, so a 1.35x system font grows the dialog
     // instead of squeezing the preview.
     setMinimumWidth(460);
@@ -80,10 +81,7 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
         this);
     textHint->setWordWrap(true);
     textHint->setObjectName(QStringLiteral("textDialogHint"));
-    QPalette hintPalette = textHint->palette();
-    hintPalette.setColor(QPalette::WindowText,
-                         hintPalette.color(QPalette::Disabled, QPalette::WindowText));
-    textHint->setPalette(hintPalette);
+    textHint->setProperty("secondary", true);
     layout->addWidget(textHint);
 
     auto *form = new QFormLayout;
