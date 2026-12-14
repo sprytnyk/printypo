@@ -352,10 +352,18 @@ void TestTemplateBrowser::browseWorksWithZeroOneAndThreePhotos()
         dialog.show();
         QTest::qWait(20);
         const QString where = QStringLiteral("%1 photos").arg(photos);
+        const auto *grid = dialog.findChild<QListWidget *>(QStringLiteral("templateGrid"));
+        QVERIFY(grid);
 
         for (int count = 2; count <= 6; ++count) {
             dialog.selectCount(count);
             QVERIFY2(dialog.templateTileCount() > 0, qPrintable(where));
+            if (count == 3) {
+                QCOMPARE(grid->count(), 2);
+                QCOMPARE(grid->item(0)->text(), QStringLiteral("Three"));
+                QCOMPARE(grid->item(1)->text(), QStringLiteral("Three"));
+                QVERIFY(grid->item(0)->toolTip() != grid->item(1)->toolTip());
+            }
             // A count is a filter, not a gate: a layout that needs another
             // count is applicable, because the rest of its cells stay empty or
             // the surplus photographs stay free.

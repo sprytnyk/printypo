@@ -523,7 +523,7 @@ void TemplateBrowserDialog::rebuildTiles()
         auto *item = new QListWidgetItem(m_grid);
         item->setIcon(QIcon(tile.preview));
         const QString label = collageLabel(t);
-        item->setText(label);
+        item->setText(t.photoCount == 3 ? QStringLiteral("Three") : label);
         item->setTextAlignment(Qt::AlignHCenter);
         item->setData(Qt::UserRole, t.id);
         item->setData(Qt::AccessibleTextRole, templateAccessibleName(t.id));
