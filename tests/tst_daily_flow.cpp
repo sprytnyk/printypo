@@ -38,6 +38,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -88,6 +89,8 @@ class TestDailyFlow : public QObject
 private slots:
     void initTestCase();
     void threePhotosOnA4WithoutHelp();
+    void autoExposureIsCalculatedOnDemand_data();
+    void autoExposureIsCalculatedOnDemand();
     void automaticOrientationUsesTheFirstPhoto();
     void keyboardNudgeAndUndoWork();
     void projectRoundTripKeepsTheComposition();
@@ -179,6 +182,80 @@ void TestDailyFlow::threePhotosOnA4WithoutHelp()
         QVERIFY2(label.contains(QStringLiteral("cm")), qPrintable(label));
         QVERIFY2(!label.contains(QStringLiteral("inch"), Qt::CaseInsensitive), qPrintable(label));
     }
+}
+
+void TestDailyFlow::autoExposureIsCalculatedOnDemand_data()
+{
+    QTest::addColumn<QColor>("colour");
+    QTest::addColumn<int>("brightnessDirection");
+    QTest::addColumn<QString>("expectedStatus");
+    QTest::newRow("dark") << QColor(65, 65, 65) << 1 << QStringLiteral("Exposure adjusted");
+    QTest::newRow("bright") << QColor(205, 205, 205) << -1 << QStringLiteral("Exposure adjusted");
+    QTest::newRow("neutral") << QColor(150, 150, 150) << 0 << QStringLiteral("No change");
+    QTest::newRow("highlights") << QColor(253, 253, 253) << -1
+                                << QStringLiteral("Highlights softened");
+}
+
+void TestDailyFlow::autoExposureIsCalculatedOnDemand()
+{
+    QFETCH(QColor, colour);
+    QFETCH(int, brightnessDirection);
+    QFETCH(QString, expectedStatus);
+    const bool shouldAdjust = brightnessDirection != 0;
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath(QStringLiteral("photo.png"));
+    QVERIFY(colourImage(colour, 600, 400).save(path));
+
+    MainWindow window;
+    window.show();
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                      Q_ARG(QStringList, QStringList{path})));
+    const Frame imported = window.document().pages.first().frames.first();
+    QVERIFY(!imported.autoTone);
+    QCOMPARE(imported.tone, PhotoTone{});
+
+    auto *toggle = window.findChild<QAbstractButton *>(QStringLiteral("autoToneSwitch"));
+    auto *original = window.findChild<QPushButton *>(QStringLiteral("originalButton"));
+    auto *status = window.findChild<QLabel *>(QStringLiteral("autoExposureStatus"));
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(toggle);
+    QVERIFY(original);
+    QVERIFY(status);
+    QVERIFY(view);
+    QCOMPARE(toggle->accessibleName(), QStringLiteral("Auto exposure"));
+    QVERIFY(!original->isVisible());
+    QVERIFY(window.waitForPreview());
+    const QImage before = view->composedImage();
+    QVERIFY(!before.isNull());
+
+    toggle->click();
+    const Frame adjusted = window.document().pages.first().frames.first();
+    QVERIFY(adjusted.autoTone);
+    QCOMPARE(adjusted.tone != PhotoTone{}, shouldAdjust);
+    QCOMPARE(original->isVisible(), shouldAdjust);
+    QCOMPARE(status->text(), expectedStatus);
+    QVERIFY(window.waitForPreview());
+    const QImage after = view->composedImage();
+    QVERIFY(!after.isNull());
+    QCOMPARE(after != before, shouldAdjust);
+    const int brightnessChange =
+        qRed(after.pixel(after.rect().center())) - qRed(before.pixel(before.rect().center()));
+    QCOMPARE(std::clamp(brightnessChange, -1, 1), brightnessDirection);
+
+    if (shouldAdjust) {
+        QTest::mousePress(original, Qt::LeftButton);
+        QTRY_VERIFY(!window.originalPreviewPending());
+        QCOMPARE(view->composedImage(), before);
+        QTest::mouseRelease(original, Qt::LeftButton);
+        QCOMPARE(view->composedImage(), after);
+    }
+
+    toggle->click();
+    const Frame disabled = window.document().pages.first().frames.first();
+    QVERIFY(!disabled.autoTone);
+    QCOMPARE(effectiveTone(disabled), PhotoTone{});
+    QVERIFY(!original->isVisible());
 }
 
 void TestDailyFlow::automaticOrientationUsesTheFirstPhoto()

@@ -74,6 +74,7 @@ class TestToneEngine : public QObject
 
 private slots:
     void underexposedFrameGetsUsefulLift();
+    void overexposedFrameGetsUsefulReduction();
     void deliberatelyDarkSceneStaysRestrained();
     void correctAndHighKeyFramesNeedNoHelp();
     void brightWindowProtectsHighlights();
@@ -84,6 +85,7 @@ private slots:
     void brightnessOffsetIsApplied();
     void skinTonesStayRestrained();
     void exposurePreservesColourRatios();
+    void pdfUsesTheSameToneRecipe_data();
     void pdfUsesTheSameToneRecipe();
     void brightnessReachesThePdf();
 };
@@ -125,6 +127,20 @@ void TestToneEngine::underexposedFrameGetsUsefulLift()
     QVERIFY(tone.shadowLift <= 0.12);
 }
 
+void TestToneEngine::overexposedFrameGetsUsefulReduction()
+{
+    const PhotoTone bright =
+        ToneEngine::suggest(linearImage({{0.12, 25}, {0.36, 25}, {0.56, 50}, {0.76, 100}}));
+    QVERIFY(bright.exposureEv < -0.10);
+    QVERIFY(bright.exposureEv > -0.35);
+    QCOMPARE(bright.shadowLift, 0.0);
+
+    const PhotoTone washedOut = ToneEngine::suggest(
+        linearImage({{0.15, 20}, {0.55, 45}, {0.79, 70}, {0.86, 60}, {0.99, 5}}));
+    QCOMPARE(washedOut.exposureEv, -0.35);
+    QCOMPARE(washedOut.highlightCompress, 0.0);
+}
+
 void TestToneEngine::deliberatelyDarkSceneStaysRestrained()
 {
     const PhotoTone dark = ToneEngine::suggest(linearImage({{0.0, 100}, {0.18, 100}}));
@@ -139,6 +155,14 @@ void TestToneEngine::correctAndHighKeyFramesNeedNoHelp()
 
     const PhotoTone highKey = ToneEngine::suggest(linearImage({{0.5, 100}, {0.95, 100}}));
     QCOMPARE(highKey.exposureEv, 0.0);
+
+    const PhotoTone whiteBackground =
+        ToneEngine::suggest(linearImage({{0.12, 25}, {0.83, 75}, {1.0, 100}}));
+    QCOMPARE(whiteBackground.exposureEv, 0.0);
+
+    const PhotoTone brightBackgroundWithShadows =
+        ToneEngine::suggest(linearImage({{0.08, 58}, {0.98, 142}}));
+    QCOMPARE(brightBackgroundWithShadows.exposureEv, 0.0);
 }
 
 void TestToneEngine::brightWindowProtectsHighlights()
@@ -253,8 +277,18 @@ void TestToneEngine::exposurePreservesColourRatios()
              qPrintable(QStringLiteral("ratio changed from %1 to %2").arg(before).arg(after)));
 }
 
+void TestToneEngine::pdfUsesTheSameToneRecipe_data()
+{
+    QTest::addColumn<double>("exposureEv");
+    QTest::addColumn<double>("shadowLift");
+    QTest::newRow("dark") << 0.3 << 0.05;
+    QTest::newRow("bright") << -0.35 << 0.0;
+}
+
 void TestToneEngine::pdfUsesTheSameToneRecipe()
 {
+    QFETCH(double, exposureEv);
+    QFETCH(double, shadowLift);
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     QImage ramp(256, 256, QImage::Format_RGB32);
@@ -280,9 +314,8 @@ void TestToneEngine::pdfUsesTheSameToneRecipe()
     frame.width = 100.0;
     frame.height = 100.0;
     frame.fit = FitMode::Fill;
-    frame.tone.exposureEv = 0.3;
-    frame.tone.shadowLift = 0.05;
-    frame.autoTone = true;
+    frame.tone.exposureEv = exposureEv;
+    frame.tone.shadowLift = shadowLift;
 
     Page page;
     page.id = QStringLiteral("page");
@@ -295,8 +328,12 @@ void TestToneEngine::pdfUsesTheSameToneRecipe()
 
     PageRenderer renderer(store);
     const double ppi = 150.0;
+    const auto unadjusted = renderer.renderPage(document, 0, ppi);
+    QVERIFY(unadjusted.ok());
+    document.pages.first().frames.first().autoTone = true;
     const auto rendered = renderer.renderPage(document, 0, ppi);
     QVERIFY(rendered.ok());
+    QVERIFY(rendered.value() != unadjusted.value());
 
     const QString pdfPath = dir.filePath(QStringLiteral("tone.pdf"));
     RenderOptions options;

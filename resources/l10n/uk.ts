@@ -113,16 +113,16 @@
         <translation>Перемістити назад</translation>
     </message>
     <message>
-        <source>Automatic fix</source>
-        <translation>Автокорекція</translation>
+        <source>Auto exposure</source>
+        <translation>Автоекспозиція</translation>
     </message>
     <message>
-        <source>Gently adjusts light and colour for printing.</source>
-        <translation>М’яко коригує освітлення й кольори для друку.</translation>
+        <source>Brightens dark photos, darkens overly bright ones, and softens highlights.</source>
+        <translation>Освітлює темні фото, затемнює надто світлі й приглушує яскраві ділянки.</translation>
     </message>
     <message>
-        <source>Gentle light and colour correction</source>
-        <translation>М’яка корекція освітлення й кольорів</translation>
+        <source>Exposure adjusted</source>
+        <translation>Експозицію скориговано</translation>
     </message>
     <message>
         <source>Hold to see the original.</source>
@@ -309,8 +309,12 @@
         <translation>Вимкнено</translation>
     </message>
     <message>
-        <source>This photo needs no correction.</source>
-        <translation>Ця фотографія не потребує корекції.</translation>
+        <source>No change</source>
+        <translation>Без змін</translation>
+    </message>
+    <message>
+        <source>Highlights softened</source>
+        <translation>Яскраві ділянки приглушено</translation>
     </message>
     <message>
         <source>At this size the photo may look soft.</source>

@@ -113,16 +113,16 @@
         <translation>後面へ</translation>
     </message>
     <message>
-        <source>Automatic fix</source>
-        <translation>自動補正</translation>
+        <source>Auto exposure</source>
+        <translation>自動露出補正</translation>
     </message>
     <message>
-        <source>Gently adjusts light and colour for printing.</source>
-        <translation>印刷向けに明るさと色をやさしく整えます。</translation>
+        <source>Brightens dark photos, darkens overly bright ones, and softens highlights.</source>
+        <translation>暗い写真を明るくし、明るすぎる写真を暗くして、白くなりすぎた部分の明るさを抑えます。</translation>
     </message>
     <message>
-        <source>Gentle light and colour correction</source>
-        <translation>やさしい明るさと色の補正</translation>
+        <source>Exposure adjusted</source>
+        <translation>露出補正済み</translation>
     </message>
     <message>
         <source>Hold to see the original.</source>
@@ -307,8 +307,12 @@
         <translation>オフ</translation>
     </message>
     <message>
-        <source>This photo needs no correction.</source>
-        <translation>この写真には補正は不要です。</translation>
+        <source>No change</source>
+        <translation>変更なし</translation>
+    </message>
+    <message>
+        <source>Highlights softened</source>
+        <translation>明るすぎる部分を抑えました</translation>
     </message>
     <message>
         <source>At this size the photo may look soft.</source>

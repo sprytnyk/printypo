@@ -113,16 +113,16 @@
         <translation>移到下层</translation>
     </message>
     <message>
-        <source>Automatic fix</source>
-        <translation>自动修正</translation>
+        <source>Auto exposure</source>
+        <translation>自动曝光</translation>
     </message>
     <message>
-        <source>Gently adjusts light and colour for printing.</source>
-        <translation>为打印轻微调整光线和色彩。</translation>
+        <source>Brightens dark photos, darkens overly bright ones, and softens highlights.</source>
+        <translation>提亮偏暗的照片，调暗过亮的照片，并压低高光。</translation>
     </message>
     <message>
-        <source>Gentle light and colour correction</source>
-        <translation>轻微的光线和色彩修正</translation>
+        <source>Exposure adjusted</source>
+        <translation>已调整曝光</translation>
     </message>
     <message>
         <source>Hold to see the original.</source>
@@ -307,8 +307,12 @@
         <translation>已关闭</translation>
     </message>
     <message>
-        <source>This photo needs no correction.</source>
-        <translation>这张照片现在不需要修正。</translation>
+        <source>No change</source>
+        <translation>无变化</translation>
+    </message>
+    <message>
+        <source>Highlights softened</source>
+        <translation>已压低高光</translation>
     </message>
     <message>
         <source>At this size the photo may look soft.</source>

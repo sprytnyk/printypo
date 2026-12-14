@@ -13,6 +13,7 @@ namespace {
 
 struct Stats {
     double mean = 0.0;
+    double p25 = 0.0;
     double p50 = 0.0;
     double p995 = 0.0;
 };
@@ -90,6 +91,7 @@ Stats analyse(const QImage &image)
         }
         return 1.0;
     };
+    stats.p25 = percentile(0.25);
     stats.p50 = percentile(0.50);
     stats.p995 = percentile(0.995);
     return stats;
@@ -106,29 +108,28 @@ PhotoTone ToneEngine::suggest(const QImage &linearSample)
     if (stats.mean <= 0.0)
         return tone;
 
-    double exposure = 0.0;
-    if (stats.mean < 0.16)
-        exposure = std::min(0.35, std::log2(0.18 / stats.mean));
+    if (stats.mean < 0.16) {
+        tone.exposureEv = std::min(0.35, std::log2(0.18 / stats.mean));
+        if (stats.p995 > 0.0)
+            tone.exposureEv =
+                std::min(tone.exposureEv, std::max(0.0, std::log2(0.98 / stats.p995)));
+        // Keep the lift small when even the highlights are dark.
+        if (stats.p995 < 0.22)
+            tone.exposureEv = std::min(tone.exposureEv, 0.15);
+    } else if (stats.p25 > 0.25 && stats.p25 < 0.75) {
+        // Stop darkening as soon as one of these brightness limits is reached.
+        const double meanScale = 0.48 / stats.mean;
+        const double medianScale = 0.50 / stats.p50;
+        const double lowerQuartileScale = 0.25 / stats.p25;
+        const double minimumScale = std::max({meanScale, medianScale, lowerQuartileScale});
+        tone.exposureEv = std::clamp(std::log2(minimumScale), -0.35, 0.0);
+    }
 
-    // Protect the brightest content from clipping.
-    if (stats.p995 > 0.0)
-        exposure = std::min(exposure, std::max(0.0, std::log2(0.98 / stats.p995)));
-
-    // A deliberately dark scene should stay dark: only a small lift.
-    if (stats.p995 < 0.22)
-        exposure = std::min(exposure, 0.15);
-
-    // A bright or correctly exposed frame needs no help.
-    if (stats.mean >= 0.45)
-        exposure = 0.0;
-
-    exposure = std::clamp(exposure, 0.0, 0.35);
-    tone.exposureEv = exposure;
-
-    if (exposure > 0.0)
+    if (tone.exposureEv > 0.0)
         tone.shadowLift = std::clamp((0.16 - stats.p50) * 0.6, 0.0, 0.12);
-    if (stats.p995 > 0.95)
-        tone.highlightCompress = std::min(0.06, (stats.p995 - 0.95) * 1.2);
+    const double highlightAfterDarkening = stats.p995 * std::exp2(std::min(0.0, tone.exposureEv));
+    if (highlightAfterDarkening > 0.95)
+        tone.highlightCompress = std::min(0.06, (highlightAfterDarkening - 0.95) * 1.2);
     return tone;
 }
 

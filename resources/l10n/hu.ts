@@ -113,16 +113,16 @@
             <translation>Háttérbe</translation>
         </message>
         <message>
-            <source>Automatic fix</source>
-            <translation>Automatikus javítás</translation>
+            <source>Auto exposure</source>
+            <translation>Automatikus expozíció</translation>
         </message>
         <message>
-            <source>Gently adjusts light and colour for printing.</source>
-            <translation>Finoman igazítja a fényt és a színt a nyomtatáshoz.</translation>
+            <source>Brightens dark photos, darkens overly bright ones, and softens highlights.</source>
+            <translation>Világosítja a sötét fotókat, sötétíti a túl világosakat, és tompítja a legvilágosabb részeket.</translation>
         </message>
         <message>
-            <source>Gentle light and colour correction</source>
-            <translation>Finom fény- és színjavítás</translation>
+            <source>Exposure adjusted</source>
+            <translation>Expozíció beállítva</translation>
         </message>
         <message>
             <source>Hold to see the original.</source>
@@ -307,8 +307,12 @@
             <translation>Kikapcsolva</translation>
         </message>
         <message>
-            <source>This photo needs no correction.</source>
-            <translation>Erre a képre most nincs szükség.</translation>
+            <source>No change</source>
+            <translation>Nincs változás</translation>
+        </message>
+        <message>
+            <source>Highlights softened</source>
+            <translation>Világos részek tompítva</translation>
         </message>
         <message>
             <source>At this size the photo may look soft.</source>

@@ -113,16 +113,16 @@
         <translation>पीछे भेजें</translation>
     </message>
     <message>
-        <source>Automatic fix</source>
-        <translation>स्वतः सुधार</translation>
+        <source>Auto exposure</source>
+        <translation>स्वचालित एक्सपोज़र</translation>
     </message>
     <message>
-        <source>Gently adjusts light and colour for printing.</source>
-        <translation>प्रिंट के लिए रोशनी और रंग हल्के से ठीक करता है।</translation>
+        <source>Brightens dark photos, darkens overly bright ones, and softens highlights.</source>
+        <translation>अँधेरी फ़ोटो को उजला करता है, ज़रूरत से ज़्यादा उजली फ़ोटो को गहरा करता है और चमकीले हिस्सों की चमक कम करता है।</translation>
     </message>
     <message>
-        <source>Gentle light and colour correction</source>
-        <translation>हल्का प्रकाश और रंग सुधार</translation>
+        <source>Exposure adjusted</source>
+        <translation>एक्सपोज़र समायोजित</translation>
     </message>
     <message>
         <source>Hold to see the original.</source>
@@ -308,8 +308,12 @@
         <translation>बंद</translation>
     </message>
     <message>
-        <source>This photo needs no correction.</source>
-        <translation>इस तस्वीर को अभी सुधार की ज़रूरत नहीं।</translation>
+        <source>No change</source>
+        <translation>कोई बदलाव नहीं</translation>
+    </message>
+    <message>
+        <source>Highlights softened</source>
+        <translation>चमकीले हिस्सों की चमक कम की गई</translation>
     </message>
     <message>
         <source>At this size the photo may look soft.</source>

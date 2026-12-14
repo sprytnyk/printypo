@@ -113,16 +113,16 @@
         <translation>Send backward</translation>
     </message>
     <message>
-        <source>Automatic fix</source>
-        <translation>Automatic fix</translation>
+        <source>Auto exposure</source>
+        <translation>Auto exposure</translation>
     </message>
     <message>
-        <source>Gently adjusts light and colour for printing.</source>
-        <translation>Gently adjusts light and colour for printing.</translation>
+        <source>Brightens dark photos, darkens overly bright ones, and softens highlights.</source>
+        <translation>Brightens dark photos, darkens overly bright ones, and softens highlights.</translation>
     </message>
     <message>
-        <source>Gentle light and colour correction</source>
-        <translation>Gentle light and colour correction</translation>
+        <source>Exposure adjusted</source>
+        <translation>Exposure adjusted</translation>
     </message>
     <message>
         <source>Hold to see the original.</source>
@@ -308,8 +308,12 @@
         <translation>Off</translation>
     </message>
     <message>
-        <source>This photo needs no correction.</source>
-        <translation>This photo needs no correction.</translation>
+        <source>No change</source>
+        <translation>No change</translation>
+    </message>
+    <message>
+        <source>Highlights softened</source>
+        <translation>Highlights softened</translation>
     </message>
     <message>
         <source>At this size the photo may look soft.</source>

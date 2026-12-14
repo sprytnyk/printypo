@@ -113,16 +113,16 @@
         <translation>Enviar atrás</translation>
     </message>
     <message>
-        <source>Automatic fix</source>
-        <translation>Corrección automática</translation>
+        <source>Auto exposure</source>
+        <translation>Exposición automática</translation>
     </message>
     <message>
-        <source>Gently adjusts light and colour for printing.</source>
-        <translation>Ajusta con suavidad la luz y el color para la impresión.</translation>
+        <source>Brightens dark photos, darkens overly bright ones, and softens highlights.</source>
+        <translation>Aclara las fotos oscuras, oscurece las demasiado claras y atenúa las luces intensas.</translation>
     </message>
     <message>
-        <source>Gentle light and colour correction</source>
-        <translation>Corrección suave de luz y color</translation>
+        <source>Exposure adjusted</source>
+        <translation>Exposición ajustada</translation>
     </message>
     <message>
         <source>Hold to see the original.</source>
@@ -308,8 +308,12 @@
         <translation>Desactivada</translation>
     </message>
     <message>
-        <source>This photo needs no correction.</source>
-        <translation>Esta foto no necesita corrección.</translation>
+        <source>No change</source>
+        <translation>Sin cambios</translation>
+    </message>
+    <message>
+        <source>Highlights softened</source>
+        <translation>Luces intensas atenuadas</translation>
     </message>
     <message>
         <source>At this size the photo may look soft.</source>

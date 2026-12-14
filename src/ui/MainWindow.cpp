@@ -3252,17 +3252,16 @@ void MainWindow::buildUi()
     auto *toneRow = new QHBoxLayout;
     m_autoCheck = new ToggleSwitch(photoTab);
     m_autoCheck->setObjectName(QStringLiteral("autoToneSwitch"));
-    m_autoCheck->setAccessibleName(QCoreApplication::translate("Printypo", "Automatic fix"));
-    m_autoCheck->setToolTip(
-        QCoreApplication::translate("Printypo", "Gently adjusts light and colour for printing."));
+    m_autoCheck->setAccessibleName(QCoreApplication::translate("Printypo", "Auto exposure"));
+    m_autoCheck->setToolTip(QCoreApplication::translate(
+        "Printypo", "Brightens dark photos, darkens overly bright ones, and softens highlights."));
     auto *toneText = new QVBoxLayout;
-    auto *toneTitle =
-        new QLabel(QCoreApplication::translate("Printypo", "Automatic fix"), photoTab);
+    auto *toneTitle = new QLabel(m_autoCheck->accessibleName(), photoTab);
     QFont toneFont = toneTitle->font();
     toneFont.setWeight(QFont::DemiBold);
     toneTitle->setFont(toneFont);
-    m_autoHint = new QLabel(
-        QCoreApplication::translate("Printypo", "Gentle light and colour correction"), photoTab);
+    m_autoHint = new QLabel(photoTab);
+    m_autoHint->setObjectName(QStringLiteral("autoExposureStatus"));
     markSecondaryText(m_autoHint);
     m_autoHint->setWordWrap(true);
     toneText->addWidget(toneTitle);
@@ -4094,11 +4093,7 @@ std::optional<Frame> MainWindow::photoPayload(const QString &path, const Page &p
         showProblem(loaded.error().message);
         return std::nullopt;
     }
-    Frame frame = makeInitialFrame(loaded.value(), page);
-    const QImage toneSample = ColorPipeline::toLinear(loaded.value(), ColorRecipe{}, 1000);
-    frame.tone = ToneEngine::suggest(toneSample);
-    frame.autoTone = false;
-    return frame;
+    return makeInitialFrame(loaded.value(), page);
 }
 
 void MainWindow::addFilesAt(const QStringList &paths, const QString &slotId)
@@ -4131,9 +4126,7 @@ void MainWindow::addFilesAt(const QStringList &paths, const QString &slotId)
                 const auto source = m_store.cached(frame.sourcePath);
                 if (source && source->size().width() != source->size().height()) {
                     built.landscape = source->size().width() > source->size().height();
-                    const PhotoTone tone = frame.tone;
                     frame = makeInitialFrame(*source, built);
-                    frame.tone = tone;
                 }
             }
             frame.autoPlaced = true;
@@ -5415,7 +5408,12 @@ void MainWindow::syncFrameControls()
     m_backwardButton->setEnabled(hasSelection);
     m_autoCheck->setEnabled(hasSelection);
     m_brightnessSlider->setEnabled(hasSelection);
-    m_originalButton->setEnabled(hasSelection);
+    const PhotoTone autoAdjustment =
+        frame && frame->autoTone ? sanitiseTone(frame->tone) : PhotoTone{};
+    const bool hasAutoAdjustment = autoAdjustment != PhotoTone{};
+    m_originalButton->setVisible(hasAutoAdjustment);
+    if (!hasAutoAdjustment && m_showOriginal)
+        showOriginalPressed(false);
     if (m_batchButton)
         m_batchButton->setEnabled(hasSelection);
     m_widthSpin->setEnabled(hasSelection);
@@ -5449,12 +5447,12 @@ void MainWindow::syncFrameControls()
         if (m_autoHint) {
             if (!frame->autoTone)
                 m_autoHint->setText(QCoreApplication::translate("Printypo", "Off"));
-            else if (frame->tone == PhotoTone{})
-                m_autoHint->setText(
-                    QCoreApplication::translate("Printypo", "This photo needs no correction."));
+            else if (!hasAutoAdjustment)
+                m_autoHint->setText(QCoreApplication::translate("Printypo", "No change"));
+            else if (autoAdjustment.exposureEv == 0.0 && autoAdjustment.shadowLift == 0.0)
+                m_autoHint->setText(QCoreApplication::translate("Printypo", "Highlights softened"));
             else
-                m_autoHint->setText(
-                    QCoreApplication::translate("Printypo", "Gentle light and colour correction"));
+                m_autoHint->setText(QCoreApplication::translate("Printypo", "Exposure adjusted"));
         }
         m_brightnessSlider->setValue(brightnessEvToSlider(frame->brightness));
         const auto image = m_previewImages.constFind(frame->id);
@@ -6852,10 +6850,14 @@ void MainWindow::toggleAutoTone(bool enabled)
     Frame updated = *frame;
     updated.autoTone = enabled;
     if (enabled) {
-        if (const std::optional<SourceImage> source = m_store.cached(frame->sourcePath)) {
-            const QImage sample = ColorPipeline::toLinear(*source, ColorRecipe{}, 1000);
-            updated.tone = ToneEngine::suggest(sample);
+        const Result<SourceImage> source = m_store.load(frame->sourcePath, ImportPolicy{});
+        if (!source) {
+            syncFrameControls();
+            showProblem(source.error().message);
+            return;
         }
+        const QImage sample = ColorPipeline::toLinear(source.value(), ColorRecipe{}, 1000);
+        updated.tone = ToneEngine::suggest(sample);
     }
     m_controller.apply(FrameChange{updated.id, updated});
 }
