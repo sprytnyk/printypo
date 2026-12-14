@@ -20,5 +20,6 @@ repos:
         name: Check C++ with clang-tidy (advisory)
         entry: sh tools/check-cpp.sh
         language: system
+        stages: [manual]
         files: ^(src|tests)/.*\.cpp$
         verbose: true

@@ -95,8 +95,14 @@ build DEB, RPM and AppImage artifacts and publish their SHA-256 checksums.
 
 Install `pre-commit` and `clang-format`, then run `pre-commit install` in the
 checkout. The hook formats the C++ files in each commit with `.clang-format`.
-`clang-tidy` is optional. If installed, it reads `build/dev/compile_commands.json`
-after `cmake --preset dev` and reports findings without blocking the commit.
+
+Before a release, install `clang-tidy` and check the C++ source and test files.
+
+```sh
+cmake --preset dev
+cmake --build --preset dev
+pre-commit run clang-tidy --hook-stage manual --all-files
+```
 
 ## License
 
