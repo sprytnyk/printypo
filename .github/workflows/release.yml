@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   tests:
@@ -26,13 +26,18 @@ jobs:
         run: |
           apt-get update -qq
           apt-get install -y --no-install-recommends \
-              git ca-certificates build-essential debhelper cmake ninja-build \
+              git ca-certificates build-essential debhelper cmake ninja-build pkg-config \
               qt6-base-dev qt6-tools-dev-tools qt6-l10n-tools libxkbcommon-dev \
               liblcms2-dev libcups2-dev zlib1g-dev \
               poppler-utils
       - uses: actions/checkout@v5
-      - name: Build the package
-        run: dpkg-buildpackage -us -uc -b
+        with:
+          persist-credentials: false
+      - name: Build and check the package
+        run: |
+          dpkg-buildpackage -us -uc -b
+          apt-get install -y ../printypo_[0-9]*_${{ matrix.arch }}.deb
+          QT_QPA_PLATFORM=minimal PRINTYPO_NO_CUPS=1 printypo --startup-probe
       - name: Stage the package
         run: |
           mkdir -p out
@@ -41,6 +46,7 @@ jobs:
         with:
           name: deb-${{ matrix.arch }}
           path: out/
+          if-no-files-found: error
 
   ubuntu-deb:
     name: Ubuntu 24.04 / Mint 22 deb ${{ matrix.arch }}
@@ -60,6 +66,8 @@ jobs:
               qt6-base-dev qt6-tools-dev-tools qt6-l10n-tools libxkbcommon-dev \
               liblcms2-dev libcups2-dev zlib1g-dev poppler-utils
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Build and check the package
         run: |
           dpkg-buildpackage -us -uc -b
@@ -74,6 +82,7 @@ jobs:
         with:
           name: ubuntu-deb-${{ matrix.arch }}
           path: out/
+          if-no-files-found: error
 
   rpm:
     name: rpm ${{ matrix.arch }}
@@ -92,19 +101,25 @@ jobs:
               qt6-qtbase-devel qt6-linguist lcms2-devel cups-devel \
               zlib-devel
       - uses: actions/checkout@v5
-      - name: Build the package
+        with:
+          persist-credentials: false
+      - name: Build and check the package
         run: |
           rpmbuild -bb packaging/printypo.spec \
               --define "_topdir $PWD/build/rpm" \
               --define "printypo_source $PWD"
+          dnf install -y --setopt=install_weak_deps=False \
+              build/rpm/RPMS/${{ matrix.arch }}/printypo-[0-9]*.rpm
+          QT_QPA_PLATFORM=minimal PRINTYPO_NO_CUPS=1 printypo --startup-probe
       - name: Stage the package
         run: |
           mkdir -p out
-          cp build/rpm/RPMS/*/printypo-*.rpm out/
+          cp build/rpm/RPMS/${{ matrix.arch }}/printypo-[0-9]*.rpm out/
       - uses: actions/upload-artifact@v4
         with:
           name: rpm-${{ matrix.arch }}
           path: out/
+          if-no-files-found: error
 
   appimage:
     name: AppImage
@@ -120,6 +135,8 @@ jobs:
               libxkbcommon-dev liblcms2-dev libcups2-dev zlib1g-dev \
               librsvg2-bin poppler-utils curl file
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Build the release binary
         run: |
           cmake --preset release
@@ -139,30 +156,36 @@ jobs:
         with:
           name: appimage
           path: build/release/Printypo-*-x86_64.AppImage
+          if-no-files-found: error
 
-  release:
-    name: Upload to the release
-    if: startsWith(github.ref, 'refs/tags/v')
+  collect:
+    name: Collect packages for local signing
     needs: [tests, deb, ubuntu-deb, rpm, appimage]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: dist
-      - name: Flatten and checksum
+          merge-multiple: true
+      - name: Check the package set and write checksums
+        working-directory: dist
         run: |
-          mkdir -p flat
-          find dist -type f -exec cp {} flat/ \;
-          cd flat
-          sha256sum * > SHA256SUMS
-          cat SHA256SUMS
-      - name: Upload the assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release view "${GITHUB_REF_NAME}" -R "${GITHUB_REPOSITORY}" || \
-              gh release create "${GITHUB_REF_NAME}" -R "${GITHUB_REPOSITORY}" \
-                  --verify-tag --title "Printypo ${GITHUB_REF_NAME#v}" \
-                  --generate-notes
-          gh release upload "${GITHUB_REF_NAME}" -R "${GITHUB_REPOSITORY}" \
-              --clobber flat/*
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+              version=${GITHUB_REF_NAME#v}
+          else
+              appimage=(Printypo-*-x86_64.AppImage)
+              version=${appimage[0]#Printypo-}
+              version=${version%-x86_64.AppImage}
+          fi
+          sha256sum \
+              "printypo_${version}_amd64.deb" \
+              "printypo_${version}_ubuntu24.04_amd64.deb" \
+              "printypo-${version}-"*.x86_64.rpm \
+              "Printypo-${version}-x86_64.AppImage" > SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" -eq 4
+          sha256sum --strict -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: printypo-release
+          path: dist/
+          if-no-files-found: error

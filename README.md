@@ -98,8 +98,6 @@ and printer options. CI creates the sample before running the suite. Tests do
 not send a job to a printer.
 
 CI runs the tests in a Fedora 44 container using Fedora's Qt packages.
-Tagged releases build DEB, RPM and AppImage artifacts and publish their
-SHA-256 checksums.
 The development test preset runs up to four test programs at a time.
 
 ## Pre-commit checks
@@ -113,6 +111,33 @@ Before a release, install `clang-tidy` and check the C++ source and test files.
 cmake --preset dev
 cmake --build --preset dev
 pre-commit run clang-tidy --hook-stage manual --all-files
+```
+
+## Releases
+
+Match the versions in `CMakeLists.txt`, `debian/changelog` and
+`packaging/printypo.spec` to the signed `vX.Y.Z` tag. Pushing the tag starts
+the **Release packages** workflow. It runs the test suite, builds and starts
+each package, and collects the four packages and `SHA256SUMS` in the
+`printypo-release` artifact.
+
+After the tagged run passes, download the artifact into an empty directory.
+Verify the packages and sign the checksums on the machine that holds the
+release key.
+
+```sh
+gh run download RUN_ID -n printypo-release -D build/release-vX.Y.Z
+cd build/release-vX.Y.Z
+sha256sum --strict -c SHA256SUMS &&
+  gpg --local-user 0xC00C0F0D647BD3C6 --armor --detach-sign SHA256SUMS &&
+  gpg --verify SHA256SUMS.asc SHA256SUMS
+```
+
+Publish the four packages, `SHA256SUMS` and `SHA256SUMS.asc` together.
+
+```sh
+gh release create vX.Y.Z --verify-tag --title 'Printypo X.Y.Z' --generate-notes \
+  ./*.deb ./*.rpm ./*.AppImage SHA256SUMS SHA256SUMS.asc
 ```
 
 ## License
