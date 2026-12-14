@@ -8,11 +8,19 @@
 
 namespace pp {
 
+namespace {
+
+QString serverQueueName(const QString &destination)
+{
+    // The local CUPS client handles instances. The server uses the queue name.
+    return destination.section(QLatin1Char('/'), 0, 0);
+}
+
+} // namespace
+
 RealCupsBackend::RealCupsBackend() : m_owned(new RealCupsCall), m_call(m_owned.get()) {}
 
-// m_call is deliberately not owned: an injected CupsCall (tests) must outlive
-// the backend, so the caller keeps it. m_owned only keeps the default call
-// alive for the constructor above.
+// The caller owns any injected CupsCall and must keep it alive for the backend.
 RealCupsBackend::RealCupsBackend(CupsCall *call) : m_call(call)
 {
     if (!m_call) {
@@ -64,9 +72,8 @@ SubmitOutcome RealCupsBackend::submit(const QString &queue, const ExportArtifact
     else
         add(QStringLiteral("media-col"), ticket.mediaCollection);
     add(QStringLiteral("copies"), QString::number(ticket.copies));
-    // The rendered PDF page is already the logical media size, so fit-to-page
-    // neither adds nor removes scaling; sending the resolved choice keeps the
-    // job attributes honest instead of silently forcing one value.
+    // The PDF already matches the logical media size. Send the fit-to-page
+    // value from the ticket with the other job settings.
     add(QStringLiteral("fit-to-page"),
         ticket.scaleToFit ? QStringLiteral("true") : QStringLiteral("false"));
     add(QStringLiteral("job-name"), QStringLiteral("Printypo"));
@@ -98,7 +105,7 @@ SubmitOutcome RealCupsBackend::submit(const QString &queue, const ExportArtifact
     // driver default applies and sending a made-up keyword would be wrong.
     add(QStringLiteral("Duplex"), ticket.duplexOption);
 
-    const CupsCallResult call = m_call->printFile(queue, artifact.path, options);
+    const CupsCallResult call = m_call->printFile(serverQueueName(queue), artifact.path, options);
     SubmitOutcome outcome;
     outcome.detail = call.detail;
     if (call.jobId > 0) {
@@ -120,8 +127,9 @@ Result<QList<QueuedPrintJob>> RealCupsBackend::activeJobs(const QString &queue)
 {
     cups_job_t *jobs = nullptr;
     clearCupsError();
-    const int count = cupsGetJobs2(CUPS_HTTP_DEFAULT, &jobs, queue.toUtf8().constData(), 1,
-                                   CUPS_WHICHJOBS_ACTIVE);
+    const QByteArray queueName = serverQueueName(queue).toUtf8();
+    const int count =
+        cupsGetJobs2(CUPS_HTTP_DEFAULT, &jobs, queueName.constData(), 1, CUPS_WHICHJOBS_ACTIVE);
     const ipp_status_t status = cupsLastError();
     QList<QueuedPrintJob> result;
     for (int i = 0; i < count; ++i) {
@@ -157,9 +165,10 @@ Result<QList<QueuedPrintJob>> RealCupsBackend::activeJobs(const QString &queue)
 Result<void> RealCupsBackend::cancelJob(const QString &queue, int jobId)
 {
     // Job id zero means all jobs to libcups. Always address an individual job.
-    if (!queue.isEmpty() && jobId > 0) {
+    const QByteArray queueName = serverQueueName(queue).toUtf8();
+    if (!queueName.isEmpty() && jobId > 0) {
         const ipp_status_t status =
-            cupsCancelJob2(CUPS_HTTP_DEFAULT, queue.toUtf8().constData(), jobId, 0);
+            cupsCancelJob2(CUPS_HTTP_DEFAULT, queueName.constData(), jobId, 0);
         if (status < IPP_STATUS_ERROR_BAD_REQUEST)
             return {};
     }

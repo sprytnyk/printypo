@@ -31,7 +31,7 @@ struct MediaTypeCapability {
 };
 
 struct PrinterCapabilities {
-    QString queueName;
+    QString queueName; ///< CUPS destination, optionally queue/instance
     QString displayName;
     QString manufacturer;
     QString modelName;

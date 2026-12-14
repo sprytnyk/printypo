@@ -597,10 +597,13 @@ class StubCupsCall : public CupsCall
 public:
     CupsCallResult result;
     int calls = 0;
+    QString queue;
     QStringList options;
-    CupsCallResult printFile(const QString &, const QString &, const QStringList &sent) override
+    CupsCallResult printFile(const QString &destination, const QString &,
+                             const QStringList &sent) override
     {
         ++calls;
+        queue = destination;
         options = sent;
         return result;
     }
@@ -620,13 +623,16 @@ void TestJobController::realAdapterClassifiesUncertainWithoutRetry()
     artifact.path = m_imagePath;
     const SubmitOutcome outcome = backend.submit(ticket.queueName, artifact, ticket);
     QCOMPARE(call.calls, 1);
+    QCOMPARE(call.queue, ticket.queueName);
     QCOMPARE(outcome.status, SubmitStatus::Uncertain);
 
     StubCupsCall known;
     known.result.jobId = 9;
     RealCupsBackend knownBackend(&known);
+    ticket.queueName += QStringLiteral("/photo-premium-borderless");
     const SubmitOutcome knownOutcome = knownBackend.submit(ticket.queueName, artifact, ticket);
     QCOMPARE(known.calls, 1);
+    QCOMPARE(known.queue, QStringLiteral("FakeQueue"));
     QCOMPARE(knownOutcome.status, SubmitStatus::KnownJob);
     QCOMPARE(knownOutcome.jobId, 9);
 }

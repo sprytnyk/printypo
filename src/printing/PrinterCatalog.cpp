@@ -6,24 +6,16 @@
 #include <QDebug>
 #include <QFile>
 #include <QJsonArray>
+#include <QScopeGuard>
 
 #include <algorithm>
 #include <cups/cups.h>
 #include <cups/ppd.h>
 #include <memory>
 
-// CUPS 2.x dropped cupsSetError() from its public headers, but libcups still
-// exports the setter its own client code uses. Declared weak: if a future CUPS
-// stops exporting it, the reference stays null and an empty enumeration simply
-// keeps the old, sticky behaviour instead of the program failing to link.
-//
-// This declaration belongs at global scope. Inside the unnamed namespace it
-// would have internal linkage, which contradicts what it declares: a function
-// that libcups defines in another translation unit. GCC happens to emit a weak
-// undefined reference for it anyway, but that is compiler behaviour, not a
-// promise, and the linkage in the source would be wrong. At global scope the
-// reference is a weak undefined symbol: resolved against libcups when it
-// exports one, left null when it does not.
+// Some CUPS 2.x libraries export this setter even though the public headers omit it.
+// Declare it at global scope for external linkage. The weak reference stays null
+// if libcups omits the symbol, so the app still links.
 extern "C" __attribute__((weak)) void _cupsSetError(ipp_status_t status, const char *message,
                                                     int localize);
 
@@ -154,10 +146,7 @@ LookupAnswer classifyDestinationLookup(int count, int lastError)
 {
     if (count > 0)
         return LookupAnswer::Printers;
-    // libcups reports a failed lookup as 0, exactly like "no queues
-    // configured", so the status is the only signal that separates the two.
-    // A negative count is not something libcups returns today; it stays an
-    // error rather than being read as an empty answer.
+    // Both an empty scheduler and a failed lookup can return zero.
     if (count < 0 || lastError != IPP_STATUS_OK)
         return LookupAnswer::Unavailable;
     return LookupAnswer::NoPrinters;
@@ -165,26 +154,20 @@ LookupAnswer classifyDestinationLookup(int count, int lastError)
 
 Result<QList<PrinterCapabilities>> PrinterCatalog::refresh(std::stop_token token) const
 {
-    // The last error is sticky: one left behind by an earlier call would make a
-    // successful, empty enumeration look like a broken scheduler. A real failure
-    // always sets a fresh one, so clearing it here cannot hide anything.
+    // CUPS can leave the previous error in place after a successful empty lookup.
     clearCupsError();
     cups_dest_t *dests = nullptr;
     const int count = cupsGetDests(&dests);
     const int lastError = int(cupsLastError());
-    switch (classifyDestinationLookup(count, lastError)) {
-    case LookupAnswer::Unavailable:
-        // libcups normally returns no array on a failed lookup, but nothing in
-        // its contract promises that, and a leaked one would outlive the call.
+    const auto releaseDests = qScopeGuard([dests, count] {
         if (dests)
             cupsFreeDests(count, dests);
+    });
+    switch (classifyDestinationLookup(count, lastError)) {
+    case LookupAnswer::Unavailable:
         return error(QStringLiteral("cups-unavailable"),
                      QCoreApplication::translate("Printypo", "Printer unavailable."));
     case LookupAnswer::NoPrinters:
-        // A reachable scheduler with no queues is a real answer, not a CUPS
-        // failure, and must not be reported as one.
-        if (dests)
-            cupsFreeDests(count, dests);
         return error(QStringLiteral("no-printers"),
                      QCoreApplication::translate("Printypo", "No printer"));
     case LookupAnswer::Printers:
@@ -193,23 +176,13 @@ Result<QList<PrinterCapabilities>> PrinterCatalog::refresh(std::stop_token token
 
     QList<PrinterCapabilities> result;
     for (int i = 0; i < count; ++i) {
-        if (token.stop_requested()) {
-            // Never hand a half-read queue list to the caller as if it were the
-            // complete answer.
-            cupsFreeDests(count, dests);
+        if (token.stop_requested())
             return error(QStringLiteral("cups-cancelled"),
                          QCoreApplication::translate("Printypo", "The operation was cancelled."));
-        }
         cups_dest_t *dest = &dests[i];
         const QString name = QString::fromLocal8Bit(dest->name);
         PrinterCapabilities capabilities;
-        capabilities.queueName = name;
-        capabilities.displayName = optionValue(dest, "printer-info");
-        if (capabilities.displayName.isEmpty())
-            capabilities.displayName = name;
-        capabilities.deviceUri = optionValue(dest, "device-uri");
-        const QString accepting = optionValue(dest, "printer-is-accepting-jobs");
-        capabilities.online = accepting.isEmpty() || accepting != QLatin1String("false");
+        capabilities.driverIdentity = QStringLiteral("unknown");
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
@@ -218,32 +191,32 @@ Result<QList<PrinterCapabilities>> PrinterCatalog::refresh(std::stop_token token
         if (ppdPath) {
             const QString tempPpd = QString::fromLocal8Bit(ppdPath);
             const auto parsed = LegacyPpdReader::readFile(tempPpd, name);
-            // cupsGetPPD() hands out a temporary file that belongs to the
-            // caller; nothing else deletes it, so one refresh would leak one
-            // file per queue.
+            // CUPS leaves the temporary PPD for the caller to delete.
             if (!QFile::remove(tempPpd))
                 qWarning("Could not remove the temporary PPD %s", qUtf8Printable(tempPpd));
-            if (parsed) {
+            if (parsed)
                 capabilities = parsed.value();
-                capabilities.displayName = optionValue(dest, "printer-info");
-                if (capabilities.displayName.isEmpty())
-                    capabilities.displayName = name;
-                capabilities.deviceUri = optionValue(dest, "device-uri");
-                capabilities.online = accepting.isEmpty() || accepting != QLatin1String("false");
-            } else {
-                capabilities.driverIdentity = QStringLiteral("unknown");
-            }
-        } else {
-            capabilities.driverIdentity = QStringLiteral("unknown");
         }
         if (capabilities.pageSizes.isEmpty()) {
             readIppCapabilities(dest, capabilities);
             if (!capabilities.pageSizes.isEmpty())
                 capabilities.driverIdentity = QStringLiteral("ipp");
         }
+
+        capabilities.queueName = name;
+        capabilities.displayName = optionValue(dest, "printer-info");
+        if (capabilities.displayName.isEmpty())
+            capabilities.displayName = name;
+        capabilities.deviceUri = optionValue(dest, "device-uri");
+        capabilities.online =
+            optionValue(dest, "printer-is-accepting-jobs") != QLatin1String("false");
+        if (dest->instance && dest->instance[0]) {
+            const QString instance = QString::fromLocal8Bit(dest->instance);
+            capabilities.queueName += QLatin1Char('/') + instance;
+            capabilities.displayName += QStringLiteral(" · ") + instance;
+        }
         result.append(capabilities);
     }
-    cupsFreeDests(count, dests);
     return result;
 }
 
