@@ -78,7 +78,8 @@ char lastByte(const QString &path)
 quint64 inodeOf(const QString &path)
 {
 #if defined(Q_OS_UNIX)
-    struct stat info {};
+    struct stat info {
+    };
     if (::stat(QFile::encodeName(path).constData(), &info) != 0)
         return 0;
     return static_cast<quint64>(info.st_ino);
@@ -141,10 +142,11 @@ void TestJobRecovery::uncertainIntentSurvivesRestartWithoutResubmit()
 
     JobJournal journal(path);
     const QUuid id = QUuid::createUuid();
-    QVERIFY(journal.appendIntent(id, QStringLiteral("DCPT730DW"),
-                                 QStringLiteral("abcdef")).ok());
-    QVERIFY(journal.appendOutcome(id, QStringLiteral("uncertain"), -1,
-                                  QStringLiteral("timeout after submit")).ok());
+    QVERIFY(journal.appendIntent(id, QStringLiteral("DCPT730DW"), QStringLiteral("abcdef")).ok());
+    QVERIFY(journal
+                .appendOutcome(id, QStringLiteral("uncertain"), -1,
+                               QStringLiteral("timeout after submit"))
+                .ok());
 
     FakeCupsBackend backend;
     QCOMPARE(backend.submits, 0);
@@ -165,8 +167,10 @@ void TestJobRecovery::journalKeepsOrderAndDetail()
     QVERIFY(journal.appendIntent(first, QStringLiteral("Q1"), QStringLiteral("sha1")).ok());
     QVERIFY(journal.appendOutcome(first, QStringLiteral("queued"), 11).ok());
     QVERIFY(journal.appendIntent(second, QStringLiteral("Q2"), QStringLiteral("sha2")).ok());
-    QVERIFY(journal.appendOutcome(second, QStringLiteral("rejected"), -1,
-                                  QStringLiteral("media unsupported")).ok());
+    QVERIFY(journal
+                .appendOutcome(second, QStringLiteral("rejected"), -1,
+                               QStringLiteral("media unsupported"))
+                .ok());
 
     const QList<JobRecord> entries = journal.entries();
     QCOMPARE(entries.size(), 4);
@@ -183,8 +187,7 @@ void TestJobRecovery::orphanedIntentCountsAsUncertain()
     const QString path = dir.filePath(QStringLiteral("jobs.jsonl"));
     JobJournal journal(path);
     const QUuid crashed = QUuid::createUuid();
-    QVERIFY(journal.appendIntent(crashed, QStringLiteral("DCPT730DW"),
-                                 QStringLiteral("sha")).ok());
+    QVERIFY(journal.appendIntent(crashed, QStringLiteral("DCPT730DW"), QStringLiteral("sha")).ok());
     // No outcome: a crash after the intent but before the submit response.
     QCOMPARE(journal.uncertainCount(), 1);
 }
@@ -353,8 +356,8 @@ void TestJobRecovery::partialLastLineDoesNotSwallowTheNextRecord()
     // with the fragment.
     const QString cutPath = dir.filePath(QStringLiteral("cut.jsonl"));
     JobJournal cut(cutPath);
-    QVERIFY(cut.appendIntent(QUuid::createUuid(), QStringLiteral("Q1"),
-                             QStringLiteral("sha1")).ok());
+    QVERIFY(
+        cut.appendIntent(QUuid::createUuid(), QStringLiteral("Q1"), QStringLiteral("sha1")).ok());
     const qint64 written = QFileInfo(cutPath).size();
     QVERIFY(written > 40);
     QVERIFY(cutJournal(cutPath, written - 15)); // ends inside the record
@@ -423,8 +426,8 @@ void TestJobRecovery::appendWaitsForTheJournalLock()
     QCOMPARE(QFileInfo(path).size(), fat);
 
     other.unlock();
-    QVERIFY(journal.appendIntent(QUuid::createUuid(), QStringLiteral("Q2"),
-                                 QStringLiteral("sha")).ok());
+    QVERIFY(journal.appendIntent(QUuid::createUuid(), QStringLiteral("Q2"), QStringLiteral("sha"))
+                .ok());
 }
 
 void TestJobRecovery::compactionIsNotRepeatedOnEveryAppend()
@@ -437,8 +440,8 @@ void TestJobRecovery::compactionIsNotRepeatedOnEveryAppend()
     QVERIFY(QFileInfo(path).size() > 1024 * 1024);
 
     JobJournal journal(path);
-    QVERIFY(journal.appendIntent(QUuid::createUuid(), QStringLiteral("Q1"),
-                                 QStringLiteral("sha")).ok());
+    QVERIFY(journal.appendIntent(QUuid::createUuid(), QStringLiteral("Q1"), QStringLiteral("sha"))
+                .ok());
     const qint64 compacted = QFileInfo(path).size();
     const quint64 compactedInode = inodeOf(path);
     // The live records alone keep the file above the threshold: a rewrite did
@@ -450,8 +453,8 @@ void TestJobRecovery::compactionIsNotRepeatedOnEveryAppend()
 #endif
 
     // The next append must not pay for another full read-modify-write.
-    QVERIFY(journal.appendIntent(QUuid::createUuid(), QStringLiteral("Q2"),
-                                 QStringLiteral("sha")).ok());
+    QVERIFY(journal.appendIntent(QUuid::createUuid(), QStringLiteral("Q2"), QStringLiteral("sha"))
+                .ok());
 #if defined(Q_OS_UNIX)
     QCOMPARE(inodeOf(path), compactedInode);
 #endif
@@ -474,8 +477,8 @@ void TestJobRecovery::largeJournalIsCompacted()
     for (int i = 0; i < 400; ++i) {
         QJsonObject object;
         object.insert(QStringLiteral("id"), finished.toString(QUuid::WithoutBraces));
-        object.insert(QStringLiteral("state"), i % 2 == 0 ? QStringLiteral("intent")
-                                                         : QStringLiteral("queued"));
+        object.insert(QStringLiteral("state"),
+                      i % 2 == 0 ? QStringLiteral("intent") : QStringLiteral("queued"));
         object.insert(QStringLiteral("detail"), QString::fromLatin1(padding));
         object.insert(QStringLiteral("jobId"), i);
         file.write(QJsonDocument(object).toJson(QJsonDocument::Compact));
@@ -490,8 +493,8 @@ void TestJobRecovery::largeJournalIsCompacted()
     QVERIFY(QFileInfo(path).size() > 1024 * 1024);
 
     JobJournal journal(path);
-    QVERIFY(journal.appendIntent(QUuid::createUuid(), QStringLiteral("Q"),
-                                 QStringLiteral("s")).ok());
+    QVERIFY(
+        journal.appendIntent(QUuid::createUuid(), QStringLiteral("Q"), QStringLiteral("s")).ok());
 
     QVERIFY(QFileInfo(path).size() < 64 * 1024);
     const auto read = journal.readAll();

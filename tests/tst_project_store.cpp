@@ -57,9 +57,6 @@ Frame sampleFrame(const SourceImage &source, const QString &id)
     frame.tone.highlightCompress = 0.02;
     frame.autoTone = true;
     frame.brightness = -0.05;
-    frame.filter = QStringLiteral("vintage");
-    frame.filterStrength = 64;
-    frame.upscale = true;
     return frame;
 }
 
@@ -113,19 +110,17 @@ DocumentSnapshot singleFrameDocument(const SourceImage &source, const QString &i
 
 bool closeFrame(const Frame &a, const Frame &b)
 {
-    return a.id == b.id && a.sourcePath == b.sourcePath && a.sourceSha256 == b.sourceSha256
-        && std::abs(a.cx - b.cx) <= 0.001 && std::abs(a.cy - b.cy) <= 0.001
-        && std::abs(a.width - b.width) <= 0.001 && std::abs(a.height - b.height) <= 0.001
-        && std::abs(a.angleDeg - b.angleDeg) <= 0.001
-        && std::abs(a.imageRotationDeg - b.imageRotationDeg) <= 0.001
-        && std::abs(a.zoom - b.zoom) <= 0.0001
-        && std::abs(a.cropCenter.x() - b.cropCenter.x()) <= 0.0001
-        && std::abs(a.cropCenter.y() - b.cropCenter.y()) <= 0.0001 && a.fit == b.fit
-        && a.autoPlaced == b.autoPlaced && a.tone == b.tone && a.autoTone == b.autoTone
-        && std::abs(a.brightness - b.brightness) <= 1e-6 && a.filter == b.filter
-        && a.filterStrength == b.filterStrength && a.upscale == b.upscale
-        && a.label == b.label && a.paperOverride == b.paperOverride
-        && std::abs(a.paperEv - b.paperEv) <= 1e-9;
+    return a.id == b.id && a.sourcePath == b.sourcePath && a.sourceSha256 == b.sourceSha256 &&
+           std::abs(a.cx - b.cx) <= 0.001 && std::abs(a.cy - b.cy) <= 0.001 &&
+           std::abs(a.width - b.width) <= 0.001 && std::abs(a.height - b.height) <= 0.001 &&
+           std::abs(a.angleDeg - b.angleDeg) <= 0.001 &&
+           std::abs(a.imageRotationDeg - b.imageRotationDeg) <= 0.001 &&
+           std::abs(a.zoom - b.zoom) <= 0.0001 &&
+           std::abs(a.cropCenter.x() - b.cropCenter.x()) <= 0.0001 &&
+           std::abs(a.cropCenter.y() - b.cropCenter.y()) <= 0.0001 && a.fit == b.fit &&
+           a.autoPlaced == b.autoPlaced && a.tone == b.tone && a.autoTone == b.autoTone &&
+           std::abs(a.brightness - b.brightness) <= 1e-6 && a.label == b.label &&
+           a.paperOverride == b.paperOverride && std::abs(a.paperEv - b.paperEv) <= 1e-9;
 }
 
 QJsonObject readJson(const QString &path)
@@ -279,6 +274,7 @@ void TestProjectStore::initTestCase()
 void TestProjectStore::roundTripKeepsEveryTransform()
 {
     DocumentSnapshot original = sampleDocument(m_red, m_blue);
+    original.draftQuality = true;
     // Trial-sheet fields: a numbered variant with its own paper tone.
     original.pages[0].frames[0].label = QStringLiteral("3");
     original.pages[0].frames[0].paperOverride = true;
@@ -301,6 +297,7 @@ void TestProjectStore::roundTripKeepsEveryTransform()
     QCOMPARE(restored.recipe, original.recipe);
     QVERIFY(restored.recipe.grayscale);
     QCOMPARE(restored.fineQuality, original.fineQuality);
+    QCOMPARE(restored.draftQuality, original.draftQuality);
     QVERIFY(!restored.fineQuality);
     QCOMPARE(restored.pages.at(0).paper.type, PaperType::Matte);
     QCOMPARE(restored.pages.at(1).paper.type, PaperType::Glossy);
@@ -313,8 +310,8 @@ void TestProjectStore::roundTripKeepsEveryTransform()
         QCOMPARE(restored.pages.at(p).landscape, original.pages.at(p).landscape);
         QCOMPARE(restored.pages.at(p).frames.size(), original.pages.at(p).frames.size());
         for (int f = 0; f < original.pages.at(p).frames.size(); ++f) {
-            QVERIFY(closeFrame(restored.pages.at(p).frames.at(f),
-                               original.pages.at(p).frames.at(f)));
+            QVERIFY(
+                closeFrame(restored.pages.at(p).frames.at(f), original.pages.at(p).frames.at(f)));
         }
     }
     QCOMPARE(fileSha256(m_redPath), m_redSha);
@@ -408,7 +405,8 @@ void TestProjectStore::blockedRelativeSourceKeepsRelinkInformation()
     QVERIFY(issue.blocked);
     QVERIFY(issue.path.isEmpty());
     // The hint is the cleaned stored path, not a resolved or verified file.
-    QCOMPARE(issue.refusedPath, QDir::cleanPath(m_dir.filePath(QStringLiteral("relink-elsewhere.png"))));
+    QCOMPARE(issue.refusedPath,
+             QDir::cleanPath(m_dir.filePath(QStringLiteral("relink-elsewhere.png"))));
 }
 
 void TestProjectStore::absoluteSourceIsRefused()
@@ -591,7 +589,8 @@ void TestProjectStore::portableCopyDoesNotStoreAbsolutePaths()
 
     const QJsonObject root = readJson(path);
     for (const QJsonValue &pageValue : root.value(QStringLiteral("pages")).toArray()) {
-        for (const QJsonValue &frameValue : pageValue.toObject().value(QStringLiteral("frames")).toArray()) {
+        for (const QJsonValue &frameValue :
+             pageValue.toObject().value(QStringLiteral("frames")).toArray()) {
             const QString stored = frameValue.toObject().value(QStringLiteral("source")).toString();
             QVERIFY2(stored.contains(QStringLiteral(".files/")), qPrintable(stored));
             QVERIFY(!QDir::isAbsolutePath(stored));
@@ -626,9 +625,8 @@ void TestProjectStore::portableBundleSymlinkIsRefused()
 
     // Nothing was copied through the link, the link is untouched and no
     // half-written project was left behind.
-    const QStringList leaked =
-        QDir(outside).entryList(QDir::AllEntries | QDir::Hidden | QDir::System
-                                | QDir::NoDotAndDotDot);
+    const QStringList leaked = QDir(outside).entryList(QDir::AllEntries | QDir::Hidden |
+                                                       QDir::System | QDir::NoDotAndDotDot);
     QVERIFY2(leaked.isEmpty(), qPrintable(leaked.join(QLatin1Char(','))));
     QVERIFY(QFileInfo(bundle).isSymLink());
     QVERIFY(!QFileInfo::exists(path));
@@ -781,8 +779,9 @@ void TestProjectStore::portableCopyReplacementLeavesNoBackup()
     const auto other = images.load(otherPath, ImportPolicy{});
     QVERIFY(other.ok());
 
-    const auto saved = store.save(path, singleFrameDocument(other.value(), QStringLiteral("frame-replaced")),
-                                  SaveMode::Portable);
+    const auto saved =
+        store.save(path, singleFrameDocument(other.value(), QStringLiteral("frame-replaced")),
+                   SaveMode::Portable);
     if (!saved)
         QFAIL(qPrintable(saved.error().message));
 
@@ -977,7 +976,8 @@ void TestProjectStore::portableBundleCanBeResaved()
     DocumentSnapshot document = first.value().document;
     for (const Page &page : document.pages) {
         for (const Frame &frame : page.frames)
-            QVERIFY2(frame.sourcePath.contains(QStringLiteral(".files")), qPrintable(frame.sourcePath));
+            QVERIFY2(frame.sourcePath.contains(QStringLiteral(".files")),
+                     qPrintable(frame.sourcePath));
     }
     QVERIFY(store.save(path, document, SaveMode::Portable).ok());
     QCOMPARE(QDir(filesDir).entryList(QDir::Files | QDir::Hidden | QDir::System).size(), 2);
@@ -1210,6 +1210,7 @@ void TestProjectStore::versionOneProjectWithoutNewKeysStillLoads()
             frame.remove(QStringLiteral("label"));
             frame.remove(QStringLiteral("paperOverride"));
             frame.remove(QStringLiteral("paperEv"));
+            frame.remove(QStringLiteral("autoTone"));
             frames.replace(f, frame);
         }
         page.insert(QStringLiteral("frames"), frames);
@@ -1226,10 +1227,10 @@ void TestProjectStore::versionOneProjectWithoutNewKeysStillLoads()
             QVERIFY(frame.label.isEmpty());
             QVERIFY(!frame.paperOverride);
             QCOMPARE(frame.paperEv, 0.0);
+            QVERIFY(frame.autoTone);
         }
     }
-    QCOMPARE(loaded.value().document.pages.at(1).paper.name,
-             QStringLiteral("12 × 18 cm (egyedi)"));
+    QCOMPARE(loaded.value().document.pages.at(1).paper.name, QStringLiteral("12 × 18 cm (egyedi)"));
 }
 
 void TestProjectStore::missingAndChangedSourcesKeepTheLayout()

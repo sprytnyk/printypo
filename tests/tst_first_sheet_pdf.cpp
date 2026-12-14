@@ -20,7 +20,8 @@ using namespace pp;
 
 namespace {
 
-const QString kRealPhoto = QStringLiteral("/home/lavx/Downloads/IMG20260830150231.jpg");
+const QString kRealPhoto =
+    qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO", QStringLiteral("/tmp/photoprint-test-photo.jpg"));
 
 QString evidenceDir()
 {
@@ -58,8 +59,8 @@ QString runTool(const QString &program, const QStringList &arguments, int *exitC
     process.start(program, arguments);
     process.waitForFinished(120000);
     *exitCode = process.exitCode();
-    return QString::fromLocal8Bit(process.readAllStandardOutput())
-        + QString::fromLocal8Bit(process.readAllStandardError());
+    return QString::fromLocal8Bit(process.readAllStandardOutput()) +
+           QString::fromLocal8Bit(process.readAllStandardError());
 }
 
 struct Fixture {
@@ -176,7 +177,8 @@ void TestFirstSheetPdf::realPhotoIsDrawnOnRealPaper()
     ImageStore store;
     PageRenderer renderer(store);
     const auto rendered = renderer.renderPage(m_fixture.snapshot, 0, 300.0);
-    if (!rendered) QFAIL(qPrintable(rendered.error().message));
+    if (!rendered)
+        QFAIL(qPrintable(rendered.error().message));
     const QImage page = rendered.value();
 
     QVERIFY(std::abs(page.width() - 210.0 / 25.4 * 300.0) <= 1.0);
@@ -185,8 +187,9 @@ void TestFirstSheetPdf::realPhotoIsDrawnOnRealPaper()
     // Fit mode leaves white paper beside the portrait photograph.
     const QRect leftBand(qRound(30.0 / 25.4 * 300.0), 0, qRound(15.0 / 25.4 * 300.0),
                          page.height());
-    QVERIFY2(meanLuminance(page, leftBand) > 254.999,
-             qPrintable(QStringLiteral("left band luminance %1").arg(meanLuminance(page, leftBand))));
+    QVERIFY2(
+        meanLuminance(page, leftBand) > 254.999,
+        qPrintable(QStringLiteral("left band luminance %1").arg(meanLuminance(page, leftBand))));
 
     // The photograph area is real image content, not a placeholder fill.
     const QRect photoArea(qRound(70.0 / 25.4 * 300.0), qRound(120.0 / 25.4 * 300.0),
@@ -213,7 +216,8 @@ void TestFirstSheetPdf::pdfIsVerifiableWithoutPrinter()
     options.developerMarks = true;
     options.verifySources = true;
     const auto artifact = renderer.writePdf(m_fixture.snapshot, pdfPath, {}, options);
-    if (!artifact) QFAIL(qPrintable(artifact.error().message));
+    if (!artifact)
+        QFAIL(qPrintable(artifact.error().message));
 
     QVERIFY(QFileInfo::exists(pdfPath));
     QCOMPARE(artifact.value().pageCount, 1);
@@ -224,12 +228,13 @@ void TestFirstSheetPdf::pdfIsVerifiableWithoutPrinter()
     int exitCode = -1;
     const QString info = runTool(QStringLiteral("pdfinfo"), {pdfPath}, &exitCode);
     QCOMPARE(exitCode, 0);
-    const QRegularExpression pageSizeRe(
-        QStringLiteral("Page size:\\s+([0-9.]+) x ([0-9.]+) pts"));
+    const QRegularExpression pageSizeRe(QStringLiteral("Page size:\\s+([0-9.]+) x ([0-9.]+) pts"));
     const auto match = pageSizeRe.match(info);
     QVERIFY2(match.hasMatch(), qPrintable(info));
-    QVERIFY2(std::abs(match.captured(1).toDouble() - 595.2756) < 0.2, qPrintable(match.captured(1)));
-    QVERIFY2(std::abs(match.captured(2).toDouble() - 841.8898) < 0.2, qPrintable(match.captured(2)));
+    QVERIFY2(std::abs(match.captured(1).toDouble() - 595.2756) < 0.2,
+             qPrintable(match.captured(1)));
+    QVERIFY2(std::abs(match.captured(2).toDouble() - 841.8898) < 0.2,
+             qPrintable(match.captured(2)));
 
     const QRegularExpression pagesRe(QStringLiteral("Pages:\\s+(\\d+)"));
     const auto pagesMatch = pagesRe.match(info);
@@ -238,10 +243,11 @@ void TestFirstSheetPdf::pdfIsVerifiableWithoutPrinter()
 
     // Independent renderer: poppler, not our own rasteriser.
     const QString base = evidenceDir() + QStringLiteral("/first-sheet");
-    const QString render = runTool(QStringLiteral("pdftoppm"),
-                                   {QStringLiteral("-r"), QStringLiteral("300"),
-                                    QStringLiteral("-png"), QStringLiteral("-singlefile"), pdfPath, base},
-                                   &exitCode);
+    const QString render =
+        runTool(QStringLiteral("pdftoppm"),
+                {QStringLiteral("-r"), QStringLiteral("300"), QStringLiteral("-png"),
+                 QStringLiteral("-singlefile"), pdfPath, base},
+                &exitCode);
     QCOMPARE(exitCode, 0);
     QVERIFY2(QFileInfo::exists(base + QStringLiteral(".png")), qPrintable(render));
 
@@ -253,8 +259,8 @@ void TestFirstSheetPdf::pdfIsVerifiableWithoutPrinter()
     const double pxPerMm = 300.0 / 25.4;
     auto darkness = [&](int x, int y) {
         const QRgb pixel = rendered.pixel(x, y);
-        const double luminance = 0.2126 * qRed(pixel) + 0.7152 * qGreen(pixel)
-            + 0.0722 * qBlue(pixel);
+        const double luminance =
+            0.2126 * qRed(pixel) + 0.7152 * qGreen(pixel) + 0.0722 * qBlue(pixel);
         return std::max(0.0, (255.0 - luminance) / 255.0);
     };
     auto centroidX = [&](int y, int xFrom, int xTo) {
@@ -279,13 +285,13 @@ void TestFirstSheetPdf::pdfIsVerifiableWithoutPrinter()
     };
 
     // Top-left corner mark: horizontal stroke sits 5 mm below the top edge.
-    const double markY = centroidY(qRound(10.0 * pxPerMm), qRound(3.0 * pxPerMm),
-                                   qRound(7.0 * pxPerMm));
+    const double markY =
+        centroidY(qRound(10.0 * pxPerMm), qRound(3.0 * pxPerMm), qRound(7.0 * pxPerMm));
     QVERIFY2(markY > 0.0, "top-left corner mark not found");
-    QVERIFY2(std::abs(markY - 5.0 * pxPerMm) < 1.2,
-             qPrintable(QStringLiteral("corner mark at %1 px, expected %2")
-                            .arg(markY)
-                            .arg(5.0 * pxPerMm)));
+    QVERIFY2(
+        std::abs(markY - 5.0 * pxPerMm) < 1.2,
+        qPrintable(
+            QStringLiteral("corner mark at %1 px, expected %2").arg(markY).arg(5.0 * pxPerMm)));
 
     // Ruler element: 50 mm between the end tick centres.
     const double rulerYmm = 297.0 - 12.0;
@@ -306,23 +312,25 @@ void TestFirstSheetPdf::pdfIsVerifiableWithoutPrinter()
                                         QPoint(300, 150)};
     for (int i = 0; i < patchCentres.size(); ++i) {
         const QPoint pageMm = patchCentres.at(i);
-        const QRgb inPdf = rendered.pixel(qRound(pageMm.x() * pxPerMm), qRound(pageMm.y() * pxPerMm));
+        const QRgb inPdf =
+            rendered.pixel(qRound(pageMm.x() * pxPerMm), qRound(pageMm.y() * pxPerMm));
         const QRgb wanted = expected.pixel(sourcePoints.at(i));
         const int distance = channelDistance(inPdf, wanted);
-        QVERIFY2(distance <= 8,
-                 qPrintable(QStringLiteral("PDF field %1 differs by %2: pdf %3/%4/%5, sRGB %6/%7/%8")
-                                .arg(i)
-                                .arg(distance)
-                                .arg(qRed(inPdf))
-                                .arg(qGreen(inPdf))
-                                .arg(qBlue(inPdf))
-                                .arg(qRed(wanted))
-                                .arg(qGreen(wanted))
-                                .arg(qBlue(wanted))));
+        QVERIFY2(
+            distance <= 8,
+            qPrintable(QStringLiteral("PDF field %1 differs by %2: pdf %3/%4/%5, sRGB %6/%7/%8")
+                           .arg(i)
+                           .arg(distance)
+                           .arg(qRed(inPdf))
+                           .arg(qGreen(inPdf))
+                           .arg(qBlue(inPdf))
+                           .arg(qRed(wanted))
+                           .arg(qGreen(wanted))
+                           .arg(qBlue(wanted))));
     }
 
-    const QString images = runTool(QStringLiteral("pdfimages"),
-                                   {QStringLiteral("-list"), pdfPath}, &exitCode);
+    const QString images =
+        runTool(QStringLiteral("pdfimages"), {QStringLiteral("-list"), pdfPath}, &exitCode);
     QCOMPARE(exitCode, 0);
     QVERIFY2(images.contains(QStringLiteral("icc")), qPrintable(images));
 
@@ -340,8 +348,8 @@ void TestFirstSheetPdf::originalFileStaysUntouched()
     const QByteArray before = fileSha256(kRealPhoto);
     ImageStore store;
     PageRenderer renderer(store);
-    const auto artifact = renderer.writePdf(m_fixture.snapshot, evidenceDir() + QStringLiteral("/sha-check.pdf"),
-                                            {}, RenderOptions{});
+    const auto artifact = renderer.writePdf(
+        m_fixture.snapshot, evidenceDir() + QStringLiteral("/sha-check.pdf"), {}, RenderOptions{});
     QVERIFY(artifact.ok());
     QCOMPARE(fileSha256(kRealPhoto), before);
     QFile::remove(evidenceDir() + QStringLiteral("/sha-check.pdf"));

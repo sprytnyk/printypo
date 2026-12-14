@@ -57,20 +57,22 @@ void TestRuntimeTargets::measuredTargets()
 #ifdef PHOTOPRINT_BINARY
     const QString binary = QStringLiteral(PHOTOPRINT_BINARY);
 #else
-    const QString binary = QStringLiteral("photoprint");
+    const QString binary = QStringLiteral("printypo");
 #endif
     QVERIFY2(QFile::exists(binary), qPrintable(binary));
 
     qint64 probeMs = 0;
     const QJsonObject probe = runJson(binary, {QStringLiteral("--startup-probe")}, &probeMs, true);
     QVERIFY2(!probe.isEmpty(), "startup probe produced no JSON");
+    QVERIFY(probe.value(QStringLiteral("maximized")).toBool());
     const double coldStartMs = probeMs - 350.0; // the probe deliberately waits 350 ms
 
     qint64 benchmarkMs = 0;
     const QJsonObject benchmark =
         runJson(binary,
                 {QStringLiteral("--benchmark"),
-                 QStringLiteral("/home/lavx/Downloads/IMG20260830150231.jpg")},
+                 qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO",
+                                      QStringLiteral("/tmp/photoprint-test-photo.jpg"))},
                 &benchmarkMs, true);
     QVERIFY2(!benchmark.isEmpty(), "benchmark produced no JSON");
 
@@ -105,9 +107,9 @@ void TestRuntimeTargets::measuredTargets()
                               {QStringLiteral("unit"), QStringLiteral("MiB")},
                               {QStringLiteral("target"), 768},
                               {QStringLiteral("passed"), peak <= 768.0}});
-    report.insert(QStringLiteral("platform"),
-                  QJsonObject{{QStringLiteral("value"),
-                               QString::fromLatin1(qgetenv("QT_QPA_PLATFORM"))}});
+    report.insert(
+        QStringLiteral("platform"),
+        QJsonObject{{QStringLiteral("value"), QString::fromLatin1(qgetenv("QT_QPA_PLATFORM"))}});
 
     QDir().mkpath(evidenceDir());
     QFile file(evidenceDir() + QStringLiteral("/runtime-targets.json"));
@@ -115,7 +117,8 @@ void TestRuntimeTargets::measuredTargets()
     file.write(QJsonDocument(report).toJson(QJsonDocument::Indented));
     file.close();
 
-    QVERIFY2(coldStartMs <= 2000.0, qPrintable(QStringLiteral("cold start %1 ms").arg(coldStartMs)));
+    QVERIFY2(coldStartMs <= 2000.0,
+             qPrintable(QStringLiteral("cold start %1 ms").arg(coldStartMs)));
     QVERIFY2(rss <= 120.0, qPrintable(QStringLiteral("RSS %1 MiB").arg(rss)));
     QVERIFY2(previewMs <= 1000.0, qPrintable(QStringLiteral("preview %1 ms").arg(previewMs)));
     QVERIFY2(exportMs <= 3000.0, qPrintable(QStringLiteral("export %1 ms").arg(exportMs)));

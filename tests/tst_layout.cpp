@@ -132,8 +132,8 @@ void TestLayout::inverseRoundTrip()
 
     const QTransform forward = LayoutEngine::imageToPage(frame, pixels);
     const QTransform backward = LayoutEngine::pageToImage(frame, pixels);
-    for (const QPointF &point : {QPointF(0, 0), QPointF(640, 0), QPointF(320, 240),
-                                 QPointF(120.5, 400.25)}) {
+    for (const QPointF &point :
+         {QPointF(0, 0), QPointF(640, 0), QPointF(320, 240), QPointF(120.5, 400.25)}) {
         const QPointF roundTrip = backward.map(forward.map(point));
         QVERIFY2(distance(roundTrip, point) < 1e-6,
                  qPrintable(QStringLiteral("round trip error %1").arg(distance(roundTrip, point))));
@@ -220,8 +220,8 @@ void TestLayout::nanCropCentreIsResetNotPropagated()
 
     // std::clamp lets NaN through, so the guard has to happen before it.
     Frame frame = makeFrame(100.0, 100.0, FitMode::Fill);
-    frame.cropCenter = QPointF(std::numeric_limits<double>::quiet_NaN(),
-                               std::numeric_limits<double>::infinity());
+    frame.cropCenter =
+        QPointF(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity());
     const Frame clamped = PhotoItem::clampCrop(frame, pixels);
     QCOMPARE(clamped.cropCenter, QPointF(0.5, 0.5));
 
@@ -233,9 +233,8 @@ void TestLayout::nanCropCentreIsResetNotPropagated()
 
     Frame zoomed = makeFrame(100.0, 60.0, FitMode::Fill);
     zoomed.cropCenter = QPointF(0.4, 0.6);
-    QCOMPARE(PhotoItem::zoomAt(zoomed,
-                               QPointF(std::numeric_limits<double>::quiet_NaN(), 145.0), 1.5,
-                               pixels),
+    QCOMPARE(PhotoItem::zoomAt(zoomed, QPointF(std::numeric_limits<double>::quiet_NaN(), 145.0),
+                               1.5, pixels),
              zoomed);
 
     Frame nanZoom = zoomed;
@@ -319,8 +318,7 @@ void TestLayout::imageRotationHelpersClampAndReset()
     // The slider clamps instead of wrapping, so its ends are exact values.
     QCOMPARE(PhotoItem::rotateImageTo(original, 999.0, pixels).imageRotationDeg, 180.0);
     QCOMPARE(PhotoItem::rotateImageTo(original, -999.0, pixels).imageRotationDeg, -180.0);
-    QCOMPARE(PhotoItem::rotateImageTo(original, std::numeric_limits<double>::quiet_NaN(),
-                                      pixels),
+    QCOMPARE(PhotoItem::rotateImageTo(original, std::numeric_limits<double>::quiet_NaN(), pixels),
              original);
 
     // Gestures wrap inside the same range: a quarter turn from 135 is -135.
@@ -408,8 +406,7 @@ void TestLayout::gridKeepsFourAspectsInsideThePage()
     page.paper.physicalWidthMm = 210.0;
     page.paper.physicalHeightMm = 297.0;
 
-    const QList<QSize> sizes = {QSize(600, 400), QSize(400, 600), QSize(500, 500),
-                                QSize(800, 450)};
+    const QList<QSize> sizes = {QSize(600, 400), QSize(400, 600), QSize(500, 500), QSize(800, 450)};
     QList<Frame> frames;
     QHash<QString, QSize> pixelSizes;
     for (int i = 0; i < sizes.size(); ++i) {
@@ -470,8 +467,7 @@ void TestLayout::appendPhotoDoesNotDisturbManualWork()
     sizes.insert(other.id, QSize(300, 300));
     sizes.insert(added.id, QSize(400, 200));
 
-    const QList<Frame> result =
-        LayoutEngine::appendPhoto(page, {manual, other}, added, sizes);
+    const QList<Frame> result = LayoutEngine::appendPhoto(page, {manual, other}, added, sizes);
     QCOMPARE(result.size(), 3);
     QCOMPARE(result.at(0), manual);
     QCOMPARE(result.at(1), other);

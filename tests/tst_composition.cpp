@@ -48,12 +48,12 @@ int linearToSrgb(double value)
 QRgb blendInLinear(QRgb background, QRgb foreground, int alpha)
 {
     const double a = alpha / 255.0;
-    const int r = linearToSrgb(srgbToLinear(qRed(foreground)) * a
-                               + srgbToLinear(qRed(background)) * (1.0 - a));
-    const int g = linearToSrgb(srgbToLinear(qGreen(foreground)) * a
-                               + srgbToLinear(qGreen(background)) * (1.0 - a));
-    const int b = linearToSrgb(srgbToLinear(qBlue(foreground)) * a
-                               + srgbToLinear(qBlue(background)) * (1.0 - a));
+    const int r = linearToSrgb(srgbToLinear(qRed(foreground)) * a +
+                               srgbToLinear(qRed(background)) * (1.0 - a));
+    const int g = linearToSrgb(srgbToLinear(qGreen(foreground)) * a +
+                               srgbToLinear(qGreen(background)) * (1.0 - a));
+    const int b = linearToSrgb(srgbToLinear(qBlue(foreground)) * a +
+                               srgbToLinear(qBlue(background)) * (1.0 - a));
     return qRgb(r, g, b);
 }
 
@@ -218,8 +218,7 @@ void TestComposition::alphaOverlayBlendsInLinearSpace()
 
     const QImage overlay = m_case.overlay.pixels;
     const QImage background = m_case.background.pixels;
-    const QTransform transform =
-        LayoutEngine::imageToPage(m_case.overlayFrame, overlay.size());
+    const QTransform transform = LayoutEngine::imageToPage(m_case.overlayFrame, overlay.size());
 
     struct Probe {
         QPoint source;
@@ -258,8 +257,8 @@ void TestComposition::alphaOverlayBlendsInLinearSpace()
 
     // A transparent PNG must never hide the photograph below it with white.
     const QPointF transparentPoint = transform.map(QPointF(100, 150));
-    const QRgb transparentPixel = page.pixel(qRound(transparentPoint.x() * pxPerMm),
-                                             qRound(transparentPoint.y() * pxPerMm));
+    const QRgb transparentPixel =
+        page.pixel(qRound(transparentPoint.x() * pxPerMm), qRound(transparentPoint.y() * pxPerMm));
     QVERIFY2(channelDistance(transparentPixel, backgroundPixel) <= 2,
              "transparent area lost the layer underneath");
 }
@@ -291,8 +290,7 @@ void TestComposition::pdfMatchesThePageRender()
     QVERIFY(!pdfPage.isNull());
 
     const QImage overlay = m_case.overlay.pixels;
-    const QTransform transform =
-        LayoutEngine::imageToPage(m_case.overlayFrame, overlay.size());
+    const QTransform transform = LayoutEngine::imageToPage(m_case.overlayFrame, overlay.size());
     const double pxPerMm = ppi / 25.4;
     const QRgb backgroundPixel = m_case.background.pixels.pixel(10, 10);
 
@@ -305,17 +303,18 @@ void TestComposition::pdfMatchesThePageRender()
         const QRgb fromRender = rendered.value().pixel(x, y);
         const QRgb fromPdf = pdfPage.pixel(x, y);
         const int distance = channelDistance(fromRender, fromPdf);
-        QVERIFY2(distance <= 2,
-                 qPrintable(QStringLiteral("PDF vs render at %1,%2 differs by %3: %4/%5/%6 vs %7/%8/%9")
-                                .arg(probe.x())
-                                .arg(probe.y())
-                                .arg(distance)
-                                .arg(qRed(fromRender))
-                                .arg(qGreen(fromRender))
-                                .arg(qBlue(fromRender))
-                                .arg(qRed(fromPdf))
-                                .arg(qGreen(fromPdf))
-                                .arg(qBlue(fromPdf))));
+        QVERIFY2(
+            distance <= 2,
+            qPrintable(QStringLiteral("PDF vs render at %1,%2 differs by %3: %4/%5/%6 vs %7/%8/%9")
+                           .arg(probe.x())
+                           .arg(probe.y())
+                           .arg(distance)
+                           .arg(qRed(fromRender))
+                           .arg(qGreen(fromRender))
+                           .arg(qBlue(fromRender))
+                           .arg(qRed(fromPdf))
+                           .arg(qGreen(fromPdf))
+                           .arg(qBlue(fromPdf))));
     }
 
     const QPointF transparentPoint = transform.map(QPointF(100, 150));

@@ -16,8 +16,8 @@
 #include <QPainter>
 #include <QProcess>
 #include <QTemporaryDir>
-#include <QtTest>
 #include <QtMath>
+#include <QtTest>
 
 using namespace pp;
 
@@ -138,20 +138,11 @@ QPointF pageToWidget(const PageView &view, const QPointF &mm)
                    rect.top() + mm.y() / page.height() * rect.height());
 }
 
-bool isReddish(QRgb pixel)
-{
-    return qRed(pixel) > 180 && qGreen(pixel) < 80 && qBlue(pixel) < 80;
-}
+bool isReddish(QRgb pixel) { return qRed(pixel) > 180 && qGreen(pixel) < 80 && qBlue(pixel) < 80; }
 
-bool isBluish(QRgb pixel)
-{
-    return qBlue(pixel) > 180 && qRed(pixel) < 80 && qGreen(pixel) < 80;
-}
+bool isBluish(QRgb pixel) { return qBlue(pixel) > 180 && qRed(pixel) < 80 && qGreen(pixel) < 80; }
 
-bool isWhite(QRgb pixel)
-{
-    return qRed(pixel) > 248 && qGreen(pixel) > 248 && qBlue(pixel) > 248;
-}
+bool isWhite(QRgb pixel) { return qRed(pixel) > 248 && qGreen(pixel) > 248 && qBlue(pixel) > 248; }
 
 } // namespace
 
@@ -170,6 +161,7 @@ private slots:
     void orientationRotatesPageAndFramesOnce();
     void fitPageShrinksOverflowingFrames();
     void paperAndOrientationApplyToEveryPage();
+    void applyingPrintSetupIsOneUndoStep();
     void viewZoomOnlyChangesTheView();
     void pdfCarriesTheRotatedCrop();
     void slottedRotationStaysInsideItsCell();
@@ -395,6 +387,36 @@ void TestCanvasEdits::paperAndOrientationApplyToEveryPage()
     QCOMPARE(controller.document(), document);
 }
 
+void TestCanvasEdits::applyingPrintSetupIsOneUndoStep()
+{
+    DocumentSnapshot before = documentWith(baseFrame());
+    Page second = before.pages.first();
+    second.id = QStringLiteral("page-b");
+    before.pages.append(second);
+    CanvasController controller;
+    controller.setDocument(before);
+
+    PaperSpec paper = before.pages.first().paper;
+    paper.name = QStringLiteral("A5");
+    paper.physicalWidthMm = 148;
+    paper.physicalHeightMm = 210;
+    QVERIFY(
+        controller.apply(SetPrintSetupEdit{paper, true, BorderlessOverride::Off, false, true, true})
+            .ok());
+    const DocumentSnapshot after = controller.document();
+    for (const Page &page : after.pages) {
+        QCOMPARE(page.paper, paper);
+        QCOMPARE(pageSizeMm(page), QSizeF(210, 148));
+        QCOMPARE(page.borderlessOverride, BorderlessOverride::Off);
+        QCOMPARE(page.frames.size(), 1);
+    }
+    QVERIFY(after.draftQuality);
+    QVERIFY(after.recipe.grayscale);
+    QCOMPARE(controller.undoStack()->count(), 1);
+    controller.undoStack()->undo();
+    QCOMPARE(controller.document(), before);
+}
+
 void TestCanvasEdits::viewZoomOnlyChangesTheView()
 {
     Frame frame = baseFrame();
@@ -448,14 +470,12 @@ void TestCanvasEdits::pdfCarriesTheRotatedCrop()
     const QPointF centre(frame.cx, frame.cy);
     QVERIFY2(isReddish(sampleMm(centre)), "cropped centre should show the red field");
 
-    const QPointF rightLocal =
-        centre + QPointF(std::cos(qDegreesToRadians(20.0)) * 25.0,
-                         std::sin(qDegreesToRadians(20.0)) * 25.0);
+    const QPointF rightLocal = centre + QPointF(std::cos(qDegreesToRadians(20.0)) * 25.0,
+                                                std::sin(qDegreesToRadians(20.0)) * 25.0);
     QVERIFY2(isBluish(sampleMm(rightLocal)), "right side of the crop should show the blue field");
 
-    const QPointF outside =
-        centre + QPointF(-std::sin(qDegreesToRadians(20.0)) * 45.0,
-                         std::cos(qDegreesToRadians(20.0)) * 45.0);
+    const QPointF outside = centre + QPointF(-std::sin(qDegreesToRadians(20.0)) * 45.0,
+                                             std::cos(qDegreesToRadians(20.0)) * 45.0);
     QVERIFY2(isWhite(sampleMm(outside)), "outside the rotated frame must stay paper white");
 
     const QString pdfPath = evidenceDir() + QStringLiteral("/slice2-frame.pdf");
@@ -539,11 +559,9 @@ void TestCanvasEdits::slottedRotationStaysInsideItsCell()
     QVERIFY2(isWhite(sample(QPointF(sheet.width() / 2.0, photoRect.center().y()))),
              "the gutter between the cells must not receive photo pixels");
     const double margin = 3.0;
-    QVERIFY2(isWhite(sample(QPointF(photoRect.center().x(),
-                                    photoRect.top() - margin))),
+    QVERIFY2(isWhite(sample(QPointF(photoRect.center().x(), photoRect.top() - margin))),
              "the top margin must not receive photo pixels");
-    QVERIFY2(isWhite(sample(QPointF(photoRect.center().x(),
-                                    photoRect.bottom() + margin))),
+    QVERIFY2(isWhite(sample(QPointF(photoRect.center().x(), photoRect.bottom() + margin))),
              "the bottom margin must not receive photo pixels");
 
     // The printable page follows the same recipe, so the PDF must match.
@@ -603,11 +621,10 @@ void TestCanvasEdits::rotationKeepsTheUserZoomAndTheCellClips()
     const double ppi = 200.0;
     const double pxPerMm = ppi / 25.4;
     const double inset = 2.0;
-    const QList<QPointF> corners = {
-        QPointF(photoRect.left() + inset, photoRect.top() + inset),
-        QPointF(photoRect.right() - inset, photoRect.top() + inset),
-        QPointF(photoRect.left() + inset, photoRect.bottom() - inset),
-        QPointF(photoRect.right() - inset, photoRect.bottom() - inset)};
+    const QList<QPointF> corners = {QPointF(photoRect.left() + inset, photoRect.top() + inset),
+                                    QPointF(photoRect.right() - inset, photoRect.top() + inset),
+                                    QPointF(photoRect.left() + inset, photoRect.bottom() - inset),
+                                    QPointF(photoRect.right() - inset, photoRect.bottom() - inset)};
 
     auto isPhoto = [](QRgb pixel) {
         return qRed(pixel) > 150 && qGreen(pixel) < 110 && qBlue(pixel) < 110;
@@ -633,8 +650,8 @@ void TestCanvasEdits::rotationKeepsTheUserZoomAndTheCellClips()
         QVERIFY2(isPhoto(centre), "the photograph must still be in the middle of its cell");
         if (degrees == 45.0) {
             for (const QPointF &corner : corners) {
-                const QRgb pixel = pageImage.pixel(qRound(corner.x() * pxPerMm),
-                                                   qRound(corner.y() * pxPerMm));
+                const QRgb pixel =
+                    pageImage.pixel(qRound(corner.x() * pxPerMm), qRound(corner.y() * pxPerMm));
                 QVERIFY2(isPaper(pixel),
                          qPrintable(QStringLiteral("rotation %1: the cell corner must be paper "
                                                    "(%2,%3,%4)")
@@ -646,8 +663,7 @@ void TestCanvasEdits::rotationKeepsTheUserZoomAndTheCellClips()
         }
 
         const QString tag = QString::number(int(degrees));
-        const QString pdfPath =
-            evidenceDir() + QStringLiteral("/section-rotation-%1.pdf").arg(tag);
+        const QString pdfPath = evidenceDir() + QStringLiteral("/section-rotation-%1.pdf").arg(tag);
         RenderOptions options;
         options.printPpi = ppi;
         const auto artifact = renderer.writePdf(document, pdfPath, {}, options);
@@ -669,8 +685,8 @@ void TestCanvasEdits::rotationKeepsTheUserZoomAndTheCellClips()
         QVERIFY2(isPhoto(pdfCentre), "PDF must show the photograph in its cell");
         if (degrees == 45.0) {
             for (const QPointF &corner : corners) {
-                const QRgb pixel = pdfPage.pixel(qRound(corner.x() * pxPerMm),
-                                                 qRound(corner.y() * pxPerMm));
+                const QRgb pixel =
+                    pdfPage.pixel(qRound(corner.x() * pxPerMm), qRound(corner.y() * pxPerMm));
                 QVERIFY2(isPaper(pixel),
                          qPrintable(QStringLiteral("PDF rotation %1: paper at %2,%3")
                                         .arg(degrees)

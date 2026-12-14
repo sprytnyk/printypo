@@ -107,7 +107,7 @@ void TestRecovery::corruptNewestSlotFallsBackToTheOlderSnapshot()
     QVERIFY(recovery.checkpoint(documentWith(loaded.value(), 150.0)).ok());
 
     const QStringList slotNames = {QDir(directory).filePath(QStringLiteral("recovery-a.json")),
-                               QDir(directory).filePath(QStringLiteral("recovery-b.json"))};
+                                   QDir(directory).filePath(QStringLiteral("recovery-b.json"))};
     // The second checkpoint went to slot b; corrupt the newest complete file.
     QFile::remove(slotNames.at(1));
     QFile broken(slotNames.at(1));
@@ -141,8 +141,7 @@ void TestRecovery::restartDoesNotOverwriteTheNewestSlot()
 
     QFile manifest(QDir(directory).filePath(QStringLiteral("latest.txt")));
     QVERIFY(manifest.open(QIODevice::ReadOnly));
-    QCOMPARE(QString::fromLatin1(manifest.readAll()).trimmed(),
-             QStringLiteral("recovery-a.json"));
+    QCOMPARE(QString::fromLatin1(manifest.readAll()).trimmed(), QStringLiteral("recovery-a.json"));
 
     const auto latest = restarted.loadLatest();
     if (!latest)
@@ -173,8 +172,7 @@ void TestRecovery::oneSlotWithoutManifestUsesTheEmptySlot()
 
     QFile manifest(QDir(directory).filePath(QStringLiteral("latest.txt")));
     QVERIFY(manifest.open(QIODevice::ReadOnly));
-    QCOMPARE(QString::fromLatin1(manifest.readAll()).trimmed(),
-             QStringLiteral("recovery-b.json"));
+    QCOMPARE(QString::fromLatin1(manifest.readAll()).trimmed(), QStringLiteral("recovery-b.json"));
     manifest.close();
 
     const auto first = projects.load(QDir(directory).filePath(QStringLiteral("recovery-a.json")));
@@ -237,7 +235,8 @@ void TestRecovery::bothCorruptSlotsAreReported()
 {
     const QString directory = m_dir.filePath(QStringLiteral("recovery6"));
     QVERIFY(QDir().mkpath(directory));
-    for (const QString &name : {QStringLiteral("recovery-a.json"), QStringLiteral("recovery-b.json")}) {
+    for (const QString &name :
+         {QStringLiteral("recovery-a.json"), QStringLiteral("recovery-b.json")}) {
         QFile file(QDir(directory).filePath(name));
         QVERIFY(file.open(QIODevice::WriteOnly));
         file.write("{ not a project");

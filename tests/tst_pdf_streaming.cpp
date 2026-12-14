@@ -112,8 +112,7 @@ qint64 peakRssKiB()
     return parts.size() >= 2 ? parts.at(1).toLongLong() : -1;
 }
 
-template <typename T>
-QString why(const Result<T> &result)
+template <typename T> QString why(const Result<T> &result)
 {
     return result.ok() ? QString() : result.error().message;
 }
@@ -202,8 +201,8 @@ void TestPdfStreaming::hundredCopiesAtPrintResolutionStayBounded()
     QCOMPARE(renderer.verificationCount(), 1);
     QVERIFY(artifact.value().sha256.size() > 0);
 
-    const double pageMiB = (100.0 / 25.4 * 600.0) * (150.0 / 25.4 * 600.0) * 4.0
-        / (1024.0 * 1024.0);
+    const double pageMiB =
+        (100.0 / 25.4 * 600.0) * (150.0 / 25.4 * 600.0) * 4.0 / (1024.0 * 1024.0);
     const double retainedMiB = pageMiB * 17.0;
     const double growthMiB = double(after - before) / 1024.0;
 
@@ -235,8 +234,8 @@ void TestPdfStreaming::hundredCopiesAtPrintResolutionStayBounded()
     QVERIFY(pdfinfo.waitForFinished(15000));
     QCOMPARE(pdfinfo.exitCode(), 0);
     const QString text = QString::fromLatin1(pdfinfo.readAllStandardOutput());
-    QVERIFY2(text.contains(QStringLiteral("Pages:          17"))
-                 || text.contains(QStringLiteral("Pages:           17")),
+    QVERIFY2(text.contains(QStringLiteral("Pages:          17")) ||
+                 text.contains(QStringLiteral("Pages:           17")),
              qPrintable(text));
 }
 
@@ -304,8 +303,8 @@ void TestPdfStreaming::changedSourceMidJobUsesOneVerifiedSnapshot()
     const QPoint sample(qRound(50.0 / 25.4 * 72.0), qRound(75.0 / 25.4 * 72.0));
     for (const QImage &page : {first, second}) {
         const QColor pixel = page.pixelColor(sample);
-        QVERIFY2(std::abs(pixel.red() - oldColour.red()) < 12
-                     && std::abs(pixel.blue() - oldColour.blue()) < 12,
+        QVERIFY2(std::abs(pixel.red() - oldColour.red()) < 12 &&
+                     std::abs(pixel.blue() - oldColour.blue()) < 12,
                  qPrintable(QStringLiteral("page sampled %1,%2,%3")
                                 .arg(pixel.red())
                                 .arg(pixel.green())

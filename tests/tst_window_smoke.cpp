@@ -1,11 +1,16 @@
+#include "AppSettings.h"
 #include "MainWindow.h"
+#include "PaperPresetStore.h"
 
 #include <QComboBox>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QImage>
 #include <QListWidget>
 #include <QPixmap>
+#include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -25,7 +30,8 @@ QString evidenceDir()
     return dir;
 }
 
-const QString kRealPhoto = QStringLiteral("/home/lavx/Downloads/IMG20260830150231.jpg");
+const QString kRealPhoto =
+    qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO", QStringLiteral("/tmp/photoprint-test-photo.jpg"));
 
 } // namespace
 
@@ -49,9 +55,8 @@ void TestWindowSmoke::windowShowsTheRealPhoto()
     window.show();
     QTest::qWait(150);
 
-    const bool invoked = QMetaObject::invokeMethod(
-        &window, "addDroppedFiles", Qt::DirectConnection,
-        Q_ARG(QStringList, QStringList{kRealPhoto}));
+    const bool invoked = QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                                   Q_ARG(QStringList, QStringList{kRealPhoto}));
     QVERIFY(invoked);
     QTest::qWait(400);
 
@@ -89,10 +94,13 @@ void TestWindowSmoke::emptyStateUsesPlainLanguage()
     const QString forbidden = QStringLiteral("ICC sRGB P3 DPI PPI CUPS driver profil render");
     const QStringList words = forbidden.split(QLatin1Char(' '));
     for (QWidget *widget : window.findChildren<QWidget *>()) {
-        const QString text = widget->property("text").toString()
-            + widget->property("windowTitle").toString() + widget->toolTip();
+        const QString text = widget->property("text").toString() +
+                             widget->property("windowTitle").toString() + widget->toolTip();
         for (const QString &word : words) {
-            QVERIFY2(!text.contains(word, Qt::CaseInsensitive),
+            const QRegularExpression expression(
+                QStringLiteral("\\b%1\\b").arg(QRegularExpression::escape(word)),
+                QRegularExpression::CaseInsensitiveOption);
+            QVERIFY2(!text.contains(expression),
                      qPrintable(QStringLiteral("technical word '%1' on screen").arg(word)));
         }
     }
@@ -143,9 +151,9 @@ void TestWindowSmoke::printChoicesReachTheDocument()
     QComboBox *colour = nullptr;
     for (QComboBox *combo : window.findChildren<QComboBox *>()) {
         for (int i = 0; i < combo->count(); ++i) {
-            if (combo->itemText(i) == QStringLiteral("Kiváló"))
+            if (combo->itemText(i) == QStringLiteral("Best"))
                 quality = combo;
-            if (combo->itemText(i) == QStringLiteral("Szürkeárnyalatos"))
+            if (combo->itemText(i) == QStringLiteral("Greyscale"))
                 colour = combo;
         }
     }
@@ -166,17 +174,54 @@ void TestWindowSmoke::printChoicesReachTheDocument()
 
 void TestWindowSmoke::rememberedChoicesComeBack()
 {
+    QTemporaryDir profile;
+    QVERIFY(profile.isValid());
+    const QByteArray oldConfigHome = qgetenv("XDG_CONFIG_HOME");
+    const QByteArray oldDataHome = qgetenv("XDG_DATA_HOME");
+    const auto restorePaths = qScopeGuard([&] {
+        qputenv("XDG_CONFIG_HOME", oldConfigHome);
+        qputenv("XDG_DATA_HOME", oldDataHome);
+        qputenv("PHOTOPRINT_NO_SETTINGS", "1");
+    });
     qunsetenv("PHOTOPRINT_NO_SETTINGS");
-    QTemporaryDir settingsDir;
-    QVERIFY(settingsDir.isValid());
-    QSettings::setDefaultFormat(QSettings::IniFormat);
-    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
-    QCoreApplication::setOrganizationName(QStringLiteral("PhotoPrintTest"));
-    QCoreApplication::setApplicationName(QStringLiteral("PhotoPrintTest"));
+    qputenv("XDG_CONFIG_HOME", QFile::encodeName(profile.filePath(QStringLiteral("config"))));
+    qputenv("XDG_DATA_HOME", QFile::encodeName(profile.filePath(QStringLiteral("share"))));
+    QCoreApplication::setOrganizationName(QStringLiteral("Printypo"));
+    QCoreApplication::setApplicationName(QStringLiteral("Printypo"));
+
+    const QString legacySettings =
+        profile.filePath(QStringLiteral("config/PhotoPrint/PhotoPrint.conf"));
+    {
+        QSettings legacy(legacySettings, QSettings::IniFormat);
+        legacy.setValue(QStringLiteral("language"), QStringLiteral("uk"));
+        legacy.sync();
+        QCOMPARE(legacy.status(), QSettings::NoError);
+    }
+    const QString legacyData = profile.filePath(QStringLiteral("share/PhotoPrint/PhotoPrint"));
+    QVERIFY(QDir().mkpath(legacyData));
+    const QByteArray calibration = "[]\n";
+    {
+        QFile legacy(QDir(legacyData).filePath(QStringLiteral("paper-presets.json")));
+        QVERIFY(legacy.open(QIODevice::WriteOnly));
+        QCOMPARE(legacy.write(calibration), calibration.size());
+    }
+
+    configureSettings();
+    const QDir config(profile.filePath(QStringLiteral("config/sprytnyk.dev/Printypo")));
+    QCOMPARE(QSettings().fileName(), config.filePath(QStringLiteral("Printypo.ini")));
+    QCOMPARE(QSettings().value(QStringLiteral("language")).toString(), QStringLiteral("uk"));
+    QCOMPARE(PaperPresetStore::defaultPath(),
+             config.filePath(QStringLiteral("paper-presets.json")));
+    QFile presets(PaperPresetStore::defaultPath());
+    QVERIFY(presets.open(QIODevice::ReadOnly));
+    QCOMPARE(presets.readAll(), calibration);
     {
         QSettings settings;
-        settings.clear();
+        settings.setValue(QStringLiteral("language"), QStringLiteral("de"));
+        settings.sync();
     }
+    configureSettings();
+    QCOMPARE(QSettings().value(QStringLiteral("language")).toString(), QStringLiteral("de"));
 
     {
         MainWindow window;
@@ -203,7 +248,6 @@ void TestWindowSmoke::rememberedChoicesComeBack()
         QCOMPARE(document.pages.first().paper.name, QStringLiteral("10 × 15 cm"));
         QVERIFY(document.pages.first().landscape);
     }
-    qputenv("PHOTOPRINT_NO_SETTINGS", "1");
 }
 
 QTEST_MAIN(TestWindowSmoke)

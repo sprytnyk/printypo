@@ -8,26 +8,28 @@ on:
 
 jobs:
   tests:
-    name: Test suite (Fedora 44)
-    runs-on: ubuntu-24.04
-    container: fedora:44
+    name: Test suite (Ubuntu 22.04)
+    runs-on: ubuntu-22.04
+    env:
+      PHOTOPRINT_TEST_PHOTO: /tmp/photoprint-test-photo.png
     steps:
-      - name: Install checkout and build dependencies
-        run: |
-          dnf install -y --setopt=install_weak_deps=False \
-              git cmake ninja-build gcc-c++ \
-              qt6-qtbase-devel qt6-linguist \
-              lcms2-devel cups-devel zlib-devel ImageMagick-devel \
-              poppler-utils dejavu-sans-fonts
       - uses: actions/checkout@v5
-      - name: Recreate the sample photo the acceptance tests read
-        # The real family photo never enters the repository; the tests only
-        # need a 3072x4096 JPEG carrying the committed Display P3 profile.
+      - name: Install build dependencies
         run: |
-          mkdir -p /home/lavx/Downloads
-          magick -size 3072x4096 gradient:blue-yellow \
-              -profile tests/fixtures/display-p3.icc \
-              /home/lavx/Downloads/IMG20260830150231.jpg
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+              cmake ninja-build g++ pkg-config \
+              libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-0 \
+              liblcms2-dev libcups2-dev zlib1g-dev \
+              python3 poppler-utils fonts-dejavu-core
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.5.3'
+          cache: true
+      - name: Create the sample photo
+        run: |
+          python3 tests/fixtures/make_print_sample.py /tmp/photoprint-test-photo.png
       - name: Configure and build
         run: |
           cmake --preset dev

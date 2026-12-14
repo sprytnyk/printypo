@@ -35,7 +35,8 @@ namespace {
 quint64 inodeOf(const QString &path)
 {
 #if defined(Q_OS_UNIX)
-    struct stat info {};
+    struct stat info {
+    };
     if (::stat(QFile::encodeName(path).constData(), &info) != 0)
         return 0;
     return static_cast<quint64>(info.st_ino);
@@ -55,8 +56,7 @@ void writeFatJournal(const QString &path)
     const QString padding(4096, QLatin1Char('x'));
     for (int i = 0; i < 300; ++i) {
         QJsonObject object;
-        object.insert(QStringLiteral("id"),
-                      QUuid::createUuid().toString(QUuid::WithoutBraces));
+        object.insert(QStringLiteral("id"), QUuid::createUuid().toString(QUuid::WithoutBraces));
         object.insert(QStringLiteral("state"), QStringLiteral("queued"));
         object.insert(QStringLiteral("detail"), padding);
         file.write(QJsonDocument(object).toJson(QJsonDocument::Compact));
@@ -198,7 +198,7 @@ void TestJobController::knownJobIsSubmittedExactlyOnce()
         QFAIL(qPrintable(result.error().message));
     QCOMPARE(backend.submits, 1);
     QCOMPARE(result.value().status, SubmitStatus::KnownJob);
-    QCOMPARE(result.value().message, QStringLiteral("Elküldve a nyomtatónak."));
+    QCOMPARE(result.value().message, QStringLiteral("Sent to the printer."));
     QVERIFY(result.value().pdfPath.isEmpty()); // normal closure drops the spool
     QVERIFY(QFileInfo::exists(controller.lastManifestPath()));
     QVERIFY(controller.lastPdfPath().isEmpty());
@@ -258,7 +258,7 @@ void TestJobController::rejectedSubmitIsJournaled()
         QFAIL(qPrintable(result.error().message));
     QCOMPARE(backend.submits, 1);
     QCOMPARE(result.value().status, SubmitStatus::Rejected);
-    QVERIFY(result.value().message.contains(QStringLiteral("nem fogadta el")));
+    QVERIFY(result.value().message.contains(QStringLiteral("did not accept")));
 
     JobJournal journal(m_config.journalPath);
     const QList<JobRecord> entries = journal.entries();
@@ -277,7 +277,7 @@ void TestJobController::uncertainSubmitIsJournaledWithoutRetry()
         QFAIL(qPrintable(result.error().message));
     QCOMPARE(backend.submits, 1);
     QCOMPARE(result.value().status, SubmitStatus::Uncertain);
-    QVERIFY(result.value().message.contains(QStringLiteral("Nem tudjuk")));
+    QVERIFY(result.value().message.contains(QStringLiteral("do not know")));
     // Evidence: both the spool and the manifest survive an uncertain job, and
     // the reported path is the file that really is on disk.
     QVERIFY(QFileInfo::exists(result.value().pdfPath));
@@ -520,7 +520,7 @@ void TestJobController::unrecordedOutcomeIsReported()
     // The intent is on disk, the outcome is not: the job is uncertain and the
     // message says so instead of reporting a clean send.
     QCOMPARE(result.value().status, SubmitStatus::Uncertain);
-    QVERIFY(result.value().message.contains(QStringLiteral("naplóba")));
+    QVERIFY(result.value().message.contains(QStringLiteral("print log")));
     // The spool survives as the only evidence.
     QVERIFY(QFileInfo::exists(result.value().pdfPath));
 
@@ -638,6 +638,7 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
     PrintTicket ticket = ticketFor(a4());
     ticket.duplexOption = QStringLiteral("DuplexNoTumble");
     ticket.scaleToFit = true;
+    ticket.ippPrintQuality = 3;
     ExportArtifact artifact;
     artifact.path = m_imagePath;
     const SubmitOutcome outcome = backend.submit(ticket.queueName, artifact, ticket);
@@ -648,6 +649,7 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
              qPrintable(call.options.join(QLatin1Char(' '))));
     QVERIFY2(call.options.contains(QStringLiteral("fit-to-page=true")),
              qPrintable(call.options.join(QLatin1Char(' '))));
+    QVERIFY(call.options.contains(QStringLiteral("print-quality=3")));
     // The old code sent this invented option; it is not a CUPS keyword.
     for (const QString &option : call.options)
         QVERIFY(!option.startsWith(QStringLiteral("cupsScaleToFit")));
@@ -693,16 +695,16 @@ void TestJobController::borderlessPlacementCoversThePage()
     // The enlarged content must cover [0, logical] in both directions.
     const QSizeF physical(100.0, 150.0);
     const QSizeF logical(101.6, 154.0);
-    for (const QPointF &origin : {QPointF(0.0, 0.0), QPointF(-0.5, -0.5), QPointF(0.5, 0.5),
-                                  QPointF(-9.0, 9.0)}) {
+    for (const QPointF &origin :
+         {QPointF(0.0, 0.0), QPointF(-0.5, -0.5), QPointF(0.5, 0.5), QPointF(-9.0, 9.0)}) {
         const BorderlessPlacement placement = borderlessPlacement(physical, logical, origin);
         QVERIFY(placement.scale >= 1.0);
         QVERIFY(placement.offsetMm.x() <= 0.0);
         QVERIFY(placement.offsetMm.y() <= 0.0);
-        QVERIFY(placement.offsetMm.x() + physical.width() * placement.scale
-                >= logical.width() - 1e-9);
-        QVERIFY(placement.offsetMm.y() + physical.height() * placement.scale
-                >= logical.height() - 1e-9);
+        QVERIFY(placement.offsetMm.x() + physical.width() * placement.scale >=
+                logical.width() - 1e-9);
+        QVERIFY(placement.offsetMm.y() + physical.height() * placement.scale >=
+                logical.height() - 1e-9);
     }
 
     // Degenerate geometry is left untouched instead of dividing by zero.
@@ -719,8 +721,7 @@ void TestJobController::borderlessCentersTheOvershoot()
     // the photograph on one edge only.
     const QSizeF physical(100.0, 150.0);
     const QSizeF logical(152.4, 101.6);
-    const BorderlessPlacement placement =
-        borderlessPlacement(physical, logical, QPointF(0.0, 0.0));
+    const BorderlessPlacement placement = borderlessPlacement(physical, logical, QPointF(0.0, 0.0));
     const double cover = logical.width() / physical.width();
     QVERIFY(std::abs(placement.scale - cover) < 1e-9);
 
@@ -739,13 +740,11 @@ void TestJobController::borderlessCentersTheOvershoot()
     QVERIFY(bottom >= logical.height() - 1e-9);
     QVERIFY(std::abs(-top - (bottom - logical.height())) < 1e-9);
     QVERIFY(placement.offsetMm.x() <= 0.0);
-    QVERIFY(placement.offsetMm.x() + physical.width() * placement.scale
-            >= logical.width() - 1e-9);
+    QVERIFY(placement.offsetMm.x() + physical.width() * placement.scale >= logical.width() - 1e-9);
 
     // A genuinely declared, nonzero origin is kept when it can still cover: the
     // centering applies to the default only.
-    const BorderlessPlacement kept =
-        borderlessPlacement(physical, logical, QPointF(0.0, -70.0));
+    const BorderlessPlacement kept = borderlessPlacement(physical, logical, QPointF(0.0, -70.0));
     QCOMPARE(kept.offsetMm, QPointF(0.0, -70.0));
 }
 

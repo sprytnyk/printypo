@@ -107,9 +107,9 @@ void TestPaperCatalog::labelsUseCentimetresOnly()
         QVERIFY2(!label.contains(QStringLiteral("inch"), Qt::CaseInsensitive), qPrintable(label));
     }
 
-    QCOMPARE(paperTypeLabel(PaperType::Glossy), QStringLiteral("Fényes"));
-    QCOMPARE(paperTypeLabel(PaperType::Matte), QStringLiteral("Matt"));
-    QCOMPARE(paperTypeLabel(PaperType::Plain), QStringLiteral("Normál"));
+    QCOMPARE(paperTypeLabel(PaperType::Glossy), QStringLiteral("Glossy"));
+    QCOMPARE(paperTypeLabel(PaperType::Matte), QStringLiteral("Matte"));
+    QCOMPARE(paperTypeLabel(PaperType::Plain), QStringLiteral("Normal"));
 }
 
 void TestPaperCatalog::fixedPhotoSizesAreRecognised()
@@ -377,7 +377,8 @@ void TestPaperCatalog::unparsablePaperFileKeepsItsReadablePaper()
     {
         QSettings probe(path, QSettings::IniFormat);
         if (probe.value(QStringLiteral("customPapers/1/name")).toString() != QStringLiteral("Regi"))
-            QSKIP("this QSettings does not retain a partial parse, so the repair path is unreachable");
+            QSKIP("this QSettings does not retain a partial parse, so the repair path is "
+                  "unreachable");
     }
 
     PaperSpec paper;
@@ -647,7 +648,7 @@ void TestPaperCatalog::settingsFailureIsNotSticky()
 
     CustomPaperStore store(path);
     PaperSpec paper;
-    paper.name = QStringLiteral("Újra");
+    paper.name = QStringLiteral("Redo");
     paper.physicalWidthMm = 120.0;
     paper.physicalHeightMm = 180.0;
 
@@ -742,8 +743,9 @@ void TestPaperCatalog::corruptPresetEntriesAreRefused()
                    R"("physicalHeightMm":150,"logicalWidthMm":101.6,"logicalHeightMm":152.4}}])"),
         QByteArray(R"([{"id":"a","context":{"physicalWidthMm":100,)"
                    R"("physicalHeightMm":150,"logicalWidthMm":101.6,"logicalHeightMm":152.4}}])"),
-        QByteArray(R"([{"id":"a","context":{"queue":"DCPT730DW","physicalWidthMm":100,)"
-                   R"("physicalHeightMm":150,"logicalWidthMm":101.6,"logicalHeightMm":152.4}},null])"),
+        QByteArray(
+            R"([{"id":"a","context":{"queue":"DCPT730DW","physicalWidthMm":100,)"
+            R"("physicalHeightMm":150,"logicalWidthMm":101.6,"logicalHeightMm":152.4}},null])"),
     };
 
     for (const QByteArray &content : damaged) {

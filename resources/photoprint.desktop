@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=PhotoPrint
+Name=Printypo
 Comment=Arrange, crop and print photos on paper
 Comment[hu]=Fotók rendezése, vágása és nyomtatása papírra
 Comment[de]=Fotos anordnen, zuschneiden und auf Papier drucken
@@ -10,11 +10,11 @@ Comment[hi]=फ़ोटो को कागज़ पर सजाएँ, क�
 Comment[it]=Disponi, ritaglia e stampa le foto su carta
 Comment[ja]=写真を並べて切り抜き、紙に印刷します
 Comment[pt]=Organize, recorte e imprima fotos em papel
-Comment[ru]=Раскладывайте, обрезайте и печатайте фотографии на бумаге
+Comment[uk]=Розміщуйте, обрізайте й друкуйте фотографії на папері
 Comment[zh_CN]=把照片排版、裁剪并打印到纸上
-Exec=photoprint
-Icon=photoprint
-StartupWMClass=photoprint
+Exec=printypo
+Icon=printypo
+StartupWMClass=printypo
 Terminal=false
 Categories=Graphics;Photography;Qt;
 Keywords=photo;print;paper;fotó;nyomtatás;

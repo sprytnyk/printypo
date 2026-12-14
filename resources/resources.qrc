@@ -1,36 +1,33 @@
 <RCC>
   <qresource prefix="/icons">
-    <file alias="photoprint.png">photoprint-256.png</file>
-    <file alias="photoprint.svg">photoprint.svg</file>
+    <file alias="printypo.png">photoprint-256.png</file>
+    <file alias="printypo.svg">photoprint.svg</file>
   </qresource>
-  <qresource prefix="/effects">
-    <file alias="catalogue.json">effects/catalogue.json</file>
+  <qresource prefix="/">
+    <file>menu-icons/open_directory.png</file>
+    <file>menu-icons/save.png</file>
+    <file>menu-icons/cancel.png</file>
+    <file>menu-icons/check.png</file>
+    <file>menu-icons/refresh.png</file>
+    <file>menu-icons/rename.png</file>
+    <file>menu-icons/copy.png</file>
+    <file>menu-icons/insert_reference.png</file>
+    <file>menu-icons/sheet.png</file>
+    <file>menu-icons/quit.png</file>
+    <file>menu-icons/undo.png</file>
+    <file>menu-icons/redo.png</file>
+    <file>menu-icons/trash.png</file>
+    <file>menu-icons/type.png</file>
+    <file>menu-icons/sidebar.png</file>
+    <file>menu-icons/search.png</file>
+    <file>menu-icons/about.png</file>
+    <file>menu-icons/caret-up-light.png</file>
+    <file>menu-icons/caret-up-dark.png</file>
+    <file>menu-icons/caret-down-light.png</file>
+    <file>menu-icons/caret-down-dark.png</file>
+    <file>menu-icons/LICENSE.txt</file>
   </qresource>
   <qresource prefix="/templates">
     <file alias="collage.json">templates/collage.json</file>
-  </qresource>
-  <qresource prefix="/textures">
-    <file alias="paper-fine.png">textures/paper-fine.png</file>
-    <file alias="paper-news.png">textures/paper-news.png</file>
-    <file alias="paper-soft.png">textures/paper-soft.png</file>
-    <file alias="paper-wash.png">textures/paper-wash.png</file>
-    <file alias="dust-fine.png">textures/dust-fine.png</file>
-  </qresource>
-  <qresource prefix="/samples">
-    <file alias="effect-sample.jpg">samples/effect-sample.jpg</file>
-  </qresource>
-  <qresource prefix="/stickers">
-    <file alias="star-v1.png">stickers/star-v1.png</file>
-    <file alias="heart-v1.png">stickers/heart-v1.png</file>
-    <file alias="arrow-v1.png">stickers/arrow-v1.png</file>
-    <file alias="speech-v1.png">stickers/speech-v1.png</file>
-    <file alias="sun-v1.png">stickers/sun-v1.png</file>
-    <file alias="flower-v1.png">stickers/flower-v1.png</file>
-    <file alias="confetti-v1.png">stickers/confetti-v1.png</file>
-    <file alias="frame-v1.png">stickers/frame-v1.png</file>
-    <file alias="ring-v1.png">stickers/ring-v1.png</file>
-    <file alias="sparkle-v1.png">stickers/sparkle-v1.png</file>
-    <file alias="ribbon-v1.png">stickers/ribbon-v1.png</file>
-    <file alias="badge-v1.png">stickers/badge-v1.png</file>
   </qresource>
 </RCC>

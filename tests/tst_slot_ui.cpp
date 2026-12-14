@@ -1,10 +1,11 @@
-#include "Document.h"
 #include "CollageTemplates.h"
+#include "Document.h"
 #include "ImageSource.h"
 #include "MainWindow.h"
 #include "ProjectStore.h"
 #include "SlotGeometry.h"
 #include "SlotLayoutEngine.h"
+#include "Translation.h"
 
 #include <QAction>
 #include <QApplication>
@@ -22,6 +23,7 @@
 #include <QImage>
 #include <QImageWriter>
 #include <QLabel>
+#include <QLayout>
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
@@ -118,8 +120,7 @@ QString evidenceDir()
 
 /// How many pixels near a cell's top edge are close to `colour`. The section
 /// outline is one device pixel, so a small band is sampled.
-int countNearCellEdge(const QImage &image, const QRectF &cell, const QColor &colour,
-                      int tolerance)
+int countNearCellEdge(const QImage &image, const QRectF &cell, const QColor &colour, int tolerance)
 {
     int count = 0;
     for (int y = int(cell.top()); y <= int(cell.top()) + 2; ++y) {
@@ -127,9 +128,9 @@ int countNearCellEdge(const QImage &image, const QRectF &cell, const QColor &col
             if (x < 0 || y < 0 || x >= image.width() || y >= image.height())
                 continue;
             const QRgb pixel = image.pixel(x, y);
-            if (std::abs(qRed(pixel) - colour.red()) <= tolerance
-                && std::abs(qGreen(pixel) - colour.green()) <= tolerance
-                && std::abs(qBlue(pixel) - colour.blue()) <= tolerance) {
+            if (std::abs(qRed(pixel) - colour.red()) <= tolerance &&
+                std::abs(qGreen(pixel) - colour.green()) <= tolerance &&
+                std::abs(qBlue(pixel) - colour.blue()) <= tolerance) {
                 ++count;
             }
         }
@@ -149,8 +150,8 @@ QList<Slot> gridSlots(int count)
         const int column = i % columns;
         Slot slot;
         slot.id = QStringLiteral("slot-test-%1").arg(i);
-        slot.unitRect = QRectF(double(column) / columns, double(row) / rows,
-                               1.0 / columns, 1.0 / rows);
+        slot.unitRect =
+            QRectF(double(column) / columns, double(row) / rows, 1.0 / columns, 1.0 / rows);
         cells.append(slot);
     }
     return cells;
@@ -179,8 +180,7 @@ DocumentSnapshot documentWithLayout(const QStringList &photos, int slotCount,
         frame.sourceSha256 = fileSha256(photos.at(i));
         frame.fit = FitMode::Fill;
         frame.autoPlaced = false;
-        const auto placed =
-            SlotLayoutEngine::placePhoto(built, built.slotList.at(i).id, frame);
+        const auto placed = SlotLayoutEngine::placePhoto(built, built.slotList.at(i).id, frame);
         if (!placed.ok())
             return {};
         built = placed.value();
@@ -240,8 +240,7 @@ DocumentSnapshot documentWithPortraitSlot(const QString &photo)
     frame.sourceSha256 = fileSha256(photo);
     frame.fit = FitMode::Fill;
     frame.autoPlaced = false;
-    const auto placed =
-        SlotLayoutEngine::placePhoto(page, page.slotList.at(0).id, frame);
+    const auto placed = SlotLayoutEngine::placePhoto(page, page.slotList.at(0).id, frame);
     if (placed.ok())
         page = placed.value();
     document.pages.append(page);
@@ -272,8 +271,8 @@ bool loadDocument(MainWindow &window, const QTemporaryDir &dir, const DocumentSn
 QAction *undoAction(MainWindow &window)
 {
     for (QAction *action : window.findChildren<QAction *>()) {
-        if (action->text() == QStringLiteral("Vissza")
-            || action->text().startsWith(QStringLiteral("Vissza "))) {
+        if (action->text() == QStringLiteral("Undo") ||
+            action->text().startsWith(QStringLiteral("Undo "))) {
             return action;
         }
     }
@@ -326,10 +325,7 @@ DocumentSnapshot documentWithUnused(const QStringList &used, const QStringList &
     return document;
 }
 
-PhotoListWidget *photoListOf(MainWindow &window)
-{
-    return window.findChild<PhotoListWidget *>();
-}
+PhotoListWidget *photoListOf(MainWindow &window) { return window.findChild<PhotoListWidget *>(); }
 
 QListWidgetItem *libraryItemForPath(MainWindow &window, const QString &path)
 {
@@ -343,7 +339,6 @@ QListWidgetItem *libraryItemForPath(MainWindow &window, const QString &path)
     }
     return nullptr;
 }
-
 
 void sendWheel(PageView &view, const QPointF &position, int angle,
                Qt::KeyboardModifiers modifiers = Qt::NoModifier)
@@ -367,10 +362,8 @@ QRgb rasterPixelAtMm(const QImage &image, const QSizeF &pageMm, const QPointF &m
 {
     if (image.isNull() || pageMm.isEmpty())
         return qRgb(0, 0, 0);
-    const int x = std::clamp(int(mm.x() / pageMm.width() * image.width()), 0,
-                             image.width() - 1);
-    const int y = std::clamp(int(mm.y() / pageMm.height() * image.height()), 0,
-                             image.height() - 1);
+    const int x = std::clamp(int(mm.x() / pageMm.width() * image.width()), 0, image.width() - 1);
+    const int y = std::clamp(int(mm.y() / pageMm.height() * image.height()), 0, image.height() - 1);
     return image.pixel(x, y);
 }
 
@@ -424,9 +417,8 @@ double linearChannel(int value)
 
 double relativeLuminance(const QColor &colour)
 {
-    return 0.2126 * linearChannel(colour.red())
-        + 0.7152 * linearChannel(colour.green())
-        + 0.0722 * linearChannel(colour.blue());
+    return 0.2126 * linearChannel(colour.red()) + 0.7152 * linearChannel(colour.green()) +
+           0.0722 * linearChannel(colour.blue());
 }
 
 /// The WCAG contrast ratio between two opaque colours. 1.0 is invisible text,
@@ -455,9 +447,9 @@ int countNearColour(const QImage &image, const QColor &colour, int tolerance)
     for (int y = 0; y < image.height(); ++y) {
         for (int x = 0; x < image.width(); ++x) {
             const QColor pixel = image.pixelColor(x, y);
-            if (std::abs(pixel.red() - colour.red()) <= tolerance
-                && std::abs(pixel.green() - colour.green()) <= tolerance
-                && std::abs(pixel.blue() - colour.blue()) <= tolerance) {
+            if (std::abs(pixel.red() - colour.red()) <= tolerance &&
+                std::abs(pixel.green() - colour.green()) <= tolerance &&
+                std::abs(pixel.blue() - colour.blue()) <= tolerance) {
                 ++count;
             }
         }
@@ -469,7 +461,7 @@ int countNearColour(const QImage &image, const QColor &colour, int tolerance)
 bool undoLabelIs(MainWindow &window, const QString &label)
 {
     QAction *action = undoAction(window);
-    return action && action->text() == QStringLiteral("Vissza ") + label;
+    return action && action->text() == QStringLiteral("Undo ") + label;
 }
 
 /// Answers the next modal question with `button`. A modal dialog runs its own
@@ -510,17 +502,16 @@ QComboBox *paperCombo(MainWindow &window)
 /// sits wholly inside one flat area is the only way to compare a screen raster
 /// with a print raster at different resolutions without measuring their
 /// antialiasing against each other.
-QColor meanColourMm(const QImage &image, const QSizeF &pageMm, const QPointF &centre,
-                    double sizeMm)
+QColor meanColourMm(const QImage &image, const QSizeF &pageMm, const QPointF &centre, double sizeMm)
 {
     if (image.isNull() || pageMm.isEmpty())
         return QColor();
     const double pxPerMmX = image.width() / pageMm.width();
     const double pxPerMmY = image.height() / pageMm.height();
-    const QRect area(QPoint(int((centre.x() - sizeMm / 2.0) * pxPerMmX),
-                            int((centre.y() - sizeMm / 2.0) * pxPerMmY)),
-                     QSize(std::max(1, int(sizeMm * pxPerMmX)),
-                           std::max(1, int(sizeMm * pxPerMmY))));
+    const QRect area(
+        QPoint(int((centre.x() - sizeMm / 2.0) * pxPerMmX),
+               int((centre.y() - sizeMm / 2.0) * pxPerMmY)),
+        QSize(std::max(1, int(sizeMm * pxPerMmX)), std::max(1, int(sizeMm * pxPerMmY))));
     const QRect clamped = area.intersected(image.rect());
     if (clamped.isEmpty())
         return QColor();
@@ -571,8 +562,7 @@ QImage preparedPixels(const QString &path)
     const auto source = store.load(path, ImportPolicy{});
     if (!source)
         return {};
-    const auto pixels = store.preparedLinear(source.value(), ColorRecipe{},
-                                             QStringLiteral("original"), 100, false, 1600);
+    const auto pixels = store.linear(source.value(), ColorRecipe{}, 1600);
     return pixels ? pixels.value() : QImage();
 }
 
@@ -616,7 +606,7 @@ private slots:
     void removingFromCanvasKeepsTheLibraryEntry();
     void dragBackRemovesTheLibraryEntry();
     void removeFromLibraryIsOneUndo();
-    void deleteOnFocusedUnusedTileRemovesIt();
+    void deleteInLibraryRemovesTheFocusedTile();
     void fullLibraryRefusesRemoval();
     void libraryShowsARealPhotoAfterLoad();
     void libraryListAndMenuFitALargeFont();
@@ -657,10 +647,10 @@ private slots:
     void layoutPanelFollowsThePage();
     void templateApplyUndoRestoresThePanel();
     void removeTheLastCellDissolvesTheLayout();
-    void roundedCornersClipThePrint();
     void panelFitsALargerSystemFont();
     void inspectorTabsFollowTheSelection();
     void inspectorTabsHoldTheRightControls();
+    void photoFitAndFillUseTheSelectedCell();
     void inspectorTabsManualChoicePersists();
     void inspectorTabsKeyboardSwitching();
     void inspectorTabsSwitchWithoutDocumentChanges();
@@ -688,6 +678,7 @@ void TestSlotUi::initTestCase()
     QCoreApplication::setOrganizationName(QStringLiteral("PhotoPrintTest"));
     QCoreApplication::setApplicationName(QStringLiteral("PhotoPrintSlotUiTest"));
     QSettings().clear();
+    QVERIFY(i18n::installLanguage(QStringLiteral("en")));
     // No recovery checkpoint, no settings file and no printer discovery: each of
     // them can raise a modal or wait on the machine, and a test binary must not
     // depend on the profile it happens to be run from.
@@ -851,8 +842,7 @@ void TestSlotUi::placeholdersNeverPrint()
                 ++marked;
         }
     }
-    QVERIFY2(marked > 10,
-             qPrintable(QStringLiteral("placeholder pixels %1").arg(marked)));
+    QVERIFY2(marked > 10, qPrintable(QStringLiteral("placeholder pixels %1").arg(marked)));
 }
 
 void TestSlotUi::fileDropOnSlotIsOneUndo()
@@ -879,8 +869,9 @@ void TestSlotUi::fileDropOnSlotIsOneUndo()
     QVERIFY2(view->slotAtWidget(centre) == target.id,
              qPrintable(QStringLiteral("slot under drop point: '%1' wanted '%2'")
                             .arg(view->slotAtWidget(centre), target.id)));
-    QVERIFY2(view->slotState(target.id) == PageView::SlotState::Empty,
-             qPrintable(QStringLiteral("state before drop %1").arg(int(view->slotState(target.id)))));
+    QVERIFY2(
+        view->slotState(target.id) == PageView::SlotState::Empty,
+        qPrintable(QStringLiteral("state before drop %1").arg(int(view->slotState(target.id)))));
 
     dropFiles(*view, centre, {photo});
     // The drop decodes through the normal preview path; it must not claim the
@@ -1105,8 +1096,10 @@ void TestSlotUi::dragMovesTheFrameInsideItsSlot()
 
     const Frame after = *frameInSlot(window.document().pages.first(), slotId);
     // The frame moved; the cell (the clipping window) did not.
-    QVERIFY2(after.cx > before.cx, qPrintable(QStringLiteral("cx %1 -> %2").arg(before.cx).arg(after.cx)));
-    QVERIFY2(after.cy > before.cy, qPrintable(QStringLiteral("cy %1 -> %2").arg(before.cy).arg(after.cy)));
+    QVERIFY2(after.cx > before.cx,
+             qPrintable(QStringLiteral("cx %1 -> %2").arg(before.cx).arg(after.cx)));
+    QVERIFY2(after.cy > before.cy,
+             qPrintable(QStringLiteral("cy %1 -> %2").arg(before.cy).arg(after.cy)));
     QCOMPARE(after.width, before.width);
     QCOMPARE(after.height, before.height);
     QCOMPARE(after.angleDeg, before.angleDeg);
@@ -1126,13 +1119,14 @@ void TestSlotUi::cropModePansTheImageInsideTheFrame()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("crop-pan.png"), QColor(90, 140, 160));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("crop-pan.png"), QColor(90, 140, 160));
     MainWindow window;
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("crop-pan.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("crop-pan.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -1173,8 +1167,8 @@ void TestSlotUi::cropModeHandlesResizeRotateAndPan()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("crop-handles.png"),
-                                    QColor(80, 150, 200));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("crop-handles.png"), QColor(80, 150, 200));
     MainWindow window;
     window.resize(1280, 800);
     window.show();
@@ -1191,8 +1185,7 @@ void TestSlotUi::cropModeHandlesResizeRotateAndPan()
     QCOMPARE(view->selectedFrame(), original.id);
     QTest::mouseDClick(view, Qt::LeftButton, Qt::NoModifier, centre.toPoint());
     QVERIFY2(view->cropMode(), "a double click did not enter crop mode");
-    QVERIFY2(view->cropHint().contains(QStringLiteral("sarkot")),
-             qPrintable(view->cropHint()));
+    QVERIFY2(view->cropHint().contains(QStringLiteral("corner")), qPrintable(view->cropHint()));
     QVERIFY(!view->composedImage().isNull());
     QTest::qWait(30);
     QVERIFY(view->grab().save(evidenceDir() + QStringLiteral("/crop-free.png")));
@@ -1200,8 +1193,8 @@ void TestSlotUi::cropModeHandlesResizeRotateAndPan()
     const auto cornerWidget = [&](const Frame &frame, int corner) {
         const double sx = corner == 0 || corner == 3 ? -1.0 : 1.0;
         const double sy = corner < 2 ? -1.0 : 1.0;
-        return pageToWidget(*view, QPointF(frame.cx + sx * frame.width / 2.0,
-                                           frame.cy + sy * frame.height / 2.0));
+        return pageToWidget(
+            *view, QPointF(frame.cx + sx * frame.width / 2.0, frame.cy + sy * frame.height / 2.0));
     };
     const auto rotateWidget = [&](const Frame &frame) {
         const QPointF topLeft = cornerWidget(frame, 0);
@@ -1232,11 +1225,10 @@ void TestSlotUi::cropModeHandlesResizeRotateAndPan()
     Frame resized = window.document().pages.first().frames.first();
     QVERIFY2(view->cropMode(), "resizing a corner left crop mode");
     QVERIFY2(resized.width > original.width,
-             qPrintable(QStringLiteral("width %1 -> %2")
-                            .arg(original.width).arg(resized.width)));
-    QVERIFY2(resized.height > original.height,
-             qPrintable(QStringLiteral("height %1 -> %2")
-                            .arg(original.height).arg(resized.height)));
+             qPrintable(QStringLiteral("width %1 -> %2").arg(original.width).arg(resized.width)));
+    QVERIFY2(
+        resized.height > original.height,
+        qPrintable(QStringLiteral("height %1 -> %2").arg(original.height).arg(resized.height)));
     QCOMPARE(resized.cropCenter, original.cropCenter);
     QCOMPARE(resized.zoom, original.zoom);
 
@@ -1297,14 +1289,14 @@ void TestSlotUi::cropModeOnASlottedPhotoKeepsTheFrame()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("crop-slot.png"),
-                                    QColor(40, 120, 200));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("crop-slot.png"), QColor(40, 120, 200));
     MainWindow window;
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("crop-slot.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("crop-slot.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -1317,7 +1309,7 @@ void TestSlotUi::cropModeOnASlottedPhotoKeepsTheFrame()
     QTest::mouseDClick(view, Qt::LeftButton, Qt::NoModifier,
                        view->slotRect(slotId).center().toPoint());
     QVERIFY2(view->cropMode(), "a double click did not enter crop mode");
-    QVERIFY2(view->cropHint().contains(QStringLiteral("hely ablakában")),
+    QVERIFY2(view->cropHint().contains(QStringLiteral("inside the section")),
              qPrintable(view->cropHint()));
     QVERIFY(!view->composedImage().isNull());
     QTest::qWait(30);
@@ -1327,12 +1319,12 @@ void TestSlotUi::cropModeOnASlottedPhotoKeepsTheFrame()
     const Frame before = *frameInSlot(page, slotId);
     const QRectF cellMm = SlotGeometry::slotCellMm(page, slot);
     // The cell is the crop window: the frame must still cover it.
-    QVERIFY2(before.width >= cellMm.width() - 0.5,
-             qPrintable(QStringLiteral("frame %1 < cell %2")
-                            .arg(before.width).arg(cellMm.width())));
-    QVERIFY2(before.height >= cellMm.height() - 0.5,
-             qPrintable(QStringLiteral("frame %1 < cell %2")
-                            .arg(before.height).arg(cellMm.height())));
+    QVERIFY2(
+        before.width >= cellMm.width() - 0.5,
+        qPrintable(QStringLiteral("frame %1 < cell %2").arg(before.width).arg(cellMm.width())));
+    QVERIFY2(
+        before.height >= cellMm.height() - 0.5,
+        qPrintable(QStringLiteral("frame %1 < cell %2").arg(before.height).arg(cellMm.height())));
 
     // A slotted photo keeps no frame handles in crop mode: a point on the frame
     // corner (where a handle would be) is the pan surface, not a resize handle.
@@ -1364,8 +1356,7 @@ void TestSlotUi::cropModeOnASlottedPhotoKeepsTheFrame()
     const QImage raster = view->composedImage();
     QVERIFY(!raster.isNull());
     const QSizeF pageMm = view->pageMm();
-    const QColor centre =
-        QColor(rasterPixelAtMm(raster, pageMm, cellMm.center()));
+    const QColor centre = QColor(rasterPixelAtMm(raster, pageMm, cellMm.center()));
     QVERIFY2(centre.red() < 240 || centre.green() < 240 || centre.blue() < 240,
              qPrintable(QStringLiteral("the cell is blank: %1").arg(centre.name())));
     for (const QPointF &point : {QPointF(cellMm.left() + 2.0, cellMm.top() + 2.0),
@@ -1373,11 +1364,12 @@ void TestSlotUi::cropModeOnASlottedPhotoKeepsTheFrame()
                                  QPointF(cellMm.left() + 2.0, cellMm.bottom() - 2.0),
                                  QPointF(cellMm.right() - 2.0, cellMm.bottom() - 2.0)}) {
         const QColor edge(rasterPixelAtMm(raster, pageMm, point));
-        QVERIFY2(std::abs(edge.red() - centre.red()) <= 50
-                     && std::abs(edge.green() - centre.green()) <= 50
-                     && std::abs(edge.blue() - centre.blue()) <= 50,
+        QVERIFY2(std::abs(edge.red() - centre.red()) <= 50 &&
+                     std::abs(edge.green() - centre.green()) <= 50 &&
+                     std::abs(edge.blue() - centre.blue()) <= 50,
                  qPrintable(QStringLiteral("white band at %1,%2: %3 vs %4")
-                                .arg(point.x()).arg(point.y())
+                                .arg(point.x())
+                                .arg(point.y())
                                 .arg(edge.name(), centre.name())));
     }
 
@@ -1397,8 +1389,7 @@ void TestSlotUi::wheelOverASlotFrameZoomsThePage()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("wheel.ppj")));
+    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("wheel.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -1486,8 +1477,9 @@ void TestSlotUi::widthHeightAndAngleSpinsEditASlottedFrame()
     commitSpin(width);
     QTest::qWait(50);
     Frame after = *frameInSlot(window.document().pages.first(), slotId);
-    QVERIFY2(std::abs(after.width - cell.width() / 2.0) < 0.06,
-             qPrintable(QStringLiteral("width %1 wanted %2").arg(after.width).arg(cell.width() / 2.0)));
+    QVERIFY2(
+        std::abs(after.width - cell.width() / 2.0) < 0.06,
+        qPrintable(QStringLiteral("width %1 wanted %2").arg(after.width).arg(cell.width() / 2.0)));
     QCOMPARE(after.cx, before.cx);
     QCOMPARE(after.cy, before.cy);
 
@@ -1526,8 +1518,8 @@ void TestSlotUi::canvasHandlesResizeAndTurnASlottedFrame()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("handles.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("handles.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -1554,8 +1546,7 @@ void TestSlotUi::canvasHandlesResizeAndTurnASlottedFrame()
     QVERIFY2(resized.height > before.height,
              qPrintable(QStringLiteral("height %1 -> %2").arg(before.height).arg(resized.height)));
     // The opposite corner stayed put: a real resize, not a move.
-    QVERIFY(std::abs((resized.cx - resized.width / 2.0)
-                     - (before.cx - before.width / 2.0)) < 0.6);
+    QVERIFY(std::abs((resized.cx - resized.width / 2.0) - (before.cx - before.width / 2.0)) < 0.6);
 
     // The rotate handle floats above the top edge. A press there starts a turn
     // even though the handle is outside the cell.
@@ -1566,8 +1557,7 @@ void TestSlotUi::canvasHandlesResizeAndTurnASlottedFrame()
     const Frame again = *frameInSlot(window.document().pages.first(), slotId);
     QCOMPARE(again.width, before.width);
     const QPointF centreWidget = pageToWidget(*view, QPointF(again.cx, again.cy));
-    const QPointF topMid = pageToWidget(
-        *view, QPointF(again.cx, again.cy - again.height / 2.0));
+    const QPointF topMid = pageToWidget(*view, QPointF(again.cx, again.cy - again.height / 2.0));
     QPointF direction = topMid - centreWidget;
     const double length = std::hypot(direction.x(), direction.y());
     QVERIFY(length > 1.0);
@@ -1595,8 +1585,7 @@ void TestSlotUi::smallerPhotoShowsPaperInsideTheCell()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("small.ppj")));
+    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("small.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -1631,27 +1620,27 @@ void TestSlotUi::smallerPhotoShowsPaperInsideTheCell()
         return colour.red() >= 245 && colour.green() >= 245 && colour.blue() >= 245;
     };
     auto isGreen = [](const QColor &colour) {
-        return colour.green() > 70 && colour.red() < 120 && colour.blue() < 160
-            && colour.green() > colour.red() + 30;
+        return colour.green() > 70 && colour.red() < 120 && colour.blue() < 160 &&
+               colour.green() > colour.red() + 30;
     };
 
     // The photograph is half the cell: the paper shows between it and the cell
     // edge on every side.
     QVERIFY2(isGreen(meanColourMm(printed, sheet, cell.center(), 1.5)),
              "the smaller photograph did not print in the middle of its cell");
-    QVERIFY2(isPaper(meanColourMm(printed, sheet,
-                                  QPointF(cell.left() + 3.0, cell.top() + 3.0), 1.5)),
-             "the cell corner must stay paper around a smaller photograph");
-    QVERIFY2(isPaper(meanColourMm(printed, sheet,
-                                  QPointF(cell.right() - 3.0, cell.bottom() - 3.0), 1.5)),
+    QVERIFY2(
+        isPaper(meanColourMm(printed, sheet, QPointF(cell.left() + 3.0, cell.top() + 3.0), 1.5)),
+        "the cell corner must stay paper around a smaller photograph");
+    QVERIFY2(isPaper(meanColourMm(printed, sheet, QPointF(cell.right() - 3.0, cell.bottom() - 3.0),
+                                  1.5)),
              "the far cell corner must stay paper around a smaller photograph");
 
     // The screen uses the same painter, so the canvas agrees.
     const QImage canvas = view->composedImage();
     QVERIFY(!canvas.isNull());
     const QSizeF canvasMm = view->pageMm();
-    QVERIFY(isPaper(meanColourMm(canvas, canvasMm,
-                                 QPointF(cell.left() + 3.0, cell.top() + 3.0), 1.5)));
+    QVERIFY(
+        isPaper(meanColourMm(canvas, canvasMm, QPointF(cell.left() + 3.0, cell.top() + 3.0), 1.5)));
     QVERIFY(isGreen(meanColourMm(canvas, canvasMm, cell.center(), 1.5)));
 }
 
@@ -1664,8 +1653,7 @@ void TestSlotUi::largerPhotoIsClippedToTheCell()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photoA}, 4),
-                         QStringLiteral("big.ppj")));
+    QVERIFY(loadDocument(window, dir, documentWithLayout({photoA}, 4), QStringLiteral("big.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -1709,21 +1697,21 @@ void TestSlotUi::largerPhotoIsClippedToTheCell()
 
     // A photograph larger than the cell reaches every cell edge ...
     QVERIFY(isRed(meanColourMm(printed, sheet, cell.center(), 1.0)));
-    QVERIFY2(isRed(meanColourMm(printed, sheet,
-                                QPointF(cell.left() + 0.6, cell.center().y()), 0.6)),
-             "the oversized photograph did not reach the cell edge");
+    QVERIFY2(
+        isRed(meanColourMm(printed, sheet, QPointF(cell.left() + 0.6, cell.center().y()), 0.6)),
+        "the oversized photograph did not reach the cell edge");
     // ... and stops there: the gap and the neighbour stay paper.
-    QVERIFY2(isPaper(meanColourMm(printed, sheet,
-                                  QPointF(cell.right() + 1.5, cell.center().y()), 1.0)),
-             "the photograph bled into the gap");
+    QVERIFY2(
+        isPaper(meanColourMm(printed, sheet, QPointF(cell.right() + 1.5, cell.center().y()), 1.0)),
+        "the photograph bled into the gap");
     QVERIFY2(isPaper(meanColourMm(printed, sheet, otherCell.center(), 1.5)),
              "the oversized photograph covered the neighbouring cell");
 
     const QImage canvas = view->composedImage();
     QVERIFY(!canvas.isNull());
     const QSizeF canvasMm = view->pageMm();
-    QVERIFY(isPaper(meanColourMm(canvas, canvasMm,
-                                 QPointF(cell.right() + 1.5, cell.center().y()), 1.0)));
+    QVERIFY(isPaper(
+        meanColourMm(canvas, canvasMm, QPointF(cell.right() + 1.5, cell.center().y()), 1.0)));
     QVERIFY(isRed(meanColourMm(canvas, canvasMm, cell.center(), 1.0)));
 }
 
@@ -1771,9 +1759,7 @@ void TestSlotUi::rotatedPhotoStaysInsideTheSlotOnCanvas()
     const QImage canvas = view->composedImage();
     QVERIFY(!canvas.isNull());
     const QSizeF sheet = view->pageMm();
-    auto sample = [&](const QPointF &mm) {
-        return meanColourMm(canvas, sheet, mm, 1.0);
-    };
+    auto sample = [&](const QPointF &mm) { return meanColourMm(canvas, sheet, mm, 1.0); };
     auto isPaper = [](const QColor &colour) {
         return colour.red() >= 245 && colour.green() >= 245 && colour.blue() >= 245;
     };
@@ -1793,13 +1779,14 @@ void TestSlotUi::frameGeometryAndAngleSurviveSaveAndLoad()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("persist.png"), QColor(150, 120, 40));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("persist.png"), QColor(150, 120, 40));
     MainWindow window;
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("persist.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("persist.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -1863,8 +1850,7 @@ void TestSlotUi::paperChangeKeepsTheCompositionInsideTheSection()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("remap.ppj")));
+    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("remap.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -1924,14 +1910,14 @@ void TestSlotUi::paperChangeKeepsTheCompositionInsideTheSection()
              "the vertical composition did not survive the paper change");
     // The frame is turned, so it takes one uniform scale: the aspect ratio is
     // preserved and the new cell shape cannot shear the composition.
-    const double uniform = std::sqrt((newCell.width() / oldCell.width())
-                                     * (newCell.height() / oldCell.height()));
+    const double uniform =
+        std::sqrt((newCell.width() / oldCell.width()) * (newCell.height() / oldCell.height()));
     QVERIFY2(std::abs(afterFrame->width - beforeFrame.width * uniform) < 1e-6,
              "the width did not take the uniform scale");
     QVERIFY2(std::abs(afterFrame->height - beforeFrame.height * uniform) < 1e-6,
              "the height did not take the uniform scale");
-    QVERIFY2(std::abs(afterFrame->width / afterFrame->height
-                      - beforeFrame.width / beforeFrame.height) < 1e-6,
+    QVERIFY2(std::abs(afterFrame->width / afterFrame->height -
+                      beforeFrame.width / beforeFrame.height) < 1e-6,
              "the turned frame was sheared by the paper change");
     QCOMPARE(afterFrame->angleDeg, 14.0);
     QCOMPARE(after.slotList.at(0).unitRect, unit);
@@ -2022,8 +2008,7 @@ void TestSlotUi::dragFullyOutIsClamped()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("out.ppj")));
+    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("out.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -2065,12 +2050,13 @@ void TestSlotUi::dragFullyOutIsClamped()
     const QColor centre = meanColourMm(printed, sheet, visible.center(), 1.0);
     QVERIFY2(centre.red() > 150 && centre.green() < 120 && centre.blue() < 120,
              qPrintable(QStringLiteral("the clamped photograph did not print: %1/%2/%3")
-                            .arg(centre.red()).arg(centre.green()).arg(centre.blue())));
+                            .arg(centre.red())
+                            .arg(centre.green())
+                            .arg(centre.blue())));
 
-    QVERIFY(window.grab().save(evidenceDir() +
-                               QStringLiteral("/ui-section-out-of-window.png")));
-    QVERIFY(view->grab().save(evidenceDir() +
-                              QStringLiteral("/ui-section-out-of-window-canvas.png")));
+    QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-section-out-of-window.png")));
+    QVERIFY(
+        view->grab().save(evidenceDir() + QStringLiteral("/ui-section-out-of-window-canvas.png")));
 }
 
 void TestSlotUi::arrowNudgeFullyOutIsClamped()
@@ -2082,8 +2068,7 @@ void TestSlotUi::arrowNudgeFullyOutIsClamped()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("nudge.ppj")));
+    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("nudge.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -2121,8 +2106,8 @@ void TestSlotUi::resetPutsTheFrameBackOnItsCell()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("reset-slot.png"),
-                                    QColor(60, 60, 200));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("reset-slot.png"), QColor(60, 60, 200));
     MainWindow window;
     window.resize(1280, 800);
     window.show();
@@ -2171,14 +2156,13 @@ void TestSlotUi::clippedFrameIsAnnouncedAndHinted()
     QVERIFY(dir.isValid());
     // A blue photograph: any orange pixel on the canvas would be editor
     // furniture, so the badge and its ring are measurable.
-    const QString photo = makePhoto(dir.path(), QStringLiteral("clipped.png"),
-                                    QColor(40, 90, 200));
+    const QString photo = makePhoto(dir.path(), QStringLiteral("clipped.png"), QColor(40, 90, 200));
     MainWindow window;
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("clipped.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("clipped.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -2199,8 +2183,7 @@ void TestSlotUi::clippedFrameIsAnnouncedAndHinted()
     auto *hint = window.findChild<QLabel *>(QStringLiteral("clippedHint"));
     QVERIFY(hint);
     QVERIFY2(hint->isVisible(), "the clipped hint is not shown");
-    QCOMPARE(view->accessibleDescription(),
-             QStringLiteral("A kép egy része le van vágva."));
+    QCOMPARE(view->accessibleDescription(), QStringLiteral("Part of the photo is clipped."));
 
     // The canvas stays clean: no orange badge and no orange dashed ring. The
     // inspector carries the hint; the page carries nothing.
@@ -2214,10 +2197,8 @@ void TestSlotUi::clippedFrameIsAnnouncedAndHinted()
                 ++orange;
         }
     }
-    QVERIFY2(orange == 0,
-             qPrintable(QStringLiteral("clipped badge pixels %1").arg(orange)));
-    QVERIFY(view->grab().save(evidenceDir()
-                              + QStringLiteral("/slot-clean-canvas.png")));
+    QVERIFY2(orange == 0, qPrintable(QStringLiteral("clipped badge pixels %1").arg(orange)));
+    QVERIFY(view->grab().save(evidenceDir() + QStringLiteral("/slot-clean-canvas.png")));
 
     // The Hely tab still says the cell is partly clipped, in words.
     auto *tabs = inspectorTabs(window);
@@ -2225,17 +2206,17 @@ void TestSlotUi::clippedFrameIsAnnouncedAndHinted()
     tabs->setCurrentIndex(1);
     QTest::qWait(30);
     QCOMPARE(window.findChild<QLabel *>(QStringLiteral("slotClipValue"))->text(),
-             QStringLiteral("A fotó egy része kilóg a helyből."));
+             QStringLiteral("Part of the photo is outside the section."));
 }
 
 void TestSlotUi::libraryDragPayloadForUsedAndUnused()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString used = makePhoto(dir.path(), QStringLiteral("payload-used.png"),
-                                   QColor(120, 60, 180));
-    const QString spare = makePhoto(dir.path(), QStringLiteral("payload-spare.png"),
-                                    QColor(60, 180, 120));
+    const QString used =
+        makePhoto(dir.path(), QStringLiteral("payload-used.png"), QColor(120, 60, 180));
+    const QString spare =
+        makePhoto(dir.path(), QStringLiteral("payload-spare.png"), QColor(60, 180, 120));
 
     MainWindow window;
     window.resize(1280, 800);
@@ -2262,13 +2243,13 @@ void TestSlotUi::libraryDragPayloadForUsedAndUnused()
     // as not being on the page in words a reader can hear.
     QListWidgetItem *unusedItem = libraryItemForPath(window, spare);
     QVERIFY2(unusedItem, "the removed photo is not in the library");
-    QCOMPARE(unusedItem->text(), QStringLiteral("Nincs a lapon"));
+    QVERIFY(unusedItem->text().isEmpty());
     const QString accessible = unusedItem->data(Qt::AccessibleTextRole).toString();
-    QVERIFY2(accessible.startsWith(QStringLiteral("Fel nem használt fotó 1: ")),
-             qPrintable(accessible));
-    QVERIFY2(accessible.endsWith(QStringLiteral("payload-spare.png")),
-             qPrintable(accessible));
+    QVERIFY2(accessible.startsWith(QStringLiteral("Unused photo 1: ")), qPrintable(accessible));
+    QVERIFY2(accessible.endsWith(QStringLiteral("payload-spare.png")), qPrintable(accessible));
     QVERIFY(!unusedItem->icon().isNull());
+    const QImage unusedThumbnail = unusedItem->icon().pixmap(64, 64).toImage();
+    QVERIFY(qAlpha(unusedThumbnail.pixel(32, 32)) < 160);
     const std::unique_ptr<QMimeData> sourceData(list->dragDataForItem(unusedItem));
     QVERIFY(sourceData);
     QVERIFY(sourceData->hasFormat(QString::fromLatin1(kSourceMimeType)));
@@ -2297,15 +2278,13 @@ void TestSlotUi::libraryDragPayloadForUsedAndUnused()
     const QPoint press = list->visualItemRect(unusedItem).center();
     QTest::mousePress(list->viewport(), Qt::LeftButton, Qt::NoModifier, press);
     const QPoint moved = press + QPoint(24, 24);
-    QMouseEvent moveEvent(QEvent::MouseMove, moved,
-                          list->viewport()->mapToGlobal(moved), Qt::NoButton,
-                          Qt::LeftButton, Qt::NoModifier);
+    QMouseEvent moveEvent(QEvent::MouseMove, moved, list->viewport()->mapToGlobal(moved),
+                          Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(list->viewport(), &moveEvent);
     QVERIFY2(started, "a press and a move did not start a drag");
     QVERIFY2(startedHasSource, "the drag does not carry the unused source");
     QVERIFY2(startedHasPixmap, "the drag has no thumbnail");
-    const std::optional<PhotoSource> startedSource =
-        decodePhotoSourcePayload(startedPayload);
+    const std::optional<PhotoSource> startedSource = decodePhotoSourcePayload(startedPayload);
     QVERIFY(startedSource);
     QCOMPARE(startedSource->path, spare);
     list->dragRunner = nullptr;
@@ -2315,10 +2294,10 @@ void TestSlotUi::unusedSourceDropsOnEmptyCell()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString used = makePhoto(dir.path(), QStringLiteral("cell-used.png"),
-                                    QColor(200, 80, 80));
-    const QString spare = makePhoto(dir.path(), QStringLiteral("cell-spare.png"),
-                                    QColor(80, 200, 80));
+    const QString used =
+        makePhoto(dir.path(), QStringLiteral("cell-used.png"), QColor(200, 80, 80));
+    const QString spare =
+        makePhoto(dir.path(), QStringLiteral("cell-spare.png"), QColor(80, 200, 80));
 
     MainWindow window;
     window.resize(1280, 800);
@@ -2355,8 +2334,8 @@ void TestSlotUi::unusedSourceDropsOnFreePage()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString spare = makePhoto(dir.path(), QStringLiteral("free-spare.png"),
-                                    QColor(90, 90, 220));
+    const QString spare =
+        makePhoto(dir.path(), QStringLiteral("free-spare.png"), QColor(90, 90, 220));
 
     DocumentSnapshot document;
     Page page;
@@ -2393,14 +2372,16 @@ void TestSlotUi::unusedSourceDropsOnFreePage()
     QVERIFY2(std::abs(placed.width / placed.height - 1.5) < 0.01,
              qPrintable(QStringLiteral("aspect %1").arg(placed.width / placed.height)));
     const QSizeF sheet = pageSizeMm(after);
-    QVERIFY2(placed.cx - placed.width / 2.0 >= -1e-6
-                 && placed.cy - placed.height / 2.0 >= -1e-6
-                 && placed.cx + placed.width / 2.0 <= sheet.width() + 1e-6
-                 && placed.cy + placed.height / 2.0 <= sheet.height() + 1e-6,
+    QVERIFY2(placed.cx - placed.width / 2.0 >= -1e-6 && placed.cy - placed.height / 2.0 >= -1e-6 &&
+                 placed.cx + placed.width / 2.0 <= sheet.width() + 1e-6 &&
+                 placed.cy + placed.height / 2.0 <= sheet.height() + 1e-6,
              qPrintable(QStringLiteral("frame %1,%2 %3x%4 is not on %5x%6")
-                            .arg(placed.cx).arg(placed.cy)
-                            .arg(placed.width).arg(placed.height)
-                            .arg(sheet.width()).arg(sheet.height())));
+                            .arg(placed.cx)
+                            .arg(placed.cy)
+                            .arg(placed.width)
+                            .arg(placed.height)
+                            .arg(sheet.width())
+                            .arg(sheet.height())));
     QVERIFY(std::abs(placed.cx - placed.width / 2.0) < 1e-6);
     QVERIFY(std::abs(placed.cy - placed.height / 2.0) < 1e-6);
 
@@ -2415,10 +2396,10 @@ void TestSlotUi::unusedSourceReplacesOccupiedCell()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString used = makePhoto(dir.path(), QStringLiteral("replace-used.png"),
-                                    QColor(210, 120, 40));
-    const QString spare = makePhoto(dir.path(), QStringLiteral("replace-spare.png"),
-                                    QColor(40, 120, 210));
+    const QString used =
+        makePhoto(dir.path(), QStringLiteral("replace-used.png"), QColor(210, 120, 40));
+    const QString spare =
+        makePhoto(dir.path(), QStringLiteral("replace-spare.png"), QColor(40, 120, 210));
 
     MainWindow window;
     window.resize(1280, 800);
@@ -2459,15 +2440,15 @@ void TestSlotUi::removingFromCanvasKeepsTheLibraryEntry()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("removed.png"),
-                                    QColor(70, 160, 160));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("removed.png"), QColor(70, 160, 160));
 
     MainWindow window;
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("removed.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("removed.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -2491,15 +2472,12 @@ void TestSlotUi::removingFromCanvasKeepsTheLibraryEntry()
     QCOMPARE(list->count(), 1);
     const QListWidgetItem *item = libraryItemForPath(window, photo);
     QVERIFY(item);
-    QCOMPARE(item->text(), QStringLiteral("Nincs a lapon"));
+    QVERIFY(item->text().isEmpty());
     const QString accessible = item->data(Qt::AccessibleTextRole).toString();
-    QVERIFY2(accessible.startsWith(QStringLiteral("Fel nem használt fotó 1: ")),
-             qPrintable(accessible));
-    QVERIFY2(accessible.endsWith(QStringLiteral("removed.png")),
-             qPrintable(accessible));
+    QVERIFY2(accessible.startsWith(QStringLiteral("Unused photo 1: ")), qPrintable(accessible));
+    QVERIFY2(accessible.endsWith(QStringLiteral("removed.png")), qPrintable(accessible));
     QVERIFY(!item->icon().isNull());
-    QVERIFY(window.grab().save(evidenceDir()
-                               + QStringLiteral("/library-unused-item.png")));
+    QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/library-unused-item.png")));
 
     // One undo restores the photograph on the page and drops the entry.
     QAction *undo = undoAction(window);
@@ -2520,8 +2498,8 @@ void TestSlotUi::dragBackRemovesTheLibraryEntry()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString spare = makePhoto(dir.path(), QStringLiteral("drag-back.png"),
-                                    QColor(160, 70, 160));
+    const QString spare =
+        makePhoto(dir.path(), QStringLiteral("drag-back.png"), QColor(160, 70, 160));
 
     MainWindow window;
     window.resize(1280, 800);
@@ -2560,10 +2538,9 @@ void TestSlotUi::removeFromLibraryIsOneUndo()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString used = makePhoto(dir.path(), QStringLiteral("lib-used.png"),
-                                   QColor(40, 160, 90));
-    const QString spare = makePhoto(dir.path(), QStringLiteral("lib-spare.png"),
-                                    QColor(160, 40, 90));
+    const QString used = makePhoto(dir.path(), QStringLiteral("lib-used.png"), QColor(40, 160, 90));
+    const QString spare =
+        makePhoto(dir.path(), QStringLiteral("lib-spare.png"), QColor(160, 40, 90));
 
     MainWindow window;
     window.resize(1280, 800);
@@ -2598,14 +2575,14 @@ void TestSlotUi::removeFromLibraryIsOneUndo()
     QVERIFY(window.document().pages.first().unusedPhotos.isEmpty());
 }
 
-void TestSlotUi::deleteOnFocusedUnusedTileRemovesIt()
+void TestSlotUi::deleteInLibraryRemovesTheFocusedTile()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString used = makePhoto(dir.path(), QStringLiteral("focus-used.png"),
-                                   QColor(60, 140, 90));
-    const QString spare = makePhoto(dir.path(), QStringLiteral("focus-spare.png"),
-                                    QColor(140, 60, 90));
+    const QString used =
+        makePhoto(dir.path(), QStringLiteral("focus-used.png"), QColor(60, 140, 90));
+    const QString spare =
+        makePhoto(dir.path(), QStringLiteral("focus-spare.png"), QColor(140, 60, 90));
 
     MainWindow window;
     window.resize(1280, 800);
@@ -2625,10 +2602,8 @@ void TestSlotUi::deleteOnFocusedUnusedTileRemovesIt()
     QVERIFY2(list->currentItem(), "the unused tile is not current");
     QCOMPARE(list->currentItem(), unusedItem);
     QVERIFY(!list->currentItem()->data(UnusedPathRole).toString().isEmpty());
-    QSignalSpy spy(list, &PhotoListWidget::removeUnusedRequested);
     QTest::keyClick(list, Qt::Key_Delete);
     QTest::qWait(60);
-    QCOMPARE(spy.count(), 1);
 
     QVERIFY(window.document().pages.first().unusedPhotos.isEmpty());
     QCOMPARE(list->count(), beforeCount - 1);
@@ -2641,8 +2616,6 @@ void TestSlotUi::deleteOnFocusedUnusedTileRemovesIt()
     QCOMPARE(list->count(), beforeCount);
     QVERIFY(libraryItemForPath(window, spare));
 
-    // A used tile is not a library entry: Delete on it does nothing, so a
-    // focused list cannot take the photograph off the page by accident.
     QListWidgetItem *usedItem = nullptr;
     for (int i = 0; i < list->count(); ++i) {
         if (!list->item(i)->data(FrameIdRole).toString().isEmpty()) {
@@ -2651,21 +2624,26 @@ void TestSlotUi::deleteOnFocusedUnusedTileRemovesIt()
         }
     }
     QVERIFY(usedItem);
-    list->setCurrentItem(usedItem);
-    list->setFocus();
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      list->visualItemRect(usedItem).center());
+    QVERIFY(list->hasFocus());
     const DocumentSnapshot beforeUsedDelete = window.document();
     QTest::keyClick(list, Qt::Key_Delete);
-    QTest::qWait(60);
-    QVERIFY(window.document() == beforeUsedDelete);
-    QCOMPARE(list->count(), beforeCount);
+    QTRY_COMPARE(list->count(), beforeCount - 1);
+    QVERIFY(window.document().pages.first().frames.isEmpty());
+    QCOMPARE(window.document().pages.first().unusedPhotos,
+             beforeUsedDelete.pages.first().unusedPhotos);
+    QVERIFY(QFile::exists(used));
+    undo->trigger();
+    QCOMPARE(window.document(), beforeUsedDelete);
 }
 
 void TestSlotUi::fullLibraryRefusesRemoval()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("full-used.png"),
-                                    QColor(120, 80, 40));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("full-used.png"), QColor(120, 80, 40));
     DocumentSnapshot document = documentWithLayout({photo}, 4);
     QVERIFY(!document.pages.isEmpty());
     // Fill the library to its cap with paths inside the project folder whose
@@ -2694,8 +2672,9 @@ void TestSlotUi::fullLibraryRefusesRemoval()
         libraryItemForPath(window, dir.filePath(QStringLiteral("unused-0.png")));
     QVERIFY(missingItem);
     QVERIFY2(!missingItem->icon().isNull(), "the missing library row has no tile");
-    QVERIFY2(missingItem->data(Qt::AccessibleTextRole).toString().contains(
-                 QStringLiteral("nem találjuk")),
+    QVERIFY2(missingItem->data(Qt::AccessibleTextRole)
+                 .toString()
+                 .contains(QStringLiteral("cannot find")),
              qPrintable(missingItem->data(Qt::AccessibleTextRole).toString()));
     const QString slotId = page.slotList.at(0).id;
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
@@ -2708,18 +2687,18 @@ void TestSlotUi::fullLibraryRefusesRemoval()
     QVERIFY2(frameInSlot(window.document().pages.first(), slotId),
              "a full library took the photo off the page");
     QCOMPARE(window.document().pages.first().unusedPhotos.size(), kMaxUnusedPhotos);
-    QVERIFY2(window.statusBar()->currentMessage().contains(QStringLiteral("megtelt")),
+    QVERIFY2(window.statusBar()->currentMessage().contains(QStringLiteral("library is full")),
              qPrintable(window.statusBar()->currentMessage()));
 }
 
 void TestSlotUi::libraryShowsARealPhotoAfterLoad()
 {
-    const QString sample =
-        QStringLiteral(PHOTOPRINT_SOURCE_DIR "/resources/samples/effect-sample.jpg");
+    const QString sample = qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO",
+                                                QStringLiteral("/tmp/photoprint-test-photo.jpg"));
     QVERIFY(QFileInfo::exists(sample));
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString copy = dir.filePath(QStringLiteral("effect-sample-copy.jpg"));
+    const QString copy = dir.filePath(QStringLiteral("library-sample.jpg"));
     QVERIFY(QFile::copy(sample, copy));
 
     DocumentSnapshot document = documentWithFreeFrames({sample});
@@ -2740,31 +2719,26 @@ void TestSlotUi::libraryShowsARealPhotoAfterLoad()
     // after opening a project; that is also what the drag pixmap needs.
     const QListWidgetItem *usedItem = list->item(0);
     QVERIFY(!usedItem->data(FrameIdRole).toString().isEmpty());
-    QVERIFY2(!usedItem->icon().isNull(),
-             "the used thumbnail is blank after opening a project");
+    QVERIFY2(!usedItem->icon().isNull(), "the used thumbnail is blank after opening a project");
     QVERIFY(libraryItemForPath(window, copy));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(!view->composedImage().isNull());
     QTest::qWait(30);
-    QVERIFY(window.grab().save(evidenceDir()
-                               + QStringLiteral("/library-real-photo.png")));
+    QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/library-real-photo.png")));
 }
 
 void TestSlotUi::libraryListAndMenuFitALargeFont()
 {
-    // The user runs a 1.35x font, and the review used 1.6x: the unused label is
-    // the only words for that state, so it must fit at both, not just have room
-    // for one clipped line.
     for (const double factor : {1.35, 1.6}) {
         FontScale scale(factor);
 
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        const QString used = makePhoto(dir.path(), QStringLiteral("big-used.png"),
-                                       QColor(90, 120, 200));
-        const QString spare = makePhoto(dir.path(), QStringLiteral("big-spare.png"),
-                                        QColor(200, 120, 90));
+        const QString used =
+            makePhoto(dir.path(), QStringLiteral("big-used.png"), QColor(90, 120, 200));
+        const QString spare =
+            makePhoto(dir.path(), QStringLiteral("big-spare.png"), QColor(200, 120, 90));
 
         MainWindow window;
         window.resize(1280, 720);
@@ -2782,38 +2756,17 @@ void TestSlotUi::libraryListAndMenuFitALargeFont()
         const QListWidgetItem *item = libraryItemForPath(window, spare);
         QVERIFY(item);
         const QRect itemRect = list->visualItemRect(item);
-        const QFontMetrics metrics = list->fontMetrics();
-        const QString label = QStringLiteral("Nincs a lapon");
-        QVERIFY2(itemRect.width() >= metrics.horizontalAdvance(label) + 8,
-                 qPrintable(QStringLiteral("at %1x the grid is %2 px for a %3 px label")
-                                .arg(factor)
-                                .arg(itemRect.width())
-                                .arg(metrics.horizontalAdvance(label))));
-        QVERIFY2(itemRect.height()
-                     >= list->iconSize().height() + metrics.height(),
-                 "the unused label has no room under the thumbnail");
+        QVERIFY(itemRect.width() >= list->iconSize().width());
+        QVERIFY(itemRect.height() >= list->iconSize().height());
         QVERIFY(itemRect.width() <= list->viewport()->width());
         QVERIFY(list->viewport()->rect().contains(itemRect));
-
-        // The rule the library follows is on screen, under the list, and it
-        // names the keyboard route.
-        auto *hint = window.findChild<QLabel *>(QStringLiteral("libraryHint"));
-        QVERIFY(hint);
-        QVERIFY(hint->isVisible());
-        QVERIFY2(hint->height() > 0, "the library hint has no room at 1280 x 720");
-        QVERIFY(hint->text().contains(QStringLiteral("Delete")));
-        const int listBottom = list->mapTo(&window, QPoint(0, list->height())).y();
-        const int hintTop = hint->mapTo(&window, QPoint(0, 0)).y();
-        QVERIFY2(hintTop >= listBottom - 2,
-                 "the library hint does not sit under the list");
 
         // The context menu says the one thing a removed entry can do, and fits
         // the window at this font.
         QMenu *menu = window.photoListMenuForTest(spare);
         QVERIFY(menu);
         QCOMPARE(menu->actions().size(), 1);
-        QCOMPARE(menu->actions().first()->text(),
-                 QStringLiteral("Eltávolítás a könyvtárból"));
+        QCOMPARE(menu->actions().first()->text(), QStringLiteral("Remove from library"));
         const QSize hintSize = menu->sizeHint();
         QVERIFY2(hintSize.width() <= window.width(),
                  qPrintable(QStringLiteral("menu width %1").arg(hintSize.width())));
@@ -2827,14 +2780,13 @@ void TestSlotUi::sectionOutlineIsVisibleWhenFilledAndDeselected()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("outline.png"),
-                                    QColor(200, 40, 40));
+    const QString photo = makePhoto(dir.path(), QStringLiteral("outline.png"), QColor(200, 40, 40));
     MainWindow window;
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("outline.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("outline.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -2851,9 +2803,10 @@ void TestSlotUi::sectionOutlineIsVisibleWhenFilledAndDeselected()
     const QImage deselected = view->grab().toImage();
     const QColor muted(0x8a, 0x8a, 0x92);
     const int mutedPixels = countNearCellEdge(deselected, cell, muted, 55);
-    QVERIFY2(mutedPixels > 20,
-             qPrintable(QStringLiteral("a filled deselected cell has no muted outline: %1")
-                            .arg(mutedPixels)));
+    QVERIFY2(
+        mutedPixels > 20,
+        qPrintable(
+            QStringLiteral("a filled deselected cell has no muted outline: %1").arg(mutedPixels)));
 
     // Selecting the cell brings the accent ring, and the muted outline is still
     // the same window underneath.
@@ -2863,23 +2816,23 @@ void TestSlotUi::sectionOutlineIsVisibleWhenFilledAndDeselected()
     const QImage selected = view->grab().toImage();
     const QColor accent = view->palette().color(QPalette::Highlight);
     const int accentPixels = countNearCellEdge(selected, cell, accent, 70);
-    QVERIFY2(accentPixels > 20,
-             qPrintable(QStringLiteral("the selected cell has no accent ring: %1")
-                            .arg(accentPixels)));
+    QVERIFY2(
+        accentPixels > 20,
+        qPrintable(QStringLiteral("the selected cell has no accent ring: %1").arg(accentPixels)));
 }
 
 void TestSlotUi::imageRotationControlWritesAndPersists()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("image-rot.png"),
-                                    QColor(30, 120, 200));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("image-rot.png"), QColor(30, 120, 200));
     MainWindow window;
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("image-rot.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("image-rot.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -2985,8 +2938,8 @@ void TestSlotUi::imageRotationControlWritesAndPersists()
         QFAIL(qPrintable(rendered.error().message));
     const QImage printed = rendered.value();
     const QSizeF sheet = pageSizeMm(window.document().pages.first());
-    const QColor gap = meanColourMm(printed, sheet,
-                                    QPointF(cell.right() + 1.5, cell.center().y()), 1.0);
+    const QColor gap =
+        meanColourMm(printed, sheet, QPointF(cell.right() + 1.5, cell.center().y()), 1.0);
     QVERIFY2(gap.red() >= 245 && gap.green() >= 245 && gap.blue() >= 245,
              "the turned picture bled into the gap");
 }
@@ -3000,8 +2953,7 @@ void TestSlotUi::clipAwareHitTest()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("hit.ppj")));
+    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("hit.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -3045,8 +2997,8 @@ void TestSlotUi::danglingSlotFrameIsHitAsFree()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("dangling.png"),
-                                    QColor(90, 160, 90));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("dangling.png"), QColor(90, 160, 90));
 
     DocumentSnapshot document;
     Page page;
@@ -3278,7 +3230,7 @@ void TestSlotUi::surplusFilesGoToANewPage()
     QCOMPARE(second.frames.size(), 1);
     QVERIFY(SlotGeometry::layoutConsistent(second));
     QVERIFY2(window.statusBar()->currentMessage().contains(
-                 QStringLiteral("A többi fotó új lapra került.")),
+                 QStringLiteral("The remaining photos were placed on a new page.")),
              qPrintable(window.statusBar()->currentMessage()));
 
     // One action, one undo: the extra page and the fills go together.
@@ -3300,8 +3252,8 @@ void TestSlotUi::filledCellDropReplacesAndUndoes()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({oldPhoto}, 4),
-                         QStringLiteral("filled.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({oldPhoto}, 4), QStringLiteral("filled.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -3358,11 +3310,10 @@ void TestSlotUi::hoverOnFilledCellSaysReplace()
 
     QDragEnterEvent enter(filledCentre, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     view.dragEnterForTest(&enter);
-    QDragMoveEvent overFilled(filledCentre, Qt::CopyAction, &mime, Qt::LeftButton,
-                              Qt::NoModifier);
+    QDragMoveEvent overFilled(filledCentre, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     view.dragMoveForTest(&overFilled);
-    QCOMPARE(view.dropCue(), QStringLiteral("Csere"));
-    QCOMPARE(view.accessibleDescription(), QStringLiteral("Csere"));
+    QCOMPARE(view.dropCue(), QStringLiteral("Replace"));
+    QCOMPARE(view.accessibleDescription(), QStringLiteral("Replace"));
 
     // The cue is painted, not only announced: the orange badge sits in the
     // filled cell while the drag hovers it.
@@ -3376,8 +3327,7 @@ void TestSlotUi::hoverOnFilledCellSaysReplace()
                 ++cuePixels;
         }
     }
-    QVERIFY2(cuePixels > 20,
-             qPrintable(QStringLiteral("replace cue pixels %1").arg(cuePixels)));
+    QVERIFY2(cuePixels > 20, qPrintable(QStringLiteral("replace cue pixels %1").arg(cuePixels)));
 
     // An empty cell keeps the ordinary drop target; the cue goes away.
     QDragMoveEvent overEmpty(emptyCentre, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
@@ -3386,13 +3336,12 @@ void TestSlotUi::hoverOnFilledCellSaysReplace()
     QVERIFY(view.accessibleDescription().isEmpty());
 
     // Leaving the drag restores the base description as well.
-    QDragEnterEvent enterAgain(filledCentre, Qt::CopyAction, &mime, Qt::LeftButton,
-                               Qt::NoModifier);
+    QDragEnterEvent enterAgain(filledCentre, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     view.dragEnterForTest(&enterAgain);
     QDragMoveEvent overFilledAgain(filledCentre, Qt::CopyAction, &mime, Qt::LeftButton,
                                    Qt::NoModifier);
     view.dragMoveForTest(&overFilledAgain);
-    QCOMPARE(view.dropCue(), QStringLiteral("Csere"));
+    QCOMPARE(view.dropCue(), QStringLiteral("Replace"));
     QDragLeaveEvent leave;
     view.dragLeaveForTest(&leave);
     QVERIFY(view.dropCue().isEmpty());
@@ -3473,8 +3422,7 @@ void TestSlotUi::undoPromotesSelectedCell()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("undo.ppj")));
+    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("undo.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
@@ -3580,9 +3528,10 @@ void TestSlotUi::fitPageStaysHiddenOnALaidOutPageThatOverflows()
         auto *fit = window.findChild<QPushButton *>(QStringLiteral("fitPageButton"));
         QVERIFY(fit);
         QVERIFY2(fit->isVisible(),
-                 qPrintable(QStringLiteral("Fit page must be offered on a free canvas: frames %1 slots %2")
-                                .arg(window.document().pages.first().frames.size())
-                                .arg(window.document().pages.first().slotList.size())));
+                 qPrintable(
+                     QStringLiteral("Fit page must be offered on a free canvas: frames %1 slots %2")
+                         .arg(window.document().pages.first().frames.size())
+                         .arg(window.document().pages.first().slotList.size())));
         QVERIFY(fit->isEnabled());
     }
 }
@@ -3625,16 +3574,16 @@ void TestSlotUi::cropWheelAfterSelectionChangeIsSafe()
         view.setDocument(live);
     };
 
-    const QPointF centreA = pageToWidget(view, QPointF(document.pages[0].frames.at(0).cx,
-                                                       document.pages[0].frames.at(0).cy));
+    const QPointF centreA = pageToWidget(
+        view, QPointF(document.pages[0].frames.at(0).cx, document.pages[0].frames.at(0).cy));
     sendWheel(view, centreA, 120);
     QTest::qWait(30);
     QCOMPARE(commits, 0); // the burst is still open
 
     // A new selection flushes the burst synchronously and starts another.
     view.setSelectedFrame(idB);
-    const QPointF centreB = pageToWidget(view, QPointF(document.pages[0].frames.at(1).cx,
-                                                       document.pages[0].frames.at(1).cy));
+    const QPointF centreB = pageToWidget(
+        view, QPointF(document.pages[0].frames.at(1).cx, document.pages[0].frames.at(1).cy));
     sendWheel(view, centreB, 120);
     QVERIFY(commits >= 1);
     QCOMPARE(order.first(), idA);
@@ -3718,7 +3667,7 @@ void TestSlotUi::slottedFrameControlsAreEnabled()
     QVERIFY(height->isEnabled());
     QVERIFY(angle->isEnabled());
 
-    // "Igazítás a laphoz" stays a no-op on a laid-out page: the cells already
+    // "Fit to page" stays a no-op on a laid-out page: the cells already
     // fit the sheet and the composition inside a section is the user's.
     const DocumentSnapshot before = window.document();
     QAction *undo = undoAction(window);
@@ -3737,8 +3686,7 @@ void TestSlotUi::slottedFrameControlsAreEnabled()
     QVERIFY(QMetaObject::invokeMethod(&freeWindow, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, QStringList{photo})));
     QTest::qWait(100);
-    auto *freeWidth =
-        freeWindow.findChild<QDoubleSpinBox *>(QStringLiteral("widthSpin"));
+    auto *freeWidth = freeWindow.findChild<QDoubleSpinBox *>(QStringLiteral("widthSpin"));
     QVERIFY(freeWidth);
     QVERIFY(freeWidth->isEnabled());
 }
@@ -3875,8 +3823,7 @@ void TestSlotUi::layoutPanelSurvivesAnEmptySelection()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("panel.ppj")));
+    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("panel.ppj")));
     QVERIFY(window.waitForPreview(15000));
 
     auto *panel = window.findChild<QWidget *>(QStringLiteral("layoutPanel"));
@@ -3933,7 +3880,7 @@ void TestSlotUi::layoutNameIsTheEnglishCatalogueName()
     const CollageTemplates &catalogue = CollageTemplates::instance();
     QVERIFY(!catalogue.catalogue().isEmpty());
     const CollageTemplate &chosen = catalogue.catalogue().first();
-    QVERIFY(!chosen.nameEn.isEmpty());
+    QVERIFY(!chosen.name.isEmpty());
 
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -3953,8 +3900,8 @@ void TestSlotUi::layoutNameIsTheEnglishCatalogueName()
     QVERIFY(count);
     // The catalogue name stays English by decision; the frame around it is the
     // interface language.
-    QCOMPARE(name->text(), QStringLiteral("Elrendezés: ") + chosen.nameEn);
-    QCOMPARE(count->text(), QStringLiteral("4 hely"));
+    QCOMPARE(name->text(), QStringLiteral("Layout: ") + chosen.name);
+    QCOMPARE(count->text(), QStringLiteral("4 cells"));
 
     // A hand-made layout has no catalogue name, so the panel says so instead of
     // showing an empty line or an internal id.
@@ -3966,14 +3913,13 @@ void TestSlotUi::layoutNameIsTheEnglishCatalogueName()
     handmadeWindow.resize(1280, 800);
     handmadeWindow.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(handmadeWindow, handmadeDir, handmade,
-                         QStringLiteral("handmade.ppj")));
+    QVERIFY(loadDocument(handmadeWindow, handmadeDir, handmade, QStringLiteral("handmade.ppj")));
     auto *handmadeName = handmadeWindow.findChild<QLabel *>(QStringLiteral("layoutNameLabel"));
     auto *handmadeCount = handmadeWindow.findChild<QLabel *>(QStringLiteral("layoutCountLabel"));
     QVERIFY(handmadeName);
     QVERIFY(handmadeCount);
-    QCOMPARE(handmadeName->text(), QStringLiteral("Elrendezés: Saját elrendezés"));
-    QCOMPARE(handmadeCount->text(), QStringLiteral("3 hely"));
+    QCOMPARE(handmadeName->text(), QStringLiteral("Layout: Custom layout"));
+    QCOMPARE(handmadeCount->text(), QStringLiteral("3 cells"));
 }
 
 void TestSlotUi::marginAndGutterAreAutomaticOrZero()
@@ -3986,8 +3932,8 @@ void TestSlotUi::marginAndGutterAreAutomaticOrZero()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("margin.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("margin.ppj")));
     QVERIFY(window.waitForPreview(15000));
 
     auto *marginSpin = spinNamed(window, "marginSpin");
@@ -4021,8 +3967,7 @@ void TestSlotUi::marginAndGutterAreAutomaticOrZero()
     QCOMPARE(*page.slotStyle.marginMm, 10.0);
     QAction *undo = undoAction(window);
     QVERIFY(undo);
-    QVERIFY2(undoLabelIs(window, QStringLiteral("Margó beállítása")),
-             qPrintable(undo->text()));
+    QVERIFY2(undoLabelIs(window, QStringLiteral("Set margin")), qPrintable(undo->text()));
 
     // 0 mm is a real margin, not "automatic" again: the cells reach the edge.
     marginSpin->setValue(0.0);
@@ -4075,12 +4020,10 @@ void TestSlotUi::styleValuesClampOnSmallPaper()
 
     auto *marginSpin = spinNamed(window, "marginSpin");
     auto *gutterSpin = spinNamed(window, "gutterSpin");
-    auto *radiusSpin = spinNamed(window, "radiusSpin");
     auto *marginAuto = window.findChild<QCheckBox *>(QStringLiteral("marginAutoCheck"));
     auto *gutterAuto = window.findChild<QCheckBox *>(QStringLiteral("gutterAutoCheck"));
     QVERIFY(marginSpin);
     QVERIFY(gutterSpin);
-    QVERIFY(radiusSpin);
     QVERIFY(marginAuto);
     QVERIFY(gutterAuto);
 
@@ -4113,22 +4056,6 @@ void TestSlotUi::styleValuesClampOnSmallPaper()
     QCOMPARE(*page.slotStyle.gutterMm, 48.0);
     QCOMPARE(gutterSpin->value(), 48.0);
 
-    const QRectF cell = SlotGeometry::slotCellMm(page, page.slotList.at(0));
-    const double shortestCell = std::min(cell.width(), cell.height());
-    QVERIFY(shortestCell > 0.0);
-    // The radius never takes more than half a cell. The spin is a tenth of a
-    // millimetre control, so the limit it shows is the clamp rounded to its own
-    // step.
-    QVERIFY(radiusSpin->maximum() <= shortestCell / 2.0 + 0.1);
-    QVERIFY(radiusSpin->maximum() > shortestCell / 2.0 - 0.1);
-    radiusSpin->setValue(100.0);
-    commitSpin(radiusSpin);
-    QTest::qWait(60);
-
-    page = window.document().pages.first();
-    // What was stored is exactly what the control shows.
-    QCOMPARE(page.slotStyle.cornerRadiusMm, radiusSpin->maximum());
-    QCOMPARE(radiusSpin->value(), radiusSpin->maximum());
     QVERIFY(SlotGeometry::layoutConsistent(page));
     // The photograph is the cell: a gap never eats into it, and every cell
     // survives.
@@ -4151,8 +4078,7 @@ void TestSlotUi::gapControlReplacesTheMatControls()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("gap.ppj")));
+    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("gap.ppj")));
 
     // The gap is the border: one distance, no width and no colour.
     auto *gutterSpin = spinNamed(window, "gutterSpin");
@@ -4162,7 +4088,6 @@ void TestSlotUi::gapControlReplacesTheMatControls()
     auto *hint = window.findChild<QLabel *>(QStringLiteral("gutterHint"));
     auto *marginTitle = window.findChild<QLabel *>(QStringLiteral("marginTitle"));
     auto *gutterTitle = window.findChild<QLabel *>(QStringLiteral("gutterTitle"));
-    auto *radiusTitle = window.findChild<QLabel *>(QStringLiteral("radiusTitle"));
     QVERIFY(gutterSpin);
     QVERIFY(gutterAuto);
     QVERIFY(marginSpin);
@@ -4170,17 +4095,15 @@ void TestSlotUi::gapControlReplacesTheMatControls()
     QVERIFY(hint);
     QVERIFY(marginTitle);
     QVERIFY(gutterTitle);
-    QVERIFY(radiusTitle);
 
     // Both automatic groups have the same shape: a named title, an
-    // "Automatikus" switch and a value with a clear unit.
-    QCOMPARE(marginTitle->text(), QStringLiteral("Külső margó"));
-    QCOMPARE(gutterTitle->text(), QStringLiteral("Szegély"));
-    QCOMPARE(radiusTitle->text(), QStringLiteral("Sarok lekerekítése"));
-    QCOMPARE(marginAuto->text(), QStringLiteral("Automatikus"));
-    QCOMPARE(gutterAuto->text(), QStringLiteral("Automatikus"));
-    QCOMPARE(marginSpin->accessibleName(), QStringLiteral("Külső margó"));
-    QCOMPARE(gutterSpin->accessibleName(), QStringLiteral("Szegély"));
+    // "Automatic" switch and a value with a clear unit.
+    QCOMPARE(marginTitle->text(), QStringLiteral("Outer margin"));
+    QCOMPARE(gutterTitle->text(), QStringLiteral("Gap between photos"));
+    QCOMPARE(marginAuto->text(), QStringLiteral("Automatic"));
+    QCOMPARE(gutterAuto->text(), QStringLiteral("Automatic"));
+    QCOMPARE(marginSpin->accessibleName(), QStringLiteral("Outer margin"));
+    QCOMPARE(gutterSpin->accessibleName(), QStringLiteral("Gap between photos"));
     QCOMPARE(marginSpin->suffix(), QStringLiteral(" mm"));
     QCOMPARE(gutterSpin->suffix(), QStringLiteral(" mm"));
     QCOMPARE(gutterSpin->minimum(), 0.0);
@@ -4188,7 +4111,7 @@ void TestSlotUi::gapControlReplacesTheMatControls()
 
     // The hint explains the automatic rule and the zero case, and it uses the
     // shared secondary-text style rather than a hardcoded small grey.
-    QVERIFY2(hint->text().contains(QStringLiteral("margót követi")),
+    QVERIFY2(hint->text().contains(QStringLiteral("matches the outer margin")),
              qPrintable(hint->text()));
     QVERIFY2(hint->text().contains(QStringLiteral("0 mm")), qPrintable(hint->text()));
     QVERIFY(hint->property("secondary").toBool());
@@ -4200,7 +4123,6 @@ void TestSlotUi::gapControlReplacesTheMatControls()
 
     // The rest of the page panel is still there, and the remove action lives in
     // Hely only: one action, not a dead duplicate.
-    QVERIFY(spinNamed(window, "radiusSpin"));
     QVERIFY(window.findChild<QPushButton *>(QStringLiteral("addSlotButton")));
     QVERIFY(window.findChild<QPushButton *>(QStringLiteral("dissolveLayoutButton")));
     QVERIFY(window.findChild<QPushButton *>(QStringLiteral("slotRemoveButton")));
@@ -4224,8 +4146,7 @@ void TestSlotUi::gapControlReplacesTheMatControls()
     QCOMPARE(*page.slotStyle.gutterMm, 0.0);
     QAction *undo = undoAction(window);
     QVERIFY(undo);
-    QVERIFY2(undoLabelIs(window, QStringLiteral("Szegély beállítása")),
-             qPrintable(undo->text()));
+    QVERIFY2(undoLabelIs(window, QStringLiteral("Set gap")), qPrintable(undo->text()));
 
     gutterAuto->setChecked(true);
     QTest::qWait(50);
@@ -4260,8 +4181,7 @@ void TestSlotUi::oneUndoPerStyleChange()
     QTest::qWait(50);
     const DocumentSnapshot afterThree = window.document();
     QCOMPARE(afterThree.pages.first().slotStyle.gutterMm.value_or(-1.0), 3.0);
-    QVERIFY2(undoLabelIs(window, QStringLiteral("Szegély beállítása")),
-             qPrintable(undo->text()));
+    QVERIFY2(undoLabelIs(window, QStringLiteral("Set gap")), qPrintable(undo->text()));
 
     gutterSpin->setValue(6.0);
     commitSpin(gutterSpin);
@@ -4279,20 +4199,6 @@ void TestSlotUi::oneUndoPerStyleChange()
     QTest::qWait(30);
     QVERIFY(window.document() == afterThree);
     QCOMPARE(undo->text(), text);
-
-    // The radius is its own single step as well.
-    auto *radiusSpin = spinNamed(window, "radiusSpin");
-    QVERIFY(radiusSpin);
-    radiusSpin->setValue(4.0);
-    commitSpin(radiusSpin);
-    QTest::qWait(50);
-    const DocumentSnapshot afterRadius = window.document();
-    QCOMPARE(afterRadius.pages.first().slotStyle.cornerRadiusMm, 4.0);
-    QVERIFY2(undoLabelIs(window, QStringLiteral("Sarok lekerekítése")),
-             qPrintable(undo->text()));
-    undo->trigger();
-    QTest::qWait(50);
-    QVERIFY(window.document() == afterThree);
 }
 
 void TestSlotUi::addSlotSplitsAndRefusesAtTheCap()
@@ -4351,8 +4257,7 @@ void TestSlotUi::addSlotSplitsAndRefusesAtTheCap()
     }
     QAction *undo = undoAction(window);
     QVERIFY(undo);
-    QVERIFY2(undoLabelIs(window, QStringLiteral("Hely hozzáadása")),
-             qPrintable(undo->text()));
+    QVERIFY2(undoLabelIs(window, QStringLiteral("Add cell")), qPrintable(undo->text()));
     undo->trigger();
     QTest::qWait(50);
     QVERIFY(window.document() == before);
@@ -4370,7 +4275,7 @@ void TestSlotUi::addSlotSplitsAndRefusesAtTheCap()
     QVERIFY(QMetaObject::invokeMethod(&tinyWindow, "addSlotToPage", Qt::DirectConnection));
     QTest::qWait(30);
     QVERIFY2(tinyWindow.document() == tinyBefore, "a 15 mm floor was crossed");
-    QVERIFY2(tinyWindow.statusBar()->currentMessage().contains(QStringLiteral("túl kicsi")),
+    QVERIFY2(tinyWindow.statusBar()->currentMessage().contains(QStringLiteral("too small")),
              qPrintable(tinyWindow.statusBar()->currentMessage()));
 
     // The 12-cell cap refuses the thirteenth and says why.
@@ -4380,8 +4285,7 @@ void TestSlotUi::addSlotSplitsAndRefusesAtTheCap()
     capWindow.resize(1280, 800);
     capWindow.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(capWindow, capDir, documentWithLayout({}, 12),
-                         QStringLiteral("cap.ppj")));
+    QVERIFY(loadDocument(capWindow, capDir, documentWithLayout({}, 12), QStringLiteral("cap.ppj")));
     auto *capAdd = capWindow.findChild<QPushButton *>(QStringLiteral("addSlotButton"));
     QVERIFY(capAdd);
     QVERIFY2(!capAdd->isEnabled(), "the thirteenth cell was offered");
@@ -4390,7 +4294,7 @@ void TestSlotUi::addSlotSplitsAndRefusesAtTheCap()
     QTest::qWait(30);
     QVERIFY(capWindow.document() == capBefore);
     QCOMPARE(capWindow.statusBar()->currentMessage(),
-             QStringLiteral("Egy lapon legfeljebb 12 hely lehet."));
+             QStringLiteral("A page can hold at most 12 slots."));
 }
 
 void TestSlotUi::removeSlotLeavesTheGap()
@@ -4403,8 +4307,8 @@ void TestSlotUi::removeSlotLeavesTheGap()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("remove.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("remove.ppj")));
     QVERIFY(window.waitForPreview(15000));
 
     auto *view = window.findChild<PageView *>();
@@ -4445,8 +4349,10 @@ void TestSlotUi::removeSlotLeavesTheGap()
     // Every other cell kept its rectangle: the neighbours did not slide
     // together, so the space the removed cell leaves stays empty, and the panel
     // says so together with what happened to the photograph.
-    QCOMPARE(window.statusBar()->currentMessage(),
-             QStringLiteral("A fotó szabadon marad a lapon, a többi hely a helyén marad."));
+    QCOMPARE(
+        window.statusBar()->currentMessage(),
+        QStringLiteral(
+            "The photo stays on the page as a free photo. The other cells stay where they are."));
     const QList<QRectF> cellsAfter = SlotGeometry::cellsMm(after);
     QCOMPARE(cellsAfter.size(), 3);
     for (int i = 0; i < after.slotList.size(); ++i) {
@@ -4464,7 +4370,7 @@ void TestSlotUi::removeSlotLeavesTheGap()
     // One undo puts the cell, the assignment and the geometry back.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
-    QVERIFY2(undoLabelIs(window, QStringLiteral("Hely törlése")), qPrintable(undo->text()));
+    QVERIFY2(undoLabelIs(window, QStringLiteral("Delete cell")), qPrintable(undo->text()));
     undo->trigger();
     QTest::qWait(50);
     QVERIFY(window.document() == before);
@@ -4477,7 +4383,7 @@ void TestSlotUi::removeSlotLeavesTheGap()
     QVERIFY(QMetaObject::invokeMethod(&window, "removeSlotFromPage", Qt::DirectConnection));
     QTest::qWait(50);
     QCOMPARE(window.statusBar()->currentMessage(),
-             QStringLiteral("A többi hely a helyén marad."));
+             QStringLiteral("The other cells stay where they are."));
     QCOMPARE(window.document().pages.first().slotList.size(), 3);
 }
 
@@ -4491,8 +4397,8 @@ void TestSlotUi::removeTheLastCellDissolvesTheLayout()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 1),
-                         QStringLiteral("last-cell.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({photo}, 1), QStringLiteral("last-cell.ppj")));
     QVERIFY(window.waitForPreview(15000));
 
     auto *view = window.findChild<PageView *>();
@@ -4519,8 +4425,8 @@ void TestSlotUi::removeTheLastCellDissolvesTheLayout()
     QVERIFY(after.layoutId.isEmpty());
     QVERIFY(after.slotStyle == SlotStyle{});
     QCOMPARE(window.statusBar()->currentMessage(),
-             QStringLiteral("Az elrendezés megszűnt, a fotó a lapon marad."));
-    QVERIFY2(!window.statusBar()->currentMessage().contains(QStringLiteral("többi hely")),
+             QStringLiteral("The layout is gone and the photo stays on the page."));
+    QVERIFY2(!window.statusBar()->currentMessage().contains(QStringLiteral("other sections")),
              "the dissolve claimed a remaining gap");
     // The photograph survived the dissolve as a free frame.
     QCOMPARE(after.frames.size(), 1);
@@ -4600,8 +4506,7 @@ void TestSlotUi::dissolveKeepsThePhotographs()
 
     QAction *undo = undoAction(window);
     QVERIFY(undo);
-    QVERIFY2(undoLabelIs(window, QStringLiteral("Elrendezés megszüntetése")),
-             qPrintable(undo->text()));
+    QVERIFY2(undoLabelIs(window, QStringLiteral("Dissolve layout")), qPrintable(undo->text()));
     undo->trigger();
     QTest::qWait(50);
     QVERIFY(window.document() == before);
@@ -4765,16 +4670,14 @@ void TestSlotUi::styleWritesOnlyTheEditedField()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("stored.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("stored.ppj")));
     QVERIFY(window.waitForPreview(15000));
 
     auto *gutterSpin = spinNamed(window, "gutterSpin");
     auto *gutterAuto = window.findChild<QCheckBox *>(QStringLiteral("gutterAutoCheck"));
-    auto *radiusSpin = spinNamed(window, "radiusSpin");
     QVERIFY(gutterSpin);
     QVERIFY(gutterAuto);
-    QVERIFY(radiusSpin);
     gutterAuto->setChecked(false);
     QTest::qWait(50);
 
@@ -4805,12 +4708,16 @@ void TestSlotUi::styleWritesOnlyTheEditedField()
 
     // Touching another field writes that field and leaves the stored gap alone,
     // even though the panel shows the clamped value.
-    radiusSpin->setValue(4.0);
-    commitSpin(radiusSpin);
+    auto *margin = spinNamed(window, "marginSpin");
+    auto *automaticMargin = window.findChild<QCheckBox *>(QStringLiteral("marginAutoCheck"));
+    QVERIFY(margin && automaticMargin);
+    automaticMargin->setChecked(false);
+    margin->setValue(5.0);
+    commitSpin(margin);
     QTest::qWait(50);
     page = window.document().pages.first();
     QCOMPARE(page.slotStyle.gutterMm.value_or(-1.0), 50.0);
-    QCOMPARE(page.slotStyle.cornerRadiusMm, 4.0);
+    QCOMPARE(page.slotStyle.marginMm.value_or(-1.0), 5.0);
 
     // Activating the gap spin and leaving it is not an edit: no undo entry, no
     // write of the clamped display.
@@ -4835,8 +4742,7 @@ void TestSlotUi::layoutStyleIsLiveAndOneUndo()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("live.ppj")));
+    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("live.ppj")));
     QVERIFY(window.waitForPreview(15000));
 
     auto *gutterSpin = spinNamed(window, "gutterSpin");
@@ -4859,8 +4765,7 @@ void TestSlotUi::layoutStyleIsLiveAndOneUndo()
 
     // The whole burst is one undo step.
     QVERIFY(undo->isEnabled());
-    QVERIFY2(undoLabelIs(window, QStringLiteral("Szegély beállítása")),
-             qPrintable(undo->text()));
+    QVERIFY2(undoLabelIs(window, QStringLiteral("Set gap")), qPrintable(undo->text()));
     undo->trigger();
     QTest::qWait(50);
     QVERIFY(window.document() == before);
@@ -4947,12 +4852,12 @@ void TestSlotUi::emptyCellSelectionShowsThePagePanel()
     QCOMPARE(window.findChild<QLabel *>(QStringLiteral("slotPositionValue"))->text(),
              QStringLiteral("2 / 4"));
     QCOMPARE(window.findChild<QLabel *>(QStringLiteral("slotStateValue"))->text(),
-             QStringLiteral("Üres"));
+             QStringLiteral("Empty"));
     QCOMPARE(window.findChild<QLabel *>(QStringLiteral("slotClipValue"))->text(),
-             QStringLiteral("Nincs fotó a helyen."));
+             QStringLiteral("There is no photo in the section."));
     QVERIFY(!window.findChild<QLabel *>(QStringLiteral("slotSizeValue"))->text().isEmpty());
     QCOMPARE(window.findChild<QLabel *>(QStringLiteral("layoutCountLabel"))->text(),
-             QStringLiteral("4 hely"));
+             QStringLiteral("4 cells"));
 }
 
 void TestSlotUi::layoutPanelFollowsThePage()
@@ -4979,8 +4884,8 @@ void TestSlotUi::layoutPanelFollowsThePage()
     QVERIFY2(panel->isVisible(), "the layout panel was missing on the laid-out page");
 
     // The same window, another page: the panel follows the page, not the window.
-    QVERIFY(QMetaObject::invokeMethod(&window, "pageSelected", Qt::DirectConnection,
-                                      Q_ARG(int, 1)));
+    QVERIFY(
+        QMetaObject::invokeMethod(&window, "pageSelected", Qt::DirectConnection, Q_ARG(int, 1)));
     QTest::qWait(50);
     QVERIFY(!window.document().pages.at(1).hasLayout());
     QVERIFY2(!panel->isVisible(), "the layout panel followed the wrong page");
@@ -4991,24 +4896,24 @@ void TestSlotUi::layoutPanelFollowsThePage()
     auto *gutterAuto = window.findChild<QCheckBox *>(QStringLiteral("gutterAutoCheck"));
     QVERIFY(gutterSpin);
     QVERIFY(gutterAuto);
-    QVERIFY(QMetaObject::invokeMethod(&window, "pageSelected", Qt::DirectConnection,
-                                      Q_ARG(int, 0)));
+    QVERIFY(
+        QMetaObject::invokeMethod(&window, "pageSelected", Qt::DirectConnection, Q_ARG(int, 0)));
     QTest::qWait(50);
     gutterAuto->setChecked(false);
     QTest::qWait(50);
     gutterSpin->setValue(6.0);
-    QVERIFY(QMetaObject::invokeMethod(&window, "pageSelected", Qt::DirectConnection,
-                                      Q_ARG(int, 1)));
+    QVERIFY(
+        QMetaObject::invokeMethod(&window, "pageSelected", Qt::DirectConnection, Q_ARG(int, 1)));
     QTest::qWait(80);
     QCOMPARE(window.document().pages.at(0).slotStyle.gutterMm.value_or(-1.0), 6.0);
     QVERIFY(!window.document().pages.at(1).slotStyle.gutterMm.has_value());
 
-    QVERIFY(QMetaObject::invokeMethod(&window, "pageSelected", Qt::DirectConnection,
-                                      Q_ARG(int, 0)));
+    QVERIFY(
+        QMetaObject::invokeMethod(&window, "pageSelected", Qt::DirectConnection, Q_ARG(int, 0)));
     QTest::qWait(50);
     QVERIFY2(panel->isVisible(), "the layout panel did not come back with its page");
     QCOMPARE(window.findChild<QLabel *>(QStringLiteral("layoutCountLabel"))->text(),
-             QStringLiteral("4 hely"));
+             QStringLiteral("4 cells"));
 }
 
 void TestSlotUi::templateApplyUndoRestoresThePanel()
@@ -5032,83 +4937,11 @@ void TestSlotUi::templateApplyUndoRestoresThePanel()
 
     QAction *undo = undoAction(window);
     QVERIFY(undo);
-    QVERIFY2(undoLabelIs(window, QStringLiteral("Sablon alkalmazása")),
-             qPrintable(undo->text()));
+    QVERIFY2(undoLabelIs(window, QStringLiteral("Apply template")), qPrintable(undo->text()));
     undo->trigger();
     QTest::qWait(50);
     QVERIFY(window.document() == before);
     QVERIFY2(!panel->isVisible(), "the layout panel outlived the layout");
-}
-
-void TestSlotUi::roundedCornersClipThePrint()
-{
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("round.png"), QColor(128, 128, 128));
-
-    DocumentSnapshot document = documentWithLayout({photo}, 4);
-    QVERIFY(!document.pages.isEmpty());
-    SlotStyle style;
-    style.cornerRadiusMm = 8.0;
-    auto styled = SlotLayoutEngine::setStyle(document.pages.first(), style);
-    QVERIFY(styled);
-    document.pages[0] = styled.value();
-    const Page page = document.pages.first();
-    const Slot &slot = page.slotList.at(0);
-    const QRectF cell = SlotGeometry::slotCellMm(page, slot);
-    const QRectF photoRect = SlotGeometry::slotCellMm(page, slot);
-    QCOMPARE(photoRect, cell);
-    QVERIFY(SlotGeometry::cornerRadiusMm(page.slotStyle, cell) > 0.0);
-
-    ImageStore store;
-    PageRenderer renderer(store);
-    const auto rendered = renderer.renderPage(document, 0, 300.0);
-    if (!rendered)
-        QFAIL(qPrintable(rendered.error().message));
-    const QImage printed = rendered.value();
-    const QSizeF sheet = pageSizeMm(page);
-    const auto at = [&](const QPointF &mm) {
-        const int x = std::clamp(int(mm.x() / sheet.width() * printed.width()), 0,
-                                 printed.width() - 1);
-        const int y = std::clamp(int(mm.y() / sheet.height() * printed.height()), 0,
-                                 printed.height() - 1);
-        return printed.pixel(x, y);
-    };
-
-    // Centre: the photograph, so the clip did not remove it.
-    const QRgb centre = at(photoRect.center());
-    QVERIFY2(qRed(centre) >= 95 && qRed(centre) <= 165,
-             qPrintable(QStringLiteral("the photograph centre printed %1").arg(qRed(centre))));
-
-    // Just inside a corner of the photograph: the rounded clip cut the corner
-    // away, so the paper shows through. Without the clip this is grey.
-    for (const QPointF &corner : {QPointF(photoRect.left() + 0.5, photoRect.top() + 0.5),
-                                  QPointF(photoRect.right() - 0.5, photoRect.top() + 0.5),
-                                  QPointF(photoRect.left() + 0.5, photoRect.bottom() - 0.5),
-                                  QPointF(photoRect.right() - 0.5, photoRect.bottom() - 0.5)}) {
-        const QRgb pixel = at(corner);
-        QVERIFY2(qRed(pixel) >= 235 && qGreen(pixel) >= 235 && qBlue(pixel) >= 235,
-                 qPrintable(QStringLiteral("a rounded corner printed %1/%2/%3 instead of paper")
-                                .arg(qRed(pixel))
-                                .arg(qGreen(pixel))
-                                .arg(qBlue(pixel))));
-    }
-
-    // Eight millimetres inside the corner the photograph is whole again, so the
-    // clip is a corner radius and not a smaller picture.
-    const QPointF inside(photoRect.left() + 8.0, photoRect.top() + 8.0);
-    const QRgb inner = at(inside);
-    QVERIFY2(qRed(inner) >= 95 && qRed(inner) <= 165,
-             qPrintable(QStringLiteral("inside the corner radius printed %1").arg(qRed(inner))));
-
-    // There is no ring: at mid-edge the photograph reaches the cell edge, and
-    // the paper between two cells stays white.
-    const QRgb edge = at(QPointF(cell.left() + 0.5, cell.center().y()));
-    QVERIFY2(qRed(edge) >= 95 && qRed(edge) <= 165,
-             qPrintable(QStringLiteral("the cell edge printed %1 instead of the photograph")
-                            .arg(qRed(edge))));
-    const QRgb paper = at(QPointF(cell.center().x(), cell.top() - 1.0));
-    QVERIFY2(qRed(paper) >= 245, "the paper between two cells lost its white");
 }
 
 void TestSlotUi::panelFitsALargerSystemFont()
@@ -5124,8 +4957,7 @@ void TestSlotUi::panelFitsALargerSystemFont()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(100);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("font.ppj")));
+    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("font.ppj")));
 
     auto *scroll = window.findChild<QScrollArea *>(QStringLiteral("pageScroll"));
     auto *panel = window.findChild<QWidget *>(QStringLiteral("layoutPanel"));
@@ -5137,6 +4969,7 @@ void TestSlotUi::panelFitsALargerSystemFont()
              qPrintable(QStringLiteral("the side column needs %1 px and got %2")
                             .arg(scroll->widget()->minimumSizeHint().width())
                             .arg(scroll->viewport()->width())));
+    QVERIFY(scroll->widget()->layout()->contentsMargins().right() >= 12);
 
     // No button in the panel clips its own label.
     for (const char *name : {"addSlotButton", "dissolveLayoutButton"}) {
@@ -5147,6 +4980,10 @@ void TestSlotUi::panelFitsALargerSystemFont()
                                 .arg(QString::fromLatin1(name))
                                 .arg(button->width())
                                 .arg(button->minimumSizeHint().width())));
+        const int right = button->mapTo(scroll->viewport(), QPoint(button->width(), 0)).x();
+        QVERIFY2(
+            right <= scroll->viewport()->width() - 12,
+            qPrintable(QStringLiteral("%1 reaches the scrollbar").arg(QString::fromLatin1(name))));
     }
 }
 
@@ -5160,13 +4997,10 @@ void TestSlotUi::inspectorTabsFollowTheSelection()
     QTest::qWait(80);
     auto *emptyTabs = inspectorTabs(emptyWindow);
     QVERIFY(emptyTabs);
-    QCOMPARE(emptyTabs->count(), 4);
+    QCOMPARE(emptyTabs->count(), 3);
     QCOMPARE(emptyTabs->currentIndex(), 2);
     QVERIFY(!emptyTabs->isTabEnabled(0));
     QVERIFY(!emptyTabs->isTabEnabled(1));
-    // Elem is always available: with nothing selected it is where a sticker is
-    // added from, so it is never a dead tab.
-    QVERIFY(emptyTabs->isTabEnabled(3));
     // No photograph and no section: only Lap. The "no layout yet" line belongs to
     // a page that has something on it, so a brand-new document stays quiet.
     QVERIFY2(!emptyWindow.findChild<QWidget *>(QStringLiteral("pageSummaryPanel"))->isVisible(),
@@ -5181,22 +5015,19 @@ void TestSlotUi::inspectorTabsFollowTheSelection()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(80);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("tabs.ppj")));
+    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("tabs.ppj")));
     QVERIFY(window.waitForPreview(15000));
 
     auto *tabs = inspectorTabs(window);
     QVERIFY(tabs);
-    QCOMPARE(tabs->count(), 4);
-    QCOMPARE(tabs->tabText(0), QStringLiteral("Fotó"));
-    QCOMPARE(tabs->tabText(1), QStringLiteral("Hely"));
-    QCOMPARE(tabs->tabText(2), QStringLiteral("Lap"));
-    QCOMPARE(tabs->tabText(3), QStringLiteral("Elem"));
-    QCOMPARE(tabs->accessibleName(), QStringLiteral("Beállítások"));
-    QCOMPARE(tabs->widget(0)->accessibleName(), QStringLiteral("Fotó"));
-    QCOMPARE(tabs->widget(1)->accessibleName(), QStringLiteral("Hely"));
-    QCOMPARE(tabs->widget(2)->accessibleName(), QStringLiteral("Lap"));
-    QCOMPARE(tabs->widget(3)->accessibleName(), QStringLiteral("Elem"));
+    QCOMPARE(tabs->count(), 3);
+    QCOMPARE(tabs->tabText(0), QStringLiteral("Photo"));
+    QCOMPARE(tabs->tabText(1), QStringLiteral("Placement"));
+    QCOMPARE(tabs->tabText(2), QStringLiteral("Page"));
+    QCOMPARE(tabs->accessibleName(), QStringLiteral("Settings"));
+    QCOMPARE(tabs->widget(0)->accessibleName(), QStringLiteral("Photo"));
+    QCOMPARE(tabs->widget(1)->accessibleName(), QStringLiteral("Placement"));
+    QCOMPARE(tabs->widget(2)->accessibleName(), QStringLiteral("Page"));
     // A laid-out page with nothing selected opens on Lap.
     QCOMPARE(tabs->currentIndex(), 2);
     QVERIFY(!tabs->isTabEnabled(0));
@@ -5281,8 +5112,8 @@ void TestSlotUi::inspectorTabsHoldTheRightControls()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("tabs-controls.png"),
-                                    QColor(70, 150, 110));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("tabs-controls.png"), QColor(70, 150, 110));
     QVERIFY(!photo.isEmpty());
 
     MainWindow window;
@@ -5310,48 +5141,52 @@ void TestSlotUi::inspectorTabsHoldTheRightControls()
     QCOMPARE(tabs->currentIndex(), 0);
 
     // Everything a photograph is edited with is in Fotó.
-    for (const char *name : {"fitButton", "fillButton", "cropButton", "deleteButton",
-                             "forwardButton", "backwardButton", "autoToneSwitch",
-                             "brightnessSlider", "originalButton", "effectButton",
-                             "effectStrength", "upscaleCheck", "imageRotationSlider",
-                             "imageRotateLeft", "imageRotateRight", "imageRotationReset",
-                             "widthSpin", "heightSpin", "angleSpin", "replaceInSlotButton",
-                             "trialSheetButton", "batchCopiesButton"}) {
+    for (const char *name :
+         {"fitButton", "fillButton", "cropButton", "deleteButton", "forwardButton",
+          "backwardButton", "autoToneSwitch", "brightnessSlider", "originalButton",
+          "imageRotationSlider", "imageRotateLeft", "imageRotateRight", "imageRotationReset",
+          "widthSpin", "heightSpin", "angleSpin", "replaceInSlotButton", "trialSheetButton",
+          "batchCopiesButton"}) {
         auto *widget = window.findChild<QWidget *>(QString::fromLatin1(name));
         QVERIFY2(widget, name);
-        QVERIFY2(insideTab(photoTab, widget),
-                 qPrintable(QStringLiteral("%1 is not in the Fotó tab").arg(QString::fromLatin1(name))));
+        QVERIFY2(
+            insideTab(photoTab, widget),
+            qPrintable(QStringLiteral("%1 is not in the Fotó tab").arg(QString::fromLatin1(name))));
         QVERIFY2(!insideTab(pageTab, widget),
-                 qPrintable(QStringLiteral("%1 leaked into the Lap tab").arg(QString::fromLatin1(name))));
+                 qPrintable(
+                     QStringLiteral("%1 leaked into the Lap tab").arg(QString::fromLatin1(name))));
         QVERIFY2(!insideTab(slotTab, widget),
-                 qPrintable(QStringLiteral("%1 leaked into the Hely tab").arg(QString::fromLatin1(name))));
+                 qPrintable(
+                     QStringLiteral("%1 leaked into the Hely tab").arg(QString::fromLatin1(name))));
     }
     // No layout or page control is duplicated into Fotó.
     for (const char *name : {"layoutNameLabel", "layoutCountLabel", "marginSpin", "gutterSpin",
-                             "radiusSpin", "addSlotButton", "dissolveLayoutButton",
-                             "alignPhotosButton", "cutGuidesCombo", "borderlessCombo",
-                             "slotRemoveButton", "slotAddPhotosButton"}) {
+                             "addSlotButton", "dissolveLayoutButton", "alignPhotosButton",
+                             "cutGuidesCombo", "slotRemoveButton", "slotAddPhotosButton"}) {
         auto *widget = window.findChild<QWidget *>(QString::fromLatin1(name));
         QVERIFY2(widget, name);
-        QVERIFY2(!insideTab(photoTab, widget),
-                 qPrintable(QStringLiteral("%1 is in the Fotó tab").arg(QString::fromLatin1(name))));
+        QVERIFY2(
+            !insideTab(photoTab, widget),
+            qPrintable(QStringLiteral("%1 is in the Fotó tab").arg(QString::fromLatin1(name))));
     }
 
     // Layout controls are Lap's, not the photo's.
-    for (const char *name : {"layoutNameLabel", "layoutCountLabel", "marginSpin", "gutterSpin",
-                             "radiusSpin", "addSlotButton", "dissolveLayoutButton",
-                             "alignPhotosButton", "cutGuidesCombo", "borderlessCombo"}) {
+    for (const char *name :
+         {"layoutNameLabel", "layoutCountLabel", "marginSpin", "gutterSpin", "addSlotButton",
+          "dissolveLayoutButton", "alignPhotosButton", "cutGuidesCombo"}) {
         auto *widget = window.findChild<QWidget *>(QString::fromLatin1(name));
-        QVERIFY2(insideTab(pageTab, widget),
-                 qPrintable(QStringLiteral("%1 is not in the Lap tab").arg(QString::fromLatin1(name))));
+        QVERIFY2(
+            insideTab(pageTab, widget),
+            qPrintable(QStringLiteral("%1 is not in the Lap tab").arg(QString::fromLatin1(name))));
     }
     // Section facts and actions are Hely's.
-    for (const char *name : {"slotExplanation", "slotAddPhotosButton", "slotRemoveButton",
-                             "slotSizeValue", "slotPositionValue", "slotStateValue",
-                             "slotClipValue"}) {
+    for (const char *name :
+         {"slotExplanation", "slotAddPhotosButton", "slotRemoveButton", "slotSizeValue",
+          "slotPositionValue", "slotStateValue", "slotClipValue"}) {
         auto *widget = window.findChild<QWidget *>(QString::fromLatin1(name));
-        QVERIFY2(insideTab(slotTab, widget),
-                 qPrintable(QStringLiteral("%1 is not in the Hely tab").arg(QString::fromLatin1(name))));
+        QVERIFY2(
+            insideTab(slotTab, widget),
+            qPrintable(QStringLiteral("%1 is not in the Hely tab").arg(QString::fromLatin1(name))));
     }
     QVERIFY2(!window.findChild<QWidget *>(QStringLiteral("slotDropHint")),
              "the non-drop-target panel still told the user to drop a photo");
@@ -5372,12 +5207,66 @@ void TestSlotUi::inspectorTabsHoldTheRightControls()
     QVERIFY(!window.findChild<QSlider *>(QStringLiteral("brightnessSlider"))->isVisible());
 }
 
+void TestSlotUi::photoFitAndFillUseTheSelectedCell()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("cell-fit.png"), QColor(65, 90, 140));
+    DocumentSnapshot document = documentWithLayout({photo}, 4);
+    Frame &frame = document.pages.first().frames.first();
+    const QString slotId = frame.slotId;
+    frame.cx += 4.0;
+    frame.width *= 0.75;
+
+    MainWindow window;
+    window.show();
+    QVERIFY(loadDocument(window, dir, document, QStringLiteral("cell-fit.ppj")));
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                      view->slotRect(slotId).center().toPoint());
+    auto *fit = window.findChild<QPushButton *>(QStringLiteral("fitButton"));
+    auto *fill = window.findChild<QPushButton *>(QStringLiteral("fillButton"));
+    auto *crop = window.findChild<QPushButton *>(QStringLiteral("cropButton"));
+    auto *margin = window.findChild<QDoubleSpinBox *>(QStringLiteral("photoPageMargin"));
+    QVERIFY(fit && fit->isVisible() && fill && fill->isVisible());
+    QCOMPARE(fit->text(), QStringLiteral("Fit in cell"));
+    QCOMPARE(fill->text(), QStringLiteral("Fill cell"));
+    QVERIFY(margin && !margin->isVisible());
+    QVERIFY(crop && crop->isVisible());
+    QTest::mouseClick(crop, Qt::LeftButton);
+    QVERIFY(view->cropMode());
+    QTest::keyClick(view, Qt::Key_Escape);
+    QVERIFY(!view->cropMode());
+
+    const Page before = window.document().pages.first();
+    const QRectF cell = SlotGeometry::slotCellMm(before, *SlotGeometry::slotById(before, slotId));
+    fit->click();
+    Frame fitted = window.document().pages.first().frames.first();
+    QCOMPARE(fitted.slotId, slotId);
+    QCOMPARE(fitted.fit, FitMode::Full);
+    QCOMPARE(QPointF(fitted.cx, fitted.cy), cell.center());
+    QVERIFY(fitted.width <= cell.width() + 1e-6);
+    QVERIFY(fitted.height <= cell.height() + 1e-6);
+
+    fill->click();
+    const Frame filled = window.document().pages.first().frames.first();
+    QCOMPARE(filled.slotId, slotId);
+    QCOMPARE(filled.fit, FitMode::Fill);
+    QCOMPARE(QSizeF(filled.width, filled.height), cell.size());
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document().pages.first().frames.first(), fitted);
+}
+
 void TestSlotUi::inspectorTabsManualChoicePersists()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photoA = makePhoto(dir.path(), QStringLiteral("manual-a.png"), QColor(180, 90, 70));
-    const QString photoB = makePhoto(dir.path(), QStringLiteral("manual-b.png"), QColor(70, 90, 180));
+    const QString photoA =
+        makePhoto(dir.path(), QStringLiteral("manual-a.png"), QColor(180, 90, 70));
+    const QString photoB =
+        makePhoto(dir.path(), QStringLiteral("manual-b.png"), QColor(70, 90, 180));
     QVERIFY(!photoA.isEmpty());
     QVERIFY(!photoB.isEmpty());
 
@@ -5444,15 +5333,16 @@ void TestSlotUi::inspectorTabsKeyboardSwitching()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("tabs-keys.png"), QColor(140, 110, 60));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("tabs-keys.png"), QColor(140, 110, 60));
     QVERIFY(!photo.isEmpty());
 
     MainWindow window;
     window.resize(1280, 800);
     window.show();
     QTest::qWait(80);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("tabs-keys.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("tabs-keys.ppj")));
     QVERIFY(window.waitForPreview(15000));
 
     auto *tabs = inspectorTabs(window);
@@ -5500,8 +5390,7 @@ void TestSlotUi::inspectorTabsKeyboardSwitching()
         walker = walker->nextInFocusChain();
         if (!walker || walker == tabs->tabBar())
             break;
-        if ((walker->focusPolicy() & Qt::TabFocus)
-            && tabs->currentWidget()->isAncestorOf(walker)) {
+        if ((walker->focusPolicy() & Qt::TabFocus) && tabs->currentWidget()->isAncestorOf(walker)) {
             reachedPage = true;
             break;
         }
@@ -5515,15 +5404,16 @@ void TestSlotUi::inspectorTabsSwitchWithoutDocumentChanges()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("tabs-doc.png"), QColor(60, 120, 160));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("tabs-doc.png"), QColor(60, 120, 160));
     QVERIFY(!photo.isEmpty());
 
     MainWindow window;
     window.resize(1280, 800);
     window.show();
     QTest::qWait(80);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("tabs-doc.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("tabs-doc.ppj")));
     QVERIFY(window.waitForPreview(15000));
 
     auto *tabs = inspectorTabs(window);
@@ -5558,7 +5448,8 @@ void TestSlotUi::inspectorTabsFitAt1280By720()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("tabs-small.png"), QColor(100, 80, 170));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("tabs-small.png"), QColor(100, 80, 170));
     QVERIFY(!photo.isEmpty());
 
     // The interface contract is a 1280 x 720 window at a 1.35x system font: the
@@ -5638,18 +5529,17 @@ void TestSlotUi::inspectorTabsFitAt1280By720()
     QScrollArea *lapScroll = scrollFor(2);
     lapScroll->verticalScrollBar()->setValue(lapScroll->verticalScrollBar()->maximum());
     QTest::qWait(40);
-    auto *borderless = window.findChild<QComboBox *>(QStringLiteral("borderlessCombo"));
-    QVERIFY(borderless);
-    QVERIFY2(insideViewport(lapScroll, borderless),
-             "the end of the Lap page is not reachable");
+    auto *guides = window.findChild<QComboBox *>(QStringLiteral("cutGuidesCombo"));
+    QVERIFY(guides);
+    QVERIFY2(insideViewport(lapScroll, guides), "the end of the Lap page is not reachable");
 
     const Page page = window.document().pages.first();
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(page.slotList.at(0).id).center().toPoint());
     checkTab(0);
     QScrollArea *photoScroll = scrollFor(0);
-    for (const char *name : {"widthSpin", "heightSpin", "angleSpin", "trialSheetButton",
-                             "batchCopiesButton"}) {
+    for (const char *name :
+         {"widthSpin", "heightSpin", "angleSpin", "trialSheetButton", "batchCopiesButton"}) {
         auto *widget = window.findChild<QWidget *>(QString::fromLatin1(name));
         QVERIFY2(widget, name);
         photoScroll->ensureWidgetVisible(widget, 0, 16);
@@ -5673,16 +5563,16 @@ void TestSlotUi::helpTabFillsTheSelectedCell()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("fill-target.png"),
-                                    QColor(200, 120, 60));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("fill-target.png"), QColor(200, 120, 60));
     QVERIFY(!photo.isEmpty());
 
     MainWindow window;
     window.resize(1280, 800);
     window.show();
     QTest::qWait(80);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({}, 4),
-                         QStringLiteral("fill-target.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({}, 4), QStringLiteral("fill-target.ppj")));
     QTest::qWait(80);
 
     auto *tabs = inspectorTabs(window);
@@ -5727,8 +5617,8 @@ void TestSlotUi::removeSectionFromHelyKeepsThePhoto()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("remove-from-hely.png"),
-                                    QColor(90, 170, 120));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("remove-from-hely.png"), QColor(90, 170, 120));
     QVERIFY(!photo.isEmpty());
 
     MainWindow window;
@@ -5757,13 +5647,12 @@ void TestSlotUi::removeSectionFromHelyKeepsThePhoto()
     tabs->setCurrentIndex(1);
     QTest::qWait(30);
     QCOMPARE(window.findChild<QLabel *>(QStringLiteral("slotStateValue"))->text(),
-             QStringLiteral("Foglalt"));
+             QStringLiteral("Occupied"));
 
     auto *removeButton = window.findChild<QPushButton *>(QStringLiteral("slotRemoveButton"));
     QVERIFY(removeButton);
     QVERIFY(removeButton->isEnabled());
-    QTest::mouseClick(removeButton, Qt::LeftButton, Qt::NoModifier,
-                      removeButton->rect().center());
+    QTest::mouseClick(removeButton, Qt::LeftButton, Qt::NoModifier, removeButton->rect().center());
     QTest::qWait(60);
 
     const Page removed = window.document().pages.first();
@@ -5783,12 +5672,12 @@ void TestSlotUi::tabBarStaysOutsideTheScrollAndPagesOpenAtTheTop()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("scroll-tabs.png"),
-                                    QColor(120, 90, 190));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("scroll-tabs.png"), QColor(120, 90, 190));
     QVERIFY(!photo.isEmpty());
 
     MainWindow window;
-    window.resize(1280, 720);
+    window.resize(1280, 420);
     window.show();
     QTest::qWait(80);
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
@@ -5818,9 +5707,9 @@ void TestSlotUi::tabBarStaysOutsideTheScrollAndPagesOpenAtTheTop()
     QVERIFY2(tabs->tabBar()->isVisible(), "the tab strip scrolled out of view");
 
     // A page re-opens at the top, not at the offset it was left at.
-    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
-                      view->slotRect(window.document().pages.first().slotList.at(0).id)
-                          .center().toPoint());
+    QTest::mouseClick(
+        view, Qt::LeftButton, Qt::NoModifier,
+        view->slotRect(window.document().pages.first().slotList.at(0).id).center().toPoint());
     QCOMPARE(tabs->currentIndex(), 0);
     photoScroll->verticalScrollBar()->setValue(photoScroll->verticalScrollBar()->maximum());
     QVERIFY(photoScroll->verticalScrollBar()->value() > 0);
@@ -5868,25 +5757,25 @@ void TestSlotUi::languageRebuildKeepsTheOpenTab()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("lang-tab.png"),
-                                    QColor(160, 120, 60));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("lang-tab.png"), QColor(160, 120, 60));
     QVERIFY(!photo.isEmpty());
 
     MainWindow window;
     window.resize(1280, 800);
     window.show();
     QTest::qWait(80);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
-                         QStringLiteral("lang-tab.ppj")));
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("lang-tab.ppj")));
     QVERIFY(window.waitForPreview(15000));
 
     auto *tabs = inspectorTabs(window);
     auto *view = window.findChild<PageView *>();
     QVERIFY(tabs);
     QVERIFY(view);
-    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
-                      view->slotRect(window.document().pages.first().slotList.at(0).id)
-                          .center().toPoint());
+    QTest::mouseClick(
+        view, Qt::LeftButton, Qt::NoModifier,
+        view->slotRect(window.document().pages.first().slotList.at(0).id).center().toPoint());
     QCOMPARE(tabs->currentIndex(), 0);
 
     // A deliberate Lap choice survives the language rebuild, exactly as it
@@ -5912,9 +5801,9 @@ void TestSlotUi::languageRebuildKeepsTheOpenTab()
     QVERIFY(triggerLanguage(QStringLiteral("Deutsch")));
     auto *rebuilt = inspectorTabs(window);
     QVERIFY(rebuilt);
-    QCOMPARE(rebuilt->count(), 4);
+    QCOMPARE(rebuilt->count(), 3);
     QCOMPARE(rebuilt->currentIndex(), 2);
-    QVERIFY2(rebuilt->tabText(0) != QStringLiteral("Fotó"),
+    QVERIFY2(rebuilt->tabText(0) != QStringLiteral("Photo"),
              "the rebuilt window kept the old language");
 
     QVERIFY(triggerLanguage(QStringLiteral("Magyar")));
@@ -5922,14 +5811,15 @@ void TestSlotUi::languageRebuildKeepsTheOpenTab()
     QVERIFY(restored);
     QCOMPARE(restored->currentIndex(), 2);
     QCOMPARE(restored->tabText(0), QStringLiteral("Fotó"));
+    QVERIFY(i18n::installLanguage(QStringLiteral("en")));
 }
 
 void TestSlotUi::tabBarShowsAFocusRing()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("focus-ring.png"),
-                                    QColor(70, 130, 210));
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("focus-ring.png"), QColor(70, 130, 210));
     QVERIFY(!photo.isEmpty());
 
     MainWindow window;
@@ -5974,17 +5864,15 @@ void TestSlotUi::inspectorControlsExistOnce()
     window.show();
     QTest::qWait(60);
 
-    for (const char *name : {"inspectorTabs", "photoScroll", "slotScroll", "pageScroll",
-                             "fitButton", "cropButton", "effectButton", "widthSpin",
-                             "heightSpin", "angleSpin", "trialSheetButton",
-                             "batchCopiesButton", "addSlotButton", "dissolveLayoutButton",
-                             "slotAddPhotosButton", "slotRemoveButton", "slotSizeValue",
-                             "slotPositionValue", "slotStateValue", "slotClipValue"}) {
-        const QList<QWidget *> found =
-            window.findChildren<QWidget *>(QString::fromLatin1(name));
-        QVERIFY2(found.size() == 1,
-                 qPrintable(QStringLiteral("%1 exists %2 times").arg(QString::fromLatin1(name))
-                                .arg(found.size())));
+    for (const char *name :
+         {"inspectorTabs", "photoScroll", "slotScroll", "pageScroll", "fitButton", "cropButton",
+          "widthSpin", "heightSpin", "angleSpin", "trialSheetButton", "batchCopiesButton",
+          "addSlotButton", "dissolveLayoutButton", "slotAddPhotosButton", "slotRemoveButton",
+          "slotSizeValue", "slotPositionValue", "slotStateValue", "slotClipValue"}) {
+        const QList<QWidget *> found = window.findChildren<QWidget *>(QString::fromLatin1(name));
+        QVERIFY2(found.size() == 1, qPrintable(QStringLiteral("%1 exists %2 times")
+                                                   .arg(QString::fromLatin1(name))
+                                                   .arg(found.size())));
     }
     QVERIFY2(window.findChildren<QWidget *>(QStringLiteral("removeSlotButton")).isEmpty(),
              "the duplicate remove button is still in the tree");

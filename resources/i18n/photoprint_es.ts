@@ -1,1030 +1,912 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.1" language="es" sourcelanguage="hu">
+<TS version="2.1" language="es" sourcelanguage="en">
 <context>
     <name>PhotoPrint</name>
+
     <message>
-        <source>Fő</source>
+        <source>Draft</source>
+        <translation>Borrador</translation>
+    </message>
+    <message>
+        <source>Main</source>
         <translation>Principal</translation>
     </message>
     <message>
-        <source>Nyomtató:</source>
+        <source>Printer:</source>
         <translation>Impresora:</translation>
     </message>
     <message>
-        <source>Nyomtató</source>
+        <source>Printer</source>
         <translation>Impresora</translation>
     </message>
     <message>
-        <source>Papír:</source>
-        <translation>Papel:</translation>
+        <source>Paper size:</source>
+        <translation>Tamaño del papel:</translation>
     </message>
     <message>
-        <source>Papír</source>
+        <source>Print settings</source>
+        <translation>Ajustes de impresión</translation>
+    </message>
+    <message>
+        <source>Paper</source>
         <translation>Papel</translation>
     </message>
     <message>
-        <source>Egyedi papírméret hozzáadása vagy törlése.</source>
+        <source>Add or remove a custom paper size.</source>
         <translation>Añadir o quitar un tamaño de papel propio.</translation>
     </message>
     <message>
-        <source>Feldolgozás…</source>
+        <source>Processing…</source>
         <translation>Procesando…</translation>
     </message>
     <message>
-        <source>Mégsem</source>
+        <source>Close without saving</source>
+        <translation>Cerrar sin guardar</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <source>Tájolás:</source>
+        <source>Orientation:</source>
         <translation>Orientación:</translation>
     </message>
     <message>
-        <source>Tájolás</source>
+        <source>Orientation</source>
         <translation>Orientación</translation>
     </message>
     <message>
-        <source>Álló</source>
+        <source>Portrait</source>
         <translation>Vertical</translation>
     </message>
     <message>
-        <source>Fekvő</source>
+        <source>Landscape</source>
         <translation>Horizontal</translation>
     </message>
     <message>
-        <source>Nézet:</source>
+        <source>View:</source>
         <translation>Vista:</translation>
     </message>
     <message>
-        <source>Nézet nagyítása</source>
+        <source>View zoom</source>
         <translation>Zoom de la vista</translation>
     </message>
     <message>
-        <source>Fotók</source>
+        <source>Photos</source>
         <translation>Fotos</translation>
     </message>
     <message>
-        <source>Fotók hozzáadása</source>
+        <source>Add photos</source>
         <translation>Añadir fotos</translation>
     </message>
     <message>
-        <source>Fotók hozzáadása…</source>
-        <translation>Añadir fotos…</translation>
+        <source>Fit in cell</source>
+        <translation>Ajustar a la celda</translation>
     </message>
     <message>
-        <source>Teljes kép</source>
-        <translation>Foto completa</translation>
+        <source>Fill cell</source>
+        <translation>Rellenar la celda</translation>
     </message>
     <message>
-        <source>Kép kitöltése</source>
-        <translation>Rellenar el marco</translation>
+        <source>Adjust crop</source>
+        <translation>Ajustar recorte</translation>
     </message>
     <message>
-        <source>Kivágás</source>
-        <translation>Recortar</translation>
+        <source>Drag to reposition the photo inside the crop. Scroll to zoom the photo.</source>
+        <translation>Arrastra para mover la foto dentro del recorte. Desplázate para cambiar su tamaño.</translation>
     </message>
     <message>
-        <source>Kész</source>
+        <source>Done</source>
         <translation>Listo</translation>
     </message>
     <message>
-        <source>Eltávolítás</source>
+        <source>Remove</source>
         <translation>Quitar</translation>
     </message>
     <message>
-        <source>Előtérbe</source>
+        <source>Bring forward</source>
         <translation>Traer al frente</translation>
     </message>
     <message>
-        <source>Háttérbe</source>
+        <source>Send backward</source>
         <translation>Enviar atrás</translation>
     </message>
     <message>
-        <source>Automatikus javítás</source>
+        <source>Automatic fix</source>
         <translation>Corrección automática</translation>
     </message>
     <message>
-        <source>Finoman igazítja a fényt és a színt a nyomtatáshoz.</source>
+        <source>Gently adjusts light and colour for printing.</source>
         <translation>Ajusta con suavidad la luz y el color para la impresión.</translation>
     </message>
     <message>
-        <source>Finom fény- és színjavítás</source>
+        <source>Gentle light and colour correction</source>
         <translation>Corrección suave de luz y color</translation>
     </message>
     <message>
-        <source>Tartsd nyomva az eredeti képhez.</source>
+        <source>Hold to see the original.</source>
         <translation>Mantén pulsado para ver el original.</translation>
     </message>
     <message>
-        <source>Világosítás</source>
+        <source>Brightness</source>
         <translation>Brillo</translation>
     </message>
     <message>
-        <source>Kép nagyítása 2×</source>
-        <translation>Ampliar la foto 2×</translation>
-    </message>
-    <message>
-        <source>A nyomtatási felbontást növeli; az előnézet nem változik.</source>
-        <translation>Aumenta la resolución de impresión; la vista previa no cambia.</translation>
-    </message>
-    <message>
-        <source>A nyomtatási felbontást növeli.</source>
-        <translation>Aumenta la resolución de impresión.</translation>
-    </message>
-    <message>
-        <source>Próbanyomat</source>
+        <source>Test print</source>
         <translation>Impresión de prueba</translation>
     </message>
     <message>
-        <source>Szélesség</source>
+        <source>Width</source>
         <translation>Ancho</translation>
     </message>
     <message>
-        <source>Magasság</source>
+        <source>Height</source>
         <translation>Alto</translation>
     </message>
     <message>
-        <source>Szög</source>
+        <source>Angle</source>
         <translation>Ángulo</translation>
     </message>
     <message>
-        <source>Újraellenőrzés</source>
-        <translation>Volver a comprobar</translation>
+        <source>Refresh printers</source>
+        <translation>Actualizar impresoras</translation>
     </message>
     <message>
-        <source>A kép egy része lemarad.</source>
+        <source>Part of the photo will be cut off.</source>
         <translation>Parte de la foto se quedará fuera.</translation>
     </message>
     <message>
-        <source>Igazítás a laphoz</source>
+        <source>Fit to page</source>
         <translation>Ajustar a la página</translation>
     </message>
     <message>
-        <source>Papírlap</source>
+        <source>Paper sheet</source>
         <translation>Hoja de papel</translation>
     </message>
     <message>
-        <source>Nagyításnál a középső egérgombbal mozgatható a lap.</source>
+        <source>When zoomed in, drag the sheet with the middle mouse button.</source>
         <translation>Al ampliar, mueve la hoja con el botón central del ratón.</translation>
     </message>
     <message>
-        <source>Minőség</source>
+        <source>Quality</source>
         <translation>Calidad</translation>
     </message>
     <message>
-        <source>Kiváló</source>
+        <source>Best</source>
         <translation>Máxima</translation>
     </message>
     <message>
-        <source>Normál</source>
+        <source>Normal</source>
         <translation>Normal</translation>
     </message>
     <message>
-        <source>Nyomtatási minőség</source>
+        <source>Print quality</source>
         <translation>Calidad de impresión</translation>
     </message>
     <message>
-        <source>Szín</source>
+        <source>Colour</source>
         <translation>Color</translation>
     </message>
     <message>
-        <source>Színes</source>
+        <source>In colour</source>
         <translation>En color</translation>
     </message>
     <message>
-        <source>Szürkeárnyalatos</source>
+        <source>Greyscale</source>
         <translation>Escala de grises</translation>
     </message>
     <message>
-        <source>Színek</source>
-        <translation>Colores</translation>
-    </message>
-    <message>
-        <source>Példány</source>
+        <source>Copies</source>
         <translation>Copias</translation>
     </message>
     <message>
-        <source>Példányszám</source>
+        <source>Number of copies</source>
         <translation>Número de copias</translation>
     </message>
     <message>
-        <source>Nyomtatás</source>
+        <source>Print</source>
         <translation>Imprimir</translation>
     </message>
     <message>
-        <source>Fájl</source>
-        <translation>Archivo</translation>
+        <source>&amp;File</source>
+        <translation>&amp;Archivo</translation>
     </message>
     <message>
-        <source>Szerkesztés</source>
-        <translation>Editar</translation>
+        <source>&amp;Edit</source>
+        <translation>&amp;Editar</translation>
     </message>
     <message>
-        <source>Súgó</source>
-        <translation>Ayuda</translation>
+        <source>&amp;Help</source>
+        <translation>A&amp;yuda</translation>
     </message>
     <message>
-        <source>Nyelv</source>
+        <source>Language</source>
         <translation>Idioma</translation>
     </message>
     <message>
-        <source>Projekt megnyitása…</source>
-        <translation>Abrir proyecto…</translation>
-    </message>
-    <message>
-        <source>Projekt megnyitása</source>
+        <source>Open project</source>
         <translation>Abrir proyecto</translation>
     </message>
     <message>
-        <source>Mentés</source>
+        <source>Save</source>
         <translation>Guardar</translation>
     </message>
     <message>
-        <source>Mentés másként…</source>
-        <translation>Guardar como…</translation>
+        <source>Save project as</source>
+        <translation>Guardar proyecto como</translation>
     </message>
     <message>
-        <source>Hordozható másolat…</source>
-        <translation>Copia portátil…</translation>
+        <source>Save portable copy</source>
+        <translation>Guardar copia portátil</translation>
     </message>
     <message>
-        <source>Hordozható másolat</source>
+        <source>Portable copy</source>
         <translation>Copia portátil</translation>
     </message>
     <message>
-        <source>A hordozható másolat elkészült.</source>
+        <source>The portable copy is ready.</source>
         <translation>La copia portátil está lista.</translation>
     </message>
     <message>
-        <source>Mentés PDF-ként…</source>
-        <translation>Guardar como PDF…</translation>
+        <source>Save PDF…</source>
+        <translation>Guardar PDF…</translation>
     </message>
     <message>
-        <source>Mentés PDF-ként</source>
+        <source>Save as PDF</source>
         <translation>Guardar como PDF</translation>
     </message>
     <message>
-        <source>Aktuális lap mentése PDF-ként…</source>
-        <translation>Guardar la página actual como PDF…</translation>
+        <source>Save current page as PDF</source>
+        <translation>Guardar la página actual como PDF</translation>
     </message>
     <message>
-        <source>A PDF elkészült: %1</source>
+        <source>The PDF is ready: %1</source>
         <translation>El PDF está listo: %1</translation>
     </message>
     <message>
-        <source>Kilépés</source>
+        <source>Quit</source>
         <translation>Salir</translation>
     </message>
     <message>
-        <source>Vissza</source>
+        <source>Undo</source>
         <translation>Deshacer</translation>
     </message>
     <message>
-        <source>Újra</source>
+        <source>Redo</source>
         <translation>Rehacer</translation>
     </message>
     <message>
-        <source>Kiválasztott fotó eltávolítása</source>
-        <translation>Quitar la foto seleccionada</translation>
-    </message>
-    <message>
-        <source>Hibakeresési adatok</source>
+        <source>Diagnostics</source>
         <translation>Datos de diagnóstico</translation>
     </message>
     <message>
-        <source>Névjegy</source>
+        <source>About</source>
         <translation>Acerca de</translation>
     </message>
     <message>
-        <source>Húzd ide a fotókat, vagy válaszd a Fotók hozzáadása gombot.</source>
+        <source>Drop photos here, or choose Add photos.</source>
         <translation>Arrastra fotos aquí o elige Añadir fotos.</translation>
     </message>
     <message>
-        <source>%1. fotó</source>
+        <source>Photo %1</source>
         <translation>Foto %1</translation>
     </message>
     <message numerus="yes">
-        <source>%1 · %n fotó</source>
+        <source>%1 · %n photo</source>
         <translation>
             <numerusform>%1 · %n foto</numerusform>
             <numerusform>%1 · %n fotos</numerusform>
         </translation>
     </message>
     <message>
-        <source>A matt papírt a nyomtató tintasugaras papírként kezeli.</source>
+        <source>The printer treats matte paper as inkjet paper.</source>
         <translation>La impresora trata el papel mate como papel de inyección.</translation>
     </message>
     <message>
-        <source>Ennél a papírnál keskeny fehér szél maradhat.</source>
+        <source>With this paper a narrow white border may remain.</source>
         <translation>Con este papel puede quedar un borde blanco estrecho.</translation>
     </message>
     <message>
-        <source>Kikapcsolva</source>
+        <source>Off</source>
         <translation>Desactivada</translation>
     </message>
     <message>
-        <source>Erre a képre most nincs szükség.</source>
+        <source>This photo needs no correction.</source>
         <translation>Esta foto no necesita corrección.</translation>
     </message>
     <message>
-        <source>Ekkora méretben a kép életlen lehet.</source>
+        <source>At this size the photo may look soft.</source>
         <translation>A este tamaño la foto puede verse borrosa.</translation>
     </message>
     <message>
-        <source>Effekt</source>
-        <translation>Efecto</translation>
-    </message>
-    <message>
-        <source>Effekt kiválasztása</source>
-        <translation>Elegir un efecto</translation>
-    </message>
-    <message>
-        <source>Alap</source>
-        <translation>Básicos</translation>
-    </message>
-    <message>
-        <source>Retró</source>
-        <translation>Retro</translation>
-    </message>
-    <message>
-        <source>Elmosás</source>
-        <translation>Desenfoque</translation>
-    </message>
-    <message>
-        <source>Élesség</source>
-        <translation>Detalle</translation>
-    </message>
-    <message>
-        <source>Művészi</source>
-        <translation>Artístico</translation>
-    </message>
-    <message>
-        <source>Torzítás</source>
-        <translation>Distorsión</translation>
-    </message>
-    <message>
-        <source>Fény</source>
-        <translation>Luz</translation>
-    </message>
-    <message>
-        <source>Szemcse</source>
-        <translation>Grano</translation>
-    </message>
-    <message>
-        <source>Nyomat</source>
-        <translation>Impresión</translation>
-    </message>
-    <message>
-        <source>Ragyogás</source>
-        <translation>Brillo</translation>
-    </message>
-    <message>
-        <source>Korábbi megjelenés</source>
-        <translation>Aspecto anterior</translation>
-    </message>
-    <message>
-        <source>Új effekt választása</source>
-        <translation>Elegir un efecto nuevo</translation>
-    </message>
-    <message>
-        <source>Ez az effekt teljes erősséggel jelenik meg.</source>
-        <translation>Este efecto siempre aparece con toda su fuerza.</translation>
-    </message>
-    <message>
-        <source>Effektek</source>
-        <translation>Efectos</translation>
-    </message>
-    <message>
-        <source>Keresés név vagy kategória szerint</source>
-        <translation>Buscar por nombre o categoría</translation>
-    </message>
-    <message>
-        <source>Keresés</source>
-        <translation>Buscar</translation>
-    </message>
-    <message>
-        <source>Kategóriák</source>
-        <translation>Categorías</translation>
-    </message>
-    <message>
-        <source>Effekt erőssége</source>
-        <translation>Intensidad del efecto</translation>
-    </message>
-    <message>
-        <source>Az előnézet hozzávetőleges</source>
+        <source>The preview is approximate</source>
         <translation>La vista previa es aproximada</translation>
     </message>
     <message>
-        <source>Alkalmaz</source>
+        <source>Apply</source>
         <translation>Aplicar</translation>
     </message>
     <message>
-        <source>Az eredeti kép effekt nélkül.</source>
-        <translation>La foto sin efecto.</translation>
-    </message>
-    <message>
-        <source>lassú</source>
-        <translation>lento</translation>
-    </message>
-    <message>
-        <source>Nincs találat.</source>
-        <translation>No hay resultados.</translation>
-    </message>
-    <message>
-        <source>Egyedi papír</source>
+        <source>Custom paper</source>
         <translation>Papel propio</translation>
     </message>
     <message>
-        <source>Mentett egyedi papírok:</source>
+        <source>Saved custom papers:</source>
         <translation>Papeles propios guardados:</translation>
     </message>
     <message>
-        <source>Például: Négyzetes 12 × 12</source>
+        <source>For example: Square 12 × 12</source>
         <translation>Por ejemplo: Cuadrado 12 × 12</translation>
     </message>
     <message>
-        <source>%1 (egyedi)</source>
+        <source>%1 (custom)</source>
         <translation>%1 (propio)</translation>
     </message>
     <message>
-        <source>Szegély nélkül</source>
+        <source>Borderless</source>
         <translation>Sin bordes</translation>
     </message>
     <message>
-        <source>Név</source>
+        <source>Name</source>
         <translation>Nombre</translation>
     </message>
     <message>
-        <source>Hozzáadás</source>
+        <source>Add</source>
         <translation>Añadir</translation>
     </message>
     <message>
-        <source>Törlés</source>
+        <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <source>Ez a név már egy beépített papíré. Adj másik nevet.</source>
+        <source>That name is already used by a built-in paper. Choose another name.</source>
         <translation>Ese nombre ya lo usa un papel incluido. Elige otro nombre.</translation>
     </message>
     <message>
-        <source>Nincs nyomtató</source>
+        <source>No printer</source>
         <translation>Sin impresora</translation>
     </message>
     <message>
-        <source>A nyomtató most nem érhető el. Ellenőrizd, hogy be van-e kapcsolva.</source>
-        <translation>La impresora no está disponible ahora. Comprueba que esté encendida.</translation>
+        <source>Printer unavailable.</source>
+        <translation>Impresora no disponible.</translation>
     </message>
     <message>
-        <source>A lapok papírja vagy tájolása eltér. Állítsd egységesre.</source>
+        <source>The pages use different paper or orientation. Make them the same.</source>
         <translation>Las páginas usan papel u orientación distintos. Ignálalos.</translation>
     </message>
     <message>
-        <source>Válassz nyomtatót.</source>
+        <source>Choose a printer.</source>
         <translation>Elige una impresora.</translation>
     </message>
     <message>
-        <source>Válassz nyomtatót és papírt.</source>
+        <source>Choose a printer and paper.</source>
         <translation>Elige impresora y papel.</translation>
     </message>
     <message>
-        <source>A nyomtatás már folyamatban van.</source>
+        <source>A print is already in progress.</source>
         <translation>Ya hay una impresión en curso.</translation>
     </message>
     <message>
-        <source>A nyomtatás már elindult. Várd meg az eredményét.</source>
+        <source>The print has already started. Wait for the result.</source>
         <translation>La impresión ya ha empezado. Espera el resultado.</translation>
     </message>
     <message>
-        <source>Nyomtatásra vár.</source>
+        <source>Waiting to print.</source>
         <translation>En espera de imprimir.</translation>
     </message>
     <message>
-        <source>Válassz egy fotót a próbalaphoz.</source>
+        <source>Choose a photo for the test sheet.</source>
         <translation>Elige una foto para la hoja de prueba.</translation>
     </message>
     <message>
-        <source>Válaszd ki, melyik tetszik legjobban.</source>
+        <source>Pick the one you like best.</source>
         <translation>Elige la que más te guste.</translation>
     </message>
     <message>
-        <source>%1. változat</source>
+        <source>Variant %1</source>
         <translation>Variante %1</translation>
     </message>
     <message>
-        <source>Próbanyomat nyomtatása</source>
+        <source>Print the test sheet</source>
         <translation>Imprimir la hoja de prueba</translation>
     </message>
     <message>
-        <source>Más tintát használok</source>
+        <source>I use different ink</source>
         <translation>Uso otra tinta</translation>
     </message>
     <message>
-        <source>A próbalap elküldve. Nézd meg a nyomatot, majd válaszd ki, amelyik tetszik.</source>
+        <source>The test sheet has been sent. Look at the printout, then choose the one you like.</source>
         <translation>La hoja de prueba se ha enviado. Mira la impresión y elige la que te guste.</translation>
     </message>
     <message>
-        <source>A papírbeállítás elmentve.</source>
+        <source>The paper setting is saved.</source>
         <translation>El ajuste de papel se ha guardado.</translation>
     </message>
     <message numerus="yes">
-        <source>%n oldal nyomtatása</source>
+        <source>Print %n page</source>
         <translation>
             <numerusform>Imprimir %n página</numerusform>
             <numerusform>Imprimir %n páginas</numerusform>
         </translation>
     </message>
     <message>
-        <source>A projekt elmentve.</source>
+        <source>The project is saved.</source>
         <translation>El proyecto se ha guardado.</translation>
     </message>
     <message>
-        <source>Nincs mit elmenteni.</source>
+        <source>There is nothing to save.</source>
         <translation>No hay nada que guardar.</translation>
     </message>
     <message>
-        <source>Projekt mentése</source>
+        <source>Save project</source>
         <translation>Guardar proyecto</translation>
     </message>
     <message>
-        <source>PhotoPrint projekt (*.ppj)</source>
-        <translation>Proyecto de PhotoPrint (*.ppj)</translation>
+        <source>Printypo project (*.ppj)</source>
+        <translation>Proyecto de Printypo (*.ppj)</translation>
     </message>
     <message>
-        <source>A jelenlegi munka nincs elmentve. Megnyitod a másikat?</source>
+        <source>The current work is not saved. Open the other one?</source>
         <translation>El trabajo actual no está guardado. ¿Abrir el otro?</translation>
     </message>
     <message>
-        <source>Fotó megkeresése</source>
+        <source>Find the photo</source>
         <translation>Buscar la foto</translation>
     </message>
     <message>
-        <source>Kihagyás</source>
+        <source>Skip</source>
         <translation>Omitir</translation>
     </message>
     <message>
-        <source>Fotók (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)</source>
+        <source>Photos (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)</source>
         <translation>Fotos (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)</translation>
     </message>
     <message>
-        <source>Mentetted a munkát kilépés előtt?</source>
+        <source>Save the work before quitting?</source>
         <translation>¿Guardar el trabajo antes de salir?</translation>
     </message>
     <message>
-        <source>Korábbi nyomtatás eredménye bizonytalan. Nézd meg a nyomtatót.</source>
+        <source>The result of an earlier print is uncertain. Check the printer.</source>
         <translation>El resultado de una impresión anterior no es seguro. Comprueba la impresora.</translation>
     </message>
     <message>
-        <source>Korábbi, nem mentett munka található. Folytatod?</source>
+        <source>An earlier job that was not saved is available. Continue it?</source>
         <translation>Hay un trabajo anterior sin guardar. ¿Continuarlo?</translation>
     </message>
     <message>
-        <source>Ez a papírméret nem nyomtatható. A nyomtató 8,9–21,6 × 12,7–35,6 cm közötti egyedi méretet fogad el.</source>
-        <translation>Este tamaño de papel no se puede imprimir. La impresora admite tamaños propios de 8,9–21,6 × 12,7–35,6 cm.</translation>
+        <source>Use paper 8.9 to 21.6 cm wide and 12.7 to 35.6 cm long.</source>
+        <translation>Este tamaño de papel no se puede imprimir. La impresora admite tamaños propios de 8,9-21,6 × 12,7-35,6 cm.</translation>
     </message>
     <message>
-        <source>Ez a fotó megváltozott. Add meg újra, ha ezt szeretnéd nyomtatni.</source>
+        <source>This photo has changed. Add it again if you want to print it.</source>
         <translation>Esta foto ha cambiado. Añádela de nuevo si quieres imprimirla.</translation>
     </message>
     <message>
-        <source>Ezt a fotót nem találjuk.</source>
+        <source>We cannot find this photo.</source>
         <translation>No encontramos esta foto.</translation>
     </message>
     <message>
-        <source>Ezt a képet most nem tudjuk megnyitni. Próbálj JPG- vagy PNG-másolatot.</source>
+        <source>We cannot open this image right now. Try a JPG or PNG copy.</source>
         <translation>Ahora no podemos abrir esta imagen. Prueba con una copia JPG o PNG.</translation>
     </message>
     <message>
-        <source>Ezt a képet most nem tudjuk feldolgozni. Próbáld újra.</source>
+        <source>We cannot process this image right now. Try again.</source>
         <translation>Ahora no podemos procesar esta imagen. Inténtalo de nuevo.</translation>
     </message>
     <message>
-        <source>Ehhez a nyomtatási mérethez a kép túl nagy. Csökkentsd a nyomtatási felbontást.</source>
-        <translation>La foto es demasiado grande para este tamaño de impresión. Reduce la resolución de impresión.</translation>
-    </message>
-    <message>
-        <source>A művelet megszakadt.</source>
+        <source>The operation was cancelled.</source>
         <translation>La operación se ha cancelado.</translation>
     </message>
     <message>
-        <source>Elküldve a nyomtatónak.</source>
+        <source>Sent to the printer.</source>
         <translation>Enviado a la impresora.</translation>
     </message>
     <message>
-        <source>A nyomtató nem fogadta el a feladatot.</source>
+        <source>The printer did not accept the job.</source>
         <translation>La impresora no ha aceptado el trabajo.</translation>
     </message>
     <message>
-        <source>Nem tudjuk, elindult-e a nyomtatás. Nézd meg a nyomtatót, mielőtt újraindítod.</source>
+        <source>We do not know whether printing started. Check the printer before you start it again.</source>
         <translation>No sabemos si la impresión ha empezado. Mira la impresora antes de volver a empezar.</translation>
     </message>
     <message>
-        <source>Nem tudjuk, elindult-e a nyomtatás.</source>
+        <source>We do not know whether printing started.</source>
         <translation>No sabemos si la impresión ha empezado.</translation>
     </message>
     <message>
-        <source>Nincs mit nyomtatni.</source>
+        <source>There is nothing to print.</source>
         <translation>No hay nada que imprimir.</translation>
     </message>
     <message>
-        <source>A nyomtatás előkészítése nem sikerült.</source>
+        <source>Preparing the print did not work.</source>
         <translation>No se pudo preparar la impresión.</translation>
     </message>
     <message>
-        <source>A nyomtatási jegyzék nem írható.</source>
+        <source>The print manifest cannot be written.</source>
         <translation>No se puede escribir el registro de impresión.</translation>
     </message>
     <message>
-        <source>A nyomtatási napló nem írható.</source>
+        <source>The print log cannot be written.</source>
         <translation>No se puede escribir el historial de impresión.</translation>
     </message>
     <message>
-        <source>A nyomtatási napló nem olvasható.</source>
+        <source>The print log cannot be read.</source>
         <translation>No se puede leer el historial de impresión.</translation>
     </message>
     <message>
-        <source>Ez az oldal nem található.</source>
+        <source>This page cannot be found.</source>
         <translation>No se encuentra esta página.</translation>
     </message>
     <message>
-        <source>A felbontás érvénytelen.</source>
+        <source>The resolution is not valid.</source>
         <translation>La resolución no es válida.</translation>
     </message>
     <message>
-        <source>A papírméret érvénytelen.</source>
+        <source>The paper size is not valid.</source>
         <translation>El tamaño de papel no es válido.</translation>
     </message>
     <message>
-        <source>A lap nem rajzolható meg.</source>
+        <source>The page cannot be drawn.</source>
         <translation>No se puede dibujar la página.</translation>
     </message>
     <message>
-        <source>A lapot most nem tudjuk elkészíteni. Próbáld újra.</source>
+        <source>We cannot prepare the page right now. Try again.</source>
         <translation>Ahora no podemos preparar la página. Inténtalo de nuevo.</translation>
     </message>
     <message>
-        <source>A PDF mentése nem sikerült.</source>
+        <source>Saving the PDF did not work.</source>
         <translation>No se pudo guardar el PDF.</translation>
     </message>
     <message>
-        <source>Ezt a projektet most nem tudjuk megnyitni.</source>
+        <source>We cannot open this project right now.</source>
         <translation>Ahora no podemos abrir este proyecto.</translation>
     </message>
     <message>
-        <source>Ezt a projektet az alkalmazás egy újabb változata készítette.</source>
+        <source>A newer version of the app made this project.</source>
         <translation>Este proyecto lo creó una versión más reciente de la aplicación.</translation>
     </message>
     <message>
-        <source>A mappa nem hozható létre.</source>
+        <source>The folder cannot be created.</source>
         <translation>No se puede crear la carpeta.</translation>
     </message>
     <message>
-        <source>A hordozható másolat mappája nem hozható létre.</source>
+        <source>The folder for the portable copy cannot be created.</source>
         <translation>No se puede crear la carpeta de la copia portátil.</translation>
     </message>
     <message>
-        <source>A fotót nem sikerült a másolatba tenni.</source>
+        <source>The photo could not be put into the copy.</source>
         <translation>No se pudo incluir la foto en la copia.</translation>
     </message>
     <message>
-        <source>A projektfájl nem másolható a fotók közé.</source>
+        <source>The project file cannot be copied in with the photos.</source>
         <translation>No se puede copiar el archivo de proyecto junto a las fotos.</translation>
     </message>
     <message>
-        <source>A fotó másolata nem egyezik az eredetivel.</source>
+        <source>The photo copy does not match the original.</source>
         <translation>La copia de la foto no coincide con el original.</translation>
     </message>
     <message>
-        <source>A projektet nem sikerült menteni.</source>
+        <source>The project could not be saved.</source>
         <translation>No se pudo guardar el proyecto.</translation>
     </message>
     <message>
-        <source>A munkamenet mentése nem sikerült.</source>
+        <source>The session could not be saved.</source>
         <translation>No se pudo guardar la sesión.</translation>
     </message>
     <message>
-        <source>A munkamenet mentését nem sikerült törölni.</source>
+        <source>The saved session could not be deleted.</source>
         <translation>No se pudo eliminar la sesión guardada.</translation>
     </message>
     <message>
-        <source>Nincs folytatható munka.</source>
+        <source>There is no work to continue.</source>
         <translation>No hay trabajo que continuar.</translation>
     </message>
     <message>
-        <source>A korábbi munka nem nyitható meg.</source>
+        <source>The earlier work cannot be opened.</source>
         <translation>No se puede abrir el trabajo anterior.</translation>
     </message>
     <message>
-        <source>A példányszám 1 és 99 között lehet.</source>
+        <source>The number of copies must be between 1 and 99.</source>
         <translation>El número de copias debe estar entre 1 y 99.</translation>
     </message>
     <message>
-        <source>Ehhez a papírhoz nincs szélig nyomtatás.</source>
+        <source>This paper cannot be printed without a border.</source>
         <translation>Este papel no admite impresión sin bordes.</translation>
     </message>
     <message>
-        <source>Ezzel a papírral nem tudunk nyomtatni. Válassz másik papírt.</source>
+        <source>We cannot print on this paper. Choose another paper.</source>
         <translation>No podemos imprimir con este papel. Elige otro papel.</translation>
     </message>
     <message>
-        <source>A nyomtató leírása üres.</source>
+        <source>The printer description is empty.</source>
         <translation>La descripción de la impresora está vacía.</translation>
     </message>
     <message>
-        <source>A nyomtató beállításait nem tudjuk elolvasni.</source>
+        <source>We cannot read the printer settings.</source>
         <translation>No podemos leer los ajustes de la impresora.</translation>
     </message>
     <message>
-        <source>A papírbeállítás nem menthető.</source>
+        <source>The paper setting cannot be saved.</source>
         <translation>No se puede guardar el ajuste de papel.</translation>
     </message>
     <message>
-        <source>A papírbeállítások nem olvashatók.</source>
+        <source>The paper settings cannot be read.</source>
         <translation>No se pueden leer los ajustes de papel.</translation>
     </message>
     <message>
-        <source>A papírbeállítások fájlja sérült.</source>
+        <source>The paper settings file is damaged.</source>
         <translation>El archivo de ajustes de papel está dañado.</translation>
     </message>
     <message>
-        <source>Adj nevet a papírnak.</source>
+        <source>Give the paper a name.</source>
         <translation>Ponle un nombre al papel.</translation>
     </message>
     <message>
-        <source>A papírt nem sikerült elmenteni.</source>
+        <source>The paper could not be saved.</source>
         <translation>No se pudo guardar el papel.</translation>
     </message>
     <message>
-        <source>Ezt a papírt nem találjuk.</source>
+        <source>We cannot find this paper.</source>
         <translation>No encontramos este papel.</translation>
     </message>
     <message>
-        <source>A papírt nem sikerült törölni.</source>
+        <source>The paper could not be deleted.</source>
         <translation>No se pudo eliminar el papel.</translation>
     </message>
     <message>
-        <source>Nincs mit kipróbálni.</source>
+        <source>There is nothing to try.</source>
         <translation>No hay nada que probar.</translation>
     </message>
     <message>
-        <source>Ez a papír túl kicsi a próbalaphoz.</source>
+        <source>This paper is too small for the test sheet.</source>
         <translation>Este papel es demasiado pequeño para la hoja de prueba.</translation>
     </message>
     <message>
-        <source>Új lap</source>
+        <source>New page</source>
         <translation>Página nueva</translation>
     </message>
     <message>
-        <source>Másol</source>
+        <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <source>Lap másolása</source>
+        <source>Copy the page</source>
         <translation>Copiar la página</translation>
     </message>
     <message>
-        <source>Lap előrébb</source>
+        <source>Move the page earlier</source>
         <translation>Mover la página antes</translation>
     </message>
     <message>
-        <source>Lap hátrébb</source>
+        <source>Move the page later</source>
         <translation>Mover la página después</translation>
     </message>
     <message>
-        <source>Eredeti</source>
+        <source>Original</source>
         <translation>Original</translation>
     </message>
     <message>
-        <source>Fekete-fehér</source>
-        <translation>Blanco y negro</translation>
-    </message>
-    <message>
-        <source>Fényes</source>
+        <source>Glossy</source>
         <translation>Brillante</translation>
     </message>
     <message>
-        <source>Matt</source>
+        <source>Matte</source>
         <translation>Mate</translation>
     </message>
     <message>
-        <source>Lap hozzáadása</source>
+        <source>Add page</source>
         <translation>Añadir página</translation>
     </message>
     <message>
-        <source>Lap törlése</source>
+        <source>Delete page</source>
         <translation>Eliminar página</translation>
     </message>
     <message>
-        <source>Lap átrendezése</source>
+        <source>Reorder pages</source>
         <translation>Reordenar páginas</translation>
     </message>
     <message>
-        <source>Rétegsorrend</source>
+        <source>Layer order</source>
         <translation>Orden de capas</translation>
     </message>
     <message>
-        <source>Papír minden lapon</source>
+        <source>Paper on every page</source>
         <translation>Papel en todas las páginas</translation>
     </message>
     <message>
-        <source>Tájolás minden lapon</source>
+        <source>Orientation on every page</source>
         <translation>Orientación en todas las páginas</translation>
     </message>
     <message>
-        <source>Színbeállítás</source>
+        <source>Colour setting</source>
         <translation>Ajuste de color</translation>
     </message>
     <message>
-        <source>Elrendezés</source>
+        <source>Layout</source>
         <translation>Disposición</translation>
     </message>
     <message>
-        <source>Verzió %1</source>
-        <translation>Versión %1</translation>
+        <source>Checking for updates…</source>
+        <translation>Buscando actualizaciones…</translation>
     </message>
     <message>
-        <source>Fotók rendezése, vágása és nyomtatása papírra.</source>
+        <source>Could not check for updates.</source>
+        <translation>No se pudieron buscar actualizaciones.</translation>
+    </message>
+    <message>
+        <source>Printypo %1 is available on GitHub.</source>
+        <translation>Printypo %1 está disponible en GitHub.</translation>
+    </message>
+    <message>
+        <source>Printypo is up to date.</source>
+        <translation>Printypo está al día.</translation>
+    </message>
+    <message>
+        <source>Arrange, crop and print photos on paper.</source>
         <translation>Ordena, recorta e imprime fotos en papel.</translation>
     </message>
     <message>
-        <source>A program MIT licenc alatt érhető el. A licenc teljes szövege a LICENSE fájlban található.</source>
-        <translation>Este programa se distribuye con licencia MIT. El texto completo está en el archivo LICENSE.</translation>
-    </message>
-    <message>
-        <source>Készítők</source>
-        <translation>Créditos</translation>
-    </message>
-    <message>
-        <source>Bezárás</source>
+        <source>Close</source>
         <translation>Cerrar</translation>
     </message>
     <message>
-        <source>A napló jelenleg használatban van.</source>
+        <source>The print log is currently in use.</source>
         <translation>El historial de impresión está en uso.</translation>
     </message>
     <message>
-        <source>Az eredményt nem sikerült a naplóba írni.</source>
+        <source>The result could not be written to the print log.</source>
         <translation>No se pudo escribir el resultado en el historial de impresión.</translation>
     </message>
     <message>
-        <source>A napló írása nem sikerült, a félbehagyott bejegyzést pedig nem sikerült eltávolítani.</source>
+        <source>The journal could not be written, and the half-written entry could not be removed.</source>
         <translation>No se pudo escribir el historial de impresión y no se pudo eliminar la entrada a medio escribir.</translation>
     </message>
     <message>
-        <source>A naplóbejegyzést nem sikerült eltávolítani. A nyomtatás nem indult el, de a napló bizonytalan feladatot jelezhet, ezért a nyomtatási fájl megmarad.</source>
+        <source>The journal entry could not be removed. Printing did not start, but the journal may report an uncertain job, so the print file is kept.</source>
         <translation>No se pudo eliminar la entrada del historial. La impresión no comenzó, pero el historial puede indicar un trabajo incierto, así que el archivo de impresión se conserva.</translation>
     </message>
-    <message numerus="yes">
-        <source>%n effekt</source>
-        <translation>
-            <numerusform>%n efecto</numerusform>
-            <numerusform>%n efectos</numerusform>
-        </translation>
-    </message>
     <message>
-        <source>Ezen a papíron (%1) ez az elrendezés túl kicsi lenne. Válassz nagyobb papírt.</source>
+        <source>This layout would be too small on this paper (%1). Choose a larger paper.</source>
         <translation>Este diseño sería demasiado pequeño en este papel (%1). Elige un papel más grande.</translation>
     </message>
     <message>
-        <source>Ehhez a sablonhoz %1 fotó kell, a lapon most %2 van.</source>
+        <source>This template needs %1 photos, the page currently has %2.</source>
         <translation>Esta plantilla necesita %1 fotos y la página tiene %2.</translation>
     </message>
     <message>
-        <source>Egy képnek nincs forrásfájlja, ezért a sablon nem alkalmazható.</source>
+        <source>A photo has no source file, so the template cannot be applied.</source>
         <translation>Una foto no tiene archivo de origen, así que no se puede aplicar la plantilla.</translation>
     </message>
     <message>
-        <source>Sablonok</source>
-        <translation>Plantillas</translation>
-    </message>
-    <message>
-        <source>Sablonok…</source>
+        <source>Templates…</source>
         <translation>Plantillas…</translation>
     </message>
     <message>
-        <source>Sablonok ehhez a laphoz</source>
+        <source>Templates for this page</source>
         <translation>Plantillas para esta página</translation>
     </message>
     <message>
-        <source>Hány fotóhoz?</source>
+        <source>How many photos?</source>
         <translation>¿Para cuántas fotos?</translation>
     </message>
     <message>
-        <source>Fotószám</source>
+        <source>Photo count</source>
         <translation>Número de fotos</translation>
     </message>
     <message>
-        <source>Sablon alkalmazása</source>
+        <source>Apply template</source>
         <translation>Aplicar plantilla</translation>
     </message>
     <message numerus="yes">
-        <source>%n fotó</source>
+        <source>%n photo</source>
         <translation>
             <numerusform>%n foto</numerusform>
             <numerusform>%n fotos</numerusform>
         </translation>
     </message>
     <message>
-        <source>Az új elrendezés minden fotót a saját helyére tesz.</source>
+        <source>The new layout puts every photo in its own place.</source>
         <translation>El nuevo diseño coloca cada foto en su propio sitio.</translation>
     </message>
     <message>
-        <source>Az új elrendezés minden fotót a saját helyére tesz, a kivágásokat ehhez igazítjuk.</source>
+        <source>The new layout puts every photo in its own place, and the crops are adjusted to it.</source>
         <translation>El nuevo diseño coloca cada foto en su propio sitio y los recortes se ajustan a él.</translation>
     </message>
     <message>
-        <source>Az új elrendezés minden fotót a saját helyére tesz, az elforgatást nullára állítjuk.</source>
+        <source>The new layout puts every photo in its own place, and the rotation is set to zero.</source>
         <translation>El nuevo diseño coloca cada foto en su propio sitio y la rotación se pone a cero.</translation>
     </message>
     <message>
-        <source>Az új elrendezés minden fotót a saját helyére tesz, a kivágásokat és az elforgatást is ehhez igazítjuk.</source>
+        <source>The new layout puts every photo in its own place, and both the crops and the rotation are adjusted to it.</source>
         <translation>El nuevo diseño coloca cada foto en su propio sitio y tanto los recortes como la rotación se ajustan a él.</translation>
     </message>
     <message>
-        <source>Kiválasztott</source>
+        <source>Selected</source>
         <translation>Seleccionada</translation>
     </message>
     <message>
-        <source>Érvénytelen papírméret.</source>
+        <source>Invalid paper size.</source>
         <translation>Tamaño de papel no válido.</translation>
     </message>
     <message>
-        <source>Ezen a lapon nincs fotó.</source>
+        <source>There is no photo on this page.</source>
         <translation>No hay ninguna foto en esta página.</translation>
     </message>
     <message>
-        <source>Ekkora margó mellett nem marad hely. Csökkentsd a margót.</source>
+        <source>There is no room left with this margin. Reduce the margin.</source>
         <translation>No queda espacio con este margen. Reduce el margen.</translation>
     </message>
     <message>
-        <source>A példány nagyobb, mint a lap. Válassz kisebb méretet, vagy nagyobb papírt.</source>
+        <source>The copy is larger than the sheet. Choose a smaller size or a larger paper.</source>
         <translation>La copia es más grande que la hoja. Elige un tamaño menor o un papel mayor.</translation>
     </message>
     <message>
-        <source>Legnagyobb: %1 × %2 mm.</source>
+        <source>Largest: %1 × %2 mm.</source>
         <translation>La mayor: %1 × %2 mm.</translation>
     </message>
     <message>
-        <source>Egyszerre legfeljebb %1 példány készíthető.</source>
+        <source>At most %1 copies can be made at once.</source>
         <translation>Se pueden crear como máximo %1 copias a la vez.</translation>
     </message>
     <message>
-        <source>Ez %1 lap lenne. Egyszerre legfeljebb %2 lap készíthető. Csökkentsd a darabszámot.</source>
+        <source>This would be %1 pages. At most %2 pages can be made at once. Reduce the count.</source>
         <translation>Serían %1 páginas. Se pueden crear como máximo %2 páginas a la vez. Reduce la cantidad.</translation>
     </message>
     <message>
-        <source>Érvénytelen oszlopszám.</source>
+        <source>Invalid column count.</source>
         <translation>Número de columnas no válido.</translation>
     </message>
     <message>
-        <source>Ekkora oszlopszámmal a fotók nem férnek el olvasható méretben.</source>
+        <source>The photos do not fit at a readable size with this many columns.</source>
         <translation>Las fotos no caben a un tamaño legible con tantas columnas.</translation>
     </message>
     <message>
-        <source>Ezen a lapon legfeljebb %1 fotó fér el olvasható méretben. Most %2 van. Oszd el őket több lapra, vagy válassz nagyobb papírt.</source>
+        <source>This page holds at most %1 photos at a readable size. There are %2 now. Spread them over more pages, or choose a larger paper.</source>
         <translation>En esta página caben como máximo %1 fotos a un tamaño legible. Ahora hay %2. Repártelas en más páginas o elige un papel mayor.</translation>
     </message>
     <message>
-        <source>A %1. fotó el van forgatva, ezért nem lehet térközzel rendezni. Előbb állítsd egyenesbe.</source>
+        <source>Photo %1 is rotated, so the gaps cannot be equalised. Straighten it first.</source>
         <translation>La foto %1 está girada, así que no se pueden igualar los espacios. Enderézala primero.</translation>
     </message>
     <message>
-        <source>A %1. fotó a lap másik irányában sem fér el. Kicsinyítsd, vagy használd a rácsot.</source>
+        <source>Photo %1 does not fit in the other direction either. Make it smaller, or use the grid.</source>
         <translation>La foto %1 tampoco cabe en la otra dirección. Hazla más pequeña o usa la cuadrícula.</translation>
     </message>
     <message>
-        <source>A fotók így nem férnek el a lapon. Kicsinyítsd őket, vagy használd a rácsot.</source>
+        <source>The photos do not fit on the page like this. Make them smaller, or use the grid.</source>
         <translation>Las fotos no caben así en la página. Hazlas más pequeñas o usa la cuadrícula.</translation>
     </message>
     <message>
-        <source>Érvénytelen lapsorszám.</source>
+        <source>Invalid page number.</source>
         <translation>Número de página no válido.</translation>
     </message>
     <message>
-        <source>Egy lap csak egyszer szerepelhet a módosításban.</source>
+        <source>A page can appear only once in the change.</source>
         <translation>Una página solo puede aparecer una vez en el cambio.</translation>
     </message>
     <message>
-        <source>A lap azonosítója nem lehet üres.</source>
+        <source>The page id cannot be empty.</source>
         <translation>El identificador de página no puede estar vacío.</translation>
     </message>
     <message>
-        <source>Az új lap azonosítója már létezik.</source>
+        <source>A new page id already exists.</source>
         <translation>Ya existe un identificador de página nueva.</translation>
     </message>
     <message>
-        <source>Két új lap azonosítója megegyezik.</source>
+        <source>Two new pages have the same id.</source>
         <translation>Dos páginas nuevas tienen el mismo identificador.</translation>
     </message>
     <message>
-        <source>Érvénytelen beszúrási hely.</source>
+        <source>Invalid insertion position.</source>
         <translation>Posición de inserción no válida.</translation>
     </message>
     <message>
-        <source>Érvénytelen kiválasztott lap.</source>
+        <source>Invalid selected page.</source>
         <translation>Página seleccionada no válida.</translation>
     </message>
     <message>
-        <source>35 × 45 mm (igazolványkép)</source>
+        <source>35 × 45 mm (passport photo)</source>
         <translation>35 × 45 mm (foto de carné)</translation>
     </message>
     <message>
@@ -1044,1098 +926,818 @@
         <translation>25 × 35 mm</translation>
     </message>
     <message>
-        <source>Egy lapon legfeljebb 12 hely lehet.</source>
+        <source>A page can hold at most 12 slots.</source>
         <translation>Una página puede tener como máximo 12 posiciones.</translation>
     </message>
     <message>
-        <source>A hely azonosítója üres vagy ismétlődik.</source>
+        <source>A slot identifier is empty or repeated.</source>
         <translation>Un identificador de posición está vacío o repetido.</translation>
     </message>
     <message>
-        <source>A hely a lapon kívülre esik.</source>
+        <source>A slot falls outside the page.</source>
         <translation>Una posición queda fuera de la página.</translation>
     </message>
     <message>
-        <source>Egy fotó olyan helyre hivatkozik, amely nem létezik.</source>
+        <source>A photo refers to a slot that does not exist.</source>
         <translation>Una foto hace referencia a una posición que no existe.</translation>
     </message>
     <message>
-        <source>Két fotó nem kerülhet ugyanabba a helybe.</source>
+        <source>Two photos cannot occupy the same slot.</source>
         <translation>Dos fotos no pueden ocupar la misma posición.</translation>
     </message>
     <message>
-        <source>A margó, a szegély vagy a sarok lekerekítése érvénytelen.</source>
+        <source>The margin, gap or corner radius value is invalid.</source>
         <translation>El valor del margen, la separación o el radio de las esquinas no es válido.</translation>
     </message>
     <message>
-        <source>Húzd ide a fotót</source>
+        <source>Drag a photo here</source>
         <translation>Arrastra una foto aquí</translation>
     </message>
     <message>
-        <source>Fotó beillesztése</source>
+        <source>Insert photo</source>
         <translation>Insertar foto</translation>
     </message>
     <message>
-        <source>Fotó áthelyezése</source>
+        <source>Move photo</source>
         <translation>Mover foto</translation>
     </message>
     <message>
-        <source>Képek cseréje</source>
+        <source>Swap photos</source>
         <translation>Intercambiar fotos</translation>
     </message>
     <message>
-        <source>Fotó leválasztása</source>
+        <source>Detach photo</source>
         <translation>Separar foto</translation>
     </message>
     <message>
-        <source>Hely ürítése</source>
+        <source>Clear cell</source>
         <translation>Vaciar celda</translation>
     </message>
     <message>
-        <source>Jelenlegi elrendezés: %1</source>
+        <source>Current layout: %1</source>
         <translation>Diseño actual: %1</translation>
     </message>
     <message>
-        <source>Jelenlegi elrendezés</source>
+        <source>Current layout</source>
         <translation>Diseño actual</translation>
     </message>
     <message>
-        <source>Ez az elrendezés már a lapon van.</source>
+        <source>This layout is already on the page.</source>
         <translation>Este diseño ya está en la página.</translation>
     </message>
     <message>
-        <source>A többi fotó új lapra került.</source>
+        <source>The remaining photos were placed on a new page.</source>
         <translation>Las demás fotos se colocaron en una página nueva.</translation>
     </message>
     <message>
-        <source>Csere</source>
+        <source>Replace</source>
         <translation>Reemplazar</translation>
     </message>
     <message numerus="yes">
-        <source>%n hely üresen marad.</source>
+        <source>%n empty cell remains.</source>
         <translation>
             <numerusform>Queda %n celda vacía.</numerusform>
             <numerusform>Quedan %n celdas vacías.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n fotó szabadon marad.</source>
+        <source>%n photo stays free.</source>
         <translation>
             <numerusform>Queda %n foto libre.</numerusform>
             <numerusform>Quedan %n fotos libres.</numerusform>
         </translation>
     </message>
     <message>
-        <source>Saját elrendezés</source>
+        <source>Custom layout</source>
         <translation>Diseño propio</translation>
     </message>
     <message>
-        <source>Külső margó</source>
+        <source>Outer margin</source>
         <translation>Margen exterior</translation>
     </message>
     <message>
-        <source>Szegély</source>
+        <source>Gap between photos</source>
         <translation>Separación</translation>
     </message>
     <message>
-        <source>Sarok lekerekítése</source>
-        <translation>Radio de las esquinas</translation>
-    </message>
-    <message>
-        <source>Hely hozzáadása</source>
+        <source>Add cell</source>
         <translation>Añadir celda</translation>
     </message>
     <message>
-        <source>Elrendezés megszüntetése</source>
+        <source>Dissolve layout</source>
         <translation>Eliminar el diseño</translation>
     </message>
     <message>
-        <source>A fotók megmaradnak a helyükön.</source>
+        <source>The photos stay where they are.</source>
         <translation>Las fotos se quedan donde están.</translation>
     </message>
     <message>
-        <source>A többi hely a helyén marad.</source>
+        <source>The other cells stay where they are.</source>
         <translation>Las demás celdas se quedan donde están.</translation>
     </message>
     <message>
-        <source>Az elrendezés megszűnik, a fotók szabadon maradnak a helyükön.</source>
+        <source>The layout goes away and the photos stay where they are as free photos.</source>
         <translation>El diseño desaparece y las fotos se quedan donde están como fotos libres.</translation>
     </message>
     <message>
-        <source>Margó beállítása</source>
+        <source>Set margin</source>
         <translation>Ajustar el margen</translation>
     </message>
     <message>
-        <source>Szegély beállítása</source>
+        <source>Set gap</source>
         <translation>Establecer separación</translation>
     </message>
     <message numerus="yes">
-        <source>%n hely</source>
+        <source>%n cell</source>
         <translation>
             <numerusform>%n celda</numerusform>
             <numerusform>%n celdas</numerusform>
         </translation>
     </message>
     <message>
-        <source>Hely törlése</source>
+        <source>Delete cell</source>
         <translation>Borrar celda</translation>
     </message>
     <message>
-        <source>A fotó szabadon marad a lapon, a többi hely a helyén marad.</source>
+        <source>The photo stays on the page as a free photo. The other cells stay where they are.</source>
         <translation>La foto se queda en la página, libre. Las demás celdas se quedan donde están.</translation>
     </message>
     <message>
-        <source>Az elrendezés megszűnt.</source>
+        <source>The layout is gone.</source>
         <translation>El diseño ha desaparecido.</translation>
     </message>
     <message>
-        <source>Az elrendezés megszűnt, a fotó a lapon marad.</source>
+        <source>The layout is gone and the photo stays on the page.</source>
         <translation>El diseño ha desaparecido y la foto se queda en la página.</translation>
     </message>
     <message>
-        <source>Ugyanaz a fotó több példányban, egyenes rácsban.</source>
+        <source>The same photo many times, in a straight grid.</source>
         <translation>La misma foto varias veces, en una cuadrícula recta.</translation>
     </message>
     <message>
-        <source>Válassz ki egy fotót a sokszorosításhoz.</source>
+        <source>Select a photo to duplicate.</source>
         <translation>Selecciona una foto para duplicar.</translation>
     </message>
     <message>
-        <source>Vágójelek</source>
+        <source>Cut guides</source>
         <translation>Marcas de corte</translation>
     </message>
     <message>
-        <source>Nincs</source>
+        <source>None</source>
         <translation>Ninguna</translation>
     </message>
     <message>
-        <source>Képernyőn</source>
+        <source>On screen</source>
         <translation>En pantalla</translation>
     </message>
     <message>
-        <source>A lapon lévő fotók elrendezése. A sorrend nem változik.</source>
-        <translation>Organiza las fotos de la página. El orden no cambia.</translation>
+        <source>Photos stay in their current order.</source>
+        <translation>Las fotos mantienen su orden.</translation>
     </message>
     <message>
-        <source>Automatikus</source>
+        <source>Automatic</source>
         <translation>Automático</translation>
     </message>
     <message>
-        <source>Automatikus esetén a szegély a margót követi. A 0 mm-es szegélynél a fotók összeérnek.</source>
-        <translation>En automático, la separación sigue al margen. Con 0 mm, las fotos se tocan.</translation>
+        <source>The outer margin is the space between the paper edge and the photos. The gap is between photos. Auto matches the outer margin, and 0 mm makes the photos touch.</source>
+        <translation>El margen exterior está entre el borde del papel y las fotos. La separación está entre las fotos. En modo automático, ambos valores coinciden. Con 0 mm, las fotos se tocan.</translation>
     </message>
     <message>
-        <source>Ehhez a laphoz elrendezés tartozik. Szüntesd meg az elrendezést az igazításhoz.</source>
+        <source>This page has a layout. Remove the layout to arrange the photos.</source>
         <translation>Esta página tiene un diseño. Quita el diseño para organizar las fotos.</translation>
     </message>
     <message>
-        <source>Sokszorosítás…</source>
+        <source>Duplicate…</source>
         <translation>Duplicar…</translation>
     </message>
     <message>
-        <source>Lap</source>
+        <source>Page</source>
         <translation>Página</translation>
     </message>
     <message>
-        <source>Fotók rendezése…</source>
+        <source>Arrange photos…</source>
         <translation>Organizar fotos…</translation>
     </message>
     <message>
-        <source>Fotók cseréje</source>
+        <source>Replace photos</source>
         <translation>Sustituir fotos</translation>
     </message>
     <message numerus="yes">
-        <source>A lapon most %n fotó van. A példányok ezek helyére kerülnek. Egy lépésben visszavonható.</source>
+        <source>There is %n photo on the page. The copies will take its place. One step, undoable.</source>
         <translation>
             <numerusform>Hay %n foto en la página. Las copias ocuparán su lugar. Un paso, se puede deshacer.</numerusform>
             <numerusform>Hay %n fotos en la página. Las copias ocuparán su lugar. Un paso, se puede deshacer.</numerusform>
         </translation>
     </message>
     <message>
-        <source>Vágójelek a nyomaton</source>
+        <source>Cut guides on the print</source>
         <translation>Marcas de corte en la impresión</translation>
     </message>
     <message>
-        <source>A nyomatra vágójelek kerülnek a következő lapokon: %1. Folytatod?</source>
+        <source>Cut guides will be printed on these pages: %1. Continue?</source>
         <translation>Se imprimirán marcas de corte en estas páginas: %1. ¿Continuar?</translation>
     </message>
     <message>
-        <source>A nyomaton is megjelenik; a vágás a vonal közepén halad, nyomtatás előtt megerősítést kér.</source>
+        <source>It also appears on the print; the cut runs along the line's centre, and printing asks for confirmation.</source>
         <translation>También aparece en la impresión; el corte pasa por el centro de la línea y antes de imprimir se pide confirmación.</translation>
     </message>
     <message>
-        <source>Csak a képernyőn látszik, a nyomatra nem kerül.</source>
+        <source>It is visible on screen only and does not reach the print.</source>
         <translation>Solo se ve en pantalla y no llega a la impresión.</translation>
     </message>
     <message>
-        <source>Nincs vágójel a képernyőn és a nyomaton.</source>
+        <source>There is no cut guide on screen or on the print.</source>
         <translation>No hay marca de corte en pantalla ni en la impresión.</translation>
     </message>
     <message>
-        <source>A példányok pontosan a választott méretben nyomtatódnak, nagyítás nélkül.</source>
+        <source>The copies print at exactly the chosen size, with no enlargement.</source>
         <translation>Las copias se imprimen exactamente al tamaño elegido, sin ampliación.</translation>
     </message>
     <message>
-        <source>Szélig nyomtatás</source>
+        <source>Borderless printing</source>
         <translation>Impresión sin márgenes</translation>
     </message>
     <message>
-        <source>Be</source>
+        <source>On</source>
         <translation>Activado</translation>
     </message>
     <message>
-        <source>A lapok szélig nyomtatása eltér. Állítsd egységesre.</source>
+        <source>The pages differ in borderless printing. Make them the same.</source>
         <translation>Las páginas difieren en la impresión sin márgenes. Iguálalas.</translation>
     </message>
     <message>
-        <source>Előnézet</source>
+        <source>Preview</source>
         <translation>Vista previa</translation>
     </message>
     <message>
-        <source>Képek sokszorosítása</source>
+        <source>Print multiple copies</source>
         <translation>Duplicar fotos</translation>
     </message>
     <message>
-        <source>Fotók rendezése</source>
+        <source>Arrange photos</source>
         <translation>Organizar fotos</translation>
     </message>
     <message>
-        <source>Fotó: %1</source>
+        <source>Photo: %1</source>
         <translation>Foto: %1</translation>
     </message>
     <message>
-        <source>Hely</source>
+        <source>Placement</source>
         <translation>Ubicación</translation>
     </message>
     <message>
-        <source>Az aktuális lapra</source>
+        <source>On the current page</source>
         <translation>En la página actual</translation>
     </message>
     <message>
-        <source>Új lapokra</source>
+        <source>On new pages</source>
         <translation>En páginas nuevas</translation>
     </message>
     <message>
-        <source>Méret</source>
+        <source>Size</source>
         <translation>Tamaño</translation>
     </message>
     <message>
-        <source>Egyedi méret</source>
+        <source>Custom size</source>
         <translation>Tamaño personalizado</translation>
     </message>
     <message>
-        <source>Méret csere</source>
+        <source>Swap size</source>
         <translation>Cambiar tamaño</translation>
     </message>
     <message>
-        <source>Szélesség és magasság cseréje</source>
+        <source>Swap width and height</source>
         <translation>Intercambiar anchura y altura</translation>
     </message>
     <message>
-        <source>A 35 × 45 mm az igazolványkép szokásos mérete. Ez az eszköz csak a helyét állítja be, azt nem ellenőrzi, hogy a fotó megfelel-e az előírásoknak.</source>
+        <source>35 × 45 mm is the usual passport photo size. This tool only positions the copies; it does not check whether the photo meets the rules.</source>
         <translation>35 × 45 mm es el tamaño habitual de una foto de carné. Esta herramienta solo coloca las copias; no comprueba si la foto cumple la normativa.</translation>
     </message>
     <message>
-        <source>Térköz</source>
+        <source>Gap</source>
         <translation>Separación</translation>
     </message>
     <message>
-        <source>Legkisebb margó</source>
+        <source>Minimum margin</source>
         <translation>Margen mínimo</translation>
     </message>
     <message>
-        <source>A nyomtató a lap szélétől 3 mm-t nem nyomtat ki, ezért a margó legalább 3,5 mm.</source>
+        <source>The printer does not print within 3 mm of the paper edge, so the margin is at least 3.5 mm.</source>
         <translation>La impresora no imprime los últimos 3 mm del borde del papel, por eso el margen es de al menos 3,5 mm.</translation>
     </message>
     <message>
-        <source>Darabszám</source>
+        <source>Count</source>
         <translation>Número</translation>
     </message>
     <message>
-        <source>db</source>
+        <source>pcs</source>
         <translation>uds.</translation>
     </message>
     <message>
-        <source>Amennyi befér</source>
+        <source>As many as fit</source>
         <translation>Tantas como quepan</translation>
     </message>
     <message>
-        <source>Rácsba</source>
+        <source>Into a grid</source>
         <translation>En cuadrícula</translation>
     </message>
     <message>
-        <source>Térköz kiegyenlítése</source>
+        <source>Equalise gaps</source>
         <translation>Igualar separaciones</translation>
     </message>
     <message>
-        <source>A fotók egyforma cellákba kerülnek. A kép kitölti a cellát, a kilógó rész lemarad.</source>
+        <source>The photos go into equal cells. Each photo fills its cell and the overflow is cropped.</source>
         <translation>Las fotos van a casillas iguales. Cada foto llena su casilla y el sobrante se recorta.</translation>
     </message>
     <message>
-        <source>Oszlopok</source>
+        <source>Columns</source>
         <translation>Columnas</translation>
     </message>
     <message>
-        <source>A kép egésze látszódjon</source>
+        <source>Show the whole photo</source>
         <translation>Mostrar toda la foto</translation>
     </message>
     <message>
-        <source>Bekapcsolva a kép nem tölti ki a cellát; a hiányzó rész fehér marad.</source>
-        <translation>Activado, la foto no llena la casilla; la parte que falta queda blanca.</translation>
+        <source>Any space around the photo stays white.</source>
+        <translation>El espacio alrededor de la foto queda en blanco.</translation>
     </message>
     <message>
-        <source>A fotók megtartják a méretüket. A köztük lévő hely lesz egyenlő.</source>
+        <source>The photos keep their size. The space between them becomes equal.</source>
         <translation>Las fotos conservan su tamaño. El espacio entre ellas se iguala.</translation>
     </message>
     <message>
-        <source>Irány</source>
+        <source>Direction</source>
         <translation>Dirección</translation>
     </message>
     <message>
-        <source>Egymás mellett</source>
+        <source>Side by side</source>
         <translation>Uno al lado de otro</translation>
     </message>
     <message>
-        <source>Egymás alatt</source>
+        <source>One below the other</source>
         <translation>Uno debajo de otro</translation>
     </message>
     <message>
-        <source>Ha nem fér el, a program csökkenti.</source>
+        <source>If it does not fit, the program shrinks the gap.</source>
         <translation>Si no cabe, el programa reduce la separación.</translation>
     </message>
     <message>
-        <source>Összegzés</source>
+        <source>Summary</source>
         <translation>Resumen</translation>
     </message>
     <message>
-        <source>Előző lap</source>
+        <source>Previous sheet</source>
         <translation>Hoja anterior</translation>
     </message>
     <message>
-        <source>Következő lap</source>
+        <source>Next sheet</source>
         <translation>Hoja siguiente</translation>
     </message>
     <message>
-        <source>Figyelmeztetés</source>
+        <source>Warning</source>
         <translation>Aviso</translation>
     </message>
     <message>
-        <source>%1/%2. lap</source>
+        <source>%1/%2 sheet</source>
         <translation>%1/%2 hoja</translation>
     </message>
     <message>
-        <source>A kiválasztott fotó nem olvasható.</source>
+        <source>The selected photo cannot be read.</source>
         <translation>No se puede leer la foto seleccionada.</translation>
     </message>
     <message numerus="yes">
-        <source>%n példány fér el egy lapra.</source>
+        <source>%n copy fits on one sheet.</source>
         <translation>
             <numerusform>%n copia cabe en una hoja.</numerusform>
             <numerusform>%n copias caben en una hoja.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n lapra kerül.</source>
+        <source>Goes on %n sheet.</source>
         <translation>
             <numerusform>Ocupa %n hoja.</numerusform>
             <numerusform>Ocupa %n hojas.</numerusform>
         </translation>
     </message>
     <message>
-        <source>Egy lapra legfeljebb %1 példány kerül.</source>
+        <source>At most %1 copies go on one sheet.</source>
         <translation>En una hoja caben como máximo %1 copias.</translation>
     </message>
     <message>
-        <source>A kiválasztott fotó el van forgatva. A példányok egyenesen kerülnek a rácsba.</source>
+        <source>The selected photo is rotated. The copies are placed upright in the grid.</source>
         <translation>La foto seleccionada está girada. Las copias se colocan rectas en la cuadrícula.</translation>
     </message>
     <message>
-        <source>A kiválasztott fotó szélei lemaradnak.</source>
+        <source>The edges of the selected photo will be cropped.</source>
         <translation>Se recortarán los bordes de la foto seleccionada.</translation>
     </message>
     <message>
-        <source>Ilyen szoros margónál a nyomtató a szélső vágójelet levághatja.</source>
+        <source>With a margin this tight the printer may cut off the outer cut guide.</source>
         <translation>Con un margen tan ajustado, la impresora puede cortar la marca de corte exterior.</translation>
     </message>
     <message>
-        <source>A lap elrendezése megszűnik, a példányok szabadon kerülnek a lapra.</source>
+        <source>The page's layout is removed and the copies are placed freely on the page.</source>
         <translation>Se quita el diseño de la página y las copias se colocan libremente.</translation>
     </message>
     <message>
-        <source>A lap vágójel-beállítása is módosul: %1.</source>
+        <source>The page's cut guide setting changes too: %1.</source>
         <translation>También cambia la marca de corte de la página: %1.</translation>
     </message>
     <message numerus="yes">
-        <source>%n fotó helyére</source>
+        <source>Replaces %n photo</source>
         <translation>
             <numerusform>Sustituye %n foto</numerusform>
             <numerusform>Sustituye %n fotos</numerusform>
         </translation>
     </message>
     <message>
-        <source>A maradék az első kockáktól töltődik, hogy a lapok együtt vághatók legyenek.</source>
+        <source>The remainder fills from the first cells, so the sheets can be cut together.</source>
         <translation>El resto se llena desde las primeras casillas, para poder cortar las hojas juntas.</translation>
     </message>
     <message>
-        <source>Egy fotó van a lapon. Csak középre igazítjuk, a mérete nem változik.</source>
+        <source>There is one photo on the page. It is only centred; its size does not change.</source>
         <translation>Hay una foto en la página. Solo se centra; su tamaño no cambia.</translation>
     </message>
     <message numerus="yes">
-        <source>%n fotó: %1 oszlop × %2 sor. Egy cella %3 × %4 mm.</source>
+        <source>%n photo in a %1 × %2 grid. Each cell is %3 × %4 mm.</source>
         <translation>
-            <numerusform>%n foto: %1 columnas × %2 filas. Una casilla mide %3 × %4 mm.</numerusform>
-            <numerusform>%n fotos: %1 columnas × %2 filas. Una casilla mide %3 × %4 mm.</numerusform>
+            <numerusform>%n foto en una cuadrícula de %1 × %2. Cada casilla mide %3 × %4 mm.</numerusform>
+            <numerusform>%n fotos en una cuadrícula de %1 × %2. Cada casilla mide %3 × %4 mm.</numerusform>
         </translation>
     </message>
     <message>
-        <source>A fotók egy része erősen lemarad. Kapcsold be a »A kép egésze látszódjon« opciót, vagy válaszd a »Térköz kiegyenlítése« módot.</source>
-        <translation>Algunas fotos pierden mucho. Activa «Mostrar toda la foto» o elige el modo «Igualar separaciones».</translation>
+        <source>The grid crops more than half of some photos. Select "Show the whole photo" or "Equalise gaps".</source>
+        <translation>La cuadrícula recorta más de la mitad de algunas fotos. Elige "Mostrar toda la foto" o "Igualar separaciones".</translation>
     </message>
     <message numerus="yes">
-        <source>%n fotó, %1 mm térköz. A margó %2 mm.</source>
+        <source>%n photo, %1 mm gap. The margin is %2 mm.</source>
         <translation>
             <numerusform>%n foto, %1 mm de separación. El margen es de %2 mm.</numerusform>
             <numerusform>%n fotos, %1 mm de separación. El margen es de %2 mm.</numerusform>
         </translation>
     </message>
     <message>
-        <source>A térköz %1 mm lett, hogy a fotók elférjenek.</source>
+        <source>The gap became %1 mm so the photos fit.</source>
         <translation>La separación quedó en %1 mm para que quepan las fotos.</translation>
     </message>
     <message>
-        <source>Így kerül a lapra.</source>
-        <translation>Así queda en la hoja.</translation>
-    </message>
-    <message>
-        <source>Szélek: %1 mm oldalt, %2 mm felül és alul.</source>
+        <source>Margins: %1 mm at the sides, %2 mm top and bottom.</source>
         <translation>Márgenes: %1 mm a los lados, %2 mm arriba y abajo.</translation>
     </message>
     <message>
-        <source>Rendezés</source>
+        <source>Arrange</source>
         <translation>Organizar</translation>
     </message>
     <message numerus="yes">
-        <source>Létrehozás (%n lap)</source>
+        <source>Create (%n sheet)</source>
         <translation>
             <numerusform>Crear (%n hoja)</numerusform>
             <numerusform>Crear (%n hojas)</numerusform>
         </translation>
     </message>
     <message>
-        <source>Létrehozás</source>
+        <source>Create</source>
         <translation>Crear</translation>
     </message>
     <message>
-        <source>Ez a hely már nem létezik.</source>
+        <source>That slot no longer exists.</source>
         <translation>Esa posición ya no existe.</translation>
     </message>
     <message>
-        <source>Egy fotó nem található ezen a lapon.</source>
+        <source>A photo on this page cannot be found.</source>
         <translation>No se encuentra una foto de esta página.</translation>
     </message>
     <message>
-        <source>Az elrendezés nem építhető fel ezen a lapon.</source>
+        <source>The layout cannot be built on this page.</source>
         <translation>No se puede crear la composición en esta página.</translation>
     </message>
     <message>
-        <source>A fotónak nincs forrásfájlja.</source>
+        <source>The photo has no source file.</source>
         <translation>La foto no tiene archivo de origen.</translation>
     </message>
     <message>
-        <source>A sablonban minden fotóhoz pontosan egy helynek kell tartoznia.</source>
+        <source>A template must have exactly one slot for every photo.</source>
         <translation>Una plantilla debe tener exactamente una posición por foto.</translation>
     </message>
     <message>
-        <source>A sablon egyik helye érvénytelen.</source>
+        <source>One of the template's slots is invalid.</source>
         <translation>Una de las posiciones de la plantilla no es válida.</translation>
     </message>
     <message>
-        <source>Ehhez a laphoz másik elrendezés tartozik.</source>
+        <source>This page already uses a different layout.</source>
         <translation>Esta página ya usa otra composición.</translation>
     </message>
     <message>
-        <source>Ehhez a laphoz még nincs elrendezés.</source>
+        <source>This page does not have a layout yet.</source>
         <translation>Esta página aún no tiene una composición.</translation>
     </message>
     <message>
-        <source>Kép a helyén</source>
-        <translation type="vanished">Foto en su sitio</translation>
-    </message>
-    <message>
-        <source>Nagyítás</source>
-        <translation type="vanished">Ampliación</translation>
-    </message>
-    <message>
-        <source>Forgatás</source>
-        <translation type="vanished">Rotación</translation>
-    </message>
-    <message>
-        <source>Balra 90°</source>
+        <source>90° left</source>
         <translation>90° a la izquierda</translation>
     </message>
     <message>
-        <source>Jobbra 90°</source>
+        <source>90° right</source>
         <translation>90° a la derecha</translation>
     </message>
     <message>
-        <source>Alaphelyzet</source>
+        <source>Reset</source>
         <translation>Restablecer</translation>
     </message>
     <message>
-        <source>Visszaállítja a kép nagyítását, helyét és forgatását.</source>
+        <source>Restores the photo's zoom, position and rotation.</source>
         <translation>Restaura la ampliación, la posición y la rotación de la foto.</translation>
     </message>
     <message>
-        <source>Húzd a fotót a mozgatáshoz. A kerék nagyít, a Shift+kerék forgat, a Ctrl+kerék a lapot nagyítja.</source>
-        <translation type="vanished">Arrastra la foto para moverla. La rueda amplía, Mayús+rueda gira y Ctrl+rueda amplía la página.</translation>
-    </message>
-    <message>
-        <source>A kerék nagyít, a Ctrl+kerék a lapot nagyítja.</source>
-        <translation type="vanished">La rueda amplía, Ctrl+rueda amplía la página.</translation>
-    </message>
-    <message>
-        <source>A Shift+kerék forgatja a fotót.</source>
-        <translation type="vanished">Mayús+rueda gira la foto.</translation>
-    </message>
-    <message>
-        <source>Kép forgatása</source>
+        <source>Photo rotation</source>
         <translation>Rotación de la foto</translation>
     </message>
     <message>
-        <source>Kép visszahelyezése</source>
+        <source>Put the photo back</source>
         <translation>Recolocar la foto</translation>
     </message>
     <message>
-        <source>A fotót a helyére igazítja.</source>
+        <source>Fits the photo back onto its place.</source>
         <translation>Ajusta la foto de nuevo en su sitio.</translation>
     </message>
     <message>
-        <source>A kép egy része le van vágva.</source>
+        <source>Part of the photo is clipped.</source>
         <translation>Parte de la foto está recortada.</translation>
     </message>
     <message>
-        <source>Nincs fotó a helyen.</source>
+        <source>There is no photo in the section.</source>
         <translation>No hay ninguna foto en la sección.</translation>
     </message>
     <message>
-        <source>Fel nem használt fotó %1: %2</source>
+        <source>Unused photo %1: %2</source>
         <translation>Foto sin usar %1: %2</translation>
     </message>
     <message>
-        <source>A lapról eltávolított fotók itt maradnak, és visszahúzhatók. A listáról a Delete gombbal vagy a jobb klikk menüvel távolíthatók el.</source>
-        <translation>Las fotos quitadas de la página se quedan aquí y se pueden arrastrar de vuelta. Supr o el menú contextual quita una de la lista.</translation>
-    </message>
-    <message>
-        <source>A könyvtár megtelt. Előbb törölj egy fotót a listáról.</source>
+        <source>The library is full. Remove a photo from the list first.</source>
         <translation>La biblioteca está llena. Quita primero una foto de la lista.</translation>
     </message>
     <message>
-        <source>A fotó egy része kilóg a helyből.</source>
+        <source>Part of the photo is outside the section.</source>
         <translation>Parte de la foto queda fuera de la sección.</translation>
     </message>
     <message>
-        <source>A fotó teljes egészében a helyen van.</source>
+        <source>The whole photo is inside the section.</source>
         <translation>La foto entera está dentro de la sección.</translation>
     </message>
     <message>
-        <source>Fotó levétele a lapról</source>
+        <source>Take the photo off the page</source>
         <translation>Quitar la foto de la página</translation>
     </message>
     <message>
-        <source>A kivágás a hely ablakában mozgatja a képet. Görgő: nagyítás. Kész: kilépés.</source>
+        <source>Cropping moves the photo inside the section. Wheel: zoom. Done: exit.</source>
         <translation>El recorte mueve la foto dentro de la sección. Rueda: zoom. Listo: salir.</translation>
     </message>
     <message>
-        <source>Húzd a sarkot a kivágáshoz, a fogantyú forgatja a képet. Görgő: nagyítás. Kész: kilépés.</source>
+        <source>Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit.</source>
         <translation>Arrastra una esquina para recortar; el tirador gira la foto. Rueda: zoom. Listo: salir.</translation>
     </message>
     <message>
-        <source>Nincs a lapon</source>
-        <translation>No está en la página</translation>
-    </message>
-    <message>
-        <source>Eltávolítás a könyvtárból</source>
+        <source>Remove from library</source>
         <translation>Quitar de la biblioteca</translation>
     </message>
     <message>
-        <source>Fotó visszahelyezése</source>
+        <source>Return photo to its cell</source>
         <translation>Devolver la foto</translation>
     </message>
     <message>
-        <source>Fotó eltávolítása a könyvtárból</source>
+        <source>Remove photo from library</source>
         <translation>Quitar la foto de la biblioteca</translation>
     </message>
     <message>
-        <source>Fotó</source>
+        <source>Photo</source>
         <translation>Foto</translation>
     </message>
     <message>
-        <source>Beállítások</source>
+        <source>Settings</source>
         <translation>Ajustes</translation>
     </message>
     <message>
-        <source>Az üres hely a lap egy kivágott része; ide egy fotó kerül.</source>
+        <source>An empty section is a cut-out on the page; a photo goes here.</source>
         <translation>Una ubicación vacía es un recorte de la página; aquí va una foto.</translation>
     </message>
     <message>
-        <source>Állapot</source>
+        <source>Status</source>
         <translation>Estado</translation>
     </message>
     <message>
-        <source>Üres</source>
+        <source>Empty</source>
         <translation>Vacía</translation>
     </message>
     <message>
-        <source>Foglalt</source>
+        <source>Occupied</source>
         <translation>Ocupada</translation>
     </message>
     <message>
-        <source>Levágás</source>
+        <source>Clipping</source>
         <translation>Recorte</translation>
     </message>
     <message>
-        <source>Elrendezés: %1</source>
+        <source>Layout: %1</source>
         <translation>Disposición: %1</translation>
     </message>
     <message>
-        <source>Háttér</source>
-        <translation>Fondo</translation>
-    </message>
-    <message>
-        <source>Színátmenet</source>
-        <translation>Degradado</translation>
-    </message>
-    <message>
-        <source>Kép</source>
-        <translation>Imagen</translation>
-    </message>
-    <message>
-        <source>Háttér színe</source>
-        <translation>Color del fondo</translation>
-    </message>
-    <message>
-        <source>Válassz színt a háttérnek.</source>
-        <translation>Elige un color para el fondo.</translation>
-    </message>
-    <message>
-        <source>Kezdő szín</source>
-        <translation>Color inicial</translation>
-    </message>
-    <message>
-        <source>Záró szín</source>
-        <translation>Color final</translation>
-    </message>
-    <message>
-        <source>Balról jobbra</source>
-        <translation>De izquierda a derecha</translation>
-    </message>
-    <message>
-        <source>Felülről lefelé</source>
-        <translation>De arriba abajo</translation>
-    </message>
-    <message>
-        <source>Átlósan jobbra le</source>
-        <translation>Diagonal hacia abajo a la derecha</translation>
-    </message>
-    <message>
-        <source>Átlósan balra le</source>
-        <translation>Diagonal hacia abajo a la izquierda</translation>
-    </message>
-    <message>
-        <source>Háttérkép kiválasztása…</source>
-        <translation>Elegir imagen de fondo…</translation>
-    </message>
-    <message>
-        <source>Kép illesztése</source>
-        <translation>Ajuste de la imagen</translation>
-    </message>
-    <message>
-        <source>Kitöltés</source>
-        <translation>Rellenar</translation>
-    </message>
-    <message>
-        <source>Csempézés</source>
-        <translation>Mosaico</translation>
-    </message>
-    <message>
-        <source>Csempe mérete</source>
-        <translation>Tamaño del mosaico</translation>
-    </message>
-    <message>
-        <source>A háttérkép nem található.</source>
-        <translation>No se encuentra la imagen de fondo.</translation>
-    </message>
-    <message>
-        <source>Kép kiválasztása</source>
-        <translation>Elegir imagen</translation>
-    </message>
-    <message>
-        <source>Fedettség</source>
-        <translation>Opacidad</translation>
-    </message>
-    <message>
-        <source>Vissza fehérre</source>
-        <translation>Volver a blanco</translation>
-    </message>
-    <message>
-        <source>A háttér a fotók mögött látszik, a résekben és az üres helyeken is.</source>
-        <translation>El fondo se ve detrás de las fotos, en los huecos y en los espacios vacíos.</translation>
-    </message>
-    <message>
-        <source>Képek (*.jpg *.jpeg *.png *.webp *.bmp)</source>
-        <translation>Imágenes (*.jpg *.jpeg *.png *.webp *.bmp)</translation>
-    </message>
-    <message>
-        <source>Befoglalás</source>
-        <translation>Ajustar</translation>
-    </message>
-    <message>
-        <source>A háttérkép túl nagy vagy nem olvasható.</source>
-        <translation>La imagen de fondo es demasiado grande o no se puede leer.</translation>
-    </message>
-    <message>
-        <source>Két szín és négy irány közül választhatsz.</source>
-        <translation>Puedes elegir dos colores y cuatro direcciones.</translation>
-    </message>
-    <message>
-        <source>Háttér típusa</source>
-        <translation>Tipo de fondo</translation>
-    </message>
-    <message>
-        <source>Háttérkép cseréje…</source>
-        <translation>Cambiar imagen de fondo…</translation>
-    </message>
-    <message>
-        <source>A lap háttere: %1</source>
-        <translation>El fondo de la página: %1</translation>
-    </message>
-    <message>
-        <source>Elem</source>
-        <translation>Elemento</translation>
-    </message>
-    <message>
-        <source>Beszúrás</source>
-        <translation>Insertar</translation>
-    </message>
-    <message>
-        <source>Matrica…</source>
-        <translation>Pegatina…</translation>
-    </message>
-    <message>
-        <source>Matrica hozzáadása…</source>
-        <translation>Añadir pegatina…</translation>
-    </message>
-    <message>
-        <source>Készlet</source>
-        <translation>Colección</translation>
-    </message>
-    <message>
-        <source>Matricakészlet</source>
-        <translation>Colección de pegatinas</translation>
-    </message>
-    <message>
-        <source>Csillag</source>
-        <translation>Estrella</translation>
-    </message>
-    <message>
-        <source>Szív</source>
-        <translation>Corazón</translation>
-    </message>
-    <message>
-        <source>Nyíl</source>
-        <translation>Flecha</translation>
-    </message>
-    <message>
-        <source>Beszédbuborék</source>
-        <translation>Bocadillo</translation>
-    </message>
-    <message>
-        <source>Nap</source>
-        <translation>Sol</translation>
-    </message>
-    <message>
-        <source>Virág</source>
-        <translation>Flor</translation>
-    </message>
-    <message>
-        <source>Konfetti</source>
-        <translation>Confeti</translation>
-    </message>
-    <message>
-        <source>Keret</source>
-        <translation>Marco</translation>
-    </message>
-    <message>
-        <source>Kör</source>
-        <translation>Círculo</translation>
-    </message>
-    <message>
-        <source>Szikra</source>
-        <translation>Destello</translation>
-    </message>
-    <message>
-        <source>Szalag</source>
-        <translation>Cinta</translation>
-    </message>
-    <message>
-        <source>Jelvény</source>
-        <translation>Insignia</translation>
-    </message>
-    <message>
-        <source>Matrica</source>
-        <translation>Pegatina</translation>
-    </message>
-    <message>
-        <source>Elforgatás</source>
-        <translation>Rotación</translation>
-    </message>
-    <message>
-        <source>Előrébb</source>
-        <translation>Traer adelante</translation>
-    </message>
-    <message>
-        <source>Hátrébb</source>
-        <translation>Enviar atrás</translation>
-    </message>
-    <message>
-        <source>Ezt a matricát nem találjuk.</source>
-        <translation>No se encuentra esta pegatina.</translation>
-    </message>
-    <message>
-        <source>Matrica kiválasztása</source>
-        <translation>Elegir pegatina</translation>
-    </message>
-    <message>
-        <source>Előző elem</source>
-        <translation>Elemento anterior</translation>
-    </message>
-    <message>
-        <source>Következő elem</source>
-        <translation>Elemento siguiente</translation>
-    </message>
-    <message>
-        <source>A matrica a fotók fölött látszik.</source>
-        <translation>La pegatina se ve sobre las fotos.</translation>
-    </message>
-    <message>
-        <source>Még nincs matrica a lapon.</source>
-        <translation>Esta página aún no tiene pegatinas.</translation>
-    </message>
-    <message>
-        <source>Válassz egy matricát a lapon vagy a készletből.</source>
-        <translation>Elige una pegatina de la página o de la colección.</translation>
-    </message>
-    <message>
-        <source>Matrica mozgatása</source>
-        <translation>Mover pegatina</translation>
-    </message>
-    <message>
-        <source>Matrica átméretezése</source>
-        <translation>Cambiar el tamaño de la pegatina</translation>
-    </message>
-    <message>
-        <source>Matrica forgatása</source>
-        <translation>Girar pegatina</translation>
-    </message>
-    <message>
-        <source>Matrica törlése</source>
-        <translation>Eliminar pegatina</translation>
-    </message>
-    <message>
-        <source>Képek (*.png *.jpg *.jpeg *.webp *.gif)</source>
-        <translation>Imágenes (*.png *.jpg *.jpeg *.webp *.gif)</translation>
-    </message>
-    <message>
-        <source>Egy lapon legfeljebb %1 matrica lehet.</source>
-        <translation>Una página admite como máximo %1 pegatinas.</translation>
-    </message>
-    <message>
-        <source>A matricát nem sikerült a helyére tenni.</source>
-        <translation>No se pudo colocar la pegatina.</translation>
-    </message>
-    <message>
-        <source>A matrica túl nagy vagy nem olvasható.</source>
-        <translation>La pegatina es demasiado grande o no se puede leer.</translation>
-    </message>
-    <message>
-        <source>Kiválasztott elem eltávolítása</source>
+        <source>Remove selected element</source>
         <translation>Quitar el elemento seleccionado</translation>
     </message>
     <message>
-        <source>A matrica ki van jelölve.</source>
-        <translation>La pegatina está seleccionada.</translation>
+        <source>Auto follows the printer and paper. Off may leave white margins. On may enlarge the page slightly and crop its edges.</source>
+        <translation>El modo automático depende de la impresora y el papel. Al desactivarlo, pueden quedar bordes blancos. Al activarlo, la página puede ampliarse un poco y recortarse por los bordes.</translation>
     </message>
     <message>
-        <source>Szöveg</source>
-        <translation>Texto</translation>
+        <source>Fill page</source>
+        <translation>Llenar página</translation>
     </message>
     <message>
-        <source>Szöveg…</source>
-        <translation>Texto…</translation>
+        <source>Page margin</source>
+        <translation>Margen de página</translation>
     </message>
     <message>
-        <source>Szöveg hozzáadása…</source>
-        <translation>Añadir texto…</translation>
+        <source>Straighten the photo a little before filling.</source>
+        <translation>Endereza un poco la foto antes de rellenar.</translation>
     </message>
     <message>
-        <source>Szöveg a lapra</source>
-        <translation>Texto en la página</translation>
-    </message>
-    <message>
-        <source>A szöveg</source>
-        <translation>El texto</translation>
-    </message>
-    <message>
-        <source>Írd be a szöveget. A sortörést az Enter adja.</source>
-        <translation>Escribe el texto. Pulsa Intro para una línea nueva.</translation>
-    </message>
-    <message>
-        <source>Betűtípus</source>
-        <translation>Fuente</translation>
-    </message>
-    <message>
-        <source>Betűméret</source>
-        <translation>Tamaño de letra</translation>
-    </message>
-    <message>
-        <source>Félkövér</source>
-        <translation>Negrita</translation>
-    </message>
-    <message>
-        <source>Dőlt</source>
-        <translation>Cursiva</translation>
-    </message>
-    <message>
-        <source>Aláhúzott</source>
-        <translation>Subrayado</translation>
-    </message>
-    <message>
-        <source>Balra igazítás</source>
-        <translation>Alinear a la izquierda</translation>
-    </message>
-    <message>
-        <source>Középre igazítás</source>
-        <translation>Centrar</translation>
-    </message>
-    <message>
-        <source>Jobbra igazítás</source>
-        <translation>Alinear a la derecha</translation>
-    </message>
-    <message>
-        <source>Sormagasság</source>
-        <translation>Interlineado</translation>
-    </message>
-    <message>
-        <source>Írj be legalább egy látható karaktert.</source>
-        <translation>Escribe al menos un carácter visible.</translation>
-    </message>
-    <message>
-        <source>Ez a betűtípus ezen a gépen nincs meg, helyette a rendszer betűtípusa látszik.</source>
-        <translation>Esta fuente no está instalada en este equipo. Se muestra la fuente del sistema.</translation>
-    </message>
-    <message>
-        <source>A szöveg egy része lemarad a lapról.</source>
-        <translation>Parte del texto se sale de la página.</translation>
-    </message>
-    <message>
-        <source>A szöveg ki van jelölve: %1</source>
-        <translation>El texto está seleccionado: %1</translation>
-    </message>
-    <message>
-        <source>Szöveg mozgatása</source>
-        <translation>Mover texto</translation>
-    </message>
-    <message>
-        <source>Szöveg átméretezése</source>
-        <translation>Cambiar el tamaño del texto</translation>
-    </message>
-    <message>
-        <source>Szöveg forgatása</source>
-        <translation>Girar texto</translation>
-    </message>
-    <message>
-        <source>Szöveg törlése</source>
-        <translation>Eliminar texto</translation>
-    </message>
-    <message>
-        <source>Egy lapon legfeljebb %1 szöveg lehet.</source>
+        <source>A page can hold at most %1 texts.</source>
         <translation>Una página admite como máximo %1 textos.</translation>
     </message>
     <message>
-        <source>Még nincs matrica vagy szöveg a lapon.</source>
-        <translation>Esta página aún no tiene pegatinas ni textos.</translation>
+        <source>Add text</source>
+        <translation>Añadir texto</translation>
     </message>
     <message>
-        <source>Válassz egy matricát vagy szöveget a lapon.</source>
-        <translation>Elige una pegatina o un texto de la página.</translation>
-    </message>
-    <message>
-        <source>A matricák és a szövegek a fotók fölött látszanak.</source>
-        <translation>Las pegatinas y los textos se ven sobre las fotos.</translation>
-    </message>
-    <message>
-        <source>Válassz színt a szövegnek.</source>
-        <translation>Elige un color para el texto.</translation>
-    </message>
-    <message>
-        <source>Matrica: %1 / %2</source>
-        <translation>Pegatina: %1 de %2</translation>
-    </message>
-    <message>
-        <source>Matrica hozzáadása</source>
-        <translation>Añadir pegatina</translation>
-    </message>
-    <message>
-        <source>Matrica fedettsége</source>
-        <translation>Opacidad de la pegatina</translation>
-    </message>
-    <message>
-        <source>Egy lépéssel előrébb.</source>
-        <translation>Un paso adelante.</translation>
-    </message>
-    <message>
-        <source>Egy lépéssel hátrébb.</source>
-        <translation>Un paso atrás.</translation>
-    </message>
-    <message>
-        <source>A matrica képe megváltozott.</source>
-        <translation>La imagen de la pegatina ha cambiado.</translation>
-    </message>
-    <message>
-        <source>Képek (*.png *.jpg *.jpeg *.webp)</source>
-        <translation>Imágenes (*.png *.jpg *.jpeg *.webp)</translation>
-    </message>
-    <message>
-        <source>Szöveg: %1 / %2</source>
-        <translation>Texto: %1 de %2</translation>
-    </message>
-    <message>
-        <source>Sorköz</source>
-        <translation>Interlineado</translation>
-    </message>
-    <message>
-        <source>Szöveg szerkesztése…</source>
-        <translation>Editar texto…</translation>
-    </message>
-    <message>
-        <source>Szöveg szerkesztése</source>
-        <translation>Editar texto</translation>
-    </message>
-    <message>
-        <source>Igazítás</source>
+        <source>Alignment</source>
         <translation>Alineación</translation>
     </message>
     <message>
-        <source>Balra</source>
-        <translation>Izquierda</translation>
+        <source>Bold</source>
+        <translation>Negrita</translation>
     </message>
     <message>
-        <source>Középre</source>
+        <source>Centre</source>
         <translation>Centro</translation>
     </message>
     <message>
-        <source>Jobbra</source>
+        <source>Choose a colour for the text.</source>
+        <translation>Elige un color para el texto.</translation>
+    </message>
+    <message>
+        <source>Delete text</source>
+        <translation>Eliminar texto</translation>
+    </message>
+    <message>
+        <source>Edit selected text</source>
+        <translation>Editar texto</translation>
+    </message>
+    <message>
+        <source>Edit text</source>
+        <translation>Editar texto</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Fuente</translation>
+    </message>
+    <message>
+        <source>Text outline</source>
+        <translation>Contorno del texto</translation>
+    </message>
+    <message>
+        <source>Font size</source>
+        <translation>Tamaño de letra</translation>
+    </message>
+    <message>
+        <source>&amp;Insert</source>
+        <translation>&amp;Insertar</translation>
+    </message>
+    <message>
+        <source>Italic</source>
+        <translation>Cursiva</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Izquierda</translation>
+    </message>
+    <message>
+        <source>Line spacing</source>
+        <translation>Interlineado</translation>
+    </message>
+    <message>
+        <source>Right</source>
         <translation>Derecha</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <source>Text on the page</source>
+        <translation>Texto en la página</translation>
+    </message>
+    <message>
+        <source>The text</source>
+        <translation>El texto</translation>
+    </message>
+    <message>
+        <source>This font is not installed on this computer. The system font is shown instead.</source>
+        <translation>Esta fuente no está instalada en este equipo. Se muestra la fuente del sistema.</translation>
+    </message>
+    <message>
+        <source>Type at least one visible character.</source>
+        <translation>Escribe al menos un carácter visible.</translation>
+    </message>
+    <message>
+        <source>Type the text. Press Enter for a new line.</source>
+        <translation>Escribe el texto. Pulsa Intro para una línea nueva.</translation>
+    </message>
+    <message>
+        <source>Underlined</source>
+        <translation>Subrayado</translation>
+    </message>
+    <message>
+        <source>Opacity</source>
+        <translation>Opacidad</translation>
+    </message>
+    <message>
+        <source>Rotation</source>
+        <translation>Rotación</translation>
+    </message>
+    <message>
+        <source>Paper type</source>
+        <translation>Tipo de papel</translation>
+    </message>
+    <message>
+        <source>Printer presets</source>
+        <translation>Preajustes de impresora</translation>
+    </message>
+    <message>
+        <source>Replace the printer preset “%1”?</source>
+        <translation>¿Reemplazar el preajuste de impresora «%1»?</translation>
+    </message>
+    <message>
+        <source>Save current settings…</source>
+        <translation>Guardar los ajustes actuales…</translation>
+    </message>
+    <message>
+        <source>The printer or paper for this preset is unavailable.</source>
+        <translation>La impresora o el papel de este preajuste no está disponible.</translation>
+    </message>
+    <message>
+        <source>Apply printer preset</source>
+        <translation>Aplicar preajuste de impresora</translation>
+    </message>
+    <message>
+        <source>Cancel print job</source>
+        <translation>Cancelar trabajo de impresión</translation>
+    </message>
+    <message>
+        <source>Cancel print job %1?</source>
+        <translation>¿Cancelar el trabajo de impresión %1?</translation>
+    </message>
+    <message>
+        <source>Held</source>
+        <translation>Retenido</translation>
+    </message>
+    <message>
+        <source>No active print jobs.</source>
+        <translation>No hay trabajos de impresión activos.</translation>
+    </message>
+    <message>
+        <source>Print queue</source>
+        <translation>Cola de impresión</translation>
+    </message>
+    <message>
+        <source>Printing</source>
+        <translation>Imprimiendo</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation>Detenido</translation>
+    </message>
+    <message>
+        <source>The print job could not be cancelled.</source>
+        <translation>No se pudo cancelar el trabajo de impresión.</translation>
+    </message>
+    <message>
+        <source>The print queue could not be read.</source>
+        <translation>No se pudo leer la cola de impresión.</translation>
+    </message>
+    <message>
+        <source>This printer does not support the selected paper type.</source>
+        <translation>Esta impresora no admite el tipo de papel seleccionado.</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <translation>Desconocido</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <translation>En espera</translation>
+    </message>
+    <message>
+        <source>Automatic uses the first photo to orient a blank page.</source>
+        <translation>La orientación automática de una página en blanco se basa en la primera foto.</translation>
     </message>
 </context>
 </TS>

@@ -1,6 +1,5 @@
 #include "AboutDialog.h"
 #include "Document.h"
-#include "EffectBrowserDialog.h"
 #include "MainWindow.h"
 #include "ProjectStore.h"
 #include "SlotGeometry.h"
@@ -8,22 +7,25 @@
 #include "TemplateBrowserDialog.h"
 
 #include <QAbstractButton>
+#include <QAbstractItemView>
 #include <QComboBox>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QImage>
 #include <QImageWriter>
-#include <QAbstractItemView>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPainter>
+#include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
-#include <QSlider>
 #include <QSettings>
+#include <QSlider>
 #include <QTabWidget>
+#include <QTextBlock>
+#include <QTextLayout>
 #include <QTimer>
 #include <QtTest>
 
@@ -135,6 +137,8 @@ class TestUiScreens : public QObject
 
 private slots:
     void initTestCase();
+    void captureReadme();
+    void captureDiagnostics();
     void captureStates();
     void captureSlotInteraction();
     void captureLayoutPanel();
@@ -161,13 +165,89 @@ void TestUiScreens::initTestCase()
     qputenv("PHOTOPRINT_NO_CUPS", "1");
 }
 
+void TestUiScreens::captureReadme()
+{
+    const QString path = qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO",
+                                              QStringLiteral("/tmp/photoprint-test-photo.jpg"));
+    QVERIFY(QFileInfo::exists(path));
+    MainWindow window;
+    window.resize(1280, 800);
+    window.show();
+    auto *paper = window.findChild<QComboBox *>();
+    for (QComboBox *combo : window.findChildren<QComboBox *>()) {
+        if (combo->findData(QStringLiteral("10 × 15 cm")) >= 0) {
+            paper = combo;
+            break;
+        }
+    }
+    QVERIFY(paper && paper->findData(QStringLiteral("10 × 15 cm")) >= 0);
+    paper->setCurrentIndex(paper->findData(QStringLiteral("10 × 15 cm")));
+    for (QComboBox *combo : window.findChildren<QComboBox *>()) {
+        if (combo->itemText(0) == QStringLiteral("Portrait")) {
+            combo->setCurrentIndex(1);
+            break;
+        }
+    }
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                      Q_ARG(QStringList, QStringList{path})));
+    auto *fit = window.findChild<QPushButton *>(QStringLiteral("fitButton"));
+    auto *margin = window.findChild<QDoubleSpinBox *>(QStringLiteral("photoPageMargin"));
+    QVERIFY(fit && margin);
+    margin->setValue(5.0);
+    fit->click();
+    QVERIFY(window.waitForPreview(15000));
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+    const QImage composed = view->composedImage();
+    QVERIFY(!composed.isNull());
+    QVERIFY(composed.pixelColor(composed.rect().center()) != QColor(Qt::white));
+    const QRectF sheet = view->pageRect();
+    const QPointF marginPoint(sheet.left() + sheet.width() / 60.0, sheet.center().y());
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, marginPoint.toPoint());
+    view->clearFocus();
+    QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-readme.jpg"), "JPEG", 94));
+}
+
+void TestUiScreens::captureDiagnostics()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = makePhoto(directory.path(), QStringLiteral("diagnostics-photo.png"),
+                                   QColor(70, 130, 170), QSize(900, 600));
+    QVERIFY(QFileInfo::exists(path));
+
+    MainWindow window;
+    window.show();
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                      Q_ARG(QStringList, QStringList{path})));
+    QVERIFY(window.waitForPreview(15000));
+    bool captured = false;
+    bool highlighted = false;
+    QTimer::singleShot(30, &window, [&] {
+        auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dialog)
+            return;
+        auto *output = dialog->findChild<QPlainTextEdit *>(QStringLiteral("diagnosticsOutput"));
+        if (output && output->toPlainText().contains(QStringLiteral("effective ppi"))) {
+            highlighted = !output->document()->firstBlock().layout()->formats().isEmpty();
+            captured = dialog->grab().save(evidenceDir() + QStringLiteral("/ui-diagnostics.png"));
+        }
+        dialog->reject();
+    });
+    QVERIFY(QMetaObject::invokeMethod(&window, "showDiagnostics", Qt::DirectConnection));
+    QVERIFY(highlighted);
+    QVERIFY(captured);
+}
+
 void TestUiScreens::captureStates()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QStringList photos = {
-        QStringLiteral("/home/lavx/Downloads/IMG20260830150231.jpg"),
-        makePhoto(dir.path(), QStringLiteral("landscape.png"), QColor(70, 130, 170), QSize(900, 600)),
+        qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO",
+                             QStringLiteral("/tmp/photoprint-test-photo.jpg")),
+        makePhoto(dir.path(), QStringLiteral("landscape.png"), QColor(70, 130, 170),
+                  QSize(900, 600)),
         makePhoto(dir.path(), QStringLiteral("square.png"), QColor(160, 110, 70), QSize(700, 700)),
     };
     for (const QString &photo : photos)
@@ -187,7 +267,8 @@ void TestUiScreens::captureStates()
     // Evidence for the collage template picker. Three photos on the page, so
     // the count-3 layouts are the applicable ones; a chosen layout shows the
     // check and what applying it changes.
-    auto *templatesButton = window.findChild<QPushButton *>(QStringLiteral("templatesButton"));
+    auto *templatesButton =
+        window.findChild<QPushButton *>(QStringLiteral("pageStripTemplatesButton"));
     QVERIFY(templatesButton);
     templatesButton->click();
     auto *picker = window.findChild<TemplateBrowserDialog *>();
@@ -206,41 +287,9 @@ void TestUiScreens::captureStates()
     // Fewer photos than the chosen count: the one direction a button can fix.
     picker->selectCount(5);
     QTest::qWait(120);
-    QVERIFY(picker->grab().save(
-        evidenceDir() + QStringLiteral("/ui-template-picker-add-photos.png")));
+    QVERIFY(
+        picker->grab().save(evidenceDir() + QStringLiteral("/ui-template-picker-add-photos.png")));
     picker->close();
-    QTest::qWait(120);
-
-    // Evidence for the effect browser. The first grab has no photo selected,
-    // so it is the bundled CC0 sample rather than a flat test colour.
-    EffectBrowserRequest sampleRequest;
-    EffectBrowserDialog sampleBrowser(sampleRequest, &window);
-    sampleBrowser.show();
-    QVERIFY(sampleBrowser.waitForRendering(15000));
-    QTest::qWait(120);
-    QVERIFY(sampleBrowser.grab().save(
-        evidenceDir() + QStringLiteral("/ui-effect-browser-sample.png")));
-
-    // The Nyomat category carries the slow marker on Engraving and the
-    // approximate hint on Halftone, both in one frame.
-    auto *categories =
-        sampleBrowser.findChild<QListWidget *>(QStringLiteral("categoryList"));
-    QVERIFY(categories);
-    for (int row = 0; row < categories->count(); ++row) {
-        if (categories->item(row)->data(Qt::UserRole).toString() == QStringLiteral("print"))
-            categories->setCurrentRow(row);
-    }
-    QTest::qWait(30);
-    QVERIFY(sampleBrowser.waitForRendering(15000));
-    auto *halftone = sampleBrowser.findChild<QAbstractButton *>(
-        QStringLiteral("effectTile_print.halftone"));
-    QVERIFY(halftone);
-    QTest::mouseClick(halftone, Qt::LeftButton, Qt::NoModifier, halftone->rect().center());
-    QVERIFY(sampleBrowser.waitForSelectedRender(15000));
-    QTest::qWait(120);
-    QVERIFY(sampleBrowser.grab().save(
-        evidenceDir() + QStringLiteral("/ui-effect-browser-print.png")));
-    sampleBrowser.close();
     QTest::qWait(120);
 
     if (auto *scroll = currentInspectorScroll(window)) {
@@ -256,7 +305,7 @@ void TestUiScreens::captureStates()
     for (QComboBox *combo : window.findChildren<QComboBox *>()) {
         if (combo->count() > 0 && combo->itemText(0).startsWith(QStringLiteral("A4")))
             paper = combo;
-        if (combo->count() == 2 && combo->itemText(0) == QStringLiteral("Álló"))
+        if (combo->objectName() == QStringLiteral("pageOrientation"))
             orientation = combo;
     }
     QVERIFY(paper);
@@ -284,7 +333,7 @@ void TestUiScreens::captureStates()
     about.close();
 
     for (QPushButton *button : window.findChildren<QPushButton *>()) {
-        if (button->text() == QStringLiteral("Új lap")) {
+        if (button->text() == QStringLiteral("New page")) {
             button->click();
             break;
         }
@@ -301,8 +350,8 @@ void TestUiScreens::captureSlotInteraction()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo =
-        makePhoto(dir.path(), QStringLiteral("slot-photo.png"), QColor(75, 130, 175), QSize(900, 600));
+    const QString photo = makePhoto(dir.path(), QStringLiteral("slot-photo.png"),
+                                    QColor(75, 130, 175), QSize(900, 600));
     QVERIFY(!photo.isEmpty());
 
     MainWindow window;
@@ -355,12 +404,11 @@ void TestUiScreens::captureLayoutPanel()
     QVERIFY(styled);
     page = styled.value();
 
-    const QList<QColor> colours = {QColor(190, 70, 60), QColor(65, 135, 185),
-                                   QColor(80, 150, 95), QColor(195, 150, 55)};
+    const QList<QColor> colours = {QColor(190, 70, 60), QColor(65, 135, 185), QColor(80, 150, 95),
+                                   QColor(195, 150, 55)};
     for (int i = 0; i < page.slotList.size(); ++i) {
-        const QString photo =
-            makePhoto(dir.path(), QStringLiteral("layout-photo-%1.png").arg(i),
-                      colours.at(i), QSize(900, 600));
+        const QString photo = makePhoto(dir.path(), QStringLiteral("layout-photo-%1.png").arg(i),
+                                        colours.at(i), QSize(900, 600));
         QVERIFY(!photo.isEmpty());
         Frame frame;
         frame.id = QStringLiteral("frame-layout-%1").arg(i);
@@ -368,8 +416,7 @@ void TestUiScreens::captureLayoutPanel()
         frame.sourceSha256 = fileSha256(photo);
         frame.fit = FitMode::Fill;
         frame.autoPlaced = false;
-        const auto placed =
-            SlotLayoutEngine::placePhoto(page, page.slotList.at(i).id, frame);
+        const auto placed = SlotLayoutEngine::placePhoto(page, page.slotList.at(i).id, frame);
         QVERIFY(placed);
         page = placed.value();
     }
@@ -408,16 +455,13 @@ void TestUiScreens::captureLayoutPanel()
     const auto cropMm = [&](const QImage &image, const QRectF &regionMm, int scale) {
         const double pxPerMmX = image.width() / sheet.width();
         const double pxPerMmY = image.height() / sheet.height();
-        QRect pixels(qRound(regionMm.left() * pxPerMmX),
-                     qRound(regionMm.top() * pxPerMmY),
-                     qRound(regionMm.width() * pxPerMmX),
-                     qRound(regionMm.height() * pxPerMmY));
+        QRect pixels(qRound(regionMm.left() * pxPerMmX), qRound(regionMm.top() * pxPerMmY),
+                     qRound(regionMm.width() * pxPerMmX), qRound(regionMm.height() * pxPerMmY));
         pixels = pixels.intersected(image.rect());
         if (pixels.isEmpty())
             return QImage();
         const QImage crop = image.copy(pixels);
-        return crop.scaled(crop.size() * scale, Qt::IgnoreAspectRatio,
-                           Qt::SmoothTransformation);
+        return crop.scaled(crop.size() * scale, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     };
 
     // A 200 % crop of the horizontal seam between the top two photographs: the
@@ -426,55 +470,21 @@ void TestUiScreens::captureLayoutPanel()
                       (cells.at(1).left() - cells.at(0).right()) + 10.0, 20.0);
     const QImage seamCrop = cropMm(printed, seam, 2);
     QVERIFY(!seamCrop.isNull());
-    QVERIFY(seamCrop.save(evidenceDir() +
-                          QStringLiteral("/ui-layout-gap-seam-200.png")));
+    QVERIFY(seamCrop.save(evidenceDir() + QStringLiteral("/ui-layout-gap-seam-200.png")));
     bool seamPaper = false;
     bool seamRed = false;
     bool seamBlue = false;
     for (int y = 0; y < seamCrop.height(); ++y) {
         for (int x = 0; x < seamCrop.width(); ++x) {
             const QRgb pixel = seamCrop.pixel(x, y);
-            seamPaper = seamPaper
-                || (qRed(pixel) > 245 && qGreen(pixel) > 245 && qBlue(pixel) > 245);
+            seamPaper =
+                seamPaper || (qRed(pixel) > 245 && qGreen(pixel) > 245 && qBlue(pixel) > 245);
             seamRed = seamRed || (qRed(pixel) > 120 && qGreen(pixel) < 120);
             seamBlue = seamBlue || (qBlue(pixel) > 120 && qRed(pixel) < 120);
         }
     }
     QVERIFY2(seamPaper && seamRed && seamBlue,
              "the seam crop must show both photographs and the paper between them");
-
-    // The same four photographs with an 8 mm corner radius: the clip cuts each
-    // photograph and the paper shows in the corner, with no ring around it.
-    DocumentSnapshot rounded = document;
-    SlotStyle roundedStyle = rounded.pages.first().slotStyle;
-    roundedStyle.cornerRadiusMm = 8.0;
-    const auto roundedPage = SlotLayoutEngine::setStyle(rounded.pages.first(), roundedStyle);
-    QVERIFY(roundedPage);
-    rounded.pages[0] = roundedPage.value();
-    const auto roundedRender = renderer.renderPage(rounded, 0, 200.0);
-    if (!roundedRender)
-        QFAIL(qPrintable(roundedRender.error().message));
-    const QImage roundedPrinted = roundedRender.value();
-    QVERIFY(roundedPrinted.save(evidenceDir() +
-                                QStringLiteral("/ui-layout-rounded-print.png")));
-    const QRectF corner(cells.at(0).left() - 2.0, cells.at(0).top() - 2.0, 16.0, 16.0);
-    const QImage cornerCrop = cropMm(roundedPrinted, corner, 2);
-    QVERIFY(!cornerCrop.isNull());
-    QVERIFY(cornerCrop.save(evidenceDir() +
-                            QStringLiteral("/ui-layout-rounded-corner-200.png")));
-    bool cornerPaper = false;
-    bool cornerInk = false;
-    for (int y = 0; y < cornerCrop.height(); ++y) {
-        for (int x = 0; x < cornerCrop.width(); ++x) {
-            const QRgb pixel = cornerCrop.pixel(x, y);
-            cornerPaper = cornerPaper
-                || (qRed(pixel) > 245 && qGreen(pixel) > 245 && qBlue(pixel) > 245);
-            cornerInk = cornerInk || !(qRed(pixel) > 245 && qGreen(pixel) > 245
-                                       && qBlue(pixel) > 245);
-        }
-    }
-    QVERIFY2(cornerPaper && cornerInk,
-             "the rounded corner crop must show paper and photograph");
 
     // The same panel at a 1.35x system font. The contract asks for a window that
     // works with larger system text; the longest button used to clip here.
@@ -492,8 +502,8 @@ void TestUiScreens::captureLayoutPanel()
         QTest::qWait(150);
         QVERIFY(loadDocument(largeWindow, dir, document));
         QTest::qWait(300);
-        QVERIFY(largeWindow.grab().save(
-            evidenceDir() + QStringLiteral("/ui-layout-panel-large-font.png")));
+        QVERIFY(largeWindow.grab().save(evidenceDir() +
+                                        QStringLiteral("/ui-layout-panel-large-font.png")));
         QApplication::setFont(saved);
     }
 
@@ -567,8 +577,8 @@ void TestUiScreens::captureSectionComposition()
     QTest::qWait(500);
 
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-section-composition.png")));
-    QVERIFY(view->grab().save(evidenceDir() +
-                              QStringLiteral("/ui-section-composition-canvas.png")));
+    QVERIFY(
+        view->grab().save(evidenceDir() + QStringLiteral("/ui-section-composition-canvas.png")));
 
     // The compact photo inspector: the image rotation control and the section
     // reset sit together, so the capture shows the restored controls in the
@@ -579,16 +589,15 @@ void TestUiScreens::captureSectionComposition()
     QVERIFY(rotation);
     photoScroll->ensureWidgetVisible(rotation, 0, 60);
     QTest::qWait(150);
-    QVERIFY(window.grab().save(evidenceDir() +
-                               QStringLiteral("/ui-section-photo-controls.png")));
+    QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-section-photo-controls.png")));
 }
 
 void TestUiScreens::captureInspectorTabs()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo =
-        makePhoto(dir.path(), QStringLiteral("tab-photo.png"), QColor(70, 140, 180), QSize(900, 600));
+    const QString photo = makePhoto(dir.path(), QStringLiteral("tab-photo.png"),
+                                    QColor(70, 140, 180), QSize(900, 600));
     QVERIFY(!photo.isEmpty());
 
     MainWindow window;
@@ -618,8 +627,7 @@ void TestUiScreens::captureInspectorTabs()
     // The tab strip's own focus ring, drawn over the stylesheet tabs.
     tabs->tabBar()->setFocus();
     QTest::qWait(120);
-    QVERIFY(window.grab().save(evidenceDir() +
-                               QStringLiteral("/ui-inspector-tab-focus.png")));
+    QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-inspector-tab-focus.png")));
 
     // Hely: an empty section selected. The section's facts, the explanation, and
     // the two actions that need it, and nothing else.
@@ -681,26 +689,26 @@ void TestUiScreens::captureInspectorTabs()
                           largeView->slotRect(largePage.slotList.at(0).id).center().toPoint());
         QCOMPARE(largeTabs->currentIndex(), 0);
         QTest::qWait(150);
-        QVERIFY(largeWindow.grab().save(
-            evidenceDir() + QStringLiteral("/ui-inspector-photo-large-font.png")));
+        QVERIFY(largeWindow.grab().save(evidenceDir() +
+                                        QStringLiteral("/ui-inspector-photo-large-font.png")));
         auto *largePhotoScroll = currentInspectorScroll(largeWindow);
         QVERIFY(largePhotoScroll);
         largePhotoScroll->verticalScrollBar()->setValue(
             largePhotoScroll->verticalScrollBar()->maximum());
         QTest::qWait(150);
-        QVERIFY(largeWindow.grab().save(
-            evidenceDir() + QStringLiteral("/ui-inspector-photo-end-large-font.png")));
+        QVERIFY(largeWindow.grab().save(evidenceDir() +
+                                        QStringLiteral("/ui-inspector-photo-end-large-font.png")));
         QTest::keyClick(largeView, Qt::Key_Escape);
         QTest::qWait(150);
-        QVERIFY(largeWindow.grab().save(
-            evidenceDir() + QStringLiteral("/ui-inspector-page-large-font.png")));
+        QVERIFY(largeWindow.grab().save(evidenceDir() +
+                                        QStringLiteral("/ui-inspector-page-large-font.png")));
         auto *largeLapScroll = currentInspectorScroll(largeWindow);
         QVERIFY(largeLapScroll);
         largeLapScroll->verticalScrollBar()->setValue(
             largeLapScroll->verticalScrollBar()->maximum());
         QTest::qWait(150);
-        QVERIFY(largeWindow.grab().save(
-            evidenceDir() + QStringLiteral("/ui-inspector-page-end-large-font.png")));
+        QVERIFY(largeWindow.grab().save(evidenceDir() +
+                                        QStringLiteral("/ui-inspector-page-end-large-font.png")));
         QApplication::setFont(saved);
     }
 }

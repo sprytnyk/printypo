@@ -50,6 +50,8 @@ class TestPaperPresets : public QObject
 private slots:
     void matchRequiresTheWholeEnvironment();
     void newFavouriteReplacesTheOldOne();
+    void driverlessQualitiesKeepSeparateCorrections();
+    void changingInkAffectsOnlyThatPrinter();
     void differentInkInvalidatesTheMatch();
     void presetsSurviveARestart();
     void nonFinitePaperToneIsRefused();
@@ -111,6 +113,100 @@ void TestPaperPresets::newFavouriteReplacesTheOldOne()
     QCOMPARE(match->id, QStringLiteral("b"));
 }
 
+void TestPaperPresets::driverlessQualitiesKeepSeparateCorrections()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("presets.json"));
+    PaperPresetStore store(path);
+
+    PrinterCapabilities printer;
+    printer.queueName = QStringLiteral("driverless");
+    printer.driverIdentity = QStringLiteral("ipp");
+    printer.ippQualities = {4, 5};
+    printer.pageSizes.append({QStringLiteral("iso_a4_210x297mm"), QStringLiteral("A4"), 210, 297,
+                              false, QRectF(3, 3, 204, 291), true, true});
+    PrintSelection selection;
+    selection.queueName = printer.queueName;
+    selection.paper.name = QStringLiteral("A4");
+    selection.paper.physicalWidthMm = 210;
+    selection.paper.physicalHeightMm = 297;
+    selection.fineQuality = false;
+    const auto normal = PrinterAdapter::resolve(printer, selection);
+    selection.fineQuality = true;
+    const auto best = PrinterAdapter::resolve(printer, selection);
+    QVERIFY(normal.ok());
+    QVERIFY(best.ok());
+    QCOMPARE(normal.value().ippPrintQuality, 4);
+    QCOMPARE(best.value().ippPrintQuality, 5);
+    QCOMPARE(normal.value().qualityOption, best.value().qualityOption);
+
+    QVERIFY(store
+                .save(presetFor(store.contextForCurrentInk(normal.value()), 0.04,
+                                QStringLiteral("normal")))
+                .ok());
+    QCOMPARE(store.paperCorrection(best.value()), 0.0);
+    QVERIFY(store
+                .save(presetFor(store.contextForCurrentInk(best.value()), -0.06,
+                                QStringLiteral("best")))
+                .ok());
+    PaperPresetStore reopened(path);
+    QCOMPARE(reopened.all().size(), 2);
+    QCOMPARE(reopened.paperCorrection(normal.value()), 0.04);
+    QCOMPARE(reopened.paperCorrection(best.value()), -0.06);
+
+    printer.ippQualities = {4};
+    const auto fallback = PrinterAdapter::resolve(printer, selection);
+    QVERIFY(fallback.ok());
+    QCOMPARE(fallback.value().ippPrintQuality, 4);
+    QCOMPARE(reopened.paperCorrection(fallback.value()), 0.04);
+}
+
+void TestPaperPresets::changingInkAffectsOnlyThatPrinter()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("presets.json"));
+    PaperPresetStore store(path);
+
+    PrintTicket ticket;
+    ticket.queueName = QStringLiteral("first-printer");
+    ticket.geometry.paper.physicalWidthMm = 210;
+    ticket.geometry.paper.physicalHeightMm = 297;
+    PrintTicket normal = ticket;
+    normal.ippPrintQuality = 4;
+    PrintTicket otherPrinter = ticket;
+    otherPrinter.queueName = QStringLiteral("second-printer");
+    const auto oldInk = store.contextForCurrentInk(ticket);
+    const auto oldNormal = store.contextForCurrentInk(normal);
+    QVERIFY(store.save(presetFor(oldInk, 0.04, QStringLiteral("old-ink"))).ok());
+    QVERIFY(store.save(presetFor(oldNormal, 0.07, QStringLiteral("old-normal"))).ok());
+    QVERIFY(store
+                .save(presetFor(store.contextForCurrentInk(otherPrinter), 0.08,
+                                QStringLiteral("other-printer")))
+                .ok());
+
+    const auto invalid = presetFor(oldInk, kMaxPaperEv + 1.0, QStringLiteral("invalid"));
+    QVERIFY(!store.save(invalid, true).ok());
+    QCOMPARE(store.paperCorrection(ticket), 0.04);
+
+    QVERIFY(store.save(presetFor(oldInk, -0.06, QStringLiteral("new-ink")), true).ok());
+    PaperPresetStore reopened(path);
+    QCOMPARE(reopened.paperCorrection(ticket), -0.06);
+    QCOMPARE(reopened.paperCorrection(normal), 0.0);
+    QCOMPARE(reopened.paperCorrection(otherPrinter), 0.08);
+
+    const auto stale = reopened.save(presetFor(oldNormal, 0.05, QStringLiteral("stale")));
+    QVERIFY(!stale.ok());
+    QCOMPARE(stale.error().code, QStringLiteral("preset-ink-changed"));
+    QVERIFY(reopened
+                .save(presetFor(reopened.contextForCurrentInk(normal), 0.03,
+                                QStringLiteral("new-normal")))
+                .ok());
+    QCOMPARE(reopened.paperCorrection(normal), 0.03);
+    QCOMPARE(reopened.paperCorrection(ticket), -0.06);
+}
+
 void TestPaperPresets::differentInkInvalidatesTheMatch()
 {
     QTemporaryDir dir;
@@ -155,18 +251,18 @@ void TestPaperPresets::nonFinitePaperToneIsRefused()
     PaperPresetStore store(path);
     const PrintContext context = baseContext();
 
-    PaperPreset notANumber = presetFor(context, std::numeric_limits<double>::quiet_NaN(),
-                                       QStringLiteral("nan"));
+    PaperPreset notANumber =
+        presetFor(context, std::numeric_limits<double>::quiet_NaN(), QStringLiteral("nan"));
     const auto nanSaved = store.save(notANumber);
     QVERIFY(!nanSaved.ok());
     QCOMPARE(nanSaved.error().code, QStringLiteral("preset-context"));
 
-    PaperPreset infinite = presetFor(context, std::numeric_limits<double>::infinity(),
-                                     QStringLiteral("inf"));
+    PaperPreset infinite =
+        presetFor(context, std::numeric_limits<double>::infinity(), QStringLiteral("inf"));
     QVERIFY(!store.save(infinite).ok());
 
-    PaperPreset negativeInfinite = presetFor(context, -std::numeric_limits<double>::infinity(),
-                                             QStringLiteral("-inf"));
+    PaperPreset negativeInfinite =
+        presetFor(context, -std::numeric_limits<double>::infinity(), QStringLiteral("-inf"));
     QVERIFY(!store.save(negativeInfinite).ok());
 
     // Nothing was written, so the store stays readable and a later match is

@@ -35,15 +35,12 @@ namespace {
 
 /// Tolerances: the mapping is exact arithmetic, so 1e-9 mm is generous for a
 /// comparison and still catches a moved catalogue photograph.
-bool near(double a, double b, double epsilon = 1e-9)
-{
-    return std::abs(a - b) <= epsilon;
-}
+bool near(double a, double b, double epsilon = 1e-9) { return std::abs(a - b) <= epsilon; }
 
 bool nearRect(const QRectF &a, const QRectF &b, double epsilon = 1e-9)
 {
-    return near(a.x(), b.x(), epsilon) && near(a.y(), b.y(), epsilon)
-        && near(a.width(), b.width(), epsilon) && near(a.height(), b.height(), epsilon);
+    return near(a.x(), b.x(), epsilon) && near(a.y(), b.y(), epsilon) &&
+           near(a.width(), b.width(), epsilon) && near(a.height(), b.height(), epsilon);
 }
 
 PaperSpec paperNamed(const QString &name)
@@ -55,20 +52,11 @@ PaperSpec paperNamed(const QString &name)
     return {};
 }
 
-PaperSpec a4Paper()
-{
-    return paperNamed(QStringLiteral("A4"));
-}
+PaperSpec a4Paper() { return paperNamed(QStringLiteral("A4")); }
 
-PaperSpec photoPaper()
-{
-    return paperNamed(QStringLiteral("10 × 15 cm"));
-}
+PaperSpec photoPaper() { return paperNamed(QStringLiteral("10 × 15 cm")); }
 
-PaperSpec a5Paper()
-{
-    return paperNamed(QStringLiteral("A5"));
-}
+PaperSpec a5Paper() { return paperNamed(QStringLiteral("A5")); }
 
 Page pageWith(const PaperSpec &paper, bool landscape)
 {
@@ -181,26 +169,17 @@ QRgb pixelAtMm(const QImage &page, double ppi, double xMm, double yMm)
     return page.pixel(x, y);
 }
 
-bool isWhite(QRgb pixel)
-{
-    return qRed(pixel) > 248 && qGreen(pixel) > 248 && qBlue(pixel) > 248;
-}
+bool isWhite(QRgb pixel) { return qRed(pixel) > 248 && qGreen(pixel) > 248 && qBlue(pixel) > 248; }
 
 bool isNear(QRgb pixel, int r, int g, int b, int tolerance)
 {
-    return std::abs(qRed(pixel) - r) <= tolerance && std::abs(qGreen(pixel) - g) <= tolerance
-        && std::abs(qBlue(pixel) - b) <= tolerance;
+    return std::abs(qRed(pixel) - r) <= tolerance && std::abs(qGreen(pixel) - g) <= tolerance &&
+           std::abs(qBlue(pixel) - b) <= tolerance;
 }
 
-bool isBluish(QRgb pixel)
-{
-    return qBlue(pixel) > 180 && qRed(pixel) < 90 && qGreen(pixel) < 90;
-}
+bool isBluish(QRgb pixel) { return qBlue(pixel) > 180 && qRed(pixel) < 90 && qGreen(pixel) < 90; }
 
-bool isReddish(QRgb pixel)
-{
-    return qRed(pixel) > 180 && qGreen(pixel) < 90 && qBlue(pixel) < 90;
-}
+bool isReddish(QRgb pixel) { return qRed(pixel) > 180 && qGreen(pixel) < 90 && qBlue(pixel) < 90; }
 
 QJsonObject minimalFrameJson(const QString &id)
 {
@@ -264,10 +243,8 @@ Result<DocumentSnapshot> layoutWithSavedStyle(const QJsonObject &styleObject)
 {
     QJsonObject layout;
     layout.insert(QStringLiteral("slots"),
-                  QJsonArray{slotJson(QStringLiteral("slot-a"),
-                                      QJsonArray{0.0, 0.0, 0.5, 1.0}),
-                             slotJson(QStringLiteral("slot-b"),
-                                      QJsonArray{0.5, 0.0, 0.5, 1.0})});
+                  QJsonArray{slotJson(QStringLiteral("slot-a"), QJsonArray{0.0, 0.0, 0.5, 1.0}),
+                             slotJson(QStringLiteral("slot-b"), QJsonArray{0.5, 0.0, 0.5, 1.0})});
     layout.insert(QStringLiteral("style"), styleObject);
     QJsonObject page = minimalPageJson(QStringLiteral("page-a"), QJsonArray{});
     page.insert(QStringLiteral("layout"), layout);
@@ -314,7 +291,6 @@ private slots:
 
     void persistenceRoundTrip();
     void layoutFreeProjectStaysByteIdentical();
-    void oldProjectsLoadWithoutALayout();
     void legacyMatMigratesToGap();
     void loaderSanitisesBrokenLayouts();
 
@@ -325,7 +301,6 @@ private slots:
     void photoFillsItsCellWithoutAMat();
     void gapIsTheWhitePaperBetweenPhotos();
     void gapChangesSpacingNotThePhotoInset();
-    void roundedCornersClipThePhoto();
 
     void placePhotoOnEmptySlot();
     void placePhotoReplacesOccupant();
@@ -361,8 +336,7 @@ private slots:
 void TestSlotLayout::initTestCase()
 {
     QVERIFY(!CollageTemplates::instance().isEmpty());
-    QVERIFY2(CollageTemplates::loadError().isEmpty(),
-             qPrintable(CollageTemplates::loadError()));
+    QVERIFY2(CollageTemplates::loadError().isEmpty(), qPrintable(CollageTemplates::loadError()));
     QCOMPARE(defaultPapers().size(), 6);
 }
 
@@ -384,9 +358,9 @@ void TestSlotLayout::mappingMatchesTheCatalogue()
                 for (int i = 0; i < actual.size(); ++i) {
                     const QRectF &want = expected.value().at(i);
                     const QRectF &got = actual.at(i);
-                    QVERIFY2(near(got.x(), want.x()) && near(got.y(), want.y())
-                                 && near(got.width(), want.width())
-                                 && near(got.height(), want.height()),
+                    QVERIFY2(near(got.x(), want.x()) && near(got.y(), want.y()) &&
+                                 near(got.width(), want.width()) &&
+                                 near(got.height(), want.height()),
                              qPrintable(QStringLiteral("%1 on %2: slot %3 moved")
                                             .arg(t.id, paper.name)
                                             .arg(i)));
@@ -396,7 +370,7 @@ void TestSlotLayout::mappingMatchesTheCatalogue()
             }
         }
     }
-    QCOMPARE(mapped, 55 * 6 * 2);
+    QCOMPARE(mapped, 10 * 6 * 2);
 }
 
 void TestSlotLayout::explicitMarginStillMatchesTheCatalogue()
@@ -500,32 +474,21 @@ void TestSlotLayout::styleAndGeometryClamps()
     SlotStyle style;
     style.marginMm = 500.0;
     style.gutterMm = 500.0;
-    style.cornerRadiusMm = 500.0;
     const SlotStyle sane = SlotGeometry::sanitiseStyle(style);
     QCOMPARE(sane.marginMm.value_or(-1.0), SlotGeometry::kMaxMarginMm);
     QCOMPARE(sane.gutterMm.value_or(-1.0), SlotGeometry::kMaxGutterMm);
-    QCOMPARE(sane.cornerRadiusMm, SlotGeometry::kMaxCornerRadiusMm);
 
     SlotStyle broken;
     broken.marginMm = std::numeric_limits<double>::quiet_NaN();
     broken.gutterMm = std::numeric_limits<double>::infinity();
-    broken.cornerRadiusMm = std::numeric_limits<double>::quiet_NaN();
     const SlotStyle defaults = SlotGeometry::sanitiseStyle(broken);
     QVERIFY(!defaults.marginMm.has_value());
     QVERIFY(!defaults.gutterMm.has_value());
-    QCOMPARE(defaults.cornerRadiusMm, 0.0);
-
-    // A radius is clamped by the cell, not only by its own maximum.
-    SlotStyle radius;
-    radius.cornerRadiusMm = 100.0;
-    QCOMPARE(SlotGeometry::cornerRadiusMm(radius, QRectF(0.0, 0.0, 40.0, 60.0)), 20.0);
-    radius.cornerRadiusMm = 12.0;
-    QCOMPARE(SlotGeometry::cornerRadiusMm(radius, QRectF(0.0, 0.0, 40.0, 60.0)), 12.0);
 
     // A gutter wider than the margin pushes the raw box outside the sheet; the
     // mapper clamps it instead of producing a negative cell.
-    const QRectF wide = SlotGeometry::cellFromUnitRect(QRectF(0.0, 0.0, 1.0, 1.0),
-                                                       QSizeF(100.0, 150.0), 2.0, 50.0);
+    const QRectF wide =
+        SlotGeometry::cellFromUnitRect(QRectF(0.0, 0.0, 1.0, 1.0), QSizeF(100.0, 150.0), 2.0, 50.0);
     QVERIFY(wide.left() >= 0.0);
     QVERIFY(wide.top() >= 0.0);
     QVERIFY(wide.width() > 0.0 && wide.height() > 0.0);
@@ -545,14 +508,12 @@ void TestSlotLayout::hugeMarginOnTenByFifteen()
     page.slotList.append(slot);
     page.slotStyle.marginMm = 500.0;
     page.slotStyle.gutterMm = 500.0;
-    page.slotStyle.cornerRadiusMm = 500.0;
 
     const QRectF cell = SlotGeometry::slotCellMm(page, slot);
     QVERIFY(nearRect(cell, QRectF(48.0, 48.0, 4.0, 54.0)));
     // The photograph is the cell: no mat eats into it.
     QVERIFY(nearRect(SlotGeometry::slotCellMm(page, slot), cell));
     QVERIFY(SlotGeometry::layoutConsistent(page));
-    QCOMPARE(SlotGeometry::cornerRadiusMm(page.slotStyle, cell), 2.0);
 }
 
 void TestSlotLayout::applyToEmptyPage()
@@ -792,7 +753,6 @@ void TestSlotLayout::dissolveKeepsFrames()
     Page page = layoutPage(templateNamed(QStringLiteral("n05-three-two")), photoPaper(), false, 3);
     SlotStyle style;
     style.gutterMm = 3.0;
-    style.cornerRadiusMm = 2.0;
     auto styled = SlotLayoutEngine::setStyle(page, style);
     QVERIFY(styled.ok());
     page = styled.value();
@@ -879,9 +839,7 @@ void TestSlotLayout::controllerKeepsGeometryAndRemapsProportionally()
     controller.setDocument(document);
     const DocumentSnapshot initial = controller.document();
 
-    auto pageNow = [&controller]() -> const Page & {
-        return controller.document().pages.at(0);
-    };
+    auto pageNow = [&controller]() -> const Page & { return controller.document().pages.at(0); };
     auto slotFrame = [&pageNow]() -> const Frame & { return pageNow().frames.at(0); };
 
     // A FrameChange that moves, resizes and turns a slotted frame is a real
@@ -930,12 +888,12 @@ void TestSlotLayout::controllerKeepsGeometryAndRemapsProportionally()
     QVERIFY(near((afterFrame.cy - newCell.center().y()) / newCell.height(), relY, 1e-9));
     // The frame is turned, so it takes one uniform scale: the aspect ratio is
     // preserved and the cell's aspect change cannot shear the composition.
-    const double uniform = std::sqrt((newCell.width() / oldCell.width())
-                                     * (newCell.height() / oldCell.height()));
+    const double uniform =
+        std::sqrt((newCell.width() / oldCell.width()) * (newCell.height() / oldCell.height()));
     QVERIFY(near(afterFrame.width, beforeFrame.width * uniform, 1e-9));
     QVERIFY(near(afterFrame.height, beforeFrame.height * uniform, 1e-9));
-    QVERIFY(near(afterFrame.width / afterFrame.height,
-                 beforeFrame.width / beforeFrame.height, 1e-9));
+    QVERIFY(
+        near(afterFrame.width / afterFrame.height, beforeFrame.width / beforeFrame.height, 1e-9));
     QCOMPARE(afterFrame.angleDeg, beforeFrame.angleDeg);
     // The unit rectangles are the mapping source of truth and never move.
     QVERIFY(nearRect(pageNow().slotList.at(0).unitRect, beforePaper.slotList.at(0).unitRect));
@@ -1170,14 +1128,13 @@ void TestSlotLayout::persistenceRoundTrip()
     Page laidOut = pageWith(a4Paper(), false);
     laidOut.frames.append(frameFor(first, QStringLiteral("frame-first")));
     laidOut.frames.append(frameFor(second, QStringLiteral("frame-second")));
-    auto applied = SlotLayoutEngine::applyTemplate(
-        laidOut, templateNamed(QStringLiteral("n04-grid-2x2")));
+    auto applied =
+        SlotLayoutEngine::applyTemplate(laidOut, templateNamed(QStringLiteral("n04-grid-2x2")));
     QVERIFY(applied.ok());
     laidOut = applied.value();
     SlotStyle style;
     style.marginMm = 8.0;
     style.gutterMm = 4.0;
-    style.cornerRadiusMm = 2.0;
     auto styled = SlotLayoutEngine::setStyle(laidOut, style);
     QVERIFY(styled.ok());
     laidOut = styled.value();
@@ -1205,7 +1162,6 @@ void TestSlotLayout::persistenceRoundTrip()
     QCOMPARE(restoredLaidOut.layoutId, QStringLiteral("n04-grid-2x2"));
     QCOMPARE(restoredLaidOut.slotStyle.marginMm.value_or(-1.0), 8.0);
     QCOMPARE(restoredLaidOut.slotStyle.gutterMm.value_or(-1.0), 4.0);
-    QCOMPARE(restoredLaidOut.slotStyle.cornerRadiusMm, 2.0);
 
     // The saved style carries the gap and the radius, never a mat.
     const QByteArray savedJson = ProjectStore::serialize(document, QString());
@@ -1224,22 +1180,20 @@ void TestSlotLayout::persistenceRoundTrip()
     QCOMPARE(styleObject.value(QStringLiteral("gutterMm")).toDouble(), 4.0);
     for (int i = 0; i < restoredLaidOut.slotList.size(); ++i) {
         QCOMPARE(restoredLaidOut.slotList.at(i).id, laidOut.slotList.at(i).id);
-        QVERIFY(nearRect(restoredLaidOut.slotList.at(i).unitRect,
-                         laidOut.slotList.at(i).unitRect, 1e-12));
+        QVERIFY(nearRect(restoredLaidOut.slotList.at(i).unitRect, laidOut.slotList.at(i).unitRect,
+                         1e-12));
     }
     QCOMPARE(restoredLaidOut.frames.size(), 2);
     for (int i = 0; i < 2; ++i) {
         QCOMPARE(restoredLaidOut.frames.at(i).slotId, laidOut.frames.at(i).slotId);
-        QVERIFY(nearRect(QRectF(restoredLaidOut.frames.at(i).cx
-                                     - restoredLaidOut.frames.at(i).width / 2.0,
-                                 restoredLaidOut.frames.at(i).cy
-                                     - restoredLaidOut.frames.at(i).height / 2.0,
-                                 restoredLaidOut.frames.at(i).width,
-                                 restoredLaidOut.frames.at(i).height),
-                         QRectF(laidOut.frames.at(i).cx - laidOut.frames.at(i).width / 2.0,
-                                laidOut.frames.at(i).cy - laidOut.frames.at(i).height / 2.0,
-                                laidOut.frames.at(i).width, laidOut.frames.at(i).height),
-                         1e-9));
+        QVERIFY(nearRect(
+            QRectF(restoredLaidOut.frames.at(i).cx - restoredLaidOut.frames.at(i).width / 2.0,
+                   restoredLaidOut.frames.at(i).cy - restoredLaidOut.frames.at(i).height / 2.0,
+                   restoredLaidOut.frames.at(i).width, restoredLaidOut.frames.at(i).height),
+            QRectF(laidOut.frames.at(i).cx - laidOut.frames.at(i).width / 2.0,
+                   laidOut.frames.at(i).cy - laidOut.frames.at(i).height / 2.0,
+                   laidOut.frames.at(i).width, laidOut.frames.at(i).height),
+            1e-9));
     }
     QVERIFY(SlotGeometry::layoutConsistent(restoredLaidOut));
 
@@ -1273,46 +1227,21 @@ void TestSlotLayout::layoutFreeProjectStaysByteIdentical()
     QCOMPARE(reparsed.value().pages.at(0).frames.size(), 1);
 }
 
-void TestSlotLayout::oldProjectsLoadWithoutALayout()
-{
-    // The repository's own 1.0.1 project still opens, with every page a free
-    // canvas. Its photographs may be missing on this machine; that is a source
-    // issue, not a layout one.
-    const QString path = QStringLiteral(PHOTOPRINT_SOURCE_DIR "/test.ppj");
-    QVERIFY(QFileInfo::exists(path));
-    ProjectStore store;
-    const auto loaded = store.load(path);
-    if (!loaded.ok())
-        QFAIL(qPrintable(loaded.error().message));
-    QVERIFY(!loaded.value().document.pages.isEmpty());
-    for (const Page &page : loaded.value().document.pages) {
-        QVERIFY(!page.hasLayout());
-        QVERIFY(page.layoutId.isEmpty());
-        QVERIFY(page.slotStyle == SlotStyle{});
-        for (const Frame &frame : page.frames)
-            QVERIFY(frame.slotId.isEmpty());
-    }
-}
-
 void TestSlotLayout::legacyMatMigratesToGap()
 {
     // A saved 3 mm mat inset each photo by 3 mm, so the paper edge was
     // margin + 3 mm and two neighbours were gutter + 6 mm apart. Migration
-    // keeps both distances and keeps the visible corner radius.
+    // keeps both distances.
     QJsonObject style;
     style.insert(QStringLiteral("marginMm"), 8.0);
     style.insert(QStringLiteral("gutterMm"), 4.0);
     style.insert(QStringLiteral("borderMm"), 3.0);
     style.insert(QStringLiteral("borderColor"), QStringLiteral("#123456"));
-    style.insert(QStringLiteral("cornerRadiusMm"), 8.0);
     const auto parsed = layoutWithSavedStyle(style);
     QVERIFY(parsed.ok());
     const Page &page = parsed.value().pages.at(0);
     QCOMPARE(page.slotStyle.marginMm.value_or(-1.0), 11.0);
     QCOMPARE(page.slotStyle.gutterMm.value_or(-1.0), 10.0);
-    // The old clip started at the cell edge; the photo was 3 mm inside it, so
-    // the visible radius was 8 - 3 = 5 mm.
-    QCOMPARE(page.slotStyle.cornerRadiusMm, 5.0);
     const QList<QRectF> cells = SlotGeometry::cellsMm(page);
     QVERIFY(near(cells.at(0).left(), 8.0 + 3.0));
     QVERIFY(near(cells.at(1).left() - cells.at(0).right(), 4.0 + 2.0 * 3.0));
@@ -1330,28 +1259,16 @@ void TestSlotLayout::legacyMatMigratesToGap()
     QCOMPARE(autoPage.slotStyle.gutterMm.value_or(-1.0), autoMargin + 6.0);
     const QList<QRectF> autoCells = SlotGeometry::cellsMm(autoPage);
     QVERIFY(near(autoCells.at(0).left(), autoMargin + 3.0));
-    QVERIFY(near(autoCells.at(1).left() - autoCells.at(0).right(),
-                 autoMargin + 6.0));
+    QVERIFY(near(autoCells.at(1).left() - autoCells.at(0).right(), autoMargin + 6.0));
 
-    // A radius smaller than the mat cannot go negative.
-    QJsonObject tinyRadius;
-    tinyRadius.insert(QStringLiteral("borderMm"), 3.0);
-    tinyRadius.insert(QStringLiteral("cornerRadiusMm"), 2.0);
-    const auto tinyParsed = layoutWithSavedStyle(tinyRadius);
-    QVERIFY(tinyParsed.ok());
-    QCOMPARE(tinyParsed.value().pages.at(0).slotStyle.cornerRadiusMm, 0.0);
-
-    // A zero mat changes nothing: both values stay automatic and the radius
-    // stays as saved.
+    // A zero mat leaves both values automatic.
     QJsonObject none;
     none.insert(QStringLiteral("borderMm"), 0.0);
     none.insert(QStringLiteral("borderColor"), QStringLiteral("#ffffff"));
-    none.insert(QStringLiteral("cornerRadiusMm"), 4.0);
     const auto noneParsed = layoutWithSavedStyle(none);
     QVERIFY(noneParsed.ok());
     QVERIFY(!noneParsed.value().pages.at(0).slotStyle.marginMm.has_value());
     QVERIFY(!noneParsed.value().pages.at(0).slotStyle.gutterMm.has_value());
-    QCOMPARE(noneParsed.value().pages.at(0).slotStyle.cornerRadiusMm, 4.0);
 
     // The migrated values obey their ranges.
     QJsonObject wide;
@@ -1379,8 +1296,7 @@ void TestSlotLayout::legacyMatMigratesToGap()
             .value(QStringLiteral("style"))
             .toObject();
     };
-    for (const DocumentSnapshot *document :
-         {&parsed.value(), &autoParsed.value()}) {
+    for (const DocumentSnapshot *document : {&parsed.value(), &autoParsed.value()}) {
         const QByteArray saved = ProjectStore::serialize(*document, QString());
         const QJsonObject styleObject = savedStyle(*document);
         QVERIFY(!styleObject.contains(QStringLiteral("borderMm")));
@@ -1390,8 +1306,7 @@ void TestSlotLayout::legacyMatMigratesToGap()
 
         const auto reloaded = ProjectStore::deserialize(saved);
         QVERIFY(reloaded.ok());
-        QCOMPARE(reloaded.value().pages.at(0).slotStyle,
-                 document->pages.at(0).slotStyle);
+        QCOMPARE(reloaded.value().pages.at(0).slotStyle, document->pages.at(0).slotStyle);
     }
 }
 
@@ -1400,9 +1315,9 @@ void TestSlotLayout::loaderSanitisesBrokenLayouts()
     // An unknown slot id becomes a free frame.
     {
         QJsonObject layout;
-        layout.insert(QStringLiteral("slots"),
-                      QJsonArray{slotJson(QStringLiteral("slot-a"),
-                                          QJsonArray{0.0, 0.0, 1.0, 1.0})});
+        layout.insert(
+            QStringLiteral("slots"),
+            QJsonArray{slotJson(QStringLiteral("slot-a"), QJsonArray{0.0, 0.0, 1.0, 1.0})});
         QJsonObject frame = minimalFrameJson(QStringLiteral("frame-a"));
         frame.insert(QStringLiteral("slotId"), QStringLiteral("slot-b"));
         QJsonObject page = minimalPageJson(QStringLiteral("page-a"), QJsonArray{frame});
@@ -1417,11 +1332,10 @@ void TestSlotLayout::loaderSanitisesBrokenLayouts()
     // A duplicate slot id is dropped, and the frame stays with the survivor.
     {
         QJsonObject layout;
-        layout.insert(QStringLiteral("slots"),
-                      QJsonArray{slotJson(QStringLiteral("slot-a"),
-                                          QJsonArray{0.0, 0.0, 0.5, 1.0}),
-                                 slotJson(QStringLiteral("slot-a"),
-                                          QJsonArray{0.5, 0.0, 0.5, 1.0})});
+        layout.insert(
+            QStringLiteral("slots"),
+            QJsonArray{slotJson(QStringLiteral("slot-a"), QJsonArray{0.0, 0.0, 0.5, 1.0}),
+                       slotJson(QStringLiteral("slot-a"), QJsonArray{0.5, 0.0, 0.5, 1.0})});
         QJsonObject frame = minimalFrameJson(QStringLiteral("frame-a"));
         frame.insert(QStringLiteral("slotId"), QStringLiteral("slot-a"));
         QJsonObject page = minimalPageJson(QStringLiteral("page-a"), QJsonArray{frame});
@@ -1429,8 +1343,7 @@ void TestSlotLayout::loaderSanitisesBrokenLayouts()
         const auto parsed = ProjectStore::deserialize(encoded(minimalProjectJson(page)));
         QVERIFY(parsed.ok());
         QCOMPARE(parsed.value().pages.at(0).slotList.size(), 1);
-        QCOMPARE(parsed.value().pages.at(0).frames.at(0).slotId,
-                 QStringLiteral("slot-a"));
+        QCOMPARE(parsed.value().pages.at(0).frames.at(0).slotId, QStringLiteral("slot-a"));
         QVERIFY(SlotGeometry::layoutConsistent(parsed.value().pages.at(0)));
     }
 
@@ -1439,8 +1352,7 @@ void TestSlotLayout::loaderSanitisesBrokenLayouts()
     {
         QJsonObject layout;
         layout.insert(QStringLiteral("slots"),
-                      QJsonArray{slotJson(QStringLiteral("slot-a"),
-                                          QJsonArray{0.0, 0.0, 1.0})});
+                      QJsonArray{slotJson(QStringLiteral("slot-a"), QJsonArray{0.0, 0.0, 1.0})});
         QJsonObject styleObject;
         styleObject.insert(QStringLiteral("gutterMm"), 5.0);
         layout.insert(QStringLiteral("style"), styleObject);
@@ -1455,9 +1367,9 @@ void TestSlotLayout::loaderSanitisesBrokenLayouts()
     // A unit rectangle outside the square is clamped, not dropped.
     {
         QJsonObject layout;
-        layout.insert(QStringLiteral("slots"),
-                      QJsonArray{slotJson(QStringLiteral("slot-a"),
-                                          QJsonArray{-1.0, -1.0, 3.0, 3.0})});
+        layout.insert(
+            QStringLiteral("slots"),
+            QJsonArray{slotJson(QStringLiteral("slot-a"), QJsonArray{-1.0, -1.0, 3.0, 3.0})});
         QJsonObject page = minimalPageJson(QStringLiteral("page-a"), QJsonArray{});
         page.insert(QStringLiteral("layout"), layout);
         const auto parsed = ProjectStore::deserialize(encoded(minimalProjectJson(page)));
@@ -1472,7 +1384,6 @@ void TestSlotLayout::loaderSanitisesBrokenLayouts()
     {
         QJsonObject styleObject;
         styleObject.insert(QStringLiteral("gutterMm"), 4.0);
-        styleObject.insert(QStringLiteral("cornerRadiusMm"), 2.0);
         QJsonObject layout;
         layout.insert(QStringLiteral("style"), styleObject);
         QJsonObject page = minimalPageJson(QStringLiteral("page-a"), QJsonArray{});
@@ -1488,8 +1399,8 @@ void TestSlotLayout::loaderSanitisesBrokenLayouts()
     {
         QJsonArray slotArray;
         for (int i = 0; i < 13; ++i) {
-            slotArray.append(slotJson(QStringLiteral("slot-%1").arg(i),
-                                  QJsonArray{0.0, 0.0, 0.5, 0.5}));
+            slotArray.append(
+                slotJson(QStringLiteral("slot-%1").arg(i), QJsonArray{0.0, 0.0, 0.5, 0.5}));
         }
         QJsonObject layout;
         layout.insert(QStringLiteral("slots"), slotArray);
@@ -1497,8 +1408,7 @@ void TestSlotLayout::loaderSanitisesBrokenLayouts()
         page.insert(QStringLiteral("layout"), layout);
         const auto parsed = ProjectStore::deserialize(encoded(minimalProjectJson(page)));
         QVERIFY(parsed.ok());
-        QCOMPARE(parsed.value().pages.at(0).slotList.size(),
-                 SlotGeometry::kMaxSlotsPerPage);
+        QCOMPARE(parsed.value().pages.at(0).slotList.size(), SlotGeometry::kMaxSlotsPerPage);
         QVERIFY(SlotGeometry::layoutConsistent(parsed.value().pages.at(0)));
     }
 }
@@ -1523,7 +1433,7 @@ void TestSlotLayout::oneEditPerAction()
     change.slotStyle = withLayout.slotStyle;
     change.layoutId = withLayout.layoutId;
     edit.pages.append(change);
-    edit.actionText = QStringLiteral("Sablon alkalmazása");
+    edit.actionText = QStringLiteral("Apply template");
     controller.apply(edit);
     QCOMPARE(controller.undoStack()->count(), 1);
     QVERIFY(controller.document().pages.at(0) == withLayout);
@@ -1581,8 +1491,8 @@ void TestSlotLayout::validatorRefusesBrokenSlotEdits()
         return edit;
     };
 
-    QVERIFY(validateLayoutEdit(document, editWithSlots(document.pages.at(0).slotList,
-                                                       document.pages.at(0).frames))
+    QVERIFY(validateLayoutEdit(
+                document, editWithSlots(document.pages.at(0).slotList, document.pages.at(0).frames))
                 .ok());
 
     QList<Slot> duplicate = page.slotList;
@@ -1627,8 +1537,8 @@ void TestSlotLayout::emptySlotPrintsPaper()
     Page page = pageWith(a4Paper(), false);
     page.frames.append(frameFor(grey, QStringLiteral("photo-0")));
     page.frames.append(frameFor(grey, QStringLiteral("photo-1")));
-    auto applied = SlotLayoutEngine::applyTemplate(
-        page, templateNamed(QStringLiteral("n04-grid-2x2")));
+    auto applied =
+        SlotLayoutEngine::applyTemplate(page, templateNamed(QStringLiteral("n04-grid-2x2")));
     QVERIFY(applied.ok());
     page = applied.value();
     SlotStyle style;
@@ -1724,8 +1634,8 @@ void TestSlotLayout::gapIsTheWhitePaperBetweenPhotos()
     Page page = pageWith(a4Paper(), false);
     page.frames.append(frameFor(red, QStringLiteral("photo-0")));
     page.frames.append(frameFor(blue, QStringLiteral("photo-1")));
-    auto applied = SlotLayoutEngine::applyTemplate(
-        page, templateNamed(QStringLiteral("n04-grid-2x2")));
+    auto applied =
+        SlotLayoutEngine::applyTemplate(page, templateNamed(QStringLiteral("n04-grid-2x2")));
     QVERIFY(applied.ok());
     page = applied.value();
     SlotStyle style;
@@ -1805,51 +1715,6 @@ void TestSlotLayout::gapChangesSpacingNotThePhotoInset()
     QVERIFY(near(narrowCell.width() - wideCell.width(), 1.5));
     QVERIFY(nearRect(widePhoto, wideCell));
     QVERIFY(near(widePhoto.width(), wideCell.width()));
-}
-
-void TestSlotLayout::roundedCornersClipThePhoto()
-{
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString blue = writePhoto(dir, QStringLiteral("blue.png"), QColor(30, 30, 220));
-    QVERIFY(!blue.isEmpty());
-
-    Page page = pageWith(a4Paper(), false);
-    Slot slot;
-    slot.id = QStringLiteral("slot-only");
-    slot.unitRect = QRectF(0.0, 0.0, 1.0, 1.0);
-    page.slotList.append(slot);
-    page.layoutId = QStringLiteral("hand");
-    SlotStyle style;
-    style.cornerRadiusMm = 15.0;
-    page.slotStyle = style;
-    Frame frame = frameFor(blue, QStringLiteral("photo-0"));
-    frame.slotId = slot.id;
-    SlotGeometry::initialiseFrameInSlot(page, slot, frame);
-    page.frames.append(frame);
-    QVERIFY(SlotGeometry::layoutConsistent(page));
-
-    DocumentSnapshot document;
-    document.pages.append(page);
-    ImageStore store;
-    PageRenderer renderer(store);
-    const auto rendered = renderer.renderPage(document, 0, 150.0);
-    if (!rendered.ok())
-        QFAIL(qPrintable(rendered.error().message));
-    const QImage image = rendered.value();
-
-    const QRectF cell = SlotGeometry::slotCellMm(page, slot);
-    // The rounded corner is the cell corner with a 15 mm radius: (left + 2,
-    // top + 2) lies outside the arc and prints paper white; (left + 9, top + 9)
-    // is inside it and prints the photograph. There is no ring: the clip cuts
-    // the picture, and the paper shows through the cut corner.
-    QVERIFY(isWhite(pixelAtMm(image, 150.0, cell.left() + 2.0, cell.top() + 2.0)));
-    QVERIFY(isBluish(pixelAtMm(image, 150.0, cell.left() + 9.0, cell.top() + 9.0)));
-    QVERIFY(isBluish(pixelAtMm(image, 150.0, cell.center().x(), cell.center().y())));
-    // At mid-edge the photograph reaches the cell edge, so the radius is a
-    // corner clip and not a band around the picture.
-    QVERIFY(isBluish(pixelAtMm(image, 150.0, cell.left() + 0.5, cell.center().y())));
-    QVERIFY(isBluish(pixelAtMm(image, 150.0, cell.center().x(), cell.top() + 0.5)));
 }
 
 void TestSlotLayout::placePhotoOnEmptySlot()
@@ -2019,8 +1884,8 @@ void TestSlotLayout::swapPhotosExchangesPayloads()
 
     // A swap with an empty target is a move.
     Page one = layoutPage(templateNamed(QStringLiteral("n04-grid-2x2")), a4Paper(), false, 1);
-    const auto toEmpty = SlotLayoutEngine::swapPhotos(one, one.frames.at(0).id,
-                                                      one.slotList.at(2).id);
+    const auto toEmpty =
+        SlotLayoutEngine::swapPhotos(one, one.frames.at(0).id, one.slotList.at(2).id);
     QVERIFY(toEmpty.ok());
     QCOMPARE(frameById(toEmpty.value(), one.frames.at(0).id)->slotId, one.slotList.at(2).id);
 }
@@ -2096,37 +1961,33 @@ void TestSlotLayout::placementErrors()
     Page page = layoutPage(templateNamed(QStringLiteral("n04-grid-2x2")), a4Paper(), false, 2);
     const Frame photo = sourceFrame(QStringLiteral("frame-photo"), QStringLiteral("/photos/p.png"));
 
-    const auto missingSlot =
-        SlotLayoutEngine::placePhoto(page, QStringLiteral("missing"), photo);
+    const auto missingSlot = SlotLayoutEngine::placePhoto(page, QStringLiteral("missing"), photo);
     QVERIFY(!missingSlot.ok());
     QCOMPARE(missingSlot.error().code, QStringLiteral("slot-missing"));
 
-    const auto missingFrame = SlotLayoutEngine::movePhoto(
-        page, QStringLiteral("missing"), page.slotList.at(2).id);
+    const auto missingFrame =
+        SlotLayoutEngine::movePhoto(page, QStringLiteral("missing"), page.slotList.at(2).id);
     QVERIFY(!missingFrame.ok());
     QCOMPARE(missingFrame.error().code, QStringLiteral("frame-missing"));
 
-    const auto missingSwap = SlotLayoutEngine::swapPhotos(
-        page, QStringLiteral("missing"), page.slotList.at(2).id);
+    const auto missingSwap =
+        SlotLayoutEngine::swapPhotos(page, QStringLiteral("missing"), page.slotList.at(2).id);
     QVERIFY(!missingSwap.ok());
     QCOMPARE(missingSwap.error().code, QStringLiteral("frame-missing"));
 
     Frame sourceLess = photo;
     sourceLess.id = QStringLiteral("frame-no-source");
     sourceLess.sourcePath.clear();
-    const auto noSource =
-        SlotLayoutEngine::placePhoto(page, page.slotList.at(2).id, sourceLess);
+    const auto noSource = SlotLayoutEngine::placePhoto(page, page.slotList.at(2).id, sourceLess);
     QVERIFY(!noSource.ok());
     QCOMPARE(noSource.error().code, QStringLiteral("frame-source"));
 
     const QList<Frame> duplicate = {photo, photo};
-    const auto duplicated =
-        SlotLayoutEngine::placePhotos(page, page.slotList.at(2).id, duplicate);
+    const auto duplicated = SlotLayoutEngine::placePhotos(page, page.slotList.at(2).id, duplicate);
     QVERIFY(!duplicated.ok());
     QCOMPARE(duplicated.error().code, QStringLiteral("frame-id"));
 
-    const auto badTarget =
-        SlotLayoutEngine::placePhotos(page, QStringLiteral("missing"), {photo});
+    const auto badTarget = SlotLayoutEngine::placePhotos(page, QStringLiteral("missing"), {photo});
     QVERIFY(!badTarget.ok());
     QCOMPARE(badTarget.error().code, QStringLiteral("slot-missing"));
 }
@@ -2162,8 +2023,8 @@ void TestSlotLayout::topUpKeepsExistingPhotos()
     QVERIFY(SlotGeometry::layoutConsistent(result));
 
     // A different template is refused rather than overwriting the page.
-    const auto mismatch = SlotLayoutEngine::applyTemplateKeeping(
-        page, templateNamed(QStringLiteral("n04-grid-2x2")));
+    const auto mismatch =
+        SlotLayoutEngine::applyTemplateKeeping(page, templateNamed(QStringLiteral("n04-grid-2x2")));
     QVERIFY(!mismatch.ok());
     QCOMPARE(mismatch.error().code, QStringLiteral("layout-mismatch"));
 
@@ -2192,10 +2053,8 @@ void TestSlotLayout::fillEmptySlotsWithoutATemplate()
     QVERIFY(filled.ok());
     QCOMPARE(filled.value().frames.size(), 2);
     QCOMPARE(report.emptySlotsAfter, 2);
-    QCOMPARE(frameById(filled.value(), QStringLiteral("free-0"))->slotId,
-             page.slotList.at(0).id);
-    QCOMPARE(frameById(filled.value(), QStringLiteral("free-1"))->slotId,
-             page.slotList.at(1).id);
+    QCOMPARE(frameById(filled.value(), QStringLiteral("free-0"))->slotId, page.slotList.at(0).id);
+    QCOMPARE(frameById(filled.value(), QStringLiteral("free-1"))->slotId, page.slotList.at(1).id);
     QVERIFY(SlotGeometry::layoutConsistent(filled.value()));
 }
 
@@ -2215,7 +2074,7 @@ void TestSlotLayout::publishPageStyleOnly()
     composed.frames[0].cy -= 4.0;
     composed.frames[0].width -= 12.0;
     composed.frames[0].angleDeg = 12.0;
-    QVERIFY(controller.publishPage(composed, QStringLiteral("Elrendezés")).ok());
+    QVERIFY(controller.publishPage(composed, QStringLiteral("Layout")).ok());
     QCOMPARE(controller.undoStack()->count(), 1);
 
     const Page before = controller.document().pages.at(0);
@@ -2232,8 +2091,7 @@ void TestSlotLayout::publishPageStyleOnly()
     const auto restyled = SlotLayoutEngine::setStyle(before, style);
     if (!restyled.ok())
         QFAIL(qPrintable(restyled.error().message));
-    const auto published =
-        controller.publishPage(restyled.value(), QStringLiteral("Szegély beállítása"));
+    const auto published = controller.publishPage(restyled.value(), QStringLiteral("Set gap"));
     if (!published.ok())
         QFAIL(qPrintable(published.error().message));
     QCOMPARE(controller.undoStack()->count(), 2);
@@ -2251,12 +2109,11 @@ void TestSlotLayout::publishPageStyleOnly()
     QVERIFY(near((afterFrame.cy - afterCell.center().y()) / afterCell.height(), relY));
     // The frame is turned, so the size follows one uniform scale and keeps its
     // aspect ratio instead of being sheared by the cell's new shape.
-    const double uniform = std::sqrt((afterCell.width() / beforeCell.width())
-                                     * (afterCell.height() / beforeCell.height()));
+    const double uniform = std::sqrt((afterCell.width() / beforeCell.width()) *
+                                     (afterCell.height() / beforeCell.height()));
     QVERIFY(near(afterFrame.width, beforeFrame.width * uniform));
     QVERIFY(near(afterFrame.height, beforeFrame.height * uniform));
-    QVERIFY(near(afterFrame.width / afterFrame.height,
-                 beforeFrame.width / beforeFrame.height));
+    QVERIFY(near(afterFrame.width / afterFrame.height, beforeFrame.width / beforeFrame.height));
     QCOMPARE(afterFrame.angleDeg, 12.0);
     // The composition was not re-fitted onto the cell.
     QVERIFY(!SlotGeometry::slotGeometryMatches(after, afterFrame));
@@ -2289,7 +2146,7 @@ void TestSlotLayout::publishPageFramesAndSlots()
     QVERIFY(placed.ok());
     page = placed.value();
 
-    const auto published = controller.publishPage(page, QStringLiteral("Sablon alkalmazása"));
+    const auto published = controller.publishPage(page, QStringLiteral("Apply template"));
     QVERIFY(published.ok());
     QCOMPARE(controller.undoStack()->count(), 1);
     QVERIFY(controller.document().pages.at(0) == page);
@@ -2396,7 +2253,7 @@ void TestSlotLayout::validatorErrorCodes()
     big.marginMm = 500.0;
     QCOMPARE(codeOf(page.slotList, page.frames, big), QStringLiteral("layout-slot-style"));
     SlotStyle nan;
-    nan.cornerRadiusMm = std::numeric_limits<double>::quiet_NaN();
+    nan.gutterMm = std::numeric_limits<double>::quiet_NaN();
     QCOMPARE(codeOf(page.slotList, page.frames, nan), QStringLiteral("layout-slot-style"));
 
     ApplyLayoutEdit badIndex;
@@ -2456,7 +2313,6 @@ void TestSlotLayout::zeroMarginIsNotAutomatic()
     // corner radius, and loads back as automatic.
     Page autoPage = pageWith(a4Paper(), false);
     autoPage.slotList.append(slot);
-    autoPage.slotStyle.cornerRadiusMm = 2.0;
     DocumentSnapshot autoDoc;
     autoDoc.pages.append(autoPage);
     const QByteArray autoJson = ProjectStore::serialize(autoDoc, QString());
@@ -2586,13 +2442,11 @@ void TestSlotLayout::repairSanitisesTheStyle()
 
     page.slotStyle.marginMm = 500.0;
     page.slotStyle.gutterMm = -4.0;
-    page.slotStyle.cornerRadiusMm = 100.0;
     const auto repaired = SlotLayoutEngine::repair(page);
     QVERIFY(repaired.ok());
     const Page &result = repaired.value();
     QCOMPARE(result.slotStyle.marginMm.value_or(-1.0), SlotGeometry::kMaxMarginMm);
     QCOMPARE(result.slotStyle.gutterMm.value_or(-1.0), 0.0);
-    QCOMPARE(result.slotStyle.cornerRadiusMm, SlotGeometry::kMaxCornerRadiusMm);
     QVERIFY(SlotGeometry::layoutConsistent(result));
 
     // A non-finite gap is corruption, so it becomes automatic again.
@@ -2648,8 +2502,7 @@ void TestSlotLayout::repairSanitisesUnusedPhotos()
     Page many = pageWith(a4Paper(), false);
     for (int i = 0; i < kMaxUnusedPhotos + 20; ++i) {
         many.unusedPhotos.append(
-            PhotoSource{QStringLiteral("/photos/unused-%1.jpg").arg(i),
-                        QByteArray::number(i)});
+            PhotoSource{QStringLiteral("/photos/unused-%1.jpg").arg(i), QByteArray::number(i)});
     }
     const auto capped = SlotLayoutEngine::repair(many);
     QVERIFY(capped.ok());
@@ -2732,8 +2585,7 @@ void TestSlotLayout::layoutFreeSaveBytesAreStable()
         QFAIL(qPrintable(loaded.error().message));
 
     const QByteArray firstBytes = ProjectStore::serialize(document, dir.path());
-    const QByteArray secondBytes =
-        ProjectStore::serialize(loaded.value().document, dir.path());
+    const QByteArray secondBytes = ProjectStore::serialize(loaded.value().document, dir.path());
     // A layout-free project has no new keys and re-serialises byte for byte.
     QCOMPARE(firstBytes, secondBytes);
     QVERIFY(!firstBytes.contains("\"layout\""));
@@ -2765,8 +2617,8 @@ void TestSlotLayout::nanUnitRectIsDropped()
     QRectF nanRect = slot.unitRect;
     QVERIFY(!SlotGeometry::sanitiseUnitRect(&nanRect));
     QVERIFY(!SlotGeometry::unitRectIsValid(slot.unitRect));
-    QVERIFY(SlotGeometry::cellFromUnitRect(slot.unitRect, QSizeF(210.0, 297.0), 10.0, 10.0)
-                .isEmpty());
+    QVERIFY(
+        SlotGeometry::cellFromUnitRect(slot.unitRect, QSizeF(210.0, 297.0), 10.0, 10.0).isEmpty());
 }
 
 void TestSlotLayout::twelveSlotsRoundTrip()
@@ -2777,8 +2629,8 @@ void TestSlotLayout::twelveSlotsRoundTrip()
         slot.id = QStringLiteral("slot-%1").arg(i);
         slot.unitRect = QRectF((i % 4) * 0.25, (i / 4) * (1.0 / 3.0), 0.25, 1.0 / 3.0);
         page.slotList.append(slot);
-        Frame frame = sourceFrame(QStringLiteral("frame-%1").arg(i),
-                                  QStringLiteral("/photos/%1.png").arg(i));
+        Frame frame =
+            sourceFrame(QStringLiteral("frame-%1").arg(i), QStringLiteral("/photos/%1.png").arg(i));
         frame.slotId = slot.id;
         page.frames.append(frame);
     }

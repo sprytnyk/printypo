@@ -7,11 +7,13 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSet>
 #include <QSettings>
 #include <QStatusBar>
 #include <QTemporaryDir>
 #include <QTranslator>
+#include <QXmlStreamReader>
 #include <QtTest>
 
 #include <tuple>
@@ -21,20 +23,19 @@ using namespace pp;
 namespace {
 
 /// Source strings, so the comparison is against what the code actually says.
-const QString kPrint = QStringLiteral("Nyomtatás");
-const QString kAbout = QStringLiteral("Névjegy");
+const QString kPrint = QStringLiteral("Print");
+const QString kAbout = QStringLiteral("About");
 
 /// The messages that carry a count and therefore have plural forms.
-const QString kPages = QStringLiteral("%n oldal nyomtatása");
-const QString kPageTooltip = QStringLiteral("%1 · %n fotó");
+const QString kPages = QStringLiteral("Print %n page");
+const QString kPageTooltip = QStringLiteral("%1 · %n photo");
 
 /// The browser's result counter. It is counted as well, so every catalogue
 /// needs a numerus entry for it.
-const QString kEffectCount = QStringLiteral("%n effekt");
 
 /// The position of a photo on the page. It is an index, not a count, so it
 /// carries a plain %1 and has no plural forms.
-const QString kPhotoIndex = QStringLiteral("%1. fotó");
+const QString kPhotoIndex = QStringLiteral("Photo %1");
 
 QString translated(const char *context, const QString &source)
 {
@@ -44,15 +45,6 @@ QString translated(const char *context, const QString &source)
 QString translatedWithCount(const char *context, const QString &source, int count)
 {
     return QCoreApplication::translate(context, source.toUtf8().constData(), nullptr, count);
-}
-
-/// What an untranslated message looks like: the source text with %n expanded,
-/// which is what Qt produces when no catalogue has an entry for it. Comparing a
-/// counted translation against the bare source is not enough, because
-/// QCoreApplication::translate substitutes %n in the source as well.
-QString hungarianFallback(const QString &source, int count)
-{
-    return QString(source).replace(QStringLiteral("%n"), QString::number(count));
 }
 
 QString cataloguePath(const QString &code)
@@ -85,6 +77,11 @@ public:
     InstalledCatalogue &operator=(const InstalledCatalogue &) = delete;
 
     bool loaded() const { return m_loaded; }
+    bool contains(const QString &source, int count = -1) const
+    {
+        return !m_translator.translate("PhotoPrint", source.toUtf8().constData(), nullptr, count)
+                    .isEmpty();
+    }
 
 private:
     QTranslator m_translator;
@@ -101,20 +98,20 @@ private slots:
     void initTestCase();
     void translationFileLoads_data();
     void translationFileLoads();
+    void everyEnglishKeyExistsInEveryCatalogue();
     void languageSettingRoundTrips();
-    void systemLocaleIsTheFallback();
-    void unsupportedLocaleFallsBackToHungarian_data();
-    void unsupportedLocaleFallsBackToHungarian();
+    void retiredLanguageFallsBackToEnglish();
+    void englishIsTheDefault();
+    void unsupportedLocaleFallsBackToEnglish_data();
+    void unsupportedLocaleFallsBackToEnglish();
     void installedTranslatorChangesTheInterface();
-    void languageMenuIsInTheMenuBar();
+    void languageMenuIsInFile();
     void choosingALanguageAppliesImmediately();
     void singularFormIsUsedForOne_data();
     void singularFormIsUsedForOne();
     void pageTooltipKeepsThePaperAndPluralises();
     void everyCatalogueTranslatesCountedMessages_data();
     void everyCatalogueTranslatesCountedMessages();
-    void everyCatalogueTranslatesTheEffectBrowser_data();
-    void everyCatalogueTranslatesTheEffectBrowser();
     void everyCatalogueTranslatesThePhotoIndex_data();
     void everyCatalogueTranslatesThePhotoIndex();
     void everyCatalogueTranslatesTheLayoutMessages_data();
@@ -127,16 +124,10 @@ private slots:
     void everyCatalogueTranslatesTheSheetToolMessages();
     void everyCataloguePluralisesTheSheetToolCounts_data();
     void everyCataloguePluralisesTheSheetToolCounts();
-    void everyCatalogueTranslatesTheBackgroundMessages_data();
-    void everyCatalogueTranslatesTheBackgroundMessages();
-    void everyCatalogueTranslatesTheStickerMessages_data();
-    void everyCatalogueTranslatesTheStickerMessages();
-    void everyCatalogueTranslatesTheTextMessages_data();
-    void everyCatalogueTranslatesTheTextMessages();
     void everyCatalogueDroppedTheClippedBadge_data();
     void everyCatalogueDroppedTheClippedBadge();
-    void sourceLanguageInstallsTheQtCatalogue();
-    void hungarianSourceSubstitutesTheCount();
+    void hungarianInstallsTheQtCatalogue();
+    void hungarianCatalogueSubstitutesTheCount();
     void repeatedLanguageSwitchingLeavesTranslatorsUnparented();
 
 private:
@@ -171,16 +162,59 @@ void TestI18n::translationFileLoads()
     // The print button and the About title are the first things a user reads.
     for (const QString &source : {kPrint, kAbout}) {
         const QString text = translator.translate("PhotoPrint", source.toUtf8().constData());
-        QVERIFY2(!text.isEmpty(), qPrintable(QStringLiteral("%1: empty translation of %2")
-                                                 .arg(code, source)));
-        QVERIFY2(text != source, qPrintable(QStringLiteral("%1: %2 is still Hungarian")
-                                                .arg(code, source)));
+        QVERIFY2(!text.isEmpty(),
+                 qPrintable(QStringLiteral("%1: empty translation of %2").arg(code, source)));
+        QVERIFY2(text != source,
+                 qPrintable(QStringLiteral("%1: %2 is still English").arg(code, source)));
     }
 
     // Every shipped file carries the whole context, not a handful of strings.
-    QVERIFY2(translator.translate("PhotoPrint", "Nyelv") != QStringLiteral("Nyelv"),
+    QVERIFY2(translator.translate("PhotoPrint", "Language") != QStringLiteral("Language"),
              qPrintable(QStringLiteral("%1: language menu title missing").arg(code)));
-    QVERIFY(translator.translate("PhotoPrint", "Súgó") != QStringLiteral("Súgó"));
+    QVERIFY(translator.translate("PhotoPrint", "&Help") != QStringLiteral("&Help"));
+}
+
+void TestI18n::everyEnglishKeyExistsInEveryCatalogue()
+{
+    QFile source(QStringLiteral(PHOTOPRINT_SOURCE_DIR "/resources/i18n/photoprint_en.ts"));
+    QVERIFY(source.open(QIODevice::ReadOnly));
+    QXmlStreamReader xml(&source);
+    QList<QPair<QString, bool>> keys;
+    bool numerus = false;
+    while (!xml.atEnd()) {
+        xml.readNext();
+        if (xml.isStartElement() && xml.name() == QLatin1String("message"))
+            numerus = xml.attributes().value(QLatin1String("numerus")) == QLatin1String("yes");
+        if (xml.isStartElement() && xml.name() == QLatin1String("source"))
+            keys.append({xml.readElementText(), numerus});
+    }
+    QVERIFY2(!xml.hasError(), qPrintable(xml.errorString()));
+    QVERIFY(!keys.isEmpty());
+
+    const QRegularExpression placeholders(QStringLiteral("%n|%L?[0-9]+"));
+    const auto placeholderSet = [&placeholders](const QString &text) {
+        QSet<QString> found;
+        auto matches = placeholders.globalMatch(text);
+        while (matches.hasNext())
+            found.insert(matches.next().captured());
+        return found;
+    };
+    QStringList codes = i18n::targetCodes();
+    codes.prepend(QStringLiteral("en"));
+    for (const QString &code : codes) {
+        QTranslator translator;
+        QVERIFY2(translator.load(cataloguePath(code)), qPrintable(code));
+        for (const auto &[key, counted] : keys) {
+            const QList<int> counts = counted ? QList<int>{1, 2, 5, 21} : QList<int>{-1};
+            for (int count : counts) {
+                const QString translated =
+                    translator.translate("PhotoPrint", key.toUtf8().constData(), nullptr, count);
+                const QString where = QStringLiteral("%1: %2 (count %3)").arg(code, key).arg(count);
+                QVERIFY2(!translated.isEmpty(), qPrintable(where));
+                QVERIFY2(placeholderSet(translated) == placeholderSet(key), qPrintable(where));
+            }
+        }
+    }
 }
 
 void TestI18n::languageSettingRoundTrips()
@@ -194,40 +228,55 @@ void TestI18n::languageSettingRoundTrips()
 
     // An explicit Hungarian choice survives a supported system locale.
     i18n::saveLanguage(QStringLiteral("hu"));
-    QCOMPARE(i18n::selectedLanguage(), QString());
+    QCOMPARE(i18n::selectedLanguage(), QStringLiteral("hu"));
     QCOMPARE(QSettings().value(QStringLiteral("language")).toString(), QStringLiteral("hu"));
 
     QSettings().remove(QStringLiteral("language"));
     QVERIFY(!QSettings().contains(QStringLiteral("language")));
+    QSettings().setValue(QStringLiteral("language"), QString());
+    QCOMPARE(i18n::selectedLanguage(), QStringLiteral("hu"));
+    QSettings().remove(QStringLiteral("language"));
 }
 
-void TestI18n::systemLocaleIsTheFallback()
+void TestI18n::englishIsTheDefault()
 {
     QSettings().remove(QStringLiteral("language"));
-    // Nothing saved: the system locale decides, and an unsupported one lands on
-    // Hungarian, which is what resolveLocale() reports as an empty code.
-    QCOMPARE(i18n::selectedLanguage(), i18n::resolveLocale(QLocale::system().name()));
-    QCOMPARE(i18n::resolveLocale(QStringLiteral("ko_KR")), QString());
+    // Nothing saved uses English regardless of the system locale.
+    QCOMPARE(i18n::selectedLanguage(), QStringLiteral("en"));
+    QCOMPARE(i18n::resolveLocale(QStringLiteral("ko_KR")), QStringLiteral("en"));
 }
 
-void TestI18n::unsupportedLocaleFallsBackToHungarian_data()
+void TestI18n::retiredLanguageFallsBackToEnglish()
+{
+    QSettings().setValue(QStringLiteral("language"), QStringLiteral("ru"));
+    QCOMPARE(i18n::selectedLanguage(), QStringLiteral("en"));
+    QVERIFY(!QTranslator().load(cataloguePath(QStringLiteral("ru"))));
+    QSettings().remove(QStringLiteral("language"));
+
+    const InstalledCatalogue ukrainian(QStringLiteral("uk"));
+    QVERIFY(ukrainian.loaded());
+}
+
+void TestI18n::unsupportedLocaleFallsBackToEnglish_data()
 {
     QTest::addColumn<QString>("locale");
     QTest::addColumn<QString>("expected");
 
-    QTest::newRow("korean") << QStringLiteral("ko_KR") << QString();
-    QTest::newRow("hungarian") << QStringLiteral("hu_HU") << QString();
-    QTest::newRow("traditional chinese") << QStringLiteral("zh_TW") << QString();
-    QTest::newRow("empty") << QString() << QString();
+    QTest::newRow("korean") << QStringLiteral("ko_KR") << QStringLiteral("en");
+    QTest::newRow("hungarian") << QStringLiteral("hu_HU") << QStringLiteral("hu");
+    QTest::newRow("traditional chinese") << QStringLiteral("zh_TW") << QStringLiteral("en");
+    QTest::newRow("empty") << QString() << QStringLiteral("en");
     QTest::newRow("german plain") << QStringLiteral("de") << QStringLiteral("de");
     QTest::newRow("austrian") << QStringLiteral("de_AT") << QStringLiteral("de");
     QTest::newRow("brazilian") << QStringLiteral("pt_BR") << QStringLiteral("pt");
     QTest::newRow("simplified chinese") << QStringLiteral("zh_CN") << QStringLiteral("zh_CN");
     QTest::newRow("chinese hans") << QStringLiteral("zh_Hans") << QStringLiteral("zh_CN");
     QTest::newRow("english uk") << QStringLiteral("en_GB") << QStringLiteral("en");
+    QTest::newRow("ukrainian") << QStringLiteral("uk_UA") << QStringLiteral("uk");
+    QTest::newRow("russian") << QStringLiteral("ru_RU") << QStringLiteral("en");
 }
 
-void TestI18n::unsupportedLocaleFallsBackToHungarian()
+void TestI18n::unsupportedLocaleFallsBackToEnglish()
 {
     QFETCH(QString, locale);
     QFETCH(QString, expected);
@@ -235,14 +284,11 @@ void TestI18n::unsupportedLocaleFallsBackToHungarian()
 
     // An unsupported language leaves the interface in the source language.
     QVERIFY(i18n::installLanguage(locale));
-    if (expected.isEmpty()) {
-        QVERIFY(i18n::activeLanguage().isEmpty());
+    QCOMPARE(i18n::activeLanguage(), expected);
+    if (expected == QStringLiteral("en"))
         QCOMPARE(translated("PhotoPrint", kPrint), kPrint);
-    } else {
-        QCOMPARE(i18n::activeLanguage(), expected);
-    }
     i18n::installLanguage(QString());
-    QVERIFY(i18n::activeLanguage().isEmpty());
+    QCOMPARE(i18n::activeLanguage(), QStringLiteral("en"));
     QCOMPARE(translated("PhotoPrint", kPrint), kPrint);
 }
 
@@ -258,13 +304,13 @@ void TestI18n::installedTranslatorChangesTheInterface()
     QVERIFY(translated("PhotoPrint", kPrint) != kPrint);
     QVERIFY(translated("PhotoPrint", kAbout) != kAbout);
 
-    // Hungarian needs no translator at all.
+    // Returning to English also loads its plural forms.
     QVERIFY(i18n::installLanguage(QString()));
-    QVERIFY(i18n::activeLanguage().isEmpty());
+    QCOMPARE(i18n::activeLanguage(), QStringLiteral("en"));
     QCOMPARE(translated("PhotoPrint", kPrint), kPrint);
 }
 
-void TestI18n::languageMenuIsInTheMenuBar()
+void TestI18n::languageMenuIsInFile()
 {
     QSettings().remove(QStringLiteral("language"));
     MainWindow window;
@@ -273,12 +319,13 @@ void TestI18n::languageMenuIsInTheMenuBar()
 
     QMenu *languageMenu = window.findChild<QMenu *>(QStringLiteral("languageMenu"));
     QVERIFY2(languageMenu, "the Nyelv menu is missing");
-    QVERIFY2(window.menuBar()->actions().contains(languageMenu->menuAction()),
-             "the language menu must be a top-level menu, not hidden under Help");
+    QVERIFY(!window.menuBar()->actions().contains(languageMenu->menuAction()));
+    QVERIFY(window.menuBar()->actions().first()->menu()->actions().contains(
+        languageMenu->menuAction()));
 
     QMenu *helpMenu = nullptr;
     for (QAction *action : window.menuBar()->actions()) {
-        if (action->menu() && action->text() == QStringLiteral("Súgó"))
+        if (action->menu() && action->menu()->objectName() == QStringLiteral("helpMenu"))
             helpMenu = action->menu();
     }
     QVERIFY2(helpMenu, "the Help menu is missing");
@@ -287,6 +334,7 @@ void TestI18n::languageMenuIsInTheMenuBar()
     const QList<QAction *> languages = languageMenu->actions();
     QCOMPARE(languages.size(), i18n::targetCodes().size() + 1);
     QCOMPARE(languages.first()->text(), QStringLiteral("English"));
+    QCOMPARE(languages.at(1)->text(), QStringLiteral("Українська"));
     QCOMPARE(languages.last()->text(), QStringLiteral("Magyar"));
 
     int checked = 0;
@@ -331,10 +379,12 @@ void TestI18n::choosingALanguageAppliesImmediately()
     bool helpTranslated = false;
     bool languageTranslated = false;
     for (QAction *action : window.menuBar()->actions()) {
-        if (action->text() == QStringLiteral("Hilfe"))
+        if (action->text() == QStringLiteral("&Hilfe"))
             helpTranslated = true;
-        if (action->text() == QStringLiteral("Sprache"))
-            languageTranslated = true;
+        if (action->menu()) {
+            for (QAction *child : action->menu()->actions())
+                languageTranslated |= child->text() == QStringLiteral("Sprache");
+        }
     }
     QVERIFY2(helpTranslated, "the Help menu kept its old language");
     QVERIFY2(languageTranslated, "the language menu kept its old title");
@@ -383,15 +433,14 @@ void TestI18n::singularFormIsUsedForOne()
 
 void TestI18n::pageTooltipKeepsThePaperAndPluralises()
 {
-    // The page list tooltip is "%1 · %n fotó": the paper name stays a
+    // The page list tooltip is "%1 · %n photo": the paper name stays a
     // placeholder and the photo count is the numerus argument.
     for (const auto &[code, one, two] :
          {std::tuple<QString, QString, QString>{QStringLiteral("en"),
-                                               QStringLiteral("A4 · 1 photo"),
-                                               QStringLiteral("A4 · 2 photos")},
-          std::tuple<QString, QString, QString>{QStringLiteral("de"),
-                                               QStringLiteral("A4 · 1 Foto"),
-                                               QStringLiteral("A4 · 2 Fotos")}}) {
+                                                QStringLiteral("A4 · 1 photo"),
+                                                QStringLiteral("A4 · 2 photos")},
+          std::tuple<QString, QString, QString>{QStringLiteral("de"), QStringLiteral("A4 · 1 Foto"),
+                                                QStringLiteral("A4 · 2 Fotos")}}) {
         InstalledCatalogue catalogue(code);
         QVERIFY2(catalogue.loaded(), qPrintable(code));
         const QString singular =
@@ -424,13 +473,14 @@ void TestI18n::everyCatalogueTranslatesCountedMessages()
     // Hungarian fallback, or one without the number in it, would mean the
     // entry was never converted. A leftover %n cannot be observed from here:
     // QCoreApplication::translate substitutes it before the text comes back.
-    for (const QString &source : {kPages, kPageTooltip, kEffectCount}) {
+    for (const QString &source : {kPages, kPageTooltip}) {
         for (const int count : {1, 2, 5, 22}) {
             const QString text = translatedWithCount("PhotoPrint", source, count);
-            const QString where = QStringLiteral("%1, count %2, %3").arg(code).arg(count).arg(source);
+            const QString where =
+                QStringLiteral("%1, count %2, %3").arg(code).arg(count).arg(source);
             QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(": empty")));
-            QVERIFY2(text != hungarianFallback(source, count),
-                     qPrintable(where + QStringLiteral(": still the Hungarian fallback")));
+            QVERIFY2(catalogue.contains(source, count),
+                     qPrintable(where + QStringLiteral(": catalogue entry is missing")));
             // %1 is the paper name and stays a placeholder here; it can itself
             // hold the digits of the count ("%1 · 1 photo"), so it is taken out
             // before the count is looked for.
@@ -441,61 +491,6 @@ void TestI18n::everyCatalogueTranslatesCountedMessages()
             // when the source has it.
             QCOMPARE(text.contains(QStringLiteral("%1")), source.contains(QStringLiteral("%1")));
         }
-    }
-}
-
-void TestI18n::everyCatalogueTranslatesTheEffectBrowser_data()
-{
-    QTest::addColumn<QString>("code");
-    for (const QString &code : i18n::targetCodes())
-        QTest::newRow(qPrintable(code)) << code;
-}
-
-void TestI18n::everyCatalogueTranslatesTheEffectBrowser()
-{
-    QFETCH(QString, code);
-
-    InstalledCatalogue catalogue(code);
-    QVERIFY2(catalogue.loaded(), qPrintable(code));
-
-    // Every new browser and busy-overlay string, plus the category labels.
-    // Retró is deliberately absent: "Retro" is the same word in several target
-    // languages, so it cannot be told apart from the source fallback. Every
-    // string here has a genuinely different translation in all ten catalogues.
-    for (const QString &source : {
-             QStringLiteral("Effekt kiválasztása"),
-             QStringLiteral("Új effekt választása"),
-             QStringLiteral("Effekt erőssége"),
-             QStringLiteral("Effektek"),
-             QStringLiteral("Keresés név vagy kategória szerint"),
-             QStringLiteral("Keresés"),
-             QStringLiteral("Kategóriák"),
-             QStringLiteral("Az előnézet hozzávetőleges"),
-             QStringLiteral("lassú"),
-             QStringLiteral("Nincs találat."),
-             QStringLiteral("Alkalmaz"),
-             QStringLiteral("Korábbi megjelenés"),
-             QStringLiteral("Ez az effekt teljes erősséggel jelenik meg."),
-             QStringLiteral("Az eredeti kép effekt nélkül."),
-             QStringLiteral("Feldolgozás…"),
-             QStringLiteral("Mégsem"),
-             QStringLiteral("Alap"),
-             QStringLiteral("Fekete-fehér"),
-             QStringLiteral("Szín"),
-             QStringLiteral("Elmosás"),
-             QStringLiteral("Élesség"),
-             QStringLiteral("Művészi"),
-             QStringLiteral("Torzítás"),
-             QStringLiteral("Fény"),
-             QStringLiteral("Szemcse"),
-             QStringLiteral("Nyomat"),
-             QStringLiteral("Ragyogás"),
-         }) {
-        const QString text = translated("PhotoPrint", source);
-        const QString where = QStringLiteral("%1: %2").arg(code, source);
-        QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(" is empty")));
-        QVERIFY2(text != source,
-                 qPrintable(where + QStringLiteral(" is still the Hungarian source")));
     }
 }
 
@@ -518,8 +513,8 @@ void TestI18n::everyCatalogueTranslatesThePhotoIndex()
     const QString text = translated("PhotoPrint", kPhotoIndex).arg(4);
     const QString where = QStringLiteral("%1: %2").arg(code, kPhotoIndex);
     QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(" is empty")));
-    QVERIFY2(text != QStringLiteral("4. fotó"),
-             qPrintable(where + QStringLiteral(" is still Hungarian")));
+    QVERIFY2(catalogue.contains(kPhotoIndex),
+             qPrintable(where + QStringLiteral(" is missing from the catalogue")));
     QVERIFY2(text.contains(QLatin1Char('4')),
              qPrintable(where + QStringLiteral(" lost the index")));
     QVERIFY2(!text.contains(QStringLiteral("%1")),
@@ -544,26 +539,26 @@ void TestI18n::everyCatalogueTranslatesTheLayoutMessages()
     // picker or the canvas can show. Internal codes and diagnostics are English
     // and are not in this list.
     for (const QString &source : {
-             QStringLiteral("Egy lapon legfeljebb 12 hely lehet."),
-             QStringLiteral("A sablonban minden fotóhoz pontosan egy helynek kell tartoznia."),
-             QStringLiteral("A sablon egyik helye érvénytelen."),
-             QStringLiteral("Ehhez a laphoz még nincs elrendezés."),
-             QStringLiteral("Ehhez a laphoz másik elrendezés tartozik."),
-             QStringLiteral("Ez a hely már nem létezik."),
-             QStringLiteral("Egy fotó nem található ezen a lapon."),
-             QStringLiteral("A fotónak nincs forrásfájlja."),
-             QStringLiteral("Az elrendezés nem építhető fel ezen a lapon."),
-             QStringLiteral("A hely azonosítója üres vagy ismétlődik."),
-             QStringLiteral("A hely a lapon kívülre esik."),
-             QStringLiteral("Egy fotó olyan helyre hivatkozik, amely nem létezik."),
-             QStringLiteral("Két fotó nem kerülhet ugyanabba a helybe."),
-             QStringLiteral("A margó, a szegély vagy a sarok lekerekítése érvénytelen."),
+             QStringLiteral("A page can hold at most 12 slots."),
+             QStringLiteral("A template must have exactly one slot for every photo."),
+             QStringLiteral("One of the template's slots is invalid."),
+             QStringLiteral("This page does not have a layout yet."),
+             QStringLiteral("This page already uses a different layout."),
+             QStringLiteral("That slot no longer exists."),
+             QStringLiteral("A photo on this page cannot be found."),
+             QStringLiteral("The photo has no source file."),
+             QStringLiteral("The layout cannot be built on this page."),
+             QStringLiteral("A slot identifier is empty or repeated."),
+             QStringLiteral("A slot falls outside the page."),
+             QStringLiteral("A photo refers to a slot that does not exist."),
+             QStringLiteral("Two photos cannot occupy the same slot."),
+             QStringLiteral("The margin, gap or corner radius value is invalid."),
          }) {
         const QString text = translated("PhotoPrint", source);
         const QString where = QStringLiteral("%1: %2").arg(code, source);
         QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(" is empty")));
-        QVERIFY2(text != source,
-                 qPrintable(where + QStringLiteral(" is still the Hungarian source")));
+        QVERIFY2(catalogue.contains(source),
+                 qPrintable(where + QStringLiteral(" is missing from the catalogue")));
     }
 }
 
@@ -586,77 +581,79 @@ void TestI18n::everyCatalogueTranslatesTheSlotUiMessages()
     // surplus/drop messages, plus the layout panel's own controls and one-line
     // explanations.
     for (const QString &source : {
-             QStringLiteral("Húzd ide a fotót"),
-             QStringLiteral("Fotó beillesztése"),
-             QStringLiteral("Fotó áthelyezése"),
-             QStringLiteral("Képek cseréje"),
-             QStringLiteral("Fotó leválasztása"),
-             QStringLiteral("Hely ürítése"),
-             QStringLiteral("Jelenlegi elrendezés: %1"),
-             QStringLiteral("Jelenlegi elrendezés"),
-             QStringLiteral("Ez az elrendezés már a lapon van."),
-             QStringLiteral("A többi fotó új lapra került."),
-             QStringLiteral("Csere"),
-             QStringLiteral("Elrendezés"),
+             QStringLiteral("Drag a photo here"),
+             QStringLiteral("Insert photo"),
+             QStringLiteral("Move photo"),
+             QStringLiteral("Swap photos"),
+             QStringLiteral("Detach photo"),
+             QStringLiteral("Clear cell"),
+             QStringLiteral("Current layout: %1"),
+             QStringLiteral("Current layout"),
+             QStringLiteral("This layout is already on the page."),
+             QStringLiteral("The remaining photos were placed on a new page."),
+             QStringLiteral("Replace"),
+             QStringLiteral("Layout"),
              // The contextual inspector: its tabs, the section explanation and
              // the accessible name of the whole tab strip.
-             QStringLiteral("Fotó"),
-             QStringLiteral("Beállítások"),
-             QStringLiteral("Az üres hely a lap egy kivágott része; ide egy fotó kerül."),
-             QStringLiteral("Saját elrendezés"),
-             QStringLiteral("Külső margó"),
-             QStringLiteral("Automatikus"),
-             QStringLiteral("Szegély"),
-             QStringLiteral("Automatikus esetén a szegély a margót követi. A 0 mm-es "
-                            "szegélynél a fotók összeérnek."),
-             QStringLiteral("Sarok lekerekítése"),
-             QStringLiteral("Hely hozzáadása"),
-             QStringLiteral("Hely törlése"),
-             QStringLiteral("Elrendezés megszüntetése"),
-             QStringLiteral("Sablonok…"),
-             QStringLiteral("Állapot"),
-             QStringLiteral("Üres"),
-             QStringLiteral("Foglalt"),
-             QStringLiteral("Levágás"),
-             QStringLiteral("Elrendezés: %1"),
-             QStringLiteral("A fotók megmaradnak a helyükön."),
-             QStringLiteral("A többi hely a helyén marad."),
-             QStringLiteral("A fotó szabadon marad a lapon, a többi hely a helyén marad."),
-             QStringLiteral("Az elrendezés megszűnt."),
-             QStringLiteral("Az elrendezés megszűnt, a fotó a lapon marad."),
-             QStringLiteral("Az elrendezés megszűnik, a fotók szabadon maradnak a helyükön."),
-             QStringLiteral("Margó beállítása"),
-             QStringLiteral("Szegély beállítása"),
+             QStringLiteral("Photo"),
+             QStringLiteral("Settings"),
+             QStringLiteral("An empty section is a cut-out on the page; a photo goes here."),
+             QStringLiteral("Custom layout"),
+             QStringLiteral("Outer margin"),
+             QStringLiteral("Automatic"),
+             QStringLiteral("Gap between photos"),
+             QStringLiteral(
+                 "The outer margin is the space between the paper edge and the photos. The gap is "
+                 "between photos. Auto matches the outer margin, and 0 mm makes the photos touch."),
+             QStringLiteral("Add cell"),
+             QStringLiteral("Delete cell"),
+             QStringLiteral("Dissolve layout"),
+             QStringLiteral("Templates…"),
+             QStringLiteral("Status"),
+             QStringLiteral("Empty"),
+             QStringLiteral("Occupied"),
+             QStringLiteral("Clipping"),
+             QStringLiteral("Layout: %1"),
+             QStringLiteral("The photos stay where they are."),
+             QStringLiteral("The other cells stay where they are."),
+             QStringLiteral("The photo stays on the page as a free photo. The other cells stay "
+                            "where they are."),
+             QStringLiteral("The layout is gone."),
+             QStringLiteral("The layout is gone and the photo stays on the page."),
+             QStringLiteral(
+                 "The layout goes away and the photos stay where they are as free photos."),
+             QStringLiteral("Set margin"),
+             QStringLiteral("Set gap"),
              // The compact photo-rotation control and the section reset.
-             QStringLiteral("Kép forgatása"),
-             QStringLiteral("Kép visszahelyezése"),
-             QStringLiteral("A fotót a helyére igazítja."),
-             QStringLiteral("A kép egy része le van vágva."),
-             QStringLiteral("A fotó egy része kilóg a helyből."),
-             QStringLiteral("A fotó teljes egészében a helyen van."),
-             QStringLiteral("Nincs fotó a helyen."),
+             QStringLiteral("Photo rotation"),
+             QStringLiteral("Put the photo back"),
+             QStringLiteral("Fits the photo back onto its place."),
+             QStringLiteral("Part of the photo is clipped."),
+             QStringLiteral("Part of the photo is outside the section."),
+             QStringLiteral("The whole photo is inside the section."),
+             QStringLiteral("There is no photo in the section."),
              // The library keeps a photograph that left the page.
-             QStringLiteral("Nincs a lapon"),
-             QStringLiteral("Fel nem használt fotó %1: %2"),
-             QStringLiteral("Eltávolítás a könyvtárból"),
-             QStringLiteral("A lapról eltávolított fotók itt maradnak, és visszahúzhatók. A listáról a Delete gombbal vagy a jobb klikk menüvel távolíthatók el."),
-             QStringLiteral("A könyvtár megtelt. Előbb törölj egy fotót a listáról."),
-             QStringLiteral("Fotó visszahelyezése"),
-             QStringLiteral("Fotó levétele a lapról"),
-             QStringLiteral("Fotó eltávolítása a könyvtárból"),
+             QStringLiteral("Unused photo %1: %2"),
+             QStringLiteral("Remove from library"),
+             QStringLiteral("The library is full. Remove a photo from the list first."),
+             QStringLiteral("Return photo to its cell"),
+             QStringLiteral("Take the photo off the page"),
+             QStringLiteral("Remove photo from library"),
              // The two crop-mode instructions.
-             QStringLiteral("A kivágás a hely ablakában mozgatja a képet. Görgő: nagyítás. Kész: kilépés."),
-             QStringLiteral("Húzd a sarkot a kivágáshoz, a fogantyú forgatja a képet. Görgő: nagyítás. Kész: kilépés."),
-             QStringLiteral("Balra 90°"),
-             QStringLiteral("Jobbra 90°"),
-             QStringLiteral("Alaphelyzet"),
-             QStringLiteral("Visszaállítja a kép nagyítását, helyét és forgatását."),
+             QStringLiteral(
+                 "Cropping moves the photo inside the section. Wheel: zoom. Done: exit."),
+             QStringLiteral(
+                 "Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit."),
+             QStringLiteral("90° left"),
+             QStringLiteral("90° right"),
+             QStringLiteral("Reset"),
+             QStringLiteral("Restores the photo's zoom, position and rotation."),
          }) {
         const QString text = translated("PhotoPrint", source);
         const QString where = QStringLiteral("%1: %2").arg(code, source);
         QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(" is empty")));
-        QVERIFY2(text != source,
-                 qPrintable(where + QStringLiteral(" is still the Hungarian source")));
+        QVERIFY2(catalogue.contains(source),
+                 qPrintable(where + QStringLiteral(" is missing from the catalogue")));
     }
 }
 
@@ -676,28 +673,28 @@ void TestI18n::everyCataloguePluralisesTheSlotCounts()
 
     // The three quantity lines are %n messages with numerus entries, not %1
     // arguments substituted by the caller.
-    for (const QString &source : {QStringLiteral("%n hely üresen marad."),
-                                  QStringLiteral("%n fotó szabadon marad."),
-                                  QStringLiteral("%n hely")}) {
+    for (const QString &source :
+         {QStringLiteral("%n empty cell remains."), QStringLiteral("%n photo stays free."),
+          QStringLiteral("%n cell")}) {
         for (const int count : {1, 2, 5}) {
             const QString text = translatedWithCount("PhotoPrint", source, count);
             const QString where =
                 QStringLiteral("%1, count %2, %3").arg(code).arg(count).arg(source);
             QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(": empty")));
-            QVERIFY2(text != hungarianFallback(source, count),
-                     qPrintable(where + QStringLiteral(": still the Hungarian fallback")));
+            QVERIFY2(catalogue.contains(source, count),
+                     qPrintable(where + QStringLiteral(": catalogue entry is missing")));
             QVERIFY2(text.contains(QString::number(count)),
                      qPrintable(where + QStringLiteral(": the count is missing")));
             QVERIFY2(!text.contains(QStringLiteral("%n")),
                      qPrintable(where + QStringLiteral(": %n was left in the text")));
         }
-        const bool hasPluralForms =
-            code != QStringLiteral("ja") && code != QStringLiteral("zh_CN");
+        const bool hasPluralForms = code != QStringLiteral("ja") &&
+                                    code != QStringLiteral("zh_CN") && code != QStringLiteral("hu");
         if (hasPluralForms) {
-            QVERIFY2(translatedWithCount("PhotoPrint", source, 1)
-                         != translatedWithCount("PhotoPrint", source, 2),
-                     qPrintable(QStringLiteral("%1: %2 has no numerus difference")
-                                    .arg(code, source)));
+            QVERIFY2(
+                translatedWithCount("PhotoPrint", source, 1) !=
+                    translatedWithCount("PhotoPrint", source, 2),
+                qPrintable(QStringLiteral("%1: %2 has no numerus difference").arg(code, source)));
         }
     }
 }
@@ -719,74 +716,73 @@ void TestI18n::everyCatalogueTranslatesTheSheetToolMessages()
     // Every sentence the two sheet tools and the cut-guide control add: dialog
     // labels, hints, refusals, the print guard and the page panel.
     for (const QString &source : {
-             QStringLiteral("Képek sokszorosítása"),
-             QStringLiteral("Fotók rendezése"),
-             QStringLiteral("Előnézet"),
-             QStringLiteral("Ugyanaz a fotó több példányban, egyenes rácsban."),
-             QStringLiteral("Fotó: %1"),
-             QStringLiteral("Válassz ki egy fotót a sokszorosításhoz."),
-             QStringLiteral("Méret"),
-             QStringLiteral("Egyedi méret"),
-             QStringLiteral("Szélesség és magasság cseréje"),
-             QStringLiteral("Legkisebb margó"),
-             QStringLiteral("Darabszám"),
-             QStringLiteral("Amennyi befér"),
-             QStringLiteral("Vágójelek"),
-             QStringLiteral("Nincs"),
-             QStringLiteral("Képernyőn"),
-             QStringLiteral("Hely"),
-             QStringLiteral("Az aktuális lapra"),
-             QStringLiteral("Új lapokra"),
-             QStringLiteral("Összegzés"),
-             QStringLiteral("Létrehozás"),
-             QStringLiteral("Rácsba"),
-             QStringLiteral("Térköz kiegyenlítése"),
-             QStringLiteral("Oszlopok"),
-             QStringLiteral("A kép egésze látszódjon"),
-             QStringLiteral("Automatikus"),
-             QStringLiteral("Egymás mellett"),
-             QStringLiteral("Egymás alatt"),
-             QStringLiteral("Irány"),
-             QStringLiteral("Rendezés"),
-             QStringLiteral("Sokszorosítás…"),
-             QStringLiteral("Lap"),
-             QStringLiteral("Fotók rendezése…"),
-             QStringLiteral("Fotók cseréje"),
-             QStringLiteral("Vágójelek a nyomaton"),
-             QStringLiteral("A kiválasztott fotó szélei lemaradnak."),
-             QStringLiteral("Egy fotó van a lapon. Csak középre igazítjuk, a mérete nem változik."),
-             QStringLiteral("Ehhez a laphoz elrendezés tartozik. Szüntesd meg az elrendezést az "
-                            "igazításhoz."),
-             QStringLiteral("Így kerül a lapra."),
-             QStringLiteral("Szélek: %1 mm oldalt, %2 mm felül és alul."),
-             QStringLiteral("A nyomatra vágójelek kerülnek a következő lapokon: %1. Folytatod?"),
-             QStringLiteral("A térköz %1 mm lett, hogy a fotók elférjenek."),
-             QStringLiteral("A kiválasztott fotó nem olvasható."),
-             QStringLiteral("Méret csere"),
-             QStringLiteral("A nyomaton is megjelenik; a vágás a vonal közepén halad, nyomtatás "
-                            "előtt megerősítést kér."),
-             QStringLiteral("Csak a képernyőn látszik, a nyomatra nem kerül."),
-             QStringLiteral("Nincs vágójel a képernyőn és a nyomaton."),
-             QStringLiteral("A lap vágójel-beállítása is módosul: %1."),
-             QStringLiteral("A fotók egy része erősen lemarad. Kapcsold be a »A kép egésze "
-                            "látszódjon« opciót, vagy válaszd a »Térköz kiegyenlítése« módot."),
-             QStringLiteral("A példányok pontosan a választott méretben nyomtatódnak, nagyítás "
-                            "nélkül."),
-             QStringLiteral("Egy lapra legfeljebb %1 példány kerül."),
-             QStringLiteral("%1/%2. lap"),
-             QStringLiteral("Előző lap"),
-             QStringLiteral("Következő lap"),
-             QStringLiteral("Figyelmeztetés"),
-             QStringLiteral("Szélig nyomtatás"),
-             QStringLiteral("Kikapcsolva"),
-             QStringLiteral("Be"),
-             QStringLiteral("A lapok szélig nyomtatása eltér. Állítsd egységesre."),
+             QStringLiteral("Print multiple copies"),
+             QStringLiteral("Arrange photos"),
+             QStringLiteral("Preview"),
+             QStringLiteral("The same photo many times, in a straight grid."),
+             QStringLiteral("Photo: %1"),
+             QStringLiteral("Select a photo to duplicate."),
+             QStringLiteral("Size"),
+             QStringLiteral("Custom size"),
+             QStringLiteral("Swap width and height"),
+             QStringLiteral("Minimum margin"),
+             QStringLiteral("Count"),
+             QStringLiteral("As many as fit"),
+             QStringLiteral("Cut guides"),
+             QStringLiteral("None"),
+             QStringLiteral("On screen"),
+             QStringLiteral("Placement"),
+             QStringLiteral("On the current page"),
+             QStringLiteral("On new pages"),
+             QStringLiteral("Summary"),
+             QStringLiteral("Create"),
+             QStringLiteral("Into a grid"),
+             QStringLiteral("Equalise gaps"),
+             QStringLiteral("Columns"),
+             QStringLiteral("Show the whole photo"),
+             QStringLiteral("Automatic"),
+             QStringLiteral("Side by side"),
+             QStringLiteral("One below the other"),
+             QStringLiteral("Direction"),
+             QStringLiteral("Arrange"),
+             QStringLiteral("Duplicate…"),
+             QStringLiteral("Page"),
+             QStringLiteral("Arrange photos…"),
+             QStringLiteral("Replace photos"),
+             QStringLiteral("Cut guides on the print"),
+             QStringLiteral("The edges of the selected photo will be cropped."),
+             QStringLiteral(
+                 "There is one photo on the page. It is only centred; its size does not change."),
+             QStringLiteral("This page has a layout. Remove the layout to arrange the photos."),
+             QStringLiteral("The preview is approximate"),
+             QStringLiteral("Margins: %1 mm at the sides, %2 mm top and bottom."),
+             QStringLiteral("Cut guides will be printed on these pages: %1. Continue?"),
+             QStringLiteral("The gap became %1 mm so the photos fit."),
+             QStringLiteral("The selected photo cannot be read."),
+             QStringLiteral("Swap size"),
+             QStringLiteral("It also appears on the print; the cut runs along the line's centre, "
+                            "and printing asks for confirmation."),
+             QStringLiteral("It is visible on screen only and does not reach the print."),
+             QStringLiteral("There is no cut guide on screen or on the print."),
+             QStringLiteral("The page's cut guide setting changes too: %1."),
+             QStringLiteral("The grid crops more than half of some photos. Select \"Show the whole "
+                            "photo\" or \"Equalise gaps\"."),
+             QStringLiteral("The copies print at exactly the chosen size, with no enlargement."),
+             QStringLiteral("At most %1 copies go on one sheet."),
+             QStringLiteral("%1/%2 sheet"),
+             QStringLiteral("Previous sheet"),
+             QStringLiteral("Next sheet"),
+             QStringLiteral("Warning"),
+             QStringLiteral("Borderless printing"),
+             QStringLiteral("Off"),
+             QStringLiteral("On"),
+             QStringLiteral("The pages differ in borderless printing. Make them the same."),
          }) {
         const QString text = translated("PhotoPrint", source);
         const QString where = QStringLiteral("%1: %2").arg(code, source);
         QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(" is empty")));
-        QVERIFY2(text != source,
-                 qPrintable(where + QStringLiteral(" is still the Hungarian source")));
+        QVERIFY2(catalogue.contains(source),
+                 qPrintable(where + QStringLiteral(" is missing from the catalogue")));
     }
 }
 
@@ -807,234 +803,37 @@ void TestI18n::everyCataloguePluralisesTheSheetToolCounts()
     // The sheet tools count copies, sheets, photos and cells. All of them are
     // %n messages with numerus entries in every catalogue.
     for (const QString &source : {
-             QStringLiteral("%n példány fér el egy lapra."),
-             QStringLiteral("%n lapra kerül."),
-             QStringLiteral("%n fotó helyére"),
-             QStringLiteral("%n fotó: %1 oszlop × %2 sor. Egy cella %3 × %4 mm."),
-             QStringLiteral("%n fotó, %1 mm térköz. A margó %2 mm."),
-             QStringLiteral("A lapon most %n fotó van. A példányok ezek helyére kerülnek. Egy "
-                            "lépésben visszavonható."),
-             QStringLiteral("Létrehozás (%n lap)"),
+             QStringLiteral("%n copy fits on one sheet."),
+             QStringLiteral("Goes on %n sheet."),
+             QStringLiteral("Replaces %n photo"),
+             QStringLiteral("%n photo in a %1 × %2 grid. Each cell is %3 × %4 mm."),
+             QStringLiteral("%n photo, %1 mm gap. The margin is %2 mm."),
+             QStringLiteral("There is %n photo on the page. The copies will take its place. One "
+                            "step, undoable."),
+             QStringLiteral("Create (%n sheet)"),
          }) {
         for (const int count : {1, 2, 5}) {
             const QString text = translatedWithCount("PhotoPrint", source, count);
             const QString where =
                 QStringLiteral("%1, count %2, %3").arg(code).arg(count).arg(source);
             QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(": empty")));
-            QVERIFY2(text != hungarianFallback(source, count),
-                     qPrintable(where + QStringLiteral(": still the Hungarian fallback")));
+            QVERIFY2(catalogue.contains(source, count),
+                     qPrintable(where + QStringLiteral(": catalogue entry is missing")));
             QVERIFY2(text.contains(QString::number(count)),
                      qPrintable(where + QStringLiteral(": the count is missing")));
             QVERIFY2(!text.contains(QStringLiteral("%n")),
                      qPrintable(where + QStringLiteral(": %n was left in the text")));
             // The source's %1 placeholders must survive in the same shape.
-            QCOMPARE(text.contains(QStringLiteral("%1")),
-                     source.contains(QStringLiteral("%1")));
+            QCOMPARE(text.contains(QStringLiteral("%1")), source.contains(QStringLiteral("%1")));
         }
-        const bool hasPluralForms =
-            code != QStringLiteral("ja") && code != QStringLiteral("zh_CN");
+        const bool hasPluralForms = code != QStringLiteral("ja") &&
+                                    code != QStringLiteral("zh_CN") && code != QStringLiteral("hu");
         if (hasPluralForms) {
-            QVERIFY2(translatedWithCount("PhotoPrint", source, 1)
-                         != translatedWithCount("PhotoPrint", source, 2),
-                     qPrintable(QStringLiteral("%1: %2 has no numerus difference")
-                                    .arg(code, source)));
+            QVERIFY2(
+                translatedWithCount("PhotoPrint", source, 1) !=
+                    translatedWithCount("PhotoPrint", source, 2),
+                qPrintable(QStringLiteral("%1: %2 has no numerus difference").arg(code, source)));
         }
-    }
-}
-
-void TestI18n::everyCatalogueTranslatesTheBackgroundMessages_data()
-{
-    QTest::addColumn<QString>("code");
-    for (const QString &code : i18n::targetCodes())
-        QTest::newRow(qPrintable(code)) << code;
-}
-
-void TestI18n::everyCatalogueTranslatesTheBackgroundMessages()
-{
-    QFETCH(QString, code);
-
-    InstalledCatalogue catalogue(code);
-    QVERIFY2(catalogue.loaded(), qPrintable(code));
-
-    // The Lap tab's background group: the kind entries, the two gradient
-    // swatches, the four directions, the picture controls, the opacity slider
-    // and the reset. Every one of them is a sentence a person reads.
-    for (const QString &source : {
-             QStringLiteral("Háttér"),
-             QStringLiteral("Színátmenet"),
-             QStringLiteral("Kép"),
-             QStringLiteral("Háttér színe"),
-             QStringLiteral("Válassz színt a háttérnek."),
-             QStringLiteral("Kezdő szín"),
-             QStringLiteral("Záró szín"),
-             QStringLiteral("Balról jobbra"),
-             QStringLiteral("Felülről lefelé"),
-             QStringLiteral("Átlósan jobbra le"),
-             QStringLiteral("Átlósan balra le"),
-             QStringLiteral("Háttérkép kiválasztása…"),
-             QStringLiteral("Háttérkép cseréje…"),
-             QStringLiteral("Háttér típusa"),
-             QStringLiteral("Kép illesztése"),
-             QStringLiteral("Kitöltés"),
-             QStringLiteral("Befoglalás"),
-             QStringLiteral("Csempézés"),
-             QStringLiteral("Csempe mérete"),
-             QStringLiteral("A háttérkép nem található."),
-             QStringLiteral("A háttérkép túl nagy vagy nem olvasható."),
-             QStringLiteral("Két szín és négy irány közül választhatsz."),
-             QStringLiteral("A lap háttere: %1"),
-             QStringLiteral("Kép kiválasztása"),
-             QStringLiteral("Fedettség"),
-             QStringLiteral("Vissza fehérre"),
-             QStringLiteral("A háttér a fotók mögött látszik, a résekben és az üres "
-                            "helyeken is."),
-         }) {
-        const QString text = translated("PhotoPrint", source);
-        QVERIFY2(!text.isEmpty(),
-                 qPrintable(QStringLiteral("%1: empty translation of %2").arg(code, source)));
-        QVERIFY2(text != source,
-                 qPrintable(QStringLiteral("%1: %2 is still Hungarian").arg(code, source)));
-    }
-}
-
-void TestI18n::everyCatalogueTranslatesTheStickerMessages_data()
-{
-    QTest::addColumn<QString>("code");
-    for (const QString &code : i18n::targetCodes())
-        QTest::newRow(qPrintable(code)) << code;
-}
-
-void TestI18n::everyCatalogueTranslatesTheStickerMessages()
-{
-    QFETCH(QString, code);
-
-    InstalledCatalogue catalogue(code);
-    QVERIFY2(catalogue.loaded(), qPrintable(code));
-
-    // The Elem tab, the insert menu, the built-in set's names and every sentence
-    // the sticker layer can show: the properties, the two order buttons, the
-    // missing-picture hint and the four undo labels.
-    for (const QString &source : {
-             QStringLiteral("Elem"),
-             QStringLiteral("Beszúrás"),
-             QStringLiteral("Matrica…"),
-             QStringLiteral("Matrica hozzáadása…"),
-             QStringLiteral("Matricakészlet"),
-             QStringLiteral("Csillag"),
-             QStringLiteral("Szív"),
-             QStringLiteral("Nyíl"),
-             QStringLiteral("Beszédbuborék"),
-             QStringLiteral("Nap"),
-             QStringLiteral("Virág"),
-             // Konfetti is left out on purpose: the German word is spelled the
-             // same as the Hungarian source, so it cannot be told apart from
-             // the fallback here. The English sweep still covers it.
-             QStringLiteral("Keret"),
-             QStringLiteral("Kör"),
-             QStringLiteral("Szikra"),
-             QStringLiteral("Szalag"),
-             QStringLiteral("Jelvény"),
-             QStringLiteral("Matrica"),
-             QStringLiteral("Elforgatás"),
-             QStringLiteral("Előtérbe"),
-             QStringLiteral("Háttérbe"),
-             QStringLiteral("Egy lépéssel előrébb."),
-             QStringLiteral("Egy lépéssel hátrébb."),
-             QStringLiteral("Eltávolítás"),
-             QStringLiteral("Ezt a matricát nem találjuk."),
-             QStringLiteral("A matrica képe megváltozott."),
-             QStringLiteral("A matrica túl nagy vagy nem olvasható."),
-             QStringLiteral("Matrica kiválasztása"),
-             QStringLiteral("Előző elem"),
-             QStringLiteral("Következő elem"),
-             QStringLiteral("A matrica a fotók fölött látszik."),
-             QStringLiteral("Még nincs matrica a lapon."),
-             QStringLiteral("Válassz egy matricát a lapon vagy a készletből."),
-             QStringLiteral("Matrica mozgatása"),
-             QStringLiteral("Matrica átméretezése"),
-             QStringLiteral("Matrica forgatása"),
-             QStringLiteral("Matrica törlése"),
-             QStringLiteral("Matrica hozzáadása"),
-             QStringLiteral("Matrica fedettsége"),
-             QStringLiteral("Matrica: %1 / %2"),
-             QStringLiteral("A matrica ki van jelölve."),
-             QStringLiteral("Képek (*.png *.jpg *.jpeg *.webp)"),
-             QStringLiteral("Egy lapon legfeljebb %1 matrica lehet."),
-             QStringLiteral("A matricát nem sikerült a helyére tenni."),
-         }) {
-        const QString text = translated("PhotoPrint", source);
-        const QString where = QStringLiteral("%1: %2").arg(code, source);
-        QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(" is empty")));
-        QVERIFY2(text != source,
-                 qPrintable(where + QStringLiteral(" is still the Hungarian source")));
-    }
-}
-
-void TestI18n::everyCatalogueTranslatesTheTextMessages_data()
-{
-    QTest::addColumn<QString>("code");
-    for (const QString &code : i18n::targetCodes())
-        QTest::newRow(qPrintable(code)) << code;
-}
-
-void TestI18n::everyCatalogueTranslatesTheTextMessages()
-{
-    QFETCH(QString, code);
-
-    InstalledCatalogue catalogue(code);
-    QVERIFY2(catalogue.loaded(), qPrintable(code));
-
-    // The Elem tab's text half, the insert menu, the text dialog and every
-    // sentence the text layer can show: the properties, the two hints, the
-    // accessible announcement and the four undo labels.
-    for (const QString &source : {
-             QStringLiteral("Szöveg"),
-             QStringLiteral("Szöveg…"),
-             QStringLiteral("Szöveg hozzáadása…"),
-             QStringLiteral("Szöveg a lapra"),
-             QStringLiteral("A szöveg"),
-             QStringLiteral("Írd be a szöveget. A sortörést az Enter adja."),
-             QStringLiteral("Betűtípus"),
-             QStringLiteral("Betűméret"),
-             QStringLiteral("Félkövér"),
-             QStringLiteral("Dőlt"),
-             QStringLiteral("Aláhúzott"),
-             QStringLiteral("Balra igazítás"),
-             QStringLiteral("Középre igazítás"),
-             QStringLiteral("Jobbra igazítás"),
-             QStringLiteral("Sorköz"),
-             QStringLiteral("Szöveg szerkesztése…"),
-             QStringLiteral("Szöveg szerkesztése"),
-             QStringLiteral("Igazítás"),
-             QStringLiteral("Balra"),
-             QStringLiteral("Középre"),
-             QStringLiteral("Jobbra"),
-             QStringLiteral("Előtérbe"),
-             QStringLiteral("Háttérbe"),
-             QStringLiteral("Eltávolítás"),
-             QStringLiteral("Egy lépéssel előrébb."),
-             QStringLiteral("Egy lépéssel hátrébb."),
-             QStringLiteral("Írj be legalább egy látható karaktert."),
-             QStringLiteral("Ez a betűtípus ezen a gépen nincs meg, helyette a rendszer "
-                            "betűtípusa látszik."),
-             QStringLiteral("A szöveg egy része lemarad a lapról."),
-             QStringLiteral("A szöveg ki van jelölve: %1"),
-             QStringLiteral("Szöveg: %1 / %2"),
-             QStringLiteral("Szöveg mozgatása"),
-             QStringLiteral("Szöveg átméretezése"),
-             QStringLiteral("Szöveg forgatása"),
-             QStringLiteral("Szöveg törlése"),
-             QStringLiteral("Egy lapon legfeljebb %1 szöveg lehet."),
-             QStringLiteral("Még nincs matrica vagy szöveg a lapon."),
-             QStringLiteral("Válassz egy matricát vagy szöveget a lapon."),
-             QStringLiteral("A matricák és a szövegek a fotók fölött látszanak."),
-             QStringLiteral("Válassz színt a szövegnek."),
-         }) {
-        const QString text = translated("PhotoPrint", source);
-        const QString where = QStringLiteral("%1: %2").arg(code, source);
-        QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(" is empty")));
-        QVERIFY2(text != source,
-                 qPrintable(where + QStringLiteral(" is still the Hungarian source")));
     }
 }
 
@@ -1054,50 +853,43 @@ void TestI18n::everyCatalogueDroppedTheClippedBadge()
 
     // The canvas badge is gone, so no catalogue may still carry its text. The
     // inspector's full sentence stays: it is the hint that replaced the badge.
-    QCOMPARE(translated("PhotoPrint", QStringLiteral("Levágva")),
-             QStringLiteral("Levágva"));
-    QVERIFY(translated("PhotoPrint", QStringLiteral("A kép egy része le van vágva."))
-            != QStringLiteral("A kép egy része le van vágva."));
+    QCOMPARE(translated("PhotoPrint", QStringLiteral("Levágva")), QStringLiteral("Levágva"));
+    QVERIFY(translated("PhotoPrint", QStringLiteral("Part of the photo is clipped.")) !=
+            QStringLiteral("Part of the photo is clipped."));
 }
 
-void TestI18n::sourceLanguageInstallsTheQtCatalogue()
+void TestI18n::hungarianInstallsTheQtCatalogue()
 {
-    // Hungarian is the source language, so PhotoPrint needs no catalogue of its
-    // own. Qt's stock strings do, or every standard dialog button and the colour
-    // picker would stay English in a Hungarian window.
-    QVERIFY(i18n::installLanguage(QString()));
-    QVERIFY(i18n::activeLanguage().isEmpty());
+    QVERIFY(i18n::installLanguage(QStringLiteral("hu")));
+    QCOMPARE(i18n::activeLanguage(), QStringLiteral("hu"));
     if (i18n::installedQtBaseLanguage().isEmpty())
         QSKIP("this system ships no qtbase_hu catalogue");
     QCOMPARE(i18n::installedQtBaseLanguage(), QStringLiteral("hu"));
     QCOMPARE(QCoreApplication::translate("QPlatformTheme", "&Yes"), QStringLiteral("&Igen"));
     QCOMPARE(QCoreApplication::translate("QPlatformTheme", "&No"), QStringLiteral("&Nem"));
-    QVERIFY2(QCoreApplication::translate("QColorDialog", "Select Color")
-                 != QStringLiteral("Select Color"),
+    QVERIFY2(QCoreApplication::translate("QColorDialog", "Select Color") !=
+                 QStringLiteral("Select Color"),
              "the colour picker is still English in Hungarian");
-    QVERIFY2(QCoreApplication::translate("QColorDialog", "A&lpha channel:")
-                 != QStringLiteral("A&lpha channel:"),
+    QVERIFY2(QCoreApplication::translate("QColorDialog", "A&lpha channel:") !=
+                 QStringLiteral("A&lpha channel:"),
              "the colour picker's alpha control is still English in Hungarian");
 
     // A target language gets its own Qt catalogue, never a leftover Hungarian
     // one from the previous choice.
     QVERIFY(i18n::installLanguage(QStringLiteral("de")));
     QVERIFY(i18n::installedQtBaseLanguage() != QStringLiteral("hu"));
-    QVERIFY(i18n::installLanguage(QString()));
+    QVERIFY(i18n::installLanguage(QStringLiteral("hu")));
     QCOMPARE(i18n::installedQtBaseLanguage(), QStringLiteral("hu"));
+    QVERIFY(i18n::installLanguage(QStringLiteral("en")));
 }
 
-void TestI18n::hungarianSourceSubstitutesTheCount()
+void TestI18n::hungarianCatalogueSubstitutesTheCount()
 {
-    // Hungarian is the source language and has no catalogue: the string in the
-    // code is already the right form for every count, because Hungarian does
-    // not pluralise the noun after a numeral ("1 oldal", "2 oldal"). Qt fills
-    // in %n itself when no translator is installed, and the print button
-    // depends on that.
-    QVERIFY(i18n::installLanguage(QString()));
+    QVERIFY(i18n::installLanguage(QStringLiteral("hu")));
     QCOMPARE(translatedWithCount("PhotoPrint", kPages, 1), QStringLiteral("1 oldal nyomtatása"));
     QCOMPARE(translatedWithCount("PhotoPrint", kPages, 2), QStringLiteral("2 oldal nyomtatása"));
     QCOMPARE(translated("PhotoPrint", kPhotoIndex).arg(3), QStringLiteral("3. fotó"));
+    QVERIFY(i18n::installLanguage(QStringLiteral("en")));
 }
 
 void TestI18n::repeatedLanguageSwitchingLeavesTranslatorsUnparented()

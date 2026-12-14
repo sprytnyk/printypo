@@ -50,8 +50,8 @@ QString runTool(const QString &program, const QStringList &arguments, int *exitC
     process.start(program, arguments);
     process.waitForFinished(60000);
     *exitCode = process.exitCode();
-    return QString::fromLocal8Bit(process.readAllStandardOutput())
-        + QString::fromLocal8Bit(process.readAllStandardError());
+    return QString::fromLocal8Bit(process.readAllStandardOutput()) +
+           QString::fromLocal8Bit(process.readAllStandardError());
 }
 
 } // namespace
@@ -135,18 +135,17 @@ void TestMultipagePdf::allPagesKeepTheirOrder()
     const double pxPerMm = ppi / 25.4;
     for (int pageNumber = 1; pageNumber <= 2; ++pageNumber) {
         const QString base = evidenceDir() + QStringLiteral("/multipage-%1").arg(pageNumber);
-        const QString output = runTool(
-            QStringLiteral("pdftoppm"),
-            {QStringLiteral("-r"), QString::number(ppi), QStringLiteral("-f"),
-             QString::number(pageNumber), QStringLiteral("-l"), QString::number(pageNumber),
-             QStringLiteral("-png"), QStringLiteral("-singlefile"), pdfPath, base},
-            &exitCode);
+        const QString output =
+            runTool(QStringLiteral("pdftoppm"),
+                    {QStringLiteral("-r"), QString::number(ppi), QStringLiteral("-f"),
+                     QString::number(pageNumber), QStringLiteral("-l"), QString::number(pageNumber),
+                     QStringLiteral("-png"), QStringLiteral("-singlefile"), pdfPath, base},
+                    &exitCode);
         QCOMPARE(exitCode, 0);
         const QImage raster(base + QStringLiteral(".png"));
         QVERIFY2(!raster.isNull(), qPrintable(output));
         const QRgb pixel = raster.pixel(qRound(105.0 * pxPerMm), qRound(148.5 * pxPerMm));
-        const QColor wanted =
-            pageNumber == 1 ? QColor(210, 40, 40) : QColor(40, 60, 210);
+        const QColor wanted = pageNumber == 1 ? QColor(210, 40, 40) : QColor(40, 60, 210);
         QVERIFY2(channelDistance(pixel, wanted.rgb()) <= 4,
                  qPrintable(QStringLiteral("page %1 colour %2/%3/%4")
                                 .arg(pageNumber)

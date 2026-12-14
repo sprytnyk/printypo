@@ -39,10 +39,10 @@ PrintContext contextFor(const PaperSpec &paper)
     context.colorOption = QStringLiteral("FullColor");
     context.physicalWidthMm = paper.physicalWidthMm;
     context.physicalHeightMm = paper.physicalHeightMm;
-    context.logicalWidthMm = paper.logicalWidthMm > 0 ? paper.logicalWidthMm
-                                                      : paper.physicalWidthMm;
-    context.logicalHeightMm = paper.logicalHeightMm > 0 ? paper.logicalHeightMm
-                                                        : paper.physicalHeightMm;
+    context.logicalWidthMm =
+        paper.logicalWidthMm > 0 ? paper.logicalWidthMm : paper.physicalWidthMm;
+    context.logicalHeightMm =
+        paper.logicalHeightMm > 0 ? paper.logicalHeightMm : paper.physicalHeightMm;
     return context;
 }
 
@@ -102,7 +102,6 @@ void TestTrialSheet::initTestCase()
     frame.tone.exposureEv = 0.1;
     frame.tone.shadowLift = 0.02;
     frame.autoTone = true;
-    frame.upscale = true;
     page.frames.append(frame);
     m_document.pages.append(page);
     m_document.recipe.paperStrength = 0.05;
@@ -111,8 +110,8 @@ void TestTrialSheet::initTestCase()
 
 void TestTrialSheet::variantsKeepTheImageRecipeAndVaryOnlyPaper()
 {
-    const auto built = TrialSheetBuilder::build(m_document, QStringLiteral("frame"),
-                                                contextFor(m_paper));
+    const auto built =
+        TrialSheetBuilder::build(m_document, QStringLiteral("frame"), contextFor(m_paper));
     if (!built)
         QFAIL(qPrintable(built.error().message));
     const TrialSheet &sheet = built.value();
@@ -140,7 +139,6 @@ void TestTrialSheet::variantsKeepTheImageRecipeAndVaryOnlyPaper()
         QCOMPARE(frame->fit, original->fit);
         QCOMPARE(frame->tone, original->tone);
         QCOMPARE(frame->autoTone, original->autoTone);
-        QVERIFY2(!frame->upscale, "trial variants must not upscale four times");
         seen.insert(variant.paperEv);
     }
     QCOMPARE(seen.size(), 4);
@@ -158,8 +156,8 @@ void TestTrialSheet::smallPaperStillGetsPositiveCells()
     small.physicalHeightMm = 30.0;
     document.pages[0].paper = small;
 
-    const auto built = TrialSheetBuilder::build(document, QStringLiteral("frame"),
-                                                contextFor(small));
+    const auto built =
+        TrialSheetBuilder::build(document, QStringLiteral("frame"), contextFor(small));
     if (!built)
         QFAIL(qPrintable(built.error().message));
     const TrialSheet &sheet = built.value();
@@ -185,8 +183,8 @@ void TestTrialSheet::tinyPaperKeepsCellsInsideTheirSlots()
     tiny.physicalHeightMm = 3.0;
     document.pages[0].paper = tiny;
 
-    const auto built = TrialSheetBuilder::build(document, QStringLiteral("frame"),
-                                                contextFor(tiny));
+    const auto built =
+        TrialSheetBuilder::build(document, QStringLiteral("frame"), contextFor(tiny));
     if (!built)
         QFAIL(qPrintable(built.error().message));
     const QList<Frame> &cells = built.value().document.pages.at(0).frames;
@@ -219,8 +217,8 @@ void TestTrialSheet::tinyPaperKeepsCellsInsideTheirSlots()
                            cells.at(i).height);
         for (int j = i + 1; j < cells.size(); ++j) {
             const QRectF second(cells.at(j).cx - cells.at(j).width / 2.0,
-                                cells.at(j).cy - cells.at(j).height / 2.0,
-                                cells.at(j).width, cells.at(j).height);
+                                cells.at(j).cy - cells.at(j).height / 2.0, cells.at(j).width,
+                                cells.at(j).height);
             QVERIFY2(!first.intersects(second),
                      qPrintable(QStringLiteral("cells %1 and %2 overlap").arg(i + 1).arg(j + 1)));
         }
@@ -236,8 +234,8 @@ void TestTrialSheet::sourceWithoutHeightDoesNotDivideByZero()
     // computation divide by it.
     frame->height = 0.0;
 
-    const auto built = TrialSheetBuilder::build(document, QStringLiteral("frame"),
-                                                contextFor(m_paper));
+    const auto built =
+        TrialSheetBuilder::build(document, QStringLiteral("frame"), contextFor(m_paper));
     if (!built)
         QFAIL(qPrintable(built.error().message));
     const QList<Frame> &cells = built.value().document.pages.at(0).frames;
@@ -259,16 +257,16 @@ void TestTrialSheet::nonFinitePaperIsRejected()
     huge.physicalHeightMm = 150.0;
     document.pages[0].paper = huge;
 
-    const auto built = TrialSheetBuilder::build(document, QStringLiteral("frame"),
-                                                contextFor(huge));
+    const auto built =
+        TrialSheetBuilder::build(document, QStringLiteral("frame"), contextFor(huge));
     QVERIFY(!built.ok());
     QCOMPARE(built.error().code, QStringLiteral("trial-paper"));
 }
 
 void TestTrialSheet::renderedVariantsGetBrighterAndDarker()
 {
-    const auto built = TrialSheetBuilder::build(m_document, QStringLiteral("frame"),
-                                                contextFor(m_paper));
+    const auto built =
+        TrialSheetBuilder::build(m_document, QStringLiteral("frame"), contextFor(m_paper));
     if (!built)
         QFAIL(qPrintable(built.error().message));
     const TrialSheet &sheet = built.value();

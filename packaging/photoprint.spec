@@ -1,10 +1,10 @@
-Name:           photoprint
+Name:           printypo
 Version:        1.2.2
 Release:        1%{?dist}
 Summary:        Simple local photo printing
 License:        MIT
-URL:            https://github.com/LavX/PhotoPrint
-Source0:        %{photoprint_source}
+URL:            https://github.com/sprytnyk/printypo
+Source0:        %{printypo_source}
 BuildRequires:  cmake
 BuildRequires:  ninja-build
 BuildRequires:  gcc-c++
@@ -13,9 +13,8 @@ BuildRequires:  qt6-linguist
 BuildRequires:  lcms2-devel
 BuildRequires:  cups-devel
 BuildRequires:  zlib-devel
-BuildRequires:  ImageMagick-devel
-Requires:       ImageMagick-libs
 Requires:       qt6-qtbase
+Requires:       ca-certificates
 Requires:       lcms2
 Requires:       cups-libs
 Requires:       zlib
@@ -49,36 +48,40 @@ Disponi, ritaglia e stampa le foto su carta.
 %description -l pt
 Organize, recorte e imprima fotos em papel.
 
-%description -l ru
-Раскладывайте, обрезайте и печатайте фотографии на бумаге.
+%description -l uk
+Розміщуйте, обрізайте й друкуйте фотографії на папері.
 
 %description -l zh_CN
 把照片排版、裁剪并打印到纸上。
 
 %prep
-rm -rf %{_builddir}/photoprint-build
-mkdir -p %{_builddir}/photoprint-build
-for item in CMakeLists.txt CMakePresets.json src tests resources; do
-  cp -a %{photoprint_source}/$item %{_builddir}/photoprint-build/
+rm -rf %{_builddir}/printypo-build
+mkdir -p %{_builddir}/printypo-build
+for item in CMakeLists.txt CMakePresets.json LICENSE src tests resources; do
+  cp -a %{printypo_source}/$item %{_builddir}/printypo-build/
 done
 
 %build
-cd %{_builddir}/photoprint-build
+cd %{_builddir}/printypo-build
 %cmake -G Ninja -DCMAKE_BUILD_TYPE=Release
 %cmake_build
 
 %install
-cd %{_builddir}/photoprint-build
-install -D -m 0755 %{_vpath_builddir}/photoprint %{buildroot}%{_bindir}/photoprint
-install -D -m 0644 resources/photoprint.desktop %{buildroot}%{_datadir}/applications/photoprint.desktop
-install -D -m 0644 resources/photoprint.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/photoprint.svg
-install -D -m 0644 resources/photoprint-256.png %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/photoprint.png
+cd %{_builddir}/printypo-build
+install -D -m 0755 %{_vpath_builddir}/printypo %{buildroot}%{_bindir}/printypo
+install -D -m 0644 resources/photoprint.desktop %{buildroot}%{_datadir}/applications/printypo.desktop
+install -D -m 0644 resources/photoprint.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/printypo.svg
+install -D -m 0644 resources/photoprint-256.png %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/printypo.png
+install -D -m 0644 LICENSE %{buildroot}%{_licensedir}/%{name}/LICENSE
+install -D -m 0644 resources/menu-icons/LICENSE.txt %{buildroot}%{_licensedir}/%{name}/phosphor-icons.txt
 
 %files
-%{_bindir}/photoprint
-%{_datadir}/applications/photoprint.desktop
-%{_datadir}/icons/hicolor/scalable/apps/photoprint.svg
-%{_datadir}/icons/hicolor/256x256/apps/photoprint.png
+%license %{_licensedir}/%{name}/LICENSE
+%license %{_licensedir}/%{name}/phosphor-icons.txt
+%{_bindir}/printypo
+%{_datadir}/applications/printypo.desktop
+%{_datadir}/icons/hicolor/scalable/apps/printypo.svg
+%{_datadir}/icons/hicolor/256x256/apps/printypo.png
 
 %changelog
 * Wed Nov 04 2026 Laszlo Toth <lavx@lavx.hu> - 1.2.2-1

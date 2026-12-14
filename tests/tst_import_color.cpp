@@ -45,10 +45,7 @@ bool savePng(const QImage &image, const QString &path)
     return true;
 }
 
-QImage readImage(const QString &path)
-{
-    return QImage(path);
-}
+QImage readImage(const QString &path) { return QImage(path); }
 
 int channelDistance(QRgb a, QRgb b)
 {
@@ -74,12 +71,14 @@ private slots:
 
 void TestImportColor::realPhotoKeepsItsProfile()
 {
-    const QString path = QStringLiteral("/home/lavx/Downloads/IMG20260830150231.jpg");
+    const QString path = qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO",
+                                              QStringLiteral("/tmp/photoprint-test-photo.jpg"));
     QVERIFY2(QFileInfo::exists(path), "The agreed local sample photo is missing.");
 
     ImageStore store;
     const auto loaded = store.load(path, ImportPolicy{});
-    if (!loaded) QFAIL(qPrintable(loaded.error().message));
+    if (!loaded)
+        QFAIL(qPrintable(loaded.error().message));
     const SourceImage &source = loaded.value();
 
     QCOMPARE(source.size(), QSize(3072, 4096));
@@ -101,7 +100,8 @@ void TestImportColor::p3FieldsMatchIndependentQtConversion()
 
     ImageStore store;
     const auto loaded = store.load(path, ImportPolicy{});
-    if (!loaded) QFAIL(qPrintable(loaded.error().message));
+    if (!loaded)
+        QFAIL(qPrintable(loaded.error().message));
     QVERIFY(loaded.value().displayP3);
 
     const QImage ours = ColorPipeline::toSrgb(loaded.value(), ColorRecipe{});
@@ -109,7 +109,8 @@ void TestImportColor::p3FieldsMatchIndependentQtConversion()
     QImage qtReference = p3;
     qtReference.convertToColorSpace(QColorSpace(QColorSpace::SRgb));
 
-    const QList<QPoint> probes = {QPoint(100, 50), QPoint(300, 50), QPoint(100, 150), QPoint(300, 150)};
+    const QList<QPoint> probes = {QPoint(100, 50), QPoint(300, 50), QPoint(100, 150),
+                                  QPoint(300, 150)};
     for (const QPoint &point : probes) {
         const QRgb a = ours.pixel(point);
         const QRgb b = qtReference.pixel(point);
@@ -145,7 +146,8 @@ void TestImportColor::missingProfileFallsBackToSrgb()
 
     ImageStore store;
     const auto loaded = store.load(path, ImportPolicy{});
-    if (!loaded) QFAIL(qPrintable(loaded.error().message));
+    if (!loaded)
+        QFAIL(qPrintable(loaded.error().message));
     QVERIFY(!loaded.value().hasEmbeddedProfile);
     QVERIFY(loaded.value().srgbFallback);
     QVERIFY(loaded.value().sourceSpace.isValid());
@@ -168,8 +170,8 @@ void TestImportColor::brokenProfileStillOpens()
     file.close();
 
     // Append a syntactically present but unparsable ICC APP2 segment.
-    const QByteArray payload = QByteArrayLiteral("ICC_PROFILE\0") + QByteArray(2, '\x01')
-        + QByteArrayLiteral("this-is-not-an-icc-profile");
+    const QByteArray payload = QByteArrayLiteral("ICC_PROFILE\0") + QByteArray(2, '\x01') +
+                               QByteArrayLiteral("this-is-not-an-icc-profile");
     QByteArray segment;
     segment.append('\xFF');
     segment.append('\xE2');
@@ -187,7 +189,8 @@ void TestImportColor::brokenProfileStillOpens()
 
     ImageStore store;
     const auto loaded = store.load(brokenPath, ImportPolicy{});
-    if (!loaded) QFAIL(qPrintable(loaded.error().message));
+    if (!loaded)
+        QFAIL(qPrintable(loaded.error().message));
     QVERIFY(loaded.value().hasEmbeddedProfile);
     QVERIFY(!loaded.value().profileValid);
     QVERIFY(loaded.value().srgbFallback);
@@ -207,13 +210,15 @@ void TestImportColor::exifOrientationIsApplied()
 
     ImageStore store;
     const auto loaded = store.load(path, ImportPolicy{});
-    if (!loaded) QFAIL(qPrintable(loaded.error().message));
+    if (!loaded)
+        QFAIL(qPrintable(loaded.error().message));
     QCOMPARE(loaded.value().size(), QSize(20, 40));
 }
 
 void TestImportColor::sourceFileIsNotModified()
 {
-    const QString path = QStringLiteral("/home/lavx/Downloads/IMG20260830150231.jpg");
+    const QString path = qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO",
+                                              QStringLiteral("/tmp/photoprint-test-photo.jpg"));
     QVERIFY(QFileInfo::exists(path));
     const QByteArray before = fileSha256(path);
     ImageStore store;

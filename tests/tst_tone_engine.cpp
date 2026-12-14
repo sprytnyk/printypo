@@ -27,7 +27,8 @@ QImage linearImage(const std::vector<std::pair<double, int>> &regions, int width
     for (const auto &region : regions) {
         const double value = region.first;
         const int rows = region.second;
-        const quint16 level = static_cast<quint16>(std::lround(std::clamp(value, 0.0, 1.0) * 65535.0));
+        const quint16 level =
+            static_cast<quint16>(std::lround(std::clamp(value, 0.0, 1.0) * 65535.0));
         for (int row = 0; row < rows && y < height; ++row, ++y) {
             QRgba64 *line = reinterpret_cast<QRgba64 *>(image.scanLine(y));
             for (int x = 0; x < width; ++x)
@@ -117,8 +118,7 @@ double srgbToLinear(int value)
 
 void TestToneEngine::underexposedFrameGetsUsefulLift()
 {
-    const PhotoTone tone = ToneEngine::suggest(
-        linearImage({{0.08, 160}, {0.4, 40}}));
+    const PhotoTone tone = ToneEngine::suggest(linearImage({{0.08, 160}, {0.4, 40}}));
     QVERIFY2(tone.exposureEv > 0.2, qPrintable(QStringLiteral("ev %1").arg(tone.exposureEv)));
     QVERIFY(tone.exposureEv <= 0.35);
     QVERIFY(tone.shadowLift >= 0.0);
@@ -143,8 +143,7 @@ void TestToneEngine::correctAndHighKeyFramesNeedNoHelp()
 
 void TestToneEngine::brightWindowProtectsHighlights()
 {
-    const PhotoTone tone =
-        ToneEngine::suggest(linearImage({{0.03, 160}, {0.15, 38}, {0.98, 2}}));
+    const PhotoTone tone = ToneEngine::suggest(linearImage({{0.03, 160}, {0.15, 38}, {0.98, 2}}));
     QVERIFY(tone.exposureEv <= 0.1);
     QVERIFY(std::pow(2.0, tone.exposureEv) * 0.98 <= 0.99);
 }
@@ -213,8 +212,7 @@ void TestToneEngine::disabledToneIsTheIdentity()
     ColorRecipe recipe;
     recipe.tone = effectiveTone(frame);
     const QImage output = ColorPipeline::toSrgb(rampSource(), recipe);
-    const QImage reference =
-        ColorPipeline::toSrgb(rampSource(), ColorRecipe{});
+    const QImage reference = ColorPipeline::toSrgb(rampSource(), ColorRecipe{});
     QCOMPARE(output, reference);
 }
 
@@ -247,8 +245,8 @@ void TestToneEngine::exposurePreservesColourRatios()
     recipe.tone.exposureEv = 0.3;
     const QImage output = ColorPipeline::toSrgb(sourceFrom(image), recipe);
     QVERIFY(!output.isNull());
-    const double before = srgbToLinear(qRed(image.pixel(0, 0)))
-        / srgbToLinear(qRed(image.pixel(1, 0)));
+    const double before =
+        srgbToLinear(qRed(image.pixel(0, 0))) / srgbToLinear(qRed(image.pixel(1, 0)));
     const double after =
         srgbToLinear(qRed(output.pixel(0, 0))) / srgbToLinear(qRed(output.pixel(1, 0)));
     QVERIFY2(std::abs(after / before - 1.0) < 0.01,

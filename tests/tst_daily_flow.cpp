@@ -1,24 +1,38 @@
 #include "Document.h"
-#include "EffectBrowserDialog.h"
 #include "ImageSource.h"
+#include "LayoutEngine.h"
 #include "MainWindow.h"
 #include "ProjectStore.h"
+#include "Translation.h"
 
 #include <QAbstractButton>
+#include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFile>
+#include <QFileDialog>
 #include <QImage>
 #include <QImageWriter>
+#include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
+#include <QMenuBar>
+#include <QMessageBox>
 #include <QPointer>
+#include <QProcess>
 #include <QPushButton>
+#include <QRegularExpression>
+#include <QScopeGuard>
+#include <QScrollArea>
 #include <QSettings>
 #include <QSlider>
 #include <QStatusBar>
+#include <QStyleOptionButton>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -70,13 +84,14 @@ class TestDailyFlow : public QObject
     Q_OBJECT
 
 private slots:
+    void initTestCase();
     void threePhotosOnA4WithoutHelp();
+    void automaticOrientationUsesTheFirstPhoto();
     void keyboardNudgeAndUndoWork();
     void projectRoundTripKeepsTheComposition();
     void noTechnicalVocabularyOnTheDailySurface();
     void smallWindowKeepsPrintVisible();
-    void filterControlsUpdateTheFrame();
-    void pressAndHoldOriginalBypassesTheEffect();
+    void greyscalePreviewUsesNeutralColours();
     void pageCountAppearsOnThePrintButton();
     void selectionReadsStayValidAcrossSelections();
     void cachedSourceStaysValidAfterLaterLoads();
@@ -86,7 +101,22 @@ private slots:
     void infiniteBrightnessSaturatesAtTheBounds();
     void craftedToneStaysInsideTheSaneRange();
     void craftedRecipeStrengthIsClamped();
+    void olderQtFollowsApplicationPalette();
+    void placePhotoOnPage_data();
+    void placePhotoOnPage();
+    void typedDimensionsKeepThePhotoFillingItsFrame_data();
+    void typedDimensionsKeepThePhotoFillingItsFrame();
+    void buttonLabelsAndMenuIconsAreVisible();
+    void menuHoverFollowsTheActiveRow();
+    void primaryButtonReturnsToItsOriginalAppearance();
+    void noticesUseAvailableWidth();
+    void printSettingsApplyWhenClosed();
+    void exportPdfFromPrintBarWithoutPrinter();
+    void keyboardOpensFileMenuAndExportsPdf();
+    void saveConfirmationFitsItsButtons();
 };
+
+void TestDailyFlow::initTestCase() { QVERIFY(i18n::installLanguage(QStringLiteral("en"))); }
 
 void TestDailyFlow::threePhotosOnA4WithoutHelp()
 {
@@ -113,6 +143,8 @@ void TestDailyFlow::threePhotosOnA4WithoutHelp()
     QCOMPARE(page.frames.size(), 3);
     const QSizeF pageSize = pageSizeMm(page);
     for (const Frame &frame : page.frames) {
+        QVERIFY(!frame.autoTone);
+        QCOMPARE(effectiveTone(frame), PhotoTone{});
         QVERIFY(frame.cx - frame.width / 2.0 >= 0.0);
         QVERIFY(frame.cy - frame.height / 2.0 >= 0.0);
         QVERIFY(frame.cx + frame.width / 2.0 <= pageSize.width());
@@ -125,7 +157,7 @@ void TestDailyFlow::threePhotosOnA4WithoutHelp()
 
     QPushButton *printButton = nullptr;
     for (QPushButton *button : window.findChildren<QPushButton *>()) {
-        if (button->text() == QStringLiteral("Nyomtatás"))
+        if (button->text() == QStringLiteral("Print"))
             printButton = button;
     }
     QVERIFY(printButton);
@@ -143,6 +175,41 @@ void TestDailyFlow::threePhotosOnA4WithoutHelp()
         QVERIFY2(label.contains(QStringLiteral("cm")), qPrintable(label));
         QVERIFY2(!label.contains(QStringLiteral("inch"), Qt::CaseInsensitive), qPrintable(label));
     }
+}
+
+void TestDailyFlow::automaticOrientationUsesTheFirstPhoto()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QStringList photos = makePhotos(dir.path());
+    QCOMPARE(photos.size(), 3);
+
+    MainWindow window;
+    auto *orientation = window.findChild<QComboBox *>(QStringLiteral("pageOrientation"));
+    QVERIFY(orientation);
+    QCOMPARE(orientation->currentText(), QStringLiteral("Portrait"));
+    orientation->setCurrentText(QStringLiteral("Automatic"));
+    const auto addPhoto = [&window](const QString &path) {
+        return QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                         Q_ARG(QStringList, QStringList{path}));
+    };
+    QVERIFY(addPhoto(photos.at(0)));
+    QCOMPARE(window.document().pages.first().frames.size(), 1);
+    QVERIFY(window.document().pages.first().landscape);
+    QVERIFY(addPhoto(photos.at(1)));
+    QCOMPARE(window.document().pages.first().frames.size(), 2);
+    QVERIFY(window.document().pages.first().landscape);
+
+    window.undoStackForTest()->undo();
+    window.undoStackForTest()->undo();
+    QVERIFY(window.document().pages.first().frames.isEmpty());
+    QVERIFY(!window.document().pages.first().landscape);
+    QVERIFY(addPhoto(photos.at(1)));
+    QVERIFY(!window.document().pages.first().landscape);
+    orientation->setCurrentText(QStringLiteral("Landscape"));
+    QVERIFY(window.document().pages.first().landscape);
+    window.undoStackForTest()->undo();
+    QCOMPARE(orientation->currentText(), QStringLiteral("Portrait"));
 }
 
 void TestDailyFlow::keyboardNudgeAndUndoWork()
@@ -171,7 +238,7 @@ void TestDailyFlow::keyboardNudgeAndUndoWork()
 
     QAction *undo = nullptr;
     for (QAction *action : window.findChildren<QAction *>()) {
-        if (action->text().contains(QStringLiteral("Vissza")))
+        if (action->text().contains(QStringLiteral("Undo")))
             undo = action;
     }
     QVERIFY(undo);
@@ -212,20 +279,23 @@ void TestDailyFlow::noTechnicalVocabularyOnTheDailySurface()
     MainWindow window;
     window.show();
     QTest::qWait(80);
-    const QStringList forbidden = {QStringLiteral("ICC"), QStringLiteral("sRGB"),
-                                   QStringLiteral("P3"),  QStringLiteral("DPI"),
-                                   QStringLiteral("PPI"), QStringLiteral("CUPS"),
+    const QStringList forbidden = {QStringLiteral("ICC"),    QStringLiteral("sRGB"),
+                                   QStringLiteral("P3"),     QStringLiteral("DPI"),
+                                   QStringLiteral("PPI"),    QStringLiteral("CUPS"),
                                    QStringLiteral("driver"), QStringLiteral("profil"),
                                    QStringLiteral("render"), QStringLiteral("PPD")};
     for (QWidget *widget : window.findChildren<QWidget *>()) {
-        QString text = widget->property("text").toString()
-            + widget->property("windowTitle").toString() + widget->toolTip();
+        QString text = widget->property("text").toString() +
+                       widget->property("windowTitle").toString() + widget->toolTip();
         if (auto *combo = qobject_cast<QComboBox *>(widget)) {
             for (int i = 0; i < combo->count(); ++i)
                 text += combo->itemText(i);
         }
         for (const QString &word : forbidden) {
-            QVERIFY2(!text.contains(word, Qt::CaseInsensitive),
+            const QRegularExpression expression(
+                QStringLiteral("\\b%1\\b").arg(QRegularExpression::escape(word)),
+                QRegularExpression::CaseInsensitiveOption);
+            QVERIFY2(!text.contains(expression),
                      qPrintable(QStringLiteral("technical word '%1' on the daily surface: %2")
                                     .arg(word, text)));
         }
@@ -242,13 +312,13 @@ void TestDailyFlow::smallWindowKeepsPrintVisible()
     window.show();
     QTest::qWait(100);
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
-                                     Q_ARG(QStringList, photos)));
+                                      Q_ARG(QStringList, photos)));
     QTest::qWait(200);
 
     QPushButton *printButton = nullptr;
     QPushButton *addButton = nullptr;
     for (QPushButton *button : window.findChildren<QPushButton *>()) {
-        if (button->text() == QStringLiteral("Nyomtatás"))
+        if (button->text() == QStringLiteral("Print"))
             printButton = button;
         // The Hely tab has an add-photos entry of its own; this is the library
         // button, which must stay on screen whatever the inspector is showing.
@@ -261,17 +331,13 @@ void TestDailyFlow::smallWindowKeepsPrintVisible()
     QVERIFY(addButton->isVisible());
     QVERIFY2(printButton->mapTo(&window, QPoint(0, 0)).y() < window.height(),
              "the print button must stay inside a 640 x 360 window");
-    QVERIFY2(window.statusBar()->isVisible(),
-             qPrintable(QStringLiteral("window %1x%2 min %3x%4 status %5")
-                            .arg(window.width()).arg(window.height())
-                            .arg(window.minimumSizeHint().width())
-                            .arg(window.minimumSizeHint().height())
-                            .arg(window.statusBar()->height())));
-    QVERIFY2(window.minimumSizeHint().height() <= 360,
-             qPrintable(QStringLiteral("minimum height %1").arg(window.minimumSizeHint().height())));
+    QVERIFY(!window.statusBar()->isVisible());
+    QVERIFY2(
+        window.minimumSizeHint().height() <= 360,
+        qPrintable(QStringLiteral("minimum height %1").arg(window.minimumSizeHint().height())));
 }
 
-void TestDailyFlow::filterControlsUpdateTheFrame()
+void TestDailyFlow::greyscalePreviewUsesNeutralColours()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -284,97 +350,13 @@ void TestDailyFlow::filterControlsUpdateTheFrame()
                                       Q_ARG(QStringList, photos)));
     QVERIFY(window.waitForPreview(15000));
 
-    auto *effectButton = window.findChild<QPushButton *>(QStringLiteral("effectButton"));
-    auto *strength = window.findChild<QSlider *>(QStringLiteral("effectStrength"));
-    QCheckBox *upscale = nullptr;
-    for (QCheckBox *check : window.findChildren<QCheckBox *>()) {
-        if (check->text().contains(QStringLiteral("nagyítása")))
-            upscale = check;
-    }
-    QVERIFY(effectButton);
-    QVERIFY(strength);
-    QVERIFY(upscale);
-    QCOMPARE(effectButton->text(), QStringLiteral("Eredeti"));
-    QVERIFY(!strength->isEnabled()); // nothing to scale on the untouched frame
-
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
-
-    // The browser replaces the old Képhangulat combo. Apply Venice, then edit
-    // the single strength field from the side panel.
-    effectButton->click();
-    QPointer<EffectBrowserDialog> dialog = window.findChild<EffectBrowserDialog *>();
-    QVERIFY(dialog);
-    QVERIFY(dialog->waitForRendering());
-    auto *categories = dialog->findChild<QListWidget *>(QStringLiteral("categoryList"));
-    QVERIFY(categories);
-    for (int row = 0; row < categories->count(); ++row) {
-        if (categories->item(row)->data(Qt::UserRole).toString() == QStringLiteral("light"))
-            categories->setCurrentRow(row);
-    }
-    QTest::qWait(20);
-    auto *venice = dialog->findChild<QAbstractButton *>(
-        QStringLiteral("effectTile_light.venice"));
-    QVERIFY(venice);
-    QTest::mouseClick(venice, Qt::LeftButton, Qt::NoModifier, venice->rect().center());
-    dialog->findChild<QPushButton *>(QStringLiteral("applyButton"))->click();
-    QTRY_VERIFY(!dialog);
-    QVERIFY(window.waitForPreview(15000));
-    {
-        const DocumentSnapshot snapshot = window.document();
-        const Frame *frame = findFrame(snapshot, view->selectedFrame());
-        QVERIFY(frame);
-        QCOMPARE(frame->filter, QStringLiteral("light.venice"));
-        QCOMPARE(frame->effectVersion, 1);
-        QCOMPARE(frame->filterStrength, 100);
-        QCOMPARE(effectButton->text(), QStringLiteral("Venice"));
-    }
-
-    QVERIFY(strength->isEnabled());
-    strength->setValue(40);
-    strength->sliderReleased();
-    QTest::qWait(120);
-    {
-        const DocumentSnapshot snapshot = window.document();
-        const Frame *frame = findFrame(snapshot, view->selectedFrame());
-        QVERIFY(frame);
-        QCOMPARE(frame->filterStrength, 40);
-    }
-
-    upscale->setChecked(true);
-    QTest::qWait(120);
-    {
-        const DocumentSnapshot snapshot = window.document();
-        const Frame *frame = findFrame(snapshot, view->selectedFrame());
-        QVERIFY(frame);
-        QVERIFY(frame->upscale);
-    }
-
-    // Eredeti is a tile, not a combo row. It writes strength 100 with version 0.
-    effectButton->click();
-    dialog = window.findChild<EffectBrowserDialog *>();
-    QVERIFY(dialog);
-    QVERIFY(dialog->waitForRendering());
-    auto *original = dialog->findChild<QAbstractButton *>(QStringLiteral("effectTile_original"));
-    QVERIFY(original);
-    QTest::mouseClick(original, Qt::LeftButton, Qt::NoModifier, original->rect().center());
-    dialog->findChild<QPushButton *>(QStringLiteral("applyButton"))->click();
-    QTRY_VERIFY(!dialog);
-    QVERIFY(window.waitForPreview(15000));
-    {
-        const DocumentSnapshot snapshot = window.document();
-        const Frame *frame = findFrame(snapshot, view->selectedFrame());
-        QVERIFY(frame);
-        QCOMPARE(frame->filter, QStringLiteral("original"));
-        QCOMPARE(frame->effectVersion, 0);
-        QCOMPARE(frame->filterStrength, 100);
-        QCOMPARE(effectButton->text(), QStringLiteral("Eredeti"));
-    }
 
     QComboBox *colorCombo = nullptr;
     for (QComboBox *combo : window.findChildren<QComboBox *>()) {
         for (int i = 0; i < combo->count(); ++i) {
-            if (combo->itemText(i) == QStringLiteral("Szürkeárnyalatos"))
+            if (combo->itemText(i) == QStringLiteral("Greyscale"))
                 colorCombo = combo;
         }
     }
@@ -386,75 +368,6 @@ void TestDailyFlow::filterControlsUpdateTheFrame()
     const QRgb centre = composed.pixel(composed.width() / 2, composed.height() / 2);
     QCOMPARE(qRed(centre), qGreen(centre));
     QCOMPARE(qGreen(centre), qBlue(centre));
-}
-
-void TestDailyFlow::pressAndHoldOriginalBypassesTheEffect()
-{
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QStringList photos = makePhotos(dir.path());
-    QCOMPARE(photos.size(), 3);
-
-    MainWindow window;
-    window.resize(1280, 800);
-    window.show();
-    QTest::qWait(80);
-    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
-                                      Q_ARG(QStringList, photos.mid(0, 1))));
-    QVERIFY(window.waitForPreview(15000));
-
-    auto *effectButton = window.findChild<QPushButton *>(QStringLiteral("effectButton"));
-    auto *originalButton = window.findChild<QPushButton *>(QStringLiteral("originalButton"));
-    auto *view = window.findChild<PageView *>();
-    QVERIFY(effectButton);
-    QVERIFY(originalButton);
-    QVERIFY(view);
-
-    // A monochrome effect makes the difference unmistakable on a coloured photo.
-    effectButton->click();
-    QPointer<EffectBrowserDialog> dialog = window.findChild<EffectBrowserDialog *>();
-    QVERIFY(dialog);
-    QVERIFY(dialog->waitForRendering());
-    auto *categories = dialog->findChild<QListWidget *>(QStringLiteral("categoryList"));
-    QVERIFY(categories);
-    for (int row = 0; row < categories->count(); ++row) {
-        if (categories->item(row)->data(Qt::UserRole).toString() == QStringLiteral("mono"))
-            categories->setCurrentRow(row);
-    }
-    QTest::qWait(20);
-    auto *mono = dialog->findChild<QAbstractButton *>(QStringLiteral("effectTile_mono.classic"));
-    QVERIFY(mono);
-    QTest::mouseClick(mono, Qt::LeftButton, Qt::NoModifier, mono->rect().center());
-    dialog->findChild<QPushButton *>(QStringLiteral("applyButton"))->click();
-    QTRY_VERIFY(!dialog);
-    QVERIFY(window.waitForPreview(15000));
-
-    const QImage effected = view->composedImage();
-    QVERIFY(!effected.isNull());
-    const QRgb effectedCentre =
-        effected.pixel(effected.width() / 2, effected.height() / 2);
-    QCOMPARE(qRed(effectedCentre), qGreen(effectedCentre));
-    QCOMPARE(qGreen(effectedCentre), qBlue(effectedCentre));
-
-    QTest::mousePress(originalButton, Qt::LeftButton);
-    QVERIFY(window.showingOriginal());
-    // The untouched layer is prepared on the worker the first time; the page
-    // switches to it when the result arrives, not by blocking the press.
-    QVERIFY(window.waitForOriginalPreview(15000));
-    const QImage shownOriginal = view->composedImage();
-    QVERIFY(!shownOriginal.isNull());
-    const QRgb originalCentre =
-        shownOriginal.pixel(shownOriginal.width() / 2, shownOriginal.height() / 2);
-    QVERIFY(qRed(originalCentre) != qGreen(originalCentre)
-            || qGreen(originalCentre) != qBlue(originalCentre));
-
-    QTest::mouseRelease(originalButton, Qt::LeftButton);
-    QVERIFY(!window.showingOriginal());
-    const QImage back = view->composedImage();
-    QVERIFY(!back.isNull());
-    const QRgb backCentre = back.pixel(back.width() / 2, back.height() / 2);
-    QCOMPARE(qRed(backCentre), qGreen(backCentre));
-    QCOMPARE(qGreen(backCentre), qBlue(backCentre));
 }
 
 void TestDailyFlow::pageCountAppearsOnThePrintButton()
@@ -471,7 +384,7 @@ void TestDailyFlow::pageCountAppearsOnThePrintButton()
 
     QPushButton *addPage = nullptr;
     for (QPushButton *button : window.findChildren<QPushButton *>()) {
-        if (button->text() == QStringLiteral("Új lap"))
+        if (button->text() == QStringLiteral("New page"))
             addPage = button;
     }
     QVERIFY(addPage);
@@ -480,11 +393,11 @@ void TestDailyFlow::pageCountAppearsOnThePrintButton()
 
     QPushButton *print = nullptr;
     for (QPushButton *button : window.findChildren<QPushButton *>()) {
-        if (button->text().contains(QStringLiteral("oldal nyomtatása")))
+        if (button->text().contains(QStringLiteral("pages")))
             print = button;
     }
     QVERIFY(print);
-    QCOMPARE(print->text(), QStringLiteral("2 oldal nyomtatása"));
+    QCOMPARE(print->text(), QStringLiteral("Print 2 pages"));
 }
 
 void TestDailyFlow::selectionReadsStayValidAcrossSelections()
@@ -507,14 +420,6 @@ void TestDailyFlow::selectionReadsStayValidAcrossSelections()
 
     QList<QDoubleSpinBox *> sizeSpins;
     for (QDoubleSpinBox *spin : window.findChildren<QDoubleSpinBox *>()) {
-        // The page background's tile size is also in centimetres; it is not a
-        // photograph's size.
-        if (spin->objectName() == QStringLiteral("backgroundTileSpin"))
-            continue;
-        // The sticker's size is a centimetre field too, but it is not a
-        // photograph's width or height.
-        if (spin->objectName() == QStringLiteral("stickerSizeSpin"))
-            continue;
         if (spin->suffix() == QStringLiteral(" cm"))
             sizeSpins.append(spin);
     }
@@ -642,10 +547,8 @@ void TestDailyFlow::infiniteBrightnessSaturatesAtTheBounds()
     // silently printed as "no correction".
     QCOMPARE(clampBrightnessEv(std::numeric_limits<double>::infinity()), kMaxBrightnessEv);
     QCOMPARE(clampBrightnessEv(-std::numeric_limits<double>::infinity()), kMinBrightnessEv);
-    QCOMPARE(brightnessEvToSlider(std::numeric_limits<double>::infinity()),
-             kBrightnessSliderMax);
-    QCOMPARE(brightnessEvToSlider(-std::numeric_limits<double>::infinity()),
-             kBrightnessSliderMin);
+    QCOMPARE(brightnessEvToSlider(std::numeric_limits<double>::infinity()), kBrightnessSliderMax);
+    QCOMPARE(brightnessEvToSlider(-std::numeric_limits<double>::infinity()), kBrightnessSliderMin);
 
     // NaN has no direction and would poison every pixel, so it is neutral.
     QCOMPARE(clampBrightnessEv(std::numeric_limits<double>::quiet_NaN()), 0.0);
@@ -661,6 +564,7 @@ void TestDailyFlow::craftedToneStaysInsideTheSaneRange()
     // boundary clamps every finite field and rejects a non-finite one, so the
     // renderer cannot be driven to solid black or white.
     Frame crafted;
+    crafted.autoTone = true;
     crafted.tone.exposureEv = 1.0e9;
     crafted.tone.shadowLift = 4.0;
     crafted.tone.highlightCompress = 3.0;
@@ -675,13 +579,15 @@ void TestDailyFlow::craftedToneStaysInsideTheSaneRange()
     // A non-finite tone field is corruption, not a direction: it becomes
     // neutral instead of saturating the correction.
     Frame poisoned;
-    poisoned.tone = PhotoTone{std::numeric_limits<double>::infinity(),
-                              -std::numeric_limits<double>::infinity(),
-                              std::numeric_limits<double>::quiet_NaN()};
+    poisoned.autoTone = true;
+    poisoned.tone =
+        PhotoTone{std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity(),
+                  std::numeric_limits<double>::quiet_NaN()};
     QCOMPARE(effectiveTone(poisoned), PhotoTone{});
 
     // The suggested tone and the manual offset together stay in the same range.
     Frame combined;
+    combined.autoTone = true;
     combined.tone.exposureEv = kMaxToneExposureEv;
     combined.brightness = kMaxBrightnessEv;
     QCOMPARE(effectiveTone(combined).exposureEv, kMaxToneExposureEv);
@@ -689,12 +595,539 @@ void TestDailyFlow::craftedToneStaysInsideTheSaneRange()
     // A valid project is unchanged: every value the tone engine can suggest
     // passes through, with the manual offset added once.
     Frame valid;
+    valid.autoTone = true;
     valid.tone = PhotoTone{0.21, 0.09, 0.03};
     valid.brightness = 0.2;
     const PhotoTone untouched = effectiveTone(valid);
     QCOMPARE(untouched.exposureEv, 0.41);
     QCOMPARE(untouched.shadowLift, 0.09);
     QCOMPARE(untouched.highlightCompress, 0.03);
+}
+
+void TestDailyFlow::olderQtFollowsApplicationPalette()
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    QSKIP("Qt 6.5 and newer use the platform color scheme signal.");
+#else
+    const QByteArray originalOverride = qgetenv("PHOTOPRINT_THEME");
+    const QPalette originalPalette = QApplication::palette();
+    const auto restore = qScopeGuard([&] {
+        if (originalOverride.isNull())
+            qunsetenv("PHOTOPRINT_THEME");
+        else
+            qputenv("PHOTOPRINT_THEME", originalOverride);
+        QApplication::setPalette(originalPalette);
+    });
+    qunsetenv("PHOTOPRINT_THEME");
+    QPalette light = originalPalette;
+    light.setColor(QPalette::Window, Qt::white);
+    QApplication::setPalette(light);
+    MainWindow window;
+    window.show();
+    const QString lightStyle = window.styleSheet();
+
+    QPalette dark = light;
+    dark.setColor(QPalette::Window, Qt::black);
+    QApplication::setPalette(dark);
+    QTRY_VERIFY(window.styleSheet() != lightStyle);
+    QApplication::setPalette(light);
+    QTRY_COMPARE(window.styleSheet(), lightStyle);
+#endif
+}
+
+void TestDailyFlow::placePhotoOnPage_data()
+{
+    QTest::addColumn<bool>("fill");
+    QTest::addColumn<double>("margin");
+    QTest::addColumn<double>("rotation");
+    QTest::newRow("fit-full-page") << false << 0.0 << 37.0;
+    QTest::newRow("fit-with-margin") << false << 5.0 << 37.0;
+    QTest::newRow("fill-with-margin") << true << 5.0 << 37.0;
+    QTest::newRow("fill-sideways-with-margin") << true << 5.0 << 126.0;
+}
+
+void TestDailyFlow::placePhotoOnPage()
+{
+    QFETCH(bool, fill);
+    QFETCH(double, margin);
+    QFETCH(double, rotation);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QStringList photos = makePhotos(directory.path());
+    QVERIFY(!photos.isEmpty());
+    const QStringList one{photos.first()};
+    MainWindow window;
+    window.show();
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                      Q_ARG(QStringList, one)));
+    QVERIFY(window.waitForPreview(10000));
+
+    auto *angle = window.findChild<QDoubleSpinBox *>(QStringLiteral("angleSpin"));
+    QVERIFY(angle);
+    angle->setValue(rotation);
+    QVERIFY(QMetaObject::invokeMethod(angle, "editingFinished", Qt::DirectConnection));
+    const Frame before = window.document().pages.first().frames.first();
+    QCOMPARE(before.angleDeg, rotation);
+    auto *marginSpin = window.findChild<QDoubleSpinBox *>(QStringLiteral("photoPageMargin"));
+    QVERIFY(marginSpin && marginSpin->isEnabled());
+    const QString buttonName = fill ? QStringLiteral("fillButton") : QStringLiteral("fitButton");
+    auto *button = window.findChild<QPushButton *>(buttonName);
+    QVERIFY(button && button->isVisible() && button->isEnabled());
+    button->click();
+    const Frame withoutMargin = window.document().pages.first().frames.first();
+    marginSpin->setValue(margin);
+
+    const Page page = window.document().pages.first();
+    const Frame fitted = page.frames.first();
+    const QSize pixels(600, 400);
+    const QRectF sourceRect{QPointF(), QSizeF(pixels)};
+    const QRectF inset =
+        QRectF(QPointF(), pageSizeMm(page)).adjusted(margin, margin, -margin, -margin);
+    QCOMPARE(normalizedImageRotationDeg(fitted.angleDeg + fitted.imageRotationDeg), rotation);
+    QCOMPARE(fitted.fit, fill ? FitMode::Fill : FitMode::Full);
+    if (fill) {
+        QTransform frameToPage;
+        frameToPage.translate(fitted.cx, fitted.cy);
+        frameToPage.rotate(fitted.angleDeg);
+        const QRectF frameRect(-fitted.width / 2.0, -fitted.height / 2.0, fitted.width,
+                               fitted.height);
+        QCOMPARE(frameToPage.mapRect(frameRect), inset);
+        const QTransform toImage = LayoutEngine::pageToImage(fitted, pixels);
+        const QRectF crop = toImage.mapRect(inset);
+        QVERIFY(sourceRect.adjusted(-0.001, -0.001, 0.001, 0.001).contains(crop));
+        QVERIFY(std::abs(crop.width() - pixels.width()) < 0.001 ||
+                std::abs(crop.height() - pixels.height()) < 0.001);
+
+        // At 127 ppi, the 5 mm border is 25 pixels in the raster used for export.
+        ImageStore store;
+        const auto rendered = PageRenderer(store).renderPage(window.document(), 0, 127.0);
+        QVERIFY2(rendered, rendered ? "" : qPrintable(rendered.error().message));
+        const QImage &raster = rendered.value();
+        const int border = qRound(margin * 5.0);
+        const int middleX = raster.width() / 2;
+        const int middleY = raster.height() / 2;
+        QCOMPARE(raster.pixel(border - 2, middleY), qRgb(255, 255, 255));
+        QCOMPARE(raster.pixel(middleX, border - 2), qRgb(255, 255, 255));
+        QVERIFY(raster.pixel(border + 2, middleY) != qRgb(255, 255, 255));
+        QVERIFY(raster.pixel(middleX, border + 2) != qRgb(255, 255, 255));
+    } else {
+        const QRectF image = LayoutEngine::imageToPage(fitted, pixels).mapRect(sourceRect);
+        QVERIFY(inset.adjusted(-0.001, -0.001, 0.001, 0.001).contains(image));
+        QVERIFY(std::abs(image.width() - inset.width()) < 0.001 ||
+                std::abs(image.height() - inset.height()) < 0.001);
+        QVERIFY(QLineF(image.center(), inset.center()).length() < 0.001);
+    }
+    window.undoStackForTest()->undo();
+    if (margin > 0) {
+        QCOMPARE(window.document().pages.first().frames.first(), withoutMargin);
+        window.undoStackForTest()->undo();
+    }
+    QCOMPARE(window.document().pages.first().frames.first(), before);
+}
+
+void TestDailyFlow::typedDimensionsKeepThePhotoFillingItsFrame_data()
+{
+    QTest::addColumn<bool>("rotated");
+    QTest::newRow("rotated") << true;
+    QTest::newRow("panned") << false;
+}
+
+void TestDailyFlow::typedDimensionsKeepThePhotoFillingItsFrame()
+{
+    QFETCH(bool, rotated);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath(QStringLiteral("photo.png"));
+    QVERIFY(colourImage(QColor(180, 36, 80), 800, 400).save(path));
+
+    MainWindow window;
+    window.resize(1280, 900);
+    window.show();
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                      Q_ARG(QStringList, QStringList{path})));
+    QVERIFY(window.waitForPreview(10000));
+    auto *view = window.findChild<PageView *>();
+    auto *fill = window.findChild<QPushButton *>(QStringLiteral("fillButton"));
+    auto *scroll = window.findChild<QScrollArea *>(QStringLiteral("photoScroll"));
+    QVERIFY(view && fill && scroll);
+
+    const auto enter = [&window, scroll](const QString &name, const QString &value) {
+        auto *field = window.findChild<QDoubleSpinBox *>(name);
+        QVERIFY(field);
+        scroll->ensureWidgetVisible(field);
+        field->setFocus();
+        field->selectAll();
+        QTest::keyClicks(field, value);
+        QTest::keyClick(field, Qt::Key_Return);
+    };
+    if (rotated)
+        enter(QStringLiteral("angleSpin"), QStringLiteral("35"));
+    scroll->ensureWidgetVisible(fill);
+    QTest::mouseClick(fill, Qt::LeftButton);
+    if (!rotated) {
+        auto *crop = window.findChild<QPushButton *>(QStringLiteral("cropButton"));
+        QVERIFY(crop);
+        QTest::mouseClick(crop, Qt::LeftButton);
+        const QPoint start = view->pageRect().center().toPoint();
+        const QPoint end = start + QPoint(150, 0);
+        QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, start);
+        QTest::mouseMove(view, end);
+        QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, end);
+        QTest::keyClick(view, Qt::Key_Escape);
+        QVERIFY(std::abs(window.document().pages.first().frames.first().cropCenter.x() - 0.5) >
+                0.02);
+    }
+
+    enter(QStringLiteral("widthSpin"), QStringLiteral("10.00"));
+    enter(QStringLiteral("heightSpin"), QStringLiteral("5.00"));
+    const auto document = window.document();
+    const Frame frame = document.pages.first().frames.first();
+    QCOMPARE(frame.fit, FitMode::Fill);
+    QCOMPARE(frame.width, 100.0);
+    QCOMPARE(frame.height, 50.0);
+    QCOMPARE(frame.imageRotationDeg, rotated ? 35.0 : 0.0);
+
+    ImageStore store;
+    const auto result = PageRenderer(store).renderPage(document, 0, 127.0);
+    QVERIFY(result);
+    const QImage printed = result.value();
+    for (double x : {frame.cx - 49.0, frame.cx + 49.0}) {
+        for (double y : {frame.cy - 24.0, frame.cy + 24.0}) {
+            const QColor pixel = printed.pixelColor(qRound(x * 5.0), qRound(y * 5.0));
+            QVERIFY2(pixel.green() < 100, "Fill left blank paper inside the resized frame");
+        }
+    }
+}
+
+void TestDailyFlow::buttonLabelsAndMenuIconsAreVisible()
+{
+    const QFont originalFont = QApplication::font();
+    const auto restore = qScopeGuard([&] { QApplication::setFont(originalFont); });
+    QFont largeFont = originalFont;
+    largeFont.setPointSizeF(originalFont.pointSizeF() * 1.35);
+    QApplication::setFont(largeFont);
+    MainWindow window;
+    window.resize(900, 600);
+    window.show();
+    QTest::qWait(50);
+
+    for (const char *name :
+         {"recheckPrinterButton", "customPaperButton", "printSettingsButton", "addButton",
+          "pageStripTemplatesButton", "savePdfButton", "printButton"}) {
+        auto *button = window.findChild<QPushButton *>(QString::fromLatin1(name));
+        QVERIFY2(button && button->isVisible(), name);
+        QStyleOptionButton option;
+        option.initFrom(button);
+        option.text = button->text();
+        option.icon = button->icon();
+        option.iconSize = button->iconSize();
+        const QRect contents =
+            button->style()->subElementRect(QStyle::SE_PushButtonContents, &option, button);
+        const int iconWidth = option.icon.isNull() ? 0 : option.iconSize.width();
+        const int iconHeight = option.icon.isNull() ? 0 : option.iconSize.height();
+        const int labelHeight = option.text.isEmpty() ? 0 : button->fontMetrics().height();
+        const int spacing = iconWidth && !option.text.isEmpty() ? 4 : 0;
+        QVERIFY2(contents.width() >=
+                     button->fontMetrics().horizontalAdvance(option.text) + iconWidth + spacing,
+                 name);
+        QVERIFY2(contents.height() >= std::max(labelHeight, iconHeight), name);
+    }
+
+    for (QAction *heading : window.menuBar()->actions()) {
+        QMenu *menu = heading->menu();
+        QVERIFY(menu);
+        if (menu->objectName() == QLatin1String("languageMenu")) {
+            QVERIFY(!heading->text().isEmpty());
+            continue;
+        }
+        for (QAction *action : menu->actions()) {
+            if (action->isSeparator() || action->menu())
+                continue;
+            QVERIFY2(action->isIconVisibleInMenu() && !action->icon().isNull(),
+                     qPrintable(action->text()));
+            if (menu->objectName() == QStringLiteral("fileMenu"))
+                QVERIFY2(!action->text().endsWith(QChar(0x2026)), qPrintable(action->text()));
+        }
+    }
+}
+
+void TestDailyFlow::menuHoverFollowsTheActiveRow()
+{
+    MainWindow window;
+    window.show();
+    auto *menu = window.findChild<QMenu *>(QStringLiteral("fileMenu"));
+    QVERIFY(menu);
+    menu->popup(window.mapToGlobal(QPoint(5, 40)));
+    QTRY_VERIFY(menu->isVisible());
+
+    QAction *first = menu->actions().first();
+    menu->setActiveAction(nullptr);
+    const QRect row = menu->actionGeometry(first);
+    const QPoint sample(row.right() - 5, row.center().y());
+    const QColor normal = menu->grab().toImage().pixelColor(sample);
+
+    QTest::mouseMove(menu, row.center());
+    QTRY_COMPARE(menu->activeAction(), first);
+    QVERIFY(menu->grab().toImage().pixelColor(sample) != normal);
+
+    QTest::keyClick(menu, Qt::Key_Down);
+    QTRY_VERIFY(menu->activeAction() && menu->activeAction() != first);
+    QCOMPARE(menu->grab().toImage().pixelColor(sample), normal);
+}
+
+void TestDailyFlow::primaryButtonReturnsToItsOriginalAppearance()
+{
+    const QByteArray oldTheme = qgetenv("PHOTOPRINT_THEME");
+    const bool hadTheme = qEnvironmentVariableIsSet("PHOTOPRINT_THEME");
+    const QPalette originalPalette = QApplication::palette();
+    const auto restore = qScopeGuard([&] {
+        if (hadTheme)
+            qputenv("PHOTOPRINT_THEME", oldTheme);
+        else
+            qunsetenv("PHOTOPRINT_THEME");
+        QApplication::setPalette(originalPalette);
+    });
+
+    for (const QByteArray &theme : {QByteArray("light"), QByteArray("dark")}) {
+        qputenv("PHOTOPRINT_THEME", theme);
+        MainWindow window;
+        window.show();
+        auto *button = window.findChild<QPushButton *>(QStringLiteral("addButton"));
+        QVERIFY(button);
+        QTest::mouseMove(&window, QPoint(300, 30));
+        QTest::qWait(50);
+        const QImage normal = button->grab().toImage();
+        const QPoint sample(button->width() / 2, 6);
+        QTest::mouseMove(button, button->rect().center());
+        QTest::qWait(50);
+        const QImage hovered = button->grab().toImage();
+        QVERIFY(normal.pixelColor(sample) != hovered.pixelColor(sample));
+        QTest::mouseMove(&window, QPoint(300, 30));
+        QTest::qWait(50);
+        QCOMPARE(button->grab().toImage(), normal);
+    }
+}
+
+void TestDailyFlow::noticesUseAvailableWidth()
+{
+    MainWindow window;
+    window.resize(1920, 900);
+    window.show();
+    QTest::qWait(150);
+    auto *bar = window.findChild<QWidget *>(QStringLiteral("noticeBar"));
+    auto *recheck = window.findChild<QPushButton *>(QStringLiteral("recheckPrinterButton"));
+    QVERIFY(bar && recheck);
+    QVERIFY(!bar->isVisible());
+    QVERIFY(recheck->isVisible() && !recheck->icon().isNull());
+    QVERIFY(!bar->isAncestorOf(recheck));
+
+    window.resize(900, 600);
+    window.statusBar()->showMessage(QStringLiteral("The PDF was saved"));
+    QTest::qWait(50);
+    auto *message = window.findChild<QLabel *>(QStringLiteral("statusMessage"));
+    QVERIFY(message && message->isVisible());
+    const int left = message->mapTo(bar, QPoint()).x();
+    const int right = message->mapTo(bar, QPoint(message->width(), 0)).x();
+    QVERIFY(message->width() >= message->fontMetrics().horizontalAdvance(message->text()));
+    QVERIFY(left >= 0 && right <= bar->width());
+    QVERIFY(std::abs((left + right) / 2 - bar->width() / 2) < 20);
+}
+
+void TestDailyFlow::printSettingsApplyWhenClosed()
+{
+    MainWindow window;
+    window.resize(900, 600);
+    window.show();
+    auto *button = window.findChild<QPushButton *>(QStringLiteral("printSettingsButton"));
+    auto *dialog = window.findChild<QDialog *>(QStringLiteral("printSettingsDialog"));
+    QVERIFY(button && button->isVisible());
+    QVERIFY(dialog && !dialog->isVisible());
+    QTest::mouseClick(button, Qt::LeftButton);
+    QTRY_VERIFY(dialog->isVisible());
+
+    auto *media = dialog->findChild<QComboBox *>(QStringLiteral("mediaType"));
+    auto *borderless = dialog->findChild<QComboBox *>(QStringLiteral("borderlessCombo"));
+    auto *quality = dialog->findChild<QComboBox *>(QStringLiteral("qualityCombo"));
+    auto *colour = dialog->findChild<QComboBox *>(QStringLiteral("colorCombo"));
+    QVERIFY(media && media->isVisible() && !media->isEnabled());
+    QVERIFY(borderless && borderless->isVisible());
+    QVERIFY(quality && quality->isVisible());
+    QVERIFY(colour && colour->isVisible());
+    borderless->setCurrentIndex(borderless->findData(int(BorderlessOverride::Off)));
+    quality->setCurrentIndex(quality->findText(QStringLiteral("Normal")));
+    QVERIFY(!window.document().fineQuality);
+    quality->setCurrentIndex(quality->findText(QStringLiteral("Best")));
+    QVERIFY(window.document().fineQuality);
+    quality->setCurrentIndex(quality->findText(QStringLiteral("Draft")));
+    colour->setCurrentIndex(colour->findData(true));
+    auto *buttons = dialog->findChild<QDialogButtonBox *>();
+    QVERIFY(buttons && buttons->button(QDialogButtonBox::Close));
+    QTest::mouseClick(buttons->button(QDialogButtonBox::Close), Qt::LeftButton);
+    QTRY_VERIFY(!dialog->isVisible());
+
+    const auto document = window.document();
+    QCOMPARE(document.pages.first().borderlessOverride, BorderlessOverride::Off);
+    QVERIFY(document.draftQuality);
+    QVERIFY(document.recipe.grayscale);
+}
+
+void TestDailyFlow::exportPdfFromPrintBarWithoutPrinter()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QStringList photos = makePhotos(directory.path());
+    QVERIFY(!photos.isEmpty());
+    MainWindow window;
+    window.show();
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                      Q_ARG(QStringList, QStringList{photos.first()})));
+    QVERIFY(window.waitForPreview(10000));
+    auto *bar = window.findChild<QWidget *>(QStringLiteral("printBar"));
+    QVERIFY(bar);
+    auto *save = bar->findChild<QPushButton *>(QStringLiteral("savePdfButton"));
+    auto *print = bar->findChild<QPushButton *>(QStringLiteral("printButton"));
+    QVERIFY(save && save->isVisible() && save->isEnabled());
+    QVERIFY(print && print->isVisible());
+    QVERIFY(save->geometry().right() < print->geometry().left());
+    const QString output = directory.filePath(QStringLiteral("photo.pdf"));
+    QTimer::singleShot(0, &window, [output] {
+        auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        if (!dialog)
+            return;
+        dialog->selectFile(output);
+        QMetaObject::invokeMethod(dialog, "accept", Qt::QueuedConnection);
+    });
+    QTest::mouseClick(save, Qt::LeftButton);
+    QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(output), 30000);
+    QFile pdf(output);
+    QVERIFY(pdf.open(QIODevice::ReadOnly));
+    QCOMPARE(pdf.read(5), QByteArray("%PDF-"));
+}
+
+void TestDailyFlow::keyboardOpensFileMenuAndExportsPdf()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    MainWindow window;
+    window.show();
+    QTest::qWait(50);
+    auto *fileMenu = window.findChild<QMenu *>(QStringLiteral("fileMenu"));
+    QVERIFY(fileMenu);
+    QTest::keyClick(&window, Qt::Key_F, Qt::AltModifier);
+    QTRY_VERIFY(fileMenu->isVisible());
+    QTest::keyClick(fileMenu, Qt::Key_Escape);
+    QVERIFY(!fileMenu->isVisible());
+
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage", Qt::DirectConnection));
+    QCOMPARE(window.document().pages.size(), 2);
+
+    const auto exportWith = [&window](Qt::KeyboardModifiers keys, const QString &path) {
+        QTimer watch;
+        QObject::connect(&watch, &QTimer::timeout, &window, [&] {
+            if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+                watch.stop();
+                dialog->setDirectory(QFileInfo(path).absolutePath());
+                if (auto *name = dialog->findChild<QLineEdit *>(QStringLiteral("fileNameEdit")))
+                    name->setText(QFileInfo(path).fileName());
+                else
+                    dialog->selectFile(path);
+                QMetaObject::invokeMethod(dialog, "accept", Qt::QueuedConnection);
+            }
+        });
+        watch.start(10);
+        QTest::keyClick(&window, Qt::Key_E, keys);
+        return QTest::qWaitFor([&] { return QFile::exists(path); }, 15000);
+    };
+    const auto pageCount = [](const QString &path) {
+        QProcess info;
+        info.start(QStringLiteral("pdfinfo"), {path});
+        if (!info.waitForFinished() || info.exitCode() != 0)
+            return -1;
+        const QRegularExpression pages(QStringLiteral("(?m)^Pages:\\s*(\\d+)"));
+        return pages.match(QString::fromUtf8(info.readAllStandardOutput())).captured(1).toInt();
+    };
+
+    const QString all = directory.filePath(QStringLiteral("all.pdf"));
+    QVERIFY(exportWith(Qt::ControlModifier, all));
+    QTRY_VERIFY(window.statusBar()->currentMessage().contains(QStringLiteral("all.pdf")));
+    QCOMPARE(pageCount(all), 2);
+
+    auto *borderless = window.findChild<QComboBox *>(QStringLiteral("borderlessCombo"));
+    QVERIFY(borderless);
+    borderless->setCurrentIndex(borderless->findData(int(BorderlessOverride::On)));
+    const auto document = window.document();
+    QCOMPARE(document.pages.first().borderlessOverride, BorderlessOverride::Auto);
+    QCOMPARE(document.pages.last().borderlessOverride, BorderlessOverride::On);
+    const QString current = directory.filePath(QStringLiteral("current.pdf"));
+    QAction *currentAction = nullptr;
+    for (QAction *action : fileMenu->actions()) {
+        if (action->shortcut() == QKeySequence(QStringLiteral("Ctrl+Shift+E"))) {
+            currentAction = action;
+            break;
+        }
+    }
+    QVERIFY(currentAction);
+    QSignalSpy triggered(currentAction, &QAction::triggered);
+    QStringList exportMessages;
+    const auto messageConnection = connect(window.statusBar(), &QStatusBar::messageChanged, &window,
+                                           [&exportMessages](const QString &message) {
+                                               if (!message.isEmpty())
+                                                   exportMessages.append(message);
+                                           });
+    const auto disconnectMessages = qScopeGuard([&] { disconnect(messageConnection); });
+    window.activateWindow();
+    window.findChild<PageView *>()->setFocus();
+    QTest::qWait(50);
+    QVERIFY2(exportWith(Qt::ControlModifier | Qt::ShiftModifier, current),
+             qPrintable(QStringLiteral("The action fired %1 time(s). %2")
+                            .arg(triggered.size())
+                            .arg(exportMessages.join(QStringLiteral(" / ")))));
+    QCOMPARE(pageCount(current), 1);
+}
+
+void TestDailyFlow::saveConfirmationFitsItsButtons()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QStringList photos = makePhotos(directory.path());
+    QVERIFY(!photos.isEmpty());
+    QVERIFY(i18n::installLanguage(QStringLiteral("uk")));
+    const auto restore = qScopeGuard([] { i18n::installLanguage(QString()); });
+    MainWindow window;
+    window.show();
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                      Q_ARG(QStringList, QStringList{photos.first()})));
+    bool foundDialog = false;
+    bool allFit = true;
+    bool textOnly = true;
+    QTimer::singleShot(0, &window, [&] {
+        auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if (!box)
+            return;
+        foundDialog = true;
+        textOnly = box->icon() == QMessageBox::NoIcon;
+        for (const auto role : {QMessageBox::Save, QMessageBox::Discard, QMessageBox::Cancel}) {
+            auto *button = qobject_cast<QPushButton *>(box->button(role));
+            if (!button) {
+                textOnly = false;
+                continue;
+            }
+            QStyleOptionButton option;
+            option.initFrom(button);
+            option.text = button->text();
+            option.icon = button->icon();
+            option.iconSize = button->iconSize();
+            const QRect contents =
+                button->style()->subElementRect(QStyle::SE_PushButtonContents, &option, button);
+            textOnly &= option.icon.isNull() && !option.text.isEmpty();
+            allFit &= contents.width() >= button->fontMetrics().horizontalAdvance(option.text);
+        }
+        box->button(QMessageBox::Cancel)->click();
+    });
+    window.close();
+    QVERIFY(foundDialog);
+    QVERIFY(allFit);
+    QVERIFY(textOnly);
 }
 
 QTEST_MAIN(TestDailyFlow)

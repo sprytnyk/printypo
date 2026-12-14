@@ -7,6 +7,7 @@
 #include "ProjectStore.h"
 #include "SheetLayout.h"
 #include "SheetToolsDialog.h"
+#include "Translation.h"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -16,14 +17,14 @@
 #include <QDoubleSpinBox>
 #include <QFile>
 #include <QFileInfo>
+#include <QFontMetrics>
 #include <QImage>
 #include <QImageWriter>
+#include <QLabel>
 #include <QListWidget>
+#include <QLocale>
 #include <QMessageBox>
 #include <QPointer>
-#include <QLabel>
-#include <QLocale>
-#include <QFontMetrics>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QRandomGenerator>
@@ -63,8 +64,7 @@ QString mmTextExpected(double value)
     return text;
 }
 
-template <typename T>
-QString why(const Result<T> &result)
+template <typename T> QString why(const Result<T> &result)
 {
     return result.ok() ? QString() : result.error().message;
 }
@@ -117,10 +117,7 @@ PaperSpec tenByFifteen()
     return paper;
 }
 
-PaperSpec a4()
-{
-    return paperMm(QStringLiteral("A4"), 210.0, 297.0, PaperType::Plain);
-}
+PaperSpec a4() { return paperMm(QStringLiteral("A4"), 210.0, 297.0, PaperType::Plain); }
 
 Frame frameAt(const QString &path, const QByteArray &sha, double cx, double cy, double width,
               double height)
@@ -212,6 +209,7 @@ private slots:
     void batchDissolvesTargetLayout();
     void livePreviewDoesNotMutate();
 
+    void arrangePhotosInheritsWindowPalette();
     void alignGridPreservesFieldsAndCentres();
     void alignWarnsOnHeavyCropAndFullPhotoKeepsAll();
     void alignSinglePhotoCentresOnly();
@@ -253,6 +251,7 @@ void TestSheetUi::initTestCase()
     QCoreApplication::setOrganizationName(QStringLiteral("PhotoPrintTest"));
     QCoreApplication::setApplicationName(QStringLiteral("PhotoPrintSheetUiTest"));
     QSettings().clear();
+    QVERIFY(i18n::installLanguage(QStringLiteral("en")));
     qputenv("PHOTOPRINT_NO_RECOVERY", "1");
     qputenv("PHOTOPRINT_NO_SETTINGS", "1");
     qputenv("PHOTOPRINT_NO_CUPS", "1");
@@ -300,7 +299,7 @@ void TestSheetUi::batchDefaultsShowFitAndMargins()
     QVERIFY(!dialog.lastSheetNoteVisibleForTest());
     auto *exact = dialog.findChild<QLabel *>(QStringLiteral("sheetExactSizeNote"));
     QVERIFY(exact);
-    QVERIFY2(exact->text().contains(QStringLiteral("pontosan")), qPrintable(exact->text()));
+    QVERIFY2(exact->text().contains(QStringLiteral("exactly")), qPrintable(exact->text()));
 
     // The screen reader gets the same fit count and warnings through the
     // preview's accessible description.
@@ -498,8 +497,6 @@ void TestSheetUi::batchAppliesOneUndoOnCurrentPage()
         makePhoto(dir.path(), QStringLiteral("undo.png"), QColor(60, 120, 150), QSize(600, 900));
     const QByteArray sha = fileSha256(photo);
     Frame source = frameAt(photo, sha, 31.0, 27.0, 35.0, 45.0);
-    source.filter = QStringLiteral("sepia");
-    source.filterStrength = 70;
     source.brightness = 0.1;
     source.cropCenter = QPointF(0.4, 0.6);
     source.zoom = 1.2;
@@ -516,8 +513,9 @@ void TestSheetUi::batchAppliesOneUndoOnCurrentPage()
     QCOMPARE(before.pages.size(), 1);
     const int undoBefore = window.undoStackForTest()->count();
 
-    SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, before, 0, before.pages.at(0).frames.at(0),
-                            window.previewImagesForTest(), true, &window);
+    SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, before, 0,
+                            before.pages.at(0).frames.at(0), window.previewImagesForTest(), true,
+                            &window);
     auto *fill = dialog.findChild<QCheckBox *>(QStringLiteral("batchFill"));
     auto *count = dialog.findChild<QSpinBox *>(QStringLiteral("batchCount"));
     auto *guides = dialog.findChild<QComboBox *>(QStringLiteral("batchGuides"));
@@ -532,7 +530,7 @@ void TestSheetUi::batchAppliesOneUndoOnCurrentPage()
     const auto applied = window.applySheetEdit(dialog.edit());
     QVERIFY2(applied.ok(), qPrintable(why(applied)));
     QCOMPARE(window.undoStackForTest()->count(), undoBefore + 1);
-    QCOMPARE(window.undoStackForTest()->undoText(), QStringLiteral("Képek sokszorosítása"));
+    QCOMPARE(window.undoStackForTest()->undoText(), QStringLiteral("Print multiple copies"));
 
     const DocumentSnapshot after = window.document();
     QCOMPARE(after.pages.size(), 4);
@@ -552,8 +550,6 @@ void TestSheetUi::batchAppliesOneUndoOnCurrentPage()
             QVERIFY(frame.fit == FitMode::Fill);
             QVERIFY(!frame.autoPlaced);
             QVERIFY(frame.label.isEmpty());
-            QCOMPARE(frame.filter, QStringLiteral("sepia"));
-            QCOMPARE(frame.filterStrength, 70);
             QCOMPARE(frame.brightness, 0.1);
             QCOMPARE(frame.cropCenter, QPointF(0.4, 0.6));
             QCOMPARE(frame.zoom, 1.2);
@@ -566,7 +562,7 @@ void TestSheetUi::batchAppliesOneUndoOnCurrentPage()
 
     window.undoStackForTest()->undo();
     QVERIFY(window.document() == before);
-    QCOMPARE(window.undoStackForTest()->redoText(), QStringLiteral("Képek sokszorosítása"));
+    QCOMPARE(window.undoStackForTest()->redoText(), QStringLiteral("Print multiple copies"));
     window.undoStackForTest()->redo();
     QCOMPARE(window.document().pages.size(), 4);
 }
@@ -575,8 +571,8 @@ void TestSheetUi::batchNewPagesLeaveCurrentPageAlone()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo =
-        makePhoto(dir.path(), QStringLiteral("newpages.png"), QColor(150, 110, 80), QSize(600, 900));
+    const QString photo = makePhoto(dir.path(), QStringLiteral("newpages.png"),
+                                    QColor(150, 110, 80), QSize(600, 900));
     const QByteArray sha = fileSha256(photo);
     const Frame source = frameAt(photo, sha, 31.0, 27.0, 35.0, 45.0);
     const DocumentSnapshot document = singlePage(tenByFifteen(), {source});
@@ -588,8 +584,9 @@ void TestSheetUi::batchNewPagesLeaveCurrentPageAlone()
     QVERIFY(loadDocument(window, dir, document));
     const DocumentSnapshot before = window.document();
 
-    SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, before, 0, before.pages.at(0).frames.at(0),
-                            window.previewImagesForTest(), true, &window);
+    SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, before, 0,
+                            before.pages.at(0).frames.at(0), window.previewImagesForTest(), true,
+                            &window);
     auto *fill = dialog.findChild<QCheckBox *>(QStringLiteral("batchFill"));
     auto *count = dialog.findChild<QSpinBox *>(QStringLiteral("batchCount"));
     auto *placeNew = dialog.findChild<QRadioButton *>(QStringLiteral("batchPlaceNew"));
@@ -697,10 +694,11 @@ void TestSheetUi::batchDissolvesTargetLayout()
     QVERIFY(loadDocument(window, dir, document));
     const DocumentSnapshot before = window.document();
 
-    SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, before, 0, before.pages.at(0).frames.at(0),
-                            window.previewImagesForTest(), true, &window);
+    SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, before, 0,
+                            before.pages.at(0).frames.at(0), window.previewImagesForTest(), true,
+                            &window);
     // The batch warns that the page's layout is dissolved in the same step.
-    QVERIFY2(dialog.warningTextForTest().contains(QStringLiteral("elrendezése")),
+    QVERIFY2(dialog.warningTextForTest().contains(QStringLiteral("layout is removed")),
              qPrintable(dialog.warningTextForTest()));
     dialog.accept();
     QVERIFY(dialog.hasEdit());
@@ -733,8 +731,8 @@ void TestSheetUi::livePreviewDoesNotMutate()
     const DocumentSnapshot before = window.document();
     const int undoBefore = window.undoStackForTest()->count();
 
-    SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, before, 0, source,
-                            previewsFor(before), true, &window);
+    SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, before, 0, source, previewsFor(before),
+                            true, &window);
     auto *preset = dialog.findChild<QComboBox *>(QStringLiteral("batchPreset"));
     auto *gutter = dialog.findChild<QDoubleSpinBox *>(QStringLiteral("batchGutter"));
     auto *count = dialog.findChild<QSpinBox *>(QStringLiteral("batchCount"));
@@ -787,8 +785,6 @@ void TestSheetUi::alignGridPreservesFieldsAndCentres()
     for (int i = 0; i < 4; ++i) {
         Frame frame = frameAt(photo, sha, 20.0 + i * 40.0, 30.0, 50.0, 50.0);
         frame.tone.exposureEv = 0.05 * i;
-        frame.filter = i == 1 ? QStringLiteral("sepia") : QStringLiteral("original");
-        frame.filterStrength = 40 + i;
         frame.label = QStringLiteral("L%1").arg(i);
         frame.cropCenter = QPointF(0.3 + 0.1 * i, 0.4);
         frame.zoom = 1.0 + 0.1 * i;
@@ -832,8 +828,6 @@ void TestSheetUi::alignGridPreservesFieldsAndCentres()
         QCOMPARE(after.sourcePath, before.sourcePath);
         QCOMPARE(after.sourceSha256, before.sourceSha256);
         QCOMPARE(after.tone, before.tone);
-        QCOMPARE(after.filter, before.filter);
-        QCOMPARE(after.filterStrength, before.filterStrength);
         QCOMPARE(after.label, before.label);
         QCOMPARE(after.cropCenter, before.cropCenter);
         QCOMPARE(after.zoom, before.zoom);
@@ -856,7 +850,7 @@ void TestSheetUi::alignGridPreservesFieldsAndCentres()
     const auto applied = window.applySheetEdit(dialog.edit());
     QVERIFY2(applied.ok(), qPrintable(why(applied)));
     QCOMPARE(window.undoStackForTest()->count(), undoBefore + 1);
-    QCOMPARE(window.undoStackForTest()->undoText(), QStringLiteral("Fotók rendezése"));
+    QCOMPARE(window.undoStackForTest()->undoText(), QStringLiteral("Arrange photos"));
     QCOMPARE(window.document().pages.at(0).frames.size(), 4);
     window.undoStackForTest()->undo();
     QCOMPARE(window.document().pages.at(0).frames.at(0).width, 50.0);
@@ -886,13 +880,13 @@ void TestSheetUi::alignWarnsOnHeavyCropAndFullPhotoKeepsAll()
     gutter->setValue(10.0);
     QVERIFY(whole);
     QVERIFY(!whole->isChecked()); // crop to fill by default
-    QVERIFY2(dialog.warningTextForTest().contains(QStringLiteral("erősen lemarad")),
+    QVERIFY2(dialog.warningTextForTest().contains(QStringLiteral("crops more than half")),
              qPrintable(dialog.warningTextForTest()));
     // The alternative it offers is a real action in this dialog, not a promise
     // to spread the photos over more pages.
-    QVERIFY2(dialog.warningTextForTest().contains(QStringLiteral("Térköz kiegyenlítése")),
+    QVERIFY2(dialog.warningTextForTest().contains(QStringLiteral("Equalise gaps")),
              qPrintable(dialog.warningTextForTest()));
-    QVERIFY2(!dialog.warningTextForTest().contains(QStringLiteral("több lapon")),
+    QVERIFY2(!dialog.warningTextForTest().contains(QStringLiteral("more pages")),
              qPrintable(dialog.warningTextForTest()));
 
     whole->setChecked(true);
@@ -916,7 +910,7 @@ void TestSheetUi::alignSinglePhotoCentresOnly()
     SheetToolsDialog dialog(SheetToolsDialog::Mode::Align, document, 0, std::nullopt,
                             previewsFor(document));
     QVERIFY(dialog.createEnabledForTest());
-    QVERIFY2(dialog.summaryTextForTest().contains(QStringLiteral("középre")),
+    QVERIFY2(dialog.summaryTextForTest().contains(QStringLiteral("centred")),
              qPrintable(dialog.summaryTextForTest()));
     dialog.accept();
     QVERIFY(dialog.hasEdit());
@@ -980,7 +974,7 @@ void TestSheetUi::alignDisabledForLaidOutPage()
     SheetToolsDialog dialog(SheetToolsDialog::Mode::Align, document, 0, std::nullopt,
                             previewsFor(document));
     QVERIFY(!dialog.createEnabledForTest());
-    QVERIFY2(dialog.summaryTextForTest().contains(QStringLiteral("elrendezés")),
+    QVERIFY2(dialog.summaryTextForTest().contains(QStringLiteral("layout")),
              qPrintable(dialog.summaryTextForTest()));
     dialog.accept();
     QVERIFY(!dialog.hasEdit());
@@ -990,8 +984,8 @@ void TestSheetUi::distributeKeepsSizesAndEqualGaps()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo =
-        makePhoto(dir.path(), QStringLiteral("distribute.png"), QColor(90, 120, 90), QSize(600, 400));
+    const QString photo = makePhoto(dir.path(), QStringLiteral("distribute.png"),
+                                    QColor(90, 120, 90), QSize(600, 400));
     const QByteArray sha = fileSha256(photo);
     QList<Frame> frames;
     frames.append(frameAt(photo, sha, 40.0, 148.5, 40.0, 30.0));
@@ -1073,7 +1067,7 @@ void TestSheetUi::distributeShrinksGapAndRefusesOverflow()
     refusedGapMode->setChecked(true);
     refusedMargin->setValue(10.0);
     QVERIFY(!refused.createEnabledForTest());
-    QVERIFY2(refused.summaryTextForTest().contains(QStringLiteral("nem férnek el")),
+    QVERIFY2(refused.summaryTextForTest().contains(QStringLiteral("do not fit")),
              qPrintable(refused.summaryTextForTest()));
 }
 
@@ -1094,7 +1088,7 @@ void TestSheetUi::distributeRefusesRotatedFrame()
     QVERIFY(gapMode);
     gapMode->setChecked(true);
     QVERIFY(!dialog.createEnabledForTest());
-    QVERIFY2(dialog.summaryTextForTest().contains(QStringLiteral("el van forgatva")),
+    QVERIFY2(dialog.summaryTextForTest().contains(QStringLiteral("is rotated")),
              qPrintable(dialog.summaryTextForTest()));
 }
 
@@ -1144,9 +1138,9 @@ void TestSheetUi::cutGuidesScreenOverlayDiffersFromPrint()
             const int py = std::clamp(int(std::round(widget.y())), 0, image.height() - 1);
             ++total;
             const auto differs = [](QRgb a, QRgb b) {
-                return std::abs(qRed(a) - qRed(b)) + std::abs(qGreen(a) - qGreen(b))
-                        + std::abs(qBlue(a) - qBlue(b))
-                    > 40;
+                return std::abs(qRed(a) - qRed(b)) + std::abs(qGreen(a) - qGreen(b)) +
+                           std::abs(qBlue(a) - qBlue(b)) >
+                       40;
             };
             // A 1 px line can land on either side of the photograph's own
             // antialiased edge, so a narrow window decides whether this row
@@ -1241,8 +1235,7 @@ void TestSheetUi::cutGuidesPrintInkIsHalfGrey()
     QVERIFY2(printed.ok(), qPrintable(why(printed)));
     const int printedLuma = lineLuma(printed.value(), edgeX, edgeY, ppi);
     // #7F7F7F is 127; the antialiased 0.2 mm line may blend a step either way.
-    QVERIFY2(printedLuma >= 105 && printedLuma <= 150,
-             qPrintable(QString::number(printedLuma)));
+    QVERIFY2(printedLuma >= 105 && printedLuma <= 150, qPrintable(QString::number(printedLuma)));
     QVERIFY(printedLuma < noneLuma);
     // The ink is thin: a couple of millimetres inside the copy is white again.
     const int insideLuma = lineLuma(printed.value(), edgeX, edgeY + 3.0, ppi);
@@ -1324,7 +1317,7 @@ void TestSheetUi::printGuardNamesPrintedPages()
     change.cutGuides = CutGuides::Screen;
     clear.pages.append(change);
     clear.selectPage = 0;
-    clear.actionText = QStringLiteral("Vágójelek");
+    clear.actionText = QStringLiteral("Cut guides");
     QVERIFY(window.applySheetEdit(clear).ok());
     QVERIFY(!requiresCutGuideConfirmation(window.document()));
     int clicks = 0;
@@ -1370,7 +1363,7 @@ void TestSheetUi::guidesComboIsUndoable()
 
     combo->setCurrentIndex(combo->findData(int(CutGuides::Print)));
     QCOMPARE(window.document().pages.at(0).cutGuides, CutGuides::Print);
-    QCOMPARE(window.undoStackForTest()->undoText(), QStringLiteral("Vágójelek"));
+    QCOMPARE(window.undoStackForTest()->undoText(), QStringLiteral("Cut guides"));
     window.undoStackForTest()->undo();
     QCOMPARE(window.document().pages.at(0).cutGuides, CutGuides::None);
     QCOMPARE(combo->currentIndex(), 0);
@@ -1388,8 +1381,8 @@ void TestSheetUi::unreadableSourceDisablesCreate()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo =
-        makePhoto(dir.path(), QStringLiteral("missing.png"), QColor(100, 100, 100), QSize(400, 500));
+    const QString photo = makePhoto(dir.path(), QStringLiteral("missing.png"),
+                                    QColor(100, 100, 100), QSize(400, 500));
     const QByteArray sha = fileSha256(photo);
     const Frame source = frameAt(photo, sha, 31.0, 27.0, 35.0, 45.0);
     const DocumentSnapshot document = singlePage(tenByFifteen(), {source});
@@ -1397,8 +1390,7 @@ void TestSheetUi::unreadableSourceDisablesCreate()
     SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, document, 0, source,
                             previewsFor(document), false);
     QVERIFY(!dialog.createEnabledForTest());
-    QCOMPARE(dialog.summaryTextForTest(),
-             QStringLiteral("A kiválasztott fotó nem olvasható."));
+    QCOMPARE(dialog.summaryTextForTest(), QStringLiteral("The selected photo cannot be read."));
     dialog.accept();
     QVERIFY(!dialog.hasEdit());
 }
@@ -1439,8 +1431,7 @@ void TestSheetUi::unavailableFramesFeedTheBatchDialog()
     SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, window.document(), 0, broken,
                             window.previewImagesForTest(), readable, &window);
     QVERIFY(!dialog.createEnabledForTest());
-    QCOMPARE(dialog.summaryTextForTest(),
-             QStringLiteral("A kiválasztott fotó nem olvasható."));
+    QCOMPARE(dialog.summaryTextForTest(), QStringLiteral("The selected photo cannot be read."));
 }
 
 void TestSheetUi::batchPreviewNavigatesSheets()
@@ -1468,30 +1459,29 @@ void TestSheetUi::batchPreviewNavigatesSheets()
 
     // Four sheets, and the action names the count on the button.
     QVERIFY(label->isVisible() || !label->isHidden());
-    QCOMPARE(label->text(), QStringLiteral("1/4. lap"));
+    QCOMPARE(label->text(), QStringLiteral("1/4 sheet"));
     QVERIFY2(create->text().contains(QStringLiteral("4")), qPrintable(create->text()));
     QVERIFY(dialog.lastSheetNoteVisibleForTest());
 
     next->click();
-    QCOMPARE(label->text(), QStringLiteral("2/4. lap"));
+    QCOMPARE(label->text(), QStringLiteral("2/4 sheet"));
     next->click();
     next->click();
-    QCOMPARE(label->text(), QStringLiteral("4/4. lap"));
+    QCOMPARE(label->text(), QStringLiteral("4/4 sheet"));
     // The last sheet holds the remainder, two copies.
     QVERIFY2(preview->description().endsWith(QStringLiteral("2")),
              qPrintable(preview->description()));
     QVERIFY(!next->isEnabled());
     prev->click();
-    QCOMPARE(label->text(), QStringLiteral("3/4. lap"));
+    QCOMPARE(label->text(), QStringLiteral("3/4 sheet"));
 }
 
 void TestSheetUi::batchGuideOverwriteIsStated()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo =
-        makePhoto(dir.path(), QStringLiteral("guides-warning.png"), QColor(120, 90, 90),
-                  QSize(600, 900));
+    const QString photo = makePhoto(dir.path(), QStringLiteral("guides-warning.png"),
+                                    QColor(120, 90, 90), QSize(600, 900));
     const QByteArray sha = fileSha256(photo);
     const Frame source = frameAt(photo, sha, 31.0, 27.0, 35.0, 45.0);
     const DocumentSnapshot document = singlePage(tenByFifteen(), {source});
@@ -1502,9 +1492,9 @@ void TestSheetUi::batchGuideOverwriteIsStated()
     QVERIFY(guides);
     QCOMPARE(document.pages.at(0).cutGuides, CutGuides::None);
     guides->setCurrentIndex(guides->findData(int(CutGuides::Print)));
-    QVERIFY2(dialog.warningTextForTest().contains(QStringLiteral("vágójel-beállítása")),
+    QVERIFY2(dialog.warningTextForTest().contains(QStringLiteral("cut guide setting")),
              qPrintable(dialog.warningTextForTest()));
-    QVERIFY2(dialog.warningTextForTest().contains(QStringLiteral("Nyomtatás")),
+    QVERIFY2(dialog.warningTextForTest().contains(QStringLiteral("Print")),
              qPrintable(dialog.warningTextForTest()));
     dialog.accept();
     QVERIFY(dialog.hasEdit());
@@ -1534,17 +1524,40 @@ void TestSheetUi::fillCapIsNamed()
     QVERIFY(grid.has_value());
     // A4 holds 580 of these cells, but one sheet is capped at 100.
     QCOMPARE(grid->perPage, 100);
-    QVERIFY2(dialog.summaryTextForTest().contains(QStringLiteral("legfeljebb 100")),
+    QVERIFY2(dialog.summaryTextForTest().contains(QStringLiteral("At most 100")),
              qPrintable(dialog.summaryTextForTest()));
+}
+
+void TestSheetUi::arrangePhotosInheritsWindowPalette()
+{
+    QWidget window;
+    QPalette palette = window.palette();
+    const QColor light(248, 250, 252);
+    const QColor dark(25, 32, 43);
+    palette.setColor(QPalette::Window, light);
+    window.setPalette(palette);
+
+    const DocumentSnapshot document = singlePage(a4(), {});
+    SheetToolsDialog dialog(SheetToolsDialog::Mode::Align, document, 0, std::nullopt, {}, true,
+                            &window);
+    dialog.show();
+    auto *preview = dialog.findChild<SheetPreview *>();
+    QVERIFY(preview);
+    QCOMPARE(dialog.palette().color(QPalette::Window), light);
+    QCOMPARE(preview->grab().toImage().pixelColor(2, 2), light);
+
+    palette.setColor(QPalette::Window, dark);
+    window.setPalette(palette);
+    QCOMPARE(dialog.palette().color(QPalette::Window), dark);
+    QCOMPARE(preview->grab().toImage().pixelColor(2, 2), dark);
 }
 
 void TestSheetUi::alignDoesNotClaimReplacement()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo =
-        makePhoto(dir.path(), QStringLiteral("align-replace.png"), QColor(90, 120, 90),
-                  QSize(600, 400));
+    const QString photo = makePhoto(dir.path(), QStringLiteral("align-replace.png"),
+                                    QColor(90, 120, 90), QSize(600, 400));
     const QByteArray sha = fileSha256(photo);
     QList<Frame> frames;
     for (int i = 0; i < 2; ++i)
@@ -1564,9 +1577,8 @@ void TestSheetUi::borderlessComboIsUndoable()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo =
-        makePhoto(dir.path(), QStringLiteral("borderless-combo.png"), QColor(90, 90, 120),
-                  QSize(600, 400));
+    const QString photo = makePhoto(dir.path(), QStringLiteral("borderless-combo.png"),
+                                    QColor(90, 90, 120), QSize(600, 400));
     const QByteArray sha = fileSha256(photo);
     const DocumentSnapshot document =
         singlePage(tenByFifteen(), {frameAt(photo, sha, 50.0, 75.0, 35.0, 45.0)});
@@ -1582,7 +1594,7 @@ void TestSheetUi::borderlessComboIsUndoable()
     QCOMPARE(combo->currentIndex(), 0);
     combo->setCurrentIndex(combo->findData(int(BorderlessOverride::On)));
     QCOMPARE(window.document().pages.at(0).borderlessOverride, BorderlessOverride::On);
-    QCOMPARE(window.undoStackForTest()->undoText(), QStringLiteral("Szélig nyomtatás"));
+    QCOMPARE(window.undoStackForTest()->undoText(), QStringLiteral("Borderless printing"));
     window.undoStackForTest()->undo();
     QCOMPARE(window.document().pages.at(0).borderlessOverride, BorderlessOverride::Auto);
     QCOMPARE(combo->currentIndex(), 0);
@@ -1595,9 +1607,8 @@ void TestSheetUi::borderlessConsistencyIsEnforced()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo =
-        makePhoto(dir.path(), QStringLiteral("borderless-pages.png"), QColor(70, 110, 90),
-                  QSize(600, 400));
+    const QString photo = makePhoto(dir.path(), QStringLiteral("borderless-pages.png"),
+                                    QColor(70, 110, 90), QSize(600, 400));
     const QByteArray sha = fileSha256(photo);
     DocumentSnapshot document;
     for (int i = 0; i < 2; ++i) {
@@ -1624,7 +1635,7 @@ void TestSheetUi::borderlessConsistencyIsEnforced()
         change.borderlessOverride = BorderlessOverride::Off;
         unify.pages.append(change);
     }
-    unify.actionText = QStringLiteral("Szélig nyomtatás");
+    unify.actionText = QStringLiteral("Borderless printing");
     QVERIFY(window.applySheetEdit(unify).ok());
     QVERIFY(window.borderlessConsistentForTest());
 }
@@ -1633,9 +1644,8 @@ void TestSheetUi::printGuardNamesTheGivenPages()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo =
-        makePhoto(dir.path(), QStringLiteral("guard-numbers.png"), QColor(80, 90, 110),
-                  QSize(600, 400));
+    const QString photo = makePhoto(dir.path(), QStringLiteral("guard-numbers.png"),
+                                    QColor(80, 90, 110), QSize(600, 400));
     const QByteArray sha = fileSha256(photo);
     DocumentSnapshot document;
     for (int i = 0; i < 3; ++i) {
@@ -1689,11 +1699,12 @@ void TestSheetUi::guideHintsFollowTheSelection()
     auto *combo = window.findChild<QComboBox *>(QStringLiteral("cutGuidesCombo"));
     auto *hint = window.findChild<QLabel *>(QStringLiteral("cutGuidesHint"));
     QVERIFY(combo && hint);
-    QVERIFY2(hint->text().contains(QStringLiteral("Nincs vágójel")), qPrintable(hint->text()));
+    QVERIFY2(hint->text().contains(QStringLiteral("no cut guide")), qPrintable(hint->text()));
     combo->setCurrentIndex(combo->findData(int(CutGuides::Screen)));
-    QVERIFY2(hint->text().contains(QStringLiteral("Csak a képernyőn")), qPrintable(hint->text()));
+    QVERIFY2(hint->text().contains(QStringLiteral("screen only")), qPrintable(hint->text()));
     combo->setCurrentIndex(combo->findData(int(CutGuides::Print)));
-    QVERIFY2(hint->text().contains(QStringLiteral("megerősítést kér")), qPrintable(hint->text()));
+    QVERIFY2(hint->text().contains(QStringLiteral("asks for confirmation")),
+             qPrintable(hint->text()));
 
     SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, document, 0,
                             document.pages.at(0).frames.at(0), previewsFor(document));
@@ -1701,7 +1712,7 @@ void TestSheetUi::guideHintsFollowTheSelection()
     auto *batchHint = dialog.findChild<QLabel *>(QStringLiteral("batchGuideHint"));
     QVERIFY(batchGuides && batchHint);
     batchGuides->setCurrentIndex(batchGuides->findData(int(CutGuides::Print)));
-    QVERIFY2(batchHint->text().contains(QStringLiteral("megerősítést kér")),
+    QVERIFY2(batchHint->text().contains(QStringLiteral("asks for confirmation")),
              qPrintable(batchHint->text()));
 }
 
@@ -1710,8 +1721,8 @@ void TestSheetUi::borderlessOverridePinsExactCopySize()
     const Page page = [&] {
         Page created;
         created.paper = tenByFifteen();
-        created.frames = {frameAt(QStringLiteral("/tmp/none.png"), QByteArray("sha"), 31.0, 27.0,
-                                  35.0, 45.0)};
+        created.frames = {
+            frameAt(QStringLiteral("/tmp/none.png"), QByteArray("sha"), 31.0, 27.0, 35.0, 45.0)};
         return created;
     }();
 
@@ -1745,8 +1756,8 @@ void TestSheetUi::borderlessOverridePinsExactCopySize()
     bleed.displayName = QStringLiteral("4x6 Borderless");
     bleed.borderless = true;
     capabilities.pageSizes = {bordered, bleed};
-    capabilities.mediaTypes = {MediaTypeCapability{QStringLiteral("PhotographicGlossy"),
-                                                  QStringLiteral("Glossy"), true}};
+    capabilities.mediaTypes = {
+        MediaTypeCapability{QStringLiteral("PhotographicGlossy"), QStringLiteral("Glossy"), true}};
     capabilities.qualityOptions = {QStringLiteral("Fine")};
     capabilities.colorOptions = {QStringLiteral("FullColor")};
     capabilities.duplexOptions = {QStringLiteral("None")};
@@ -1777,10 +1788,9 @@ void TestSheetUi::borderlessOverridePinsExactCopySize()
     const auto bleedTicket = PrinterAdapter::resolve(capabilities, selection);
     QVERIFY2(bleedTicket.ok(), qPrintable(why(bleedTicket)));
     QVERIFY(bleedTicket.value().geometry.borderless);
-    const BorderlessPlacement bleedPlacement =
-        borderlessPlacement(bleedTicket.value().geometry.physicalSizeMm(),
-                            bleedTicket.value().geometry.logicalSizeMm(),
-                            bleedTicket.value().geometry.physicalOriginInLogicalMm);
+    const BorderlessPlacement bleedPlacement = borderlessPlacement(
+        bleedTicket.value().geometry.physicalSizeMm(), bleedTicket.value().geometry.logicalSizeMm(),
+        bleedTicket.value().geometry.physicalOriginInLogicalMm);
     QVERIFY(bleedPlacement.scale > 1.01);
     QVERIFY(std::abs(35.0 * bleedPlacement.scale - 35.6) < 0.1);
 }
@@ -1856,8 +1866,12 @@ void TestSheetUi::verifyOncePerPrintJob()
 
     QFile report(evidenceDir() + QStringLiteral("/sheet-print-verify.txt"));
     QVERIFY(report.open(QIODevice::WriteOnly | QIODevice::Text));
-    report.write(QStringLiteral("copies=%1 pages=%2\n").arg(copies).arg(artifact.value().pageCount).toUtf8());
-    report.write(QStringLiteral("verifications_per_job=%1\n").arg(renderer.verificationCount()).toUtf8());
+    report.write(QStringLiteral("copies=%1 pages=%2\n")
+                     .arg(copies)
+                     .arg(artifact.value().pageCount)
+                     .toUtf8());
+    report.write(
+        QStringLiteral("verifications_per_job=%1\n").arg(renderer.verificationCount()).toUtf8());
     report.write(QStringLiteral("job_ms=%1\n").arg(jobMs).toUtf8());
     report.write(QStringLiteral("single_verify_ms=%1\n").arg(singleMs).toUtf8());
     report.write(QStringLiteral("naive_100_verify_ms=%1\n").arg(naiveMs).toUtf8());
@@ -1869,10 +1883,10 @@ void TestSheetUi::captureSheetToolDialogs()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString first =
-        makePhoto(dir.path(), QStringLiteral("dialog-a.png"), QColor(70, 110, 160), QSize(900, 600));
-    const QString second =
-        makePhoto(dir.path(), QStringLiteral("dialog-b.png"), QColor(160, 110, 70), QSize(700, 700));
+    const QString first = makePhoto(dir.path(), QStringLiteral("dialog-a.png"),
+                                    QColor(70, 110, 160), QSize(900, 600));
+    const QString second = makePhoto(dir.path(), QStringLiteral("dialog-b.png"),
+                                     QColor(160, 110, 70), QSize(700, 700));
     const QString third =
         makePhoto(dir.path(), QStringLiteral("dialog-c.png"), QColor(90, 140, 90), QSize(900, 600));
 
@@ -1897,8 +1911,7 @@ void TestSheetUi::captureSheetToolDialogs()
                                       Q_ARG(QString, source.id), Q_ARG(bool, false)));
     windowGuides->setCurrentIndex(windowGuides->findData(int(CutGuides::Screen)));
     QTest::qWait(150);
-    QVERIFY(window.grab().save(
-        evidenceDir() + QStringLiteral("/sheet-guides-selection.png")));
+    QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/sheet-guides-selection.png")));
     windowGuides->setCurrentIndex(windowGuides->findData(int(CutGuides::None)));
     QTest::qWait(100);
 
@@ -1921,7 +1934,7 @@ void TestSheetUi::captureSheetToolDialogs()
     count->setValue(100);
     while (next->isEnabled())
         next->click();
-    QVERIFY2(pageLabel->text().endsWith(QStringLiteral("4/4. lap")),
+    QVERIFY2(pageLabel->text().endsWith(QStringLiteral("4/4 sheet")),
              qPrintable(pageLabel->text()));
     QTest::qWait(150);
     QVERIFY(batch.grab().save(evidenceDir() + QStringLiteral("/sheet-batch-last-sheet.png")));
@@ -1960,8 +1973,7 @@ void TestSheetUi::captureSheetToolDialogs()
     distribute.resize(1020, 720);
     distribute.show();
     QTest::qWait(220);
-    QVERIFY(distribute.grab().save(
-        evidenceDir() + QStringLiteral("/sheet-align-distribute.png")));
+    QVERIFY(distribute.grab().save(evidenceDir() + QStringLiteral("/sheet-align-distribute.png")));
     distribute.close();
 
     // Apply the batch and show the canvas with the copies on it.

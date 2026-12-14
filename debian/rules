@@ -7,9 +7,8 @@ override_dh_auto_configure:
 	dh_auto_configure -- -G Ninja
 
 override_dh_auto_build:
-	# The configure step generates Ninja files, so the build step must invoke
-	# ninja directly; dh_auto_build would fall back to make.
-	cd build/deb && ninja -j$(shell nproc)
+	# Build the application with the generator chosen at configure time.
+	cmake --build build/deb --parallel 4 --target printypo
 
 override_dh_auto_test:
 	# The test suite expects a local sample photo that is not available in
@@ -18,15 +17,8 @@ override_dh_auto_test:
 
 override_dh_auto_install:
 	# No CMake install rules, so we install manually.
-	mkdir -p debian/photoprint/usr/bin
-	mkdir -p debian/photoprint/usr/share/photoprint
-	install -m 755 build/deb/photoprint debian/photoprint/usr/bin/photoprint
-	if [ -d build/deb/translations ]; then \
-		cp -a build/deb/translations debian/photoprint/usr/share/photoprint/; \
-	fi
-	if [ -d resources ]; then \
-		cp -a resources debian/photoprint/usr/share/photoprint/; \
-	fi
-	install -Dm644 resources/photoprint.desktop debian/photoprint/usr/share/applications/photoprint.desktop
-	install -Dm644 resources/photoprint.svg debian/photoprint/usr/share/icons/hicolor/scalable/apps/photoprint.svg
-	install -Dm644 resources/photoprint-256.png debian/photoprint/usr/share/icons/hicolor/256x256/apps/photoprint.png
+	mkdir -p debian/printypo/usr/bin
+	install -m 755 build/deb/printypo debian/printypo/usr/bin/printypo
+	install -Dm644 resources/photoprint.desktop debian/printypo/usr/share/applications/printypo.desktop
+	install -Dm644 resources/photoprint.svg debian/printypo/usr/share/icons/hicolor/scalable/apps/printypo.svg
+	install -Dm644 resources/photoprint-256.png debian/printypo/usr/share/icons/hicolor/256x256/apps/printypo.png

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a portable AppImage for PhotoPrint.
+# Build a portable AppImage for Printypo.
 #
 # The helper tools are downloaded once into build/appimage-tools (not
 # committed) and reused afterwards: a rebuild with the tools already present
@@ -35,10 +35,10 @@ build_dir="${BUILD_DIR:-$root/build/release}"
 tools_dir="${APPIMAGE_TOOLS:-$root/build/appimage-tools}"
 out_dir="${OUT_DIR:-$root/build/release}"
 appdir="$root/build/AppDir"
-version="$(sed -n 's/^project(PhotoPrint VERSION \([0-9][0-9.]*\).*/\1/p' "$root/CMakeLists.txt")"
+version="$(sed -n 's/^project(Printypo VERSION \([0-9][0-9.]*\).*/\1/p' "$root/CMakeLists.txt")"
 version="${version:-0.0.0}"
 
-if [ ! -x "$build_dir/photoprint" ]; then
+if [ ! -x "$build_dir/printypo" ]; then
     echo "Build the release preset first: cmake --preset release && cmake --build --preset release" >&2
     exit 1
 fi
@@ -120,12 +120,17 @@ export NO_STRIP=1
 export QMAKE="${QMAKE:-$(command -v qmake6 || command -v qmake)}"
 export ARCH=x86_64
 
+branding_dir="$(mktemp -d)"
+trap 'rm -rf -- "$branding_dir"' EXIT
+cp "$root/resources/photoprint.desktop" "$branding_dir/printypo.desktop"
+cp "$root/resources/photoprint.svg" "$branding_dir/printypo.svg"
+
 rm -rf "$appdir"
 "$tools_dir/linuxdeploy-x86_64.AppImage" \
     --appdir "$appdir" \
-    --executable "$build_dir/photoprint" \
-    --desktop-file "$root/resources/photoprint.desktop" \
-    --icon-file "$root/resources/photoprint.svg" \
+    --executable "$build_dir/printypo" \
+    --desktop-file "$branding_dir/printypo.desktop" \
+    --icon-file "$branding_dir/printypo.svg" \
     --plugin qt
 
 # linuxdeploy only bundles the host's XCB platform plugin. Add Wayland for
@@ -134,19 +139,23 @@ rm -rf "$appdir"
 # is not shipped in the AppImage.
 qt_plugins="$("$QMAKE" -query QT_INSTALL_PLUGINS)"
 mkdir -p "$appdir/usr/plugins/platforms"
-for plugin in libqwayland.so libqminimal.so; do
-    if [ -f "$qt_plugins/platforms/$plugin" ]; then
-        cp -a "$qt_plugins/platforms/$plugin" "$appdir/usr/plugins/platforms/"
+for plugin in "$qt_plugins"/platforms/libqwayland*.so "$qt_plugins/platforms/libqminimal.so"; do
+    if [ -f "$plugin" ]; then
+        cp -L "$plugin" "$appdir/usr/plugins/platforms/"
     fi
 done
-for dir in wayland-decoration-client wayland-graphics-integration-client wayland-shell-integration; do
+# The release check uses Qt Network's HTTPS backend from the same Qt build.
+for dir in wayland-decoration-client wayland-graphics-integration-client wayland-shell-integration tls; do
     if [ -d "$qt_plugins/$dir" ]; then
         cp -a "$qt_plugins/$dir" "$appdir/usr/plugins/"
     fi
 done
-if [ -f /usr/lib64/libQt6WaylandClient.so.6 ]; then
-    cp -a /usr/lib64/libQt6WaylandClient.so.6* "$appdir/usr/lib/" 2>/dev/null || true
-fi
+for lib in libQt6WaylandClient.so.6 libQt6WaylandEglClientHwIntegration.so.6; do
+    wayland_lib="$(ldconfig -p | awk -v name="$lib" '$1 == name !found++ {print $NF}')"
+    if [ -n "$wayland_lib" ]; then
+        cp -L "$wayland_lib" "$appdir/usr/lib/$lib"
+    fi
+done
 # Drop Qt modules and image-format plugins the application never loads. Qt's
 # PNG support is built in; only the JPEG plugin is needed.
 rm -rf "$appdir/usr/qml" "$appdir/usr/plugins/qmltooling" \
@@ -160,7 +169,7 @@ if [ -f "$qt_plugins/imageformats/libqjpeg.so" ]; then
         "$appdir/usr/plugins/imageformats/libqjpeg.so"
 fi
 for lib in libQt6Pdf libQt6Quick libQt6Qml libQt6QmlModels libQt6QmlMeta \
-           libQt6QmlWorkerScript libQt6Network libQt6PrintSupport \
+           libQt6QmlWorkerScript libQt6PrintSupport \
            libQt6OpenGLWidgets libQt6Svg libKF6Archive libaom librav1e \
            libSvtAv1Enc libjxl libOpenEXR libOpenEXRCore libIex libIlmThread \
            libImath libheif libavif libtiff libwebp libopenjp2 libraw; do
@@ -173,8 +182,10 @@ for _ in 1 2 3; do
         | awk '/not found/{print $1}' | sort -u)"
     [ -z "$missing" ] && break
     for lib in $missing; do
-        cp -a "/usr/lib64/$lib" "$appdir/usr/lib/" 2>/dev/null \
-            || cp -a "/lib64/$lib" "$appdir/usr/lib/" 2>/dev/null || true
+        lib_path="$(ldconfig -p | awk -v name="$lib" '$1 == name !found++ {print $NF}')"
+        if [ -n "$lib_path" ]; then
+            cp -L "$lib_path" "$appdir/usr/lib/$lib"
+        fi
     done
 done
 
@@ -213,16 +224,16 @@ configure_desktop() {
     data="${XDG_DATA_HOME:-$HOME/.local/share}"
     mkdir -p "$data/applications" "$data/icons/hicolor" || return 0
     cp -R "$here/usr/share/icons/hicolor/." "$data/icons/hicolor/" 2>/dev/null || true
-    if [ -f "$here/usr/share/applications/photoprint.desktop" ] \
-        && [ ! -f "$data/applications/photoprint.desktop" ] \
-        && [ ! -f /usr/share/applications/photoprint.desktop ]; then
+    if [ -f "$here/usr/share/applications/printypo.desktop" ] \
+        && [ ! -f "$data/applications/printypo.desktop" ] \
+        && [ ! -f /usr/share/applications/printypo.desktop ]; then
         # Written to a private temporary file and renamed into place: a
         # truncated entry left behind by a failed write would look like a
         # finished registration, and the guard above would never regenerate it.
         # The name carries the pid so two first runs cannot share one file, and
         # nothing is renamed unless every line made it into the file: the exit
         # status of the loop below is only that of its last command.
-        partial="$data/applications/photoprint.desktop.part.$$"
+        partial="$data/applications/printypo.desktop.part.$$"
         failed=0
         {
             while IFS= read -r line || [ -n "$line" ]; do
@@ -237,10 +248,10 @@ configure_desktop() {
                     printf '%s\n' "$line" || { failed=1; break; }
                     ;;
                 esac
-            done < "$here/usr/share/applications/photoprint.desktop"
+            done < "$here/usr/share/applications/printypo.desktop"
         } > "$partial" || failed=1
         if [ "$failed" -eq 0 ] \
-            && mv -f "$partial" "$data/applications/photoprint.desktop"; then
+            && mv -f "$partial" "$data/applications/printypo.desktop"; then
             command -v update-desktop-database >/dev/null 2>&1 \
                 && update-desktop-database -q "$data/applications" 2>/dev/null
             command -v kbuildsycoca6 >/dev/null 2>&1 \
@@ -254,7 +265,7 @@ configure_desktop() {
     return 0
 }
 configure_desktop
-exec "$here/usr/bin/photoprint" "$@"
+exec "$here/usr/bin/printypo" "$@"
 LAUNCHER
 chmod +x "$appdir/AppRun"
 
@@ -264,15 +275,15 @@ icons_dir="$appdir/usr/share/icons/hicolor"
 for size in 16 22 24 32 48 64 128 256 512; do
     mkdir -p "$icons_dir/${size}x${size}/apps"
     rsvg-convert -w "$size" -h "$size" "$root/resources/photoprint.svg" -o \
-        "$icons_dir/${size}x${size}/apps/photoprint.png"
+        "$icons_dir/${size}x${size}/apps/printypo.png"
 done
 
 # AppImage root icon and .DirIcon.
 rsvg-convert -w 256 -h 256 "$root/resources/photoprint.svg" -o \
-    "$appdir/photoprint.png"
-ln -sf photoprint.png "$appdir/.DirIcon"
+    "$appdir/printypo.png"
+ln -sf printypo.png "$appdir/.DirIcon"
 
 "$tools_dir/appimagetool-x86_64.AppImage" "$appdir" \
-    "$out_dir/PhotoPrint-$version-x86_64.AppImage"
+    "$out_dir/Printypo-$version-x86_64.AppImage"
 
-echo "Built $out_dir/PhotoPrint-$version-x86_64.AppImage"
+echo "Built $out_dir/Printypo-$version-x86_64.AppImage"

@@ -22,10 +22,7 @@ namespace {
 
 constexpr double kEpsilon = 1e-6;
 
-bool near(double a, double b, double tolerance = kEpsilon)
-{
-    return std::abs(a - b) <= tolerance;
-}
+bool near(double a, double b, double tolerance = kEpsilon) { return std::abs(a - b) <= tolerance; }
 
 bool nearPoint(const QPointF &point, double x, double y)
 {
@@ -35,16 +32,12 @@ bool nearPoint(const QPointF &point, double x, double y)
 /// Message for a failed Result. QVERIFY2 evaluates its description even when
 /// the check passes, and Result::error() asserts on success, so the caller must
 /// never reach for error() directly in a verification message.
-template <typename T>
-QString failureText(const Result<T> &result)
+template <typename T> QString failureText(const Result<T> &result)
 {
     return result.ok() ? QStringLiteral("no error") : result.error().message;
 }
 
-Sheet sheetOfSize(double width, double height)
-{
-    return Sheet{width, height};
-}
+Sheet sheetOfSize(double width, double height) { return Sheet{width, height}; }
 
 PaperSpec paperOfSize(double width, double height, const QString &name = QString())
 {
@@ -90,10 +83,6 @@ Frame sampleFrame(int index)
     frame.paperOverride = true;
     frame.paperEv = 0.12;
     frame.label = QStringLiteral("#%1").arg(index + 1);
-    frame.filter = QStringLiteral("print.sepia");
-    frame.filterStrength = 40 + index;
-    frame.effectVersion = 2 + index;
-    frame.upscale = true;
     return frame;
 }
 
@@ -147,9 +136,9 @@ bool batchGridIsSane(const BatchGrid &grid, QString *why)
             *why = QStringLiteral("a copy changed size");
             return false;
         }
-        if (rect.left() < -kEpsilon || rect.top() < -kEpsilon
-            || rect.right() > grid.sheet.width + kEpsilon
-            || rect.bottom() > grid.sheet.height + kEpsilon) {
+        if (rect.left() < -kEpsilon || rect.top() < -kEpsilon ||
+            rect.right() > grid.sheet.width + kEpsilon ||
+            rect.bottom() > grid.sheet.height + kEpsilon) {
             *why = QStringLiteral("a copy left the sheet");
             return false;
         }
@@ -158,14 +147,14 @@ bool batchGridIsSane(const BatchGrid &grid, QString *why)
         minTop = std::min(minTop, rect.top());
         maxBottom = std::max(maxBottom, rect.bottom());
     }
-    if (minLeft < grid.marginMm - kEpsilon || minTop < grid.marginMm - kEpsilon
-        || grid.sheet.width - maxRight < grid.marginMm - kEpsilon
-        || grid.sheet.height - maxBottom < grid.marginMm - kEpsilon) {
+    if (minLeft < grid.marginMm - kEpsilon || minTop < grid.marginMm - kEpsilon ||
+        grid.sheet.width - maxRight < grid.marginMm - kEpsilon ||
+        grid.sheet.height - maxBottom < grid.marginMm - kEpsilon) {
         *why = QStringLiteral("the requested margin is not a minimum");
         return false;
     }
-    if (!near(minLeft, grid.sheet.width - maxRight)
-        || !near(minTop, grid.sheet.height - maxBottom)) {
+    if (!near(minLeft, grid.sheet.width - maxRight) ||
+        !near(minTop, grid.sheet.height - maxBottom)) {
         *why = QStringLiteral("the block is not centred");
         return false;
     }
@@ -180,17 +169,16 @@ bool batchGridIsSane(const BatchGrid &grid, QString *why)
                 *why = QStringLiteral("copies %1 and %2 overlap or are too close").arg(i).arg(j);
                 return false;
             }
-            const bool sameRow =
-                a.top() < b.bottom() - kEpsilon && b.top() < a.bottom() - kEpsilon;
-            if (sameRow && gapX > kEpsilon && gapX < grid.copyWidthMm - kEpsilon
-                && !near(gapX, grid.gutterMm)) {
+            const bool sameRow = a.top() < b.bottom() - kEpsilon && b.top() < a.bottom() - kEpsilon;
+            if (sameRow && gapX > kEpsilon && gapX < grid.copyWidthMm - kEpsilon &&
+                !near(gapX, grid.gutterMm)) {
                 *why = QStringLiteral("gutter between %1 and %2 is %3").arg(i).arg(j).arg(gapX);
                 return false;
             }
             const bool sameColumn =
                 a.left() < b.right() - kEpsilon && b.left() < a.right() - kEpsilon;
-            if (sameColumn && gapY > kEpsilon && gapY < grid.copyHeightMm - kEpsilon
-                && !near(gapY, grid.gutterMm)) {
+            if (sameColumn && gapY > kEpsilon && gapY < grid.copyHeightMm - kEpsilon &&
+                !near(gapY, grid.gutterMm)) {
                 *why = QStringLiteral("vertical gutter between %1 and %2 is %3")
                            .arg(i)
                            .arg(j)
@@ -229,9 +217,9 @@ bool alignPlanIsSane(const AlignPlan &plan, const QList<Frame> &frames, const Sh
                             plan.cellHeightMm));
     }
     for (const QRectF &rect : rects) {
-        if (rect.left() < margin - kEpsilon || rect.top() < margin - kEpsilon
-            || rect.right() > sheet.width - margin + kEpsilon
-            || rect.bottom() > sheet.height - margin + kEpsilon) {
+        if (rect.left() < margin - kEpsilon || rect.top() < margin - kEpsilon ||
+            rect.right() > sheet.width - margin + kEpsilon ||
+            rect.bottom() > sheet.height - margin + kEpsilon) {
             *why = QStringLiteral("a cell crossed the margin");
             return false;
         }
@@ -253,8 +241,8 @@ bool alignPlanIsSane(const AlignPlan &plan, const QList<Frame> &frames, const Sh
     for (int row = 0; row + 1 < plan.rows; ++row) {
         const int first = row * plan.columns;
         const int last = first + plan.columns - 1;
-        if (!near(rects.at(first).left(), margin)
-            || !near(rects.at(last).right(), sheet.width - margin)) {
+        if (!near(rects.at(first).left(), margin) ||
+            !near(rects.at(last).right(), sheet.width - margin)) {
             *why = QStringLiteral("row %1 is not full width").arg(row);
             return false;
         }
@@ -272,7 +260,8 @@ Frame frameForPage(int index, const QString &pageId)
 
 QJsonObject pageObjectAt(const QByteArray &json, int index)
 {
-    return QJsonDocument::fromJson(json).object()
+    return QJsonDocument::fromJson(json)
+        .object()
         .value(QStringLiteral("pages"))
         .toArray()
         .at(index)
@@ -406,8 +395,8 @@ void TestSheetLayout::sanitisesInputs()
     QCOMPARE(countOf(1000), kMaxCopies);
 
     const BatchSpec spec;
-    for (const Sheet &sheet : {Sheet{}, Sheet{0.0, 150.0}, Sheet{-10.0, 150.0},
-                               Sheet{nan, 150.0}, Sheet{100.0, inf}}) {
+    for (const Sheet &sheet :
+         {Sheet{}, Sheet{0.0, 150.0}, Sheet{-10.0, 150.0}, Sheet{nan, 150.0}, Sheet{100.0, inf}}) {
         const auto grid = batchGrid(sheet, spec);
         QVERIFY(!grid);
         QCOMPARE(grid.error().code, QStringLiteral("invalid-sheet"));
@@ -454,24 +443,24 @@ void TestSheetLayout::batchWorkedExamples_data()
     QTest::addColumn<double>("firstX");
     QTest::addColumn<double>("firstY");
 
-    QTest::newRow("10x15 portrait") << 100.0 << 150.0 << 3.5 << 35.0 << 45.0 << 2 << 3 << 6
-                                    << 73.0 << 141.0 << 13.5 << 4.5 << 31.0 << 27.0;
+    QTest::newRow("10x15 portrait") << 100.0 << 150.0 << 3.5 << 35.0 << 45.0 << 2 << 3 << 6 << 73.0
+                                    << 141.0 << 13.5 << 4.5 << 31.0 << 27.0;
     QTest::newRow("10x15 landscape") << 150.0 << 100.0 << 3.5 << 35.0 << 45.0 << 3 << 2 << 6
                                      << 111.0 << 93.0 << 19.5 << 3.5 << 37.0 << 26.0;
-    QTest::newRow("A4 portrait") << 210.0 << 297.0 << 3.5 << 35.0 << 45.0 << 5 << 6 << 30
-                                 << 187.0 << 285.0 << 11.5 << 6.0 << 29.0 << 28.5;
-    QTest::newRow("A4 landscape") << 297.0 << 210.0 << 3.5 << 35.0 << 45.0 << 7 << 4 << 28
-                                  << 263.0 << 189.0 << 17.0 << 10.5 << 34.5 << 33.0;
-    QTest::newRow("10x15 portrait at 5mm") << 100.0 << 150.0 << 5.0 << 35.0 << 45.0 << 2 << 2
-                                           << 4 << 73.0 << 93.0 << 13.5 << 28.5 << 31.0 << 51.0;
-    QTest::newRow("10x15 landscape at 5mm") << 150.0 << 100.0 << 5.0 << 35.0 << 45.0 << 3 << 1
-                                            << 3 << 111.0 << 45.0 << 19.5 << 27.5 << 37.0 << 50.0;
+    QTest::newRow("A4 portrait") << 210.0 << 297.0 << 3.5 << 35.0 << 45.0 << 5 << 6 << 30 << 187.0
+                                 << 285.0 << 11.5 << 6.0 << 29.0 << 28.5;
+    QTest::newRow("A4 landscape") << 297.0 << 210.0 << 3.5 << 35.0 << 45.0 << 7 << 4 << 28 << 263.0
+                                  << 189.0 << 17.0 << 10.5 << 34.5 << 33.0;
+    QTest::newRow("10x15 portrait at 5mm") << 100.0 << 150.0 << 5.0 << 35.0 << 45.0 << 2 << 2 << 4
+                                           << 73.0 << 93.0 << 13.5 << 28.5 << 31.0 << 51.0;
+    QTest::newRow("10x15 landscape at 5mm") << 150.0 << 100.0 << 5.0 << 35.0 << 45.0 << 3 << 1 << 3
+                                            << 111.0 << 45.0 << 19.5 << 27.5 << 37.0 << 50.0;
     QTest::newRow("A4 portrait at 5mm") << 210.0 << 297.0 << 5.0 << 35.0 << 45.0 << 5 << 6 << 30
                                         << 187.0 << 285.0 << 11.5 << 6.0 << 29.0 << 28.5;
     QTest::newRow("A4 landscape at 5mm") << 297.0 << 210.0 << 5.0 << 35.0 << 45.0 << 7 << 4 << 28
                                          << 263.0 << 189.0 << 17.0 << 10.5 << 34.5 << 33.0;
-    QTest::newRow("50x70 on 10x15") << 100.0 << 150.0 << 3.5 << 50.0 << 70.0 << 1 << 2 << 2
-                                    << 50.0 << 143.0 << 25.0 << 3.5 << 50.0 << 38.5;
+    QTest::newRow("50x70 on 10x15") << 100.0 << 150.0 << 3.5 << 50.0 << 70.0 << 1 << 2 << 2 << 50.0
+                                    << 143.0 << 25.0 << 3.5 << 50.0 << 38.5;
     QTest::newRow("10x15 copy on A4") << 210.0 << 297.0 << 3.5 << 100.0 << 150.0 << 2 << 1 << 2
                                       << 203.0 << 150.0 << 3.5 << 73.5 << 53.5 << 148.5;
 }
@@ -539,9 +528,8 @@ void TestSheetLayout::batchCentresA4PortraitBlock()
 void TestSheetLayout::batchIsSaneOnEveryPaper()
 {
     const QList<QSizeF> papers = {
-        QSizeF(210.0, 297.0), QSizeF(148.0, 210.0), QSizeF(105.0, 148.0),
-        QSizeF(90.0, 130.0),  QSizeF(100.0, 150.0), QSizeF(130.0, 180.0),
-        QSizeF(60.0, 80.0),   QSizeF(210.0, 210.0),
+        QSizeF(210.0, 297.0), QSizeF(148.0, 210.0), QSizeF(105.0, 148.0), QSizeF(90.0, 130.0),
+        QSizeF(100.0, 150.0), QSizeF(130.0, 180.0), QSizeF(60.0, 80.0),   QSizeF(210.0, 210.0),
     };
 
     BatchSpec spec;
@@ -556,11 +544,11 @@ void TestSheetLayout::batchIsSaneOnEveryPaper()
             const Sheet sheet = landscape ? sheetOfSize(paper.height(), paper.width())
                                           : sheetOfSize(paper.width(), paper.height());
             const auto grid = batchGrid(sheet, spec);
-            const QString where = QStringLiteral("%1 × %2 %3")
-                                      .arg(sheet.width)
-                                      .arg(sheet.height)
-                                      .arg(landscape ? QStringLiteral("landscape")
-                                                     : QStringLiteral("portrait"));
+            const QString where =
+                QStringLiteral("%1 × %2 %3")
+                    .arg(sheet.width)
+                    .arg(sheet.height)
+                    .arg(landscape ? QStringLiteral("landscape") : QStringLiteral("portrait"));
             QVERIFY2(grid.ok(), qPrintable(where + QStringLiteral(": ") + failureText(grid)));
             const BatchGrid &value = grid.value();
 
@@ -668,16 +656,16 @@ void TestSheetLayout::batchCountUnderTheFitIsCentred_data()
     QTest::addColumn<double>("firstX");
     QTest::addColumn<double>("firstY");
 
-    QTest::newRow("10x15 one") << 100.0 << 150.0 << 1 << 6 << 1 << 1 << 35.0 << 45.0 << 32.5
-                               << 52.5 << 50.0 << 75.0;
-    QTest::newRow("10x15 two") << 100.0 << 150.0 << 2 << 6 << 2 << 1 << 73.0 << 45.0 << 13.5
-                               << 52.5 << 31.0 << 75.0;
+    QTest::newRow("10x15 one") << 100.0 << 150.0 << 1 << 6 << 1 << 1 << 35.0 << 45.0 << 32.5 << 52.5
+                               << 50.0 << 75.0;
+    QTest::newRow("10x15 two") << 100.0 << 150.0 << 2 << 6 << 2 << 1 << 73.0 << 45.0 << 13.5 << 52.5
+                               << 31.0 << 75.0;
     QTest::newRow("10x15 three") << 100.0 << 150.0 << 3 << 6 << 2 << 2 << 73.0 << 93.0 << 13.5
                                  << 28.5 << 31.0 << 51.0;
-    QTest::newRow("A4 one") << 210.0 << 297.0 << 1 << 30 << 1 << 1 << 35.0 << 45.0 << 87.5
-                            << 126.0 << 105.0 << 148.5;
-    QTest::newRow("A4 two") << 210.0 << 297.0 << 2 << 30 << 2 << 1 << 73.0 << 45.0 << 68.5
-                            << 126.0 << 86.0 << 148.5;
+    QTest::newRow("A4 one") << 210.0 << 297.0 << 1 << 30 << 1 << 1 << 35.0 << 45.0 << 87.5 << 126.0
+                            << 105.0 << 148.5;
+    QTest::newRow("A4 two") << 210.0 << 297.0 << 2 << 30 << 2 << 1 << 73.0 << 45.0 << 68.5 << 126.0
+                            << 86.0 << 148.5;
     QTest::newRow("A4 three") << 210.0 << 297.0 << 3 << 30 << 3 << 1 << 111.0 << 45.0 << 49.5
                               << 126.0 << 67.0 << 148.5;
 }
@@ -857,7 +845,6 @@ void TestSheetLayout::batchFitIsMonotonic()
     }
 }
 
-
 void TestSheetLayout::batchFramesPreserveTheSource()
 {
     const Frame source = sampleFrame(0);
@@ -884,10 +871,6 @@ void TestSheetLayout::batchFramesPreserveTheSource()
         QCOMPARE(frame.brightness, source.brightness);
         QCOMPARE(frame.paperOverride, source.paperOverride);
         QCOMPARE(frame.paperEv, source.paperEv);
-        QCOMPARE(frame.filter, source.filter);
-        QCOMPARE(frame.filterStrength, source.filterStrength);
-        QCOMPARE(frame.effectVersion, source.effectVersion);
-        QCOMPARE(frame.upscale, source.upscale);
 
         QCOMPARE(frame.angleDeg, 0.0);
         QVERIFY(frame.fit == FitMode::Fill);
@@ -963,16 +946,16 @@ void TestSheetLayout::alignWorkedExamples_data()
     QTest::addColumn<double>("cellWidth");
     QTest::addColumn<double>("cellHeight");
 
-    QTest::newRow("A4 four square") << 210.0 << 297.0 << 4 << 60.0 << 60.0 << 2 << 2 << 90.0
-                                    << 133.5;
-    QTest::newRow("A4 seven portrait") << 210.0 << 297.0 << 7 << 60.0 << 90.0 << 3 << 3
-                                       << 170.0 / 3.0 << 257.0 / 3.0;
-    QTest::newRow("A4 seven landscape") << 210.0 << 297.0 << 7 << 90.0 << 60.0 << 2 << 4 << 90.0
-                                        << 61.75;
-    QTest::newRow("A4 three landscape") << 210.0 << 297.0 << 3 << 90.0 << 60.0 << 1 << 3 << 190.0
-                                        << 257.0 / 3.0;
-    QTest::newRow("A4 three portrait") << 210.0 << 297.0 << 3 << 60.0 << 90.0 << 2 << 2 << 90.0
-                                       << 133.5;
+    QTest::newRow("A4 four square")
+        << 210.0 << 297.0 << 4 << 60.0 << 60.0 << 2 << 2 << 90.0 << 133.5;
+    QTest::newRow("A4 seven portrait")
+        << 210.0 << 297.0 << 7 << 60.0 << 90.0 << 3 << 3 << 170.0 / 3.0 << 257.0 / 3.0;
+    QTest::newRow("A4 seven landscape")
+        << 210.0 << 297.0 << 7 << 90.0 << 60.0 << 2 << 4 << 90.0 << 61.75;
+    QTest::newRow("A4 three landscape")
+        << 210.0 << 297.0 << 3 << 90.0 << 60.0 << 1 << 3 << 190.0 << 257.0 / 3.0;
+    QTest::newRow("A4 three portrait")
+        << 210.0 << 297.0 << 3 << 60.0 << 90.0 << 2 << 2 << 90.0 << 133.5;
 }
 
 void TestSheetLayout::alignWorkedExamples()
@@ -1001,8 +984,8 @@ void TestSheetLayout::alignWorkedExamples()
     QCOMPARE(plan.value().centresMm.size(), count);
 
     QString why;
-    QVERIFY2(alignPlanIsSane(plan.value(), frames, sheetOfSize(sheetWidth, sheetHeight), 10.0,
-                             10.0, &why),
+    QVERIFY2(alignPlanIsSane(plan.value(), frames, sheetOfSize(sheetWidth, sheetHeight), 10.0, 10.0,
+                             &why),
              qPrintable(why));
 
     // Four square photos land in a 2 × 2 grid with the documented centres.
@@ -1065,8 +1048,7 @@ void TestSheetLayout::alignIsSaneForTwoToTwelve()
         const auto plan = alignGrid(frames, sheetOfSize(210.0, 297.0), spec);
         QVERIFY2(plan.ok(), qPrintable(failureText(plan)));
         QString why;
-        QVERIFY2(alignPlanIsSane(plan.value(), frames, sheetOfSize(210.0, 297.0), 10.0, 10.0,
-                                 &why),
+        QVERIFY2(alignPlanIsSane(plan.value(), frames, sheetOfSize(210.0, 297.0), 10.0, 10.0, &why),
                  qPrintable(QStringLiteral("N=%1: %2").arg(count).arg(why)));
 
         const auto applied = alignFrames(frames, sheetOfSize(210.0, 297.0), spec);
@@ -1118,10 +1100,6 @@ void TestSheetLayout::alignPreservesEveryNonGeometryField()
         QCOMPARE(after.paperOverride, was.paperOverride);
         QCOMPARE(after.paperEv, was.paperEv);
         QCOMPARE(after.label, was.label);
-        QCOMPARE(after.filter, was.filter);
-        QCOMPARE(after.filterStrength, was.filterStrength);
-        QCOMPARE(after.effectVersion, was.effectVersion);
-        QCOMPARE(after.upscale, was.upscale);
 
         // Only the geometry, angle, fit and autoPlaced change.
         QCOMPARE(after.angleDeg, 0.0);
@@ -1175,8 +1153,8 @@ void TestSheetLayout::alignOneFrameOnlyCentres()
     const auto aligned = alignFrames(QList<Frame>{frame}, sheetOfSize(210.0, 297.0), spec);
     QVERIFY2(aligned.ok(), qPrintable(failureText(aligned)));
     QCOMPARE(aligned.value().size(), 1);
-    QVERIFY(nearPoint(QPointF(aligned.value().first().cx, aligned.value().first().cy), 105.0,
-                      148.5));
+    QVERIFY(
+        nearPoint(QPointF(aligned.value().first().cx, aligned.value().first().cy), 105.0, 148.5));
     QCOMPARE(aligned.value().first().width, 60.0);
     QCOMPARE(aligned.value().first().height, 40.0);
     QCOMPARE(aligned.value().first().angleDeg, 12.0);
@@ -1195,10 +1173,8 @@ void TestSheetLayout::alignRefusesOverCapacity()
     const auto plan = alignGrid(frames, sheetOfSize(210.0, 297.0), spec);
     QVERIFY(!plan);
     QCOMPARE(plan.error().code, QStringLiteral("align-too-many"));
-    QVERIFY2(plan.error().message.contains(QStringLiteral("88")),
-             qPrintable(failureText(plan)));
-    QVERIFY2(plan.error().message.contains(QStringLiteral("120")),
-             qPrintable(failureText(plan)));
+    QVERIFY2(plan.error().message.contains(QStringLiteral("88")), qPrintable(failureText(plan)));
+    QVERIFY2(plan.error().message.contains(QStringLiteral("120")), qPrintable(failureText(plan)));
 
     const auto applied = alignFrames(frames, sheetOfSize(210.0, 297.0), spec);
     QVERIFY(!applied);
@@ -1211,8 +1187,8 @@ void TestSheetLayout::alignRefusesOverCapacity()
 
     AlignSpec wideMargin;
     wideMargin.marginMm = 50.0;
-    const auto narrow = alignGrid(framesWithAspect(2, 60.0, 90.0), sheetOfSize(100.0, 150.0),
-                                  wideMargin);
+    const auto narrow =
+        alignGrid(framesWithAspect(2, 60.0, 90.0), sheetOfSize(100.0, 150.0), wideMargin);
     QVERIFY(!narrow);
     QCOMPARE(narrow.error().code, QStringLiteral("align-no-fit"));
 }
@@ -1315,7 +1291,6 @@ void TestSheetLayout::alignOneFrameValidatesColumns()
     QCOMPARE(automatic.value().columns, 1);
 }
 
-
 void TestSheetLayout::distributeEqualGaps()
 {
     QList<Frame> frames;
@@ -1404,7 +1379,6 @@ void TestSheetLayout::distributeKeepsSizesAndOrder()
         QCOMPARE(applied.value().at(i).id, frames.at(i).id);
         QCOMPARE(applied.value().at(i).width, frames.at(i).width);
         QCOMPARE(applied.value().at(i).height, frames.at(i).height);
-        QCOMPARE(applied.value().at(i).filter, frames.at(i).filter);
         QCOMPARE(applied.value().at(i).label, frames.at(i).label);
         QCOMPARE(applied.value().at(i).cx, 105.0);
     }
@@ -1447,7 +1421,7 @@ void TestSheetLayout::distributeRefusesCrossOverflow()
     const auto horizontal = distribute(frames, sheetOfSize(210.0, 297.0), spec);
     QVERIFY(!horizontal);
     QCOMPARE(horizontal.error().code, QStringLiteral("distribute-cross-overflow"));
-    QVERIFY2(horizontal.error().message.contains(QStringLiteral("1.")),
+    QVERIFY2(horizontal.error().message.contains(QStringLiteral("Photo 1")),
              qPrintable(horizontal.error().message));
 
     // The same check on a column, against the sheet width.
@@ -1457,7 +1431,7 @@ void TestSheetLayout::distributeRefusesCrossOverflow()
     const auto vertical = distribute(frames, sheetOfSize(210.0, 297.0), spec);
     QVERIFY(!vertical);
     QCOMPARE(vertical.error().code, QStringLiteral("distribute-cross-overflow"));
-    QVERIFY2(vertical.error().message.contains(QStringLiteral("2.")),
+    QVERIFY2(vertical.error().message.contains(QStringLiteral("Photo 2")),
              qPrintable(vertical.error().message));
 }
 
@@ -1472,7 +1446,7 @@ void TestSheetLayout::distributeRefusesRotated()
     QVERIFY(!plan);
     QCOMPARE(plan.error().code, QStringLiteral("distribute-rotated"));
     // The message names which photo to straighten.
-    QVERIFY2(plan.error().message.contains(QStringLiteral("2.")),
+    QVERIFY2(plan.error().message.contains(QStringLiteral("Photo 2")),
              qPrintable(plan.error().message));
 
     // A full turn is not a rotation.
@@ -1497,8 +1471,8 @@ void TestSheetLayout::distributeOneFrameCentres()
     QCOMPARE(applied.value().size(), 1);
     QCOMPARE(applied.value().first().width, 40.0);
     QCOMPARE(applied.value().first().height, 30.0);
-    QVERIFY(nearPoint(QPointF(applied.value().first().cx, applied.value().first().cy), 105.0,
-                      148.5));
+    QVERIFY(
+        nearPoint(QPointF(applied.value().first().cx, applied.value().first().cy), 105.0, 148.5));
 
     const auto empty = distributeFrames({}, sheetOfSize(210.0, 297.0), spec);
     QVERIFY(!empty);
@@ -1581,11 +1555,10 @@ void TestSheetLayout::cutGuidesDedupeSharedEdge()
             if (&line == &other)
                 continue;
             const bool same =
-                (near(line.p1().x(), other.p1().x()) && near(line.p1().y(), other.p1().y())
-                 && near(line.p2().x(), other.p2().x()) && near(line.p2().y(), other.p2().y()))
-                || (near(line.p1().x(), other.p2().x()) && near(line.p1().y(), other.p2().y())
-                    && near(line.p2().x(), other.p1().x())
-                    && near(line.p2().y(), other.p1().y()));
+                (near(line.p1().x(), other.p1().x()) && near(line.p1().y(), other.p1().y()) &&
+                 near(line.p2().x(), other.p2().x()) && near(line.p2().y(), other.p2().y())) ||
+                (near(line.p1().x(), other.p2().x()) && near(line.p1().y(), other.p2().y()) &&
+                 near(line.p2().x(), other.p1().x()) && near(line.p2().y(), other.p1().y()));
             QVERIFY2(!same, "a cut line was emitted twice");
         }
     }
@@ -1596,7 +1569,6 @@ void TestSheetLayout::cutGuidesDedupeSharedEdge()
     page.frames = {left, right};
     QCOMPARE(cutGuideLinesMm(page).size(), 8);
 }
-
 
 void TestSheetLayout::layoutFieldsSurviveSerialization()
 {
@@ -1628,12 +1600,10 @@ void TestSheetLayout::layoutFieldsSurviveSerialization()
     const QByteArray json = ProjectStore::serialize(document, QStringLiteral("/var/tmp/pp"));
     const QJsonObject first = pageObjectAt(json, 0);
     QCOMPARE(first.value(QStringLiteral("cutGuides")).toString(), QStringLiteral("print"));
-    QCOMPARE(first.value(QStringLiteral("borderlessOverride")).toString(),
-             QStringLiteral("on"));
+    QCOMPARE(first.value(QStringLiteral("borderlessOverride")).toString(), QStringLiteral("on"));
     const QJsonObject second = pageObjectAt(json, 1);
     QCOMPARE(second.value(QStringLiteral("cutGuides")).toString(), QStringLiteral("screen"));
-    QCOMPARE(second.value(QStringLiteral("borderlessOverride")).toString(),
-             QStringLiteral("off"));
+    QCOMPARE(second.value(QStringLiteral("borderlessOverride")).toString(), QStringLiteral("off"));
     // A default page carries neither key, which is what an older build reads.
     const QJsonObject third = pageObjectAt(json, 2);
     QVERIFY(!third.contains(QStringLiteral("cutGuides")));
@@ -1710,8 +1680,7 @@ void TestSheetLayout::unknownLayoutKeysFailClosed()
     json = jsonWithPage(json, 0, first);
     const auto explicitAuto = ProjectStore::deserialize(json);
     QVERIFY(explicitAuto.ok());
-    QVERIFY(explicitAuto.value().pages.first().borderlessOverride
-            == BorderlessOverride::Auto);
+    QVERIFY(explicitAuto.value().pages.first().borderlessOverride == BorderlessOverride::Auto);
 }
 
 void TestSheetLayout::layoutFieldsTakePartInPageEquality()
@@ -1761,19 +1730,18 @@ void TestSheetLayout::applyLayoutEditIsOneUndoStep()
     edit.newPages.append(second);
     edit.insertIndex = 1;
     edit.selectPage = 1;
-    edit.actionText = QStringLiteral("Képek sokszorosítása");
+    edit.actionText = QStringLiteral("Print multiple copies");
 
     controller.apply(edit);
     QCOMPARE(controller.undoStack()->count(), 1);
-    QCOMPARE(controller.undoStack()->undoText(), QStringLiteral("Képek sokszorosítása"));
+    QCOMPARE(controller.undoStack()->undoText(), QStringLiteral("Print multiple copies"));
     QCOMPARE(controller.pageCount(), 2);
     QCOMPARE(controller.document().currentPage, 1);
     QCOMPARE(controller.document().pages.at(0).frames, laidOut);
     QVERIFY(controller.document().pages.at(0).cutGuides == CutGuides::Screen);
     QCOMPARE(controller.document().pages.at(1).id, QStringLiteral("page-new"));
     QVERIFY(controller.document().pages.at(1).cutGuides == CutGuides::Print);
-    QVERIFY(controller.document().pages.at(1).borderlessOverride
-            == BorderlessOverride::On);
+    QVERIFY(controller.document().pages.at(1).borderlessOverride == BorderlessOverride::On);
 
     const DocumentSnapshot after = controller.document();
     controller.undoStack()->undo();
@@ -1834,7 +1802,7 @@ void TestSheetLayout::applyLayoutEditCanChangeOnlyTheGuides()
     controller.apply(edit);
 
     QCOMPARE(controller.undoStack()->count(), 1);
-    QCOMPARE(controller.undoStack()->undoText(), QStringLiteral("Elrendezés"));
+    QCOMPARE(controller.undoStack()->undoText(), QStringLiteral("Layout"));
     QCOMPARE(controller.document().pages.first().frames, framesBefore);
     QVERIFY(controller.document().pages.first().cutGuides == CutGuides::Print);
 
@@ -2000,32 +1968,32 @@ void TestSheetLayout::sheetLayoutStringsAreTranslated()
     // Hungarian source. The size-only preset labels are allowed to read the
     // same in a language that uses millimetres unchanged.
     for (const QString &source : {
-             QStringLiteral("Érvénytelen papírméret."),
-             QStringLiteral("Ezen a lapon nincs fotó."),
-             QStringLiteral("Ekkora margó mellett nem marad hely. Csökkentsd a margót."),
-             QStringLiteral("A példány nagyobb, mint a lap. Válassz kisebb méretet, vagy "
-                            "nagyobb papírt."),
-             QStringLiteral("Legnagyobb: %1 × %2 mm."),
-             QStringLiteral("Egyszerre legfeljebb %1 példány készíthető."),
-             QStringLiteral("Ez %1 lap lenne. Egyszerre legfeljebb %2 lap készíthető. "
-                            "Csökkentsd a darabszámot."),
-             QStringLiteral("Érvénytelen oszlopszám."),
-             QStringLiteral("Ekkora oszlopszámmal a fotók nem férnek el olvasható méretben."),
-             QStringLiteral("Ezen a lapon legfeljebb %1 fotó fér el olvasható méretben. Most %2 "
-                            "van. Oszd el őket több lapra, vagy válassz nagyobb papírt."),
-             QStringLiteral("A %1. fotó el van forgatva, ezért nem lehet térközzel rendezni. "
-                            "Előbb állítsd egyenesbe."),
-             QStringLiteral("A %1. fotó a lap másik irányában sem fér el. Kicsinyítsd, vagy "
-                            "használd a rácsot."),
-             QStringLiteral("A fotók így nem férnek el a lapon. Kicsinyítsd őket, vagy használd "
-                            "a rácsot."),
-             QStringLiteral("Érvénytelen lapsorszám."),
-             QStringLiteral("Egy lap csak egyszer szerepelhet a módosításban."),
-             QStringLiteral("A lap azonosítója nem lehet üres."),
-             QStringLiteral("Az új lap azonosítója már létezik."),
-             QStringLiteral("Két új lap azonosítója megegyezik."),
-             QStringLiteral("Érvénytelen beszúrási hely."),
-             QStringLiteral("Érvénytelen kiválasztott lap."),
+             QStringLiteral("Invalid paper size."),
+             QStringLiteral("There is no photo on this page."),
+             QStringLiteral("There is no room left with this margin. Reduce the margin."),
+             QStringLiteral(
+                 "The copy is larger than the sheet. Choose a smaller size or a larger paper."),
+             QStringLiteral("Largest: %1 × %2 mm."),
+             QStringLiteral("At most %1 copies can be made at once."),
+             QStringLiteral(
+                 "This would be %1 pages. At most %2 pages can be made at once. Reduce the count."),
+             QStringLiteral("Invalid column count."),
+             QStringLiteral("The photos do not fit at a readable size with this many columns."),
+             QStringLiteral("This page holds at most %1 photos at a readable size. There are %2 "
+                            "now. Spread them over more pages, or choose a larger paper."),
+             QStringLiteral(
+                 "Photo %1 is rotated, so the gaps cannot be equalised. Straighten it first."),
+             QStringLiteral("Photo %1 does not fit in the other direction either. Make it smaller, "
+                            "or use the grid."),
+             QStringLiteral("The photos do not fit on the page like this. Make them smaller, or "
+                            "use the grid."),
+             QStringLiteral("Invalid page number."),
+             QStringLiteral("A page can appear only once in the change."),
+             QStringLiteral("The page id cannot be empty."),
+             QStringLiteral("A new page id already exists."),
+             QStringLiteral("Two new pages have the same id."),
+             QStringLiteral("Invalid insertion position."),
+             QStringLiteral("Invalid selected page."),
          }) {
         const QString text = translator.translate("PhotoPrint", source.toUtf8().constData());
         const QString where = QStringLiteral("%1: %2").arg(code, source);
@@ -2035,7 +2003,7 @@ void TestSheetLayout::sheetLayoutStringsAreTranslated()
     }
 
     for (const QString &source : {
-             QStringLiteral("35 × 45 mm (igazolványkép)"),
+             QStringLiteral("35 × 45 mm (passport photo)"),
              QStringLiteral("50 × 70 mm"),
              QStringLiteral("40 × 40 mm"),
              QStringLiteral("30 × 40 mm"),
@@ -2044,9 +2012,8 @@ void TestSheetLayout::sheetLayoutStringsAreTranslated()
         const QString text = translator.translate("PhotoPrint", source.toUtf8().constData());
         QVERIFY2(!text.isEmpty(), qPrintable(QStringLiteral("%1: %2 is empty").arg(code, source)));
     }
-    const QString passport = translator.translate("PhotoPrint",
-                                                  "35 × 45 mm (igazolványkép)");
-    QVERIFY2(passport != QStringLiteral("35 × 45 mm (igazolványkép)"),
+    const QString passport = translator.translate("PhotoPrint", "35 × 45 mm (passport photo)");
+    QVERIFY2(passport != QStringLiteral("35 × 45 mm (passport photo)"),
              qPrintable(code + QStringLiteral(": the passport label is still Hungarian")));
 }
 

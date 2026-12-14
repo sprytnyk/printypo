@@ -1,11 +1,9 @@
 #include "AboutDialog.h"
 #include "Document.h"
-#include "EffectBrowserDialog.h"
 #include "MainWindow.h"
 #include "ProjectStore.h"
 #include "SheetToolsDialog.h"
 #include "TemplateBrowserDialog.h"
-#include "TextDialog.h"
 #include "Translation.h"
 
 #include <QAbstractButton>
@@ -29,6 +27,7 @@
 #include <QStatusBar>
 #include <QTabWidget>
 #include <QTemporaryDir>
+#include <QTextDocument>
 #include <QToolBar>
 #include <QtTest>
 
@@ -88,25 +87,25 @@ const QStringList &hungarianWholeWords()
 const QStringList &hungarianStems()
 {
     static const QStringList stems = {
-        QStringLiteral("foto"),       QStringLiteral("kep"),        QStringLiteral("hely"),
-        QStringLiteral("oldal"),      QStringLiteral("szin"),       QStringLiteral("meret"),
-        QStringLiteral("nyomtat"),    QStringLiteral("beallit"),    QStringLiteral("szegely"),
-        QStringLiteral("rendez"),     QStringLiteral("sokszorosit"), QStringLiteral("mentes"),
-        QStringLiteral("megnyit"),    QStringLiteral("torles"),     QStringLiteral("elrendez"),
-        QStringLiteral("sablon"),     QStringLiteral("vagojel"),    QStringLiteral("margo"),
-        QStringLiteral("hezag"),      QStringLiteral("elonezet"),   QStringLiteral("kivalaszt"),
-        QStringLiteral("valassz"),    QStringLiteral("hozzaad"),    QStringLiteral("darab"),
-        QStringLiteral("megse"),      QStringLiteral("bezar"),      QStringLiteral("alkalmaz"),
-        QStringLiteral("kereses"),    QStringLiteral("kategoria"),  QStringLiteral("effekt"),
-        QStringLiteral("papir"),      QStringLiteral("mappa"),      QStringLiteral("kepernyo"),
-        QStringLiteral("vagas"),      QStringLiteral("szelesseg"),  QStringLiteral("magassag"),
-        QStringLiteral("forgat"),     QStringLiteral("nagyitas"),   QStringLiteral("kicsinyit"),
-        QStringLiteral("igazit"),     QStringLiteral("felso"),      QStringLiteral("kozep"),
-        QStringLiteral("elore"),      QStringLiteral("hatra"),      QStringLiteral("nincs"),
-        QStringLiteral("projekt"),    QStringLiteral("egyedi"),     QStringLiteral("automatikus"),
-        QStringLiteral("fekete"),     QStringLiteral("feher"),      QStringLiteral("piros"),
-        QStringLiteral("zold"),       QStringLiteral("sarga"),      QStringLiteral("szurke"),
-        QStringLiteral("narancs"),    QStringLiteral("barna"),      QStringLiteral("lila"),
+        QStringLiteral("foto"),    QStringLiteral("kep"),         QStringLiteral("hely"),
+        QStringLiteral("oldal"),   QStringLiteral("szin"),        QStringLiteral("meret"),
+        QStringLiteral("nyomtat"), QStringLiteral("beallit"),     QStringLiteral("szegely"),
+        QStringLiteral("rendez"),  QStringLiteral("sokszorosit"), QStringLiteral("mentes"),
+        QStringLiteral("megnyit"), QStringLiteral("torles"),      QStringLiteral("elrendez"),
+        QStringLiteral("sablon"),  QStringLiteral("vagojel"),     QStringLiteral("margo"),
+        QStringLiteral("hezag"),   QStringLiteral("elonezet"),    QStringLiteral("kivalaszt"),
+        QStringLiteral("valassz"), QStringLiteral("hozzaad"),     QStringLiteral("darab"),
+        QStringLiteral("megse"),   QStringLiteral("bezar"),       QStringLiteral("alkalmaz"),
+        QStringLiteral("kereses"), QStringLiteral("kategoria"),   QStringLiteral("effekt"),
+        QStringLiteral("papir"),   QStringLiteral("mappa"),       QStringLiteral("kepernyo"),
+        QStringLiteral("vagas"),   QStringLiteral("szelesseg"),   QStringLiteral("magassag"),
+        QStringLiteral("forgat"),  QStringLiteral("nagyitas"),    QStringLiteral("kicsinyit"),
+        QStringLiteral("igazit"),  QStringLiteral("felso"),       QStringLiteral("kozep"),
+        QStringLiteral("elore"),   QStringLiteral("hatra"),       QStringLiteral("nincs"),
+        QStringLiteral("projekt"), QStringLiteral("egyedi"),      QStringLiteral("automatikus"),
+        QStringLiteral("fekete"),  QStringLiteral("feher"),       QStringLiteral("piros"),
+        QStringLiteral("zold"),    QStringLiteral("sarga"),       QStringLiteral("szurke"),
+        QStringLiteral("narancs"), QStringLiteral("barna"),       QStringLiteral("lila"),
     };
     return stems;
 }
@@ -116,12 +115,12 @@ const QStringList &hungarianStems()
 /// ships. Nothing here may contain a Hungarian word.
 bool isTechnicalOrBrand(const QString &text)
 {
-    if (text == QStringLiteral("PhotoPrint"))
+    if (text == QStringLiteral("Printypo"))
         return true;
     // The window title is the brand plus the project's file name, which is the
     // user's data and is not translated.
-    if (text.startsWith(QStringLiteral("PhotoPrint - "))
-        || text.startsWith(QStringLiteral("PhotoPrint *"))) {
+    if (text.startsWith(QStringLiteral("Printypo - ")) ||
+        text.startsWith(QStringLiteral("Printypo *"))) {
         return true;
     }
 
@@ -137,8 +136,7 @@ bool isTechnicalOrBrand(const QString &text)
         QStringLiteral("^(A[3-6]|Letter|Legal)( \\([0-9.,]+ × [0-9.,]+ cm\\))?$"));
     if (paper.match(text).hasMatch())
         return true;
-    static const QRegularExpression size(
-        QStringLiteral("^[0-9.,]+ × [0-9.,]+ (cm|mm)$"));
+    static const QRegularExpression size(QStringLiteral("^[0-9.,]+ × [0-9.,]+ (cm|mm)$"));
     return size.match(text).hasMatch();
 }
 
@@ -199,8 +197,16 @@ void collectWidget(QWidget *widget, const QString &path, QList<VisibleText> *out
     addText(here + QStringLiteral("[accessible-description]"), widget->accessibleDescription(),
             out);
 
-    if (auto *label = qobject_cast<QLabel *>(widget))
-        addText(here + QStringLiteral("[text]"), label->text(), out);
+    if (auto *label = qobject_cast<QLabel *>(widget)) {
+        if (label->textFormat() == Qt::RichText) {
+            QTextDocument document;
+            document.setHtml(label->text());
+            for (const QString &line : document.toPlainText().split(QLatin1Char('\n')))
+                addText(here + QStringLiteral("[text]"), line, out);
+        } else {
+            addText(here + QStringLiteral("[text]"), label->text(), out);
+        }
+    }
     if (auto *button = qobject_cast<QAbstractButton *>(widget))
         addText(here + QStringLiteral("[button]"), button->text(), out);
     if (auto *group = qobject_cast<QGroupBox *>(widget))
@@ -380,9 +386,8 @@ QString blankedSource(const QString &source)
     int i = 0;
     while (i < size) {
         const QChar character = out.at(i);
-        if (character == QLatin1Char('"') && i > 0
-            && out.at(i - 1) == QLatin1Char('R')
-            && (i == 1 || !isIdentifierChar(out.at(i - 2)))) {
+        if (character == QLatin1Char('"') && i > 0 && out.at(i - 1) == QLatin1Char('R') &&
+            (i == 1 || !isIdentifierChar(out.at(i - 2)))) {
             const int open = out.indexOf(QLatin1Char('('), i + 1);
             if (open < 0)
                 break;
@@ -493,8 +498,9 @@ QList<SourceLiteral> sourceLiterals(const QString &source)
     QList<SourceLiteral> merged;
     for (int index = 0; index < raw.size(); ++index) {
         SourceLiteral literal = raw.at(index);
-        while (index + 1 < raw.size()
-               && source.mid(literal.end, raw.at(index + 1).position - literal.end).trimmed().isEmpty()) {
+        while (
+            index + 1 < raw.size() &&
+            source.mid(literal.end, raw.at(index + 1).position - literal.end).trimmed().isEmpty()) {
             ++index;
             literal.text += raw.at(index).text;
             literal.end = raw.at(index).end;
@@ -519,16 +525,15 @@ QString enclosingCall(const QString &source, int position)
                 while (end >= 0 && source.at(end).isSpace())
                     --end;
                 int start = end;
-                while (start >= 0
-                       && (isIdentifierChar(source.at(start)) || source.at(start) == QLatin1Char(':'))) {
+                while (start >= 0 && (isIdentifierChar(source.at(start)) ||
+                                      source.at(start) == QLatin1Char(':'))) {
                     --start;
                 }
                 return source.mid(start + 1, end - start);
             }
             --depth;
-        } else if (depth == 0
-                   && (character == QLatin1Char(';') || character == QLatin1Char('{')
-                       || character == QLatin1Char('}'))) {
+        } else if (depth == 0 && (character == QLatin1Char(';') || character == QLatin1Char('{') ||
+                                  character == QLatin1Char('}'))) {
             return {};
         }
     }
@@ -560,12 +565,10 @@ private slots:
     void mainWindowEmptyPage();
     void mainWindowWithPhotosAndSelection();
     void mainWindowLayoutPageAndEmptySlot();
-    void effectBrowser();
     void templateBrowser();
     void sheetToolsBatch();
     void sheetToolsAlign();
     void aboutDialog();
-    void textDialog();
 
     void everyTranslatedMessageHasAnEnglishText();
     void sourceHasNoUntranslatedHungarianText();
@@ -579,8 +582,8 @@ void TestEnglishUi::initTestCase()
     QVERIFY(m_settingsDir.isValid());
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
-    QCoreApplication::setOrganizationName(QStringLiteral("PhotoPrintTest"));
-    QCoreApplication::setApplicationName(QStringLiteral("PhotoPrintEnglishUiTest"));
+    QCoreApplication::setOrganizationName(QStringLiteral("PrintypoTest"));
+    QCoreApplication::setApplicationName(QStringLiteral("PrintypoEnglishUiTest"));
     QSettings().clear();
     qputenv("PHOTOPRINT_NO_RECOVERY", "1");
     qputenv("PHOTOPRINT_NO_SETTINGS", "1");
@@ -659,22 +662,6 @@ void TestEnglishUi::mainWindowLayoutPageAndEmptySlot()
     verifyNoHungarian(&window, QStringLiteral("the selected empty slot"), 150);
 }
 
-void TestEnglishUi::effectBrowser()
-{
-    EffectBrowserRequest request;
-    QImage sample(240, 180, QImage::Format_RGB32);
-    sample.fill(QColor(120, 90, 60));
-    request.sample = sample;
-    request.sampleHash = QStringLiteral("labels-sample");
-
-    EffectBrowserDialog dialog(request);
-    dialog.show();
-    QTest::qWait(300);
-
-    verifyNoHungarian(&dialog, QStringLiteral("the effect browser"), 40);
-    dialog.close();
-}
-
 void TestEnglishUi::templateBrowser()
 {
     TemplateBrowserRequest request;
@@ -699,7 +686,7 @@ void TestEnglishUi::templateBrowser()
     dialog.show();
     QTest::qWait(300);
 
-    verifyNoHungarian(&dialog, QStringLiteral("the template browser"), 30);
+    verifyNoHungarian(&dialog, QStringLiteral("the template browser"), 25);
     dialog.close();
 }
 
@@ -747,33 +734,13 @@ void TestEnglishUi::aboutDialog()
     dialog.show();
     QTest::qWait(100);
 
-    verifyNoHungarian(&dialog, QStringLiteral("the about dialog"), 15);
-    dialog.close();
-}
-
-void TestEnglishUi::textDialog()
-{
-    TextItem item;
-    item.id = QStringLiteral("text-labels");
-    item.text = QStringLiteral("Hello");
-    item.cx = 105.0;
-    item.cy = 148.5;
-    item.fontPt = 19.0;
-
-    TextDialog dialog(item);
-    dialog.show();
-    QTest::qWait(200);
-
-    verifyNoHungarian(&dialog, QStringLiteral("the text dialog"), 20);
+    verifyNoHungarian(&dialog, QStringLiteral("the about dialog"), 9);
     dialog.close();
 }
 
 void TestEnglishUi::everyTranslatedMessageHasAnEnglishText()
 {
-    // The static half of the sweep: every message lupdate extracted from src
-    // has an English entry, and it is neither empty nor the Hungarian source.
-    // The four paper size names are identical in every language, and are the
-    // only entries allowed to read exactly like their source.
+    // Every English source key has an English catalogue entry.
     QFile file(QStringLiteral(":/i18n/photoprint_en.ts"));
     if (!file.exists()) {
         // The .ts is not embedded; the compiled .qm is what ships. The source
@@ -783,21 +750,13 @@ void TestEnglishUi::everyTranslatedMessageHasAnEnglishText()
     QVERIFY2(file.open(QIODevice::ReadOnly | QIODevice::Text), qPrintable(file.fileName()));
 
     const QString xml = QString::fromUtf8(file.readAll());
-    static const QRegularExpression message(
-        QStringLiteral("<message[^>]*>(.*?)</message>"),
-        QRegularExpression::DotMatchesEverythingOption);
-    static const QRegularExpression source(
-        QStringLiteral("<source>(.*?)</source>"), QRegularExpression::DotMatchesEverythingOption);
+    static const QRegularExpression message(QStringLiteral("<message[^>]*>(.*?)</message>"),
+                                            QRegularExpression::DotMatchesEverythingOption);
+    static const QRegularExpression source(QStringLiteral("<source>(.*?)</source>"),
+                                           QRegularExpression::DotMatchesEverythingOption);
     static const QRegularExpression translation(
         QStringLiteral("<translation[^>]*>(.*?)</translation>"),
         QRegularExpression::DotMatchesEverythingOption);
-
-    const QStringList identicalByDesign = {
-        QStringLiteral("50 × 70 mm"),
-        QStringLiteral("40 × 40 mm"),
-        QStringLiteral("30 × 40 mm"),
-        QStringLiteral("25 × 35 mm"),
-    };
 
     QStringList problems;
     int count = 0;
@@ -816,8 +775,8 @@ void TestEnglishUi::everyTranslatedMessageHasAnEnglishText()
         const QString english = translated.captured(1).trimmed();
         if (english.isEmpty())
             problems.append(QStringLiteral("%1: empty").arg(sourceText));
-        else if (english == sourceText && !identicalByDesign.contains(sourceText))
-            problems.append(QStringLiteral("%1: still the Hungarian source").arg(sourceText));
+        if (looksHungarian(sourceText))
+            problems.append(QStringLiteral("%1: Hungarian source key").arg(sourceText));
     }
     QVERIFY2(count > 300, qPrintable(QStringLiteral("only %1 messages parsed").arg(count)));
     QVERIFY2(problems.isEmpty(),
@@ -827,28 +786,18 @@ void TestEnglishUi::everyTranslatedMessageHasAnEnglishText()
 
 void TestEnglishUi::sourceHasNoUntranslatedHungarianText()
 {
-    // The static half of the sweep. A Hungarian literal that is not an argument
-    // of a translate call can never reach a catalogue, so it would stay
-    // Hungarian in every language. Diagnostics are the one exception: a
-    // qWarning goes to the log, not to the interface.
+    // Check source literals, including translation keys. Diagnostics may
+    // contain arbitrary data and are excluded from this interface check.
     const QString root = QStringLiteral(PHOTOPRINT_SOURCE_DIR "/src");
-    const QSet<QString> translatedCalls = {
-        QStringLiteral("translate"),
-        QStringLiteral("QCoreApplication::translate"),
-        QStringLiteral("QT_TRANSLATE_NOOP"),
-        QStringLiteral("QT_TRANSLATE_NOOP3"),
-        QStringLiteral("QT_TR_NOOP"),
-        QStringLiteral("tr"),
-    };
     const QSet<QString> diagnosticCalls = {
-        QStringLiteral("qWarning"), QStringLiteral("qDebug"), QStringLiteral("qInfo"),
+        QStringLiteral("qWarning"),  QStringLiteral("qDebug"), QStringLiteral("qInfo"),
         QStringLiteral("qCritical"), QStringLiteral("qFatal"),
     };
 
     QStringList offenders;
     int scanned = 0;
     QDirIterator it(root, {QStringLiteral("*.cpp"), QStringLiteral("*.h")}, QDir::Files,
-                   QDirIterator::Subdirectories);
+                    QDirIterator::Subdirectories);
     while (it.hasNext()) {
         const QString path = it.next();
         QFile file(path);
@@ -858,14 +807,14 @@ void TestEnglishUi::sourceHasNoUntranslatedHungarianText()
             if (!looksHungarian(literal.text))
                 continue;
             const QString call = enclosingCall(source, literal.position);
-            if (translatedCalls.contains(call) || diagnosticCalls.contains(call))
+            if (diagnosticCalls.contains(call))
                 continue;
             const int line = source.left(literal.position).count(QLatin1Char('\n')) + 1;
-            offenders.append(QStringLiteral("  %1:%2 | %3 | %4")
-                                 .arg(QDir(root).relativeFilePath(path))
-                                 .arg(line)
-                                 .arg(call.isEmpty() ? QStringLiteral("no call") : call,
-                                      literal.text));
+            offenders.append(
+                QStringLiteral("  %1:%2 | %3 | %4")
+                    .arg(QDir(root).relativeFilePath(path))
+                    .arg(line)
+                    .arg(call.isEmpty() ? QStringLiteral("no call") : call, literal.text));
         }
         ++scanned;
     }

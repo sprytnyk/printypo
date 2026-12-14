@@ -13,21 +13,20 @@ jobs:
     name: Test suite (Fedora 44)
     runs-on: ubuntu-24.04
     container: fedora:44
+    env:
+      PHOTOPRINT_TEST_PHOTO: /tmp/photoprint-test-photo.png
     steps:
       - name: Install checkout and build dependencies
         run: |
           dnf install -y --setopt=install_weak_deps=False \
-              git cmake ninja-build gcc-c++ \
+              git cmake ninja-build gcc-c++ python3 \
               qt6-qtbase-devel qt6-linguist \
-              lcms2-devel cups-devel zlib-devel ImageMagick-devel \
+              lcms2-devel cups-devel zlib-devel \
               poppler-utils dejavu-sans-fonts
       - uses: actions/checkout@v5
       - name: Recreate the sample photo the acceptance tests read
         run: |
-          mkdir -p /home/lavx/Downloads
-          magick -size 3072x4096 gradient:blue-yellow \
-              -profile tests/fixtures/display-p3.icc \
-              /home/lavx/Downloads/IMG20260830150231.jpg
+          python3 tests/fixtures/make_print_sample.py /tmp/photoprint-test-photo.png
       - name: Configure and build
         run: |
           cmake --preset dev
@@ -42,7 +41,6 @@ jobs:
       matrix:
         include:
           - { arch: amd64, runner: ubuntu-24.04 }
-          - { arch: arm64, runner: ubuntu-24.04-arm }
     runs-on: ${{ matrix.runner }}
     container: debian:trixie
     steps:
@@ -52,7 +50,7 @@ jobs:
           apt-get install -y --no-install-recommends \
               git ca-certificates build-essential debhelper cmake ninja-build \
               qt6-base-dev qt6-tools-dev-tools qt6-l10n-tools libxkbcommon-dev \
-              liblcms2-dev libcups2-dev zlib1g-dev libmagickwand-7.q16-dev \
+              liblcms2-dev libcups2-dev zlib1g-dev \
               poppler-utils
       - uses: actions/checkout@v5
       - name: Build the package
@@ -60,10 +58,43 @@ jobs:
       - name: Stage the package
         run: |
           mkdir -p out
-          cp ../photoprint_[0-9]*.deb out/
+          cp ../printypo_[0-9]*.deb out/
       - uses: actions/upload-artifact@v4
         with:
           name: deb-${{ matrix.arch }}
+          path: out/
+
+  ubuntu-deb:
+    name: Ubuntu 24.04 / Mint 22 deb ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+    runs-on: ${{ matrix.runner }}
+    container: ubuntu:24.04
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              git ca-certificates build-essential debhelper cmake ninja-build pkg-config \
+              qt6-base-dev qt6-tools-dev-tools qt6-l10n-tools libxkbcommon-dev \
+              liblcms2-dev libcups2-dev zlib1g-dev poppler-utils
+      - uses: actions/checkout@v5
+      - name: Build and check the package
+        run: |
+          dpkg-buildpackage -us -uc -b
+          apt-get install -y ../printypo_[0-9]*_${{ matrix.arch }}.deb
+          QT_QPA_PLATFORM=minimal PHOTOPRINT_NO_CUPS=1 printypo --startup-probe
+      - name: Stage the package
+        run: |
+          mkdir -p out
+          cp ../printypo_[0-9]*_${{ matrix.arch }}.deb \
+              out/printypo_$(dpkg-parsechangelog -S Version)_ubuntu24.04_${{ matrix.arch }}.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-deb-${{ matrix.arch }}
           path: out/
 
   rpm:
@@ -73,7 +104,6 @@ jobs:
       matrix:
         include:
           - { arch: x86_64, runner: ubuntu-24.04 }
-          - { arch: aarch64, runner: ubuntu-24.04-arm }
     runs-on: ${{ matrix.runner }}
     container: fedora:44
     steps:
@@ -82,85 +112,35 @@ jobs:
           dnf install -y --setopt=install_weak_deps=False \
               git rpm-build cmake cmake-rpm-macros ninja-build gcc-c++ \
               qt6-qtbase-devel qt6-linguist lcms2-devel cups-devel \
-              zlib-devel ImageMagick-devel
+              zlib-devel
       - uses: actions/checkout@v5
       - name: Build the package
         run: |
           rpmbuild -bb packaging/photoprint.spec \
               --define "_topdir $PWD/build/rpm" \
-              --define "photoprint_source $PWD"
+              --define "printypo_source $PWD"
       - name: Stage the package
         run: |
           mkdir -p out
-          cp build/rpm/RPMS/*/photoprint-*.rpm out/
+          cp build/rpm/RPMS/*/printypo-*.rpm out/
       - uses: actions/upload-artifact@v4
         with:
           name: rpm-${{ matrix.arch }}
           path: out/
 
-  arch:
-    name: arch ${{ matrix.arch }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # Arch publishes official container images for x86_64 only. The
-          # aarch64 job builds the binary in a Fedora container and assembles
-          # the package with packaging/assemble-arch-package.py, because
-          # pacman's Landlock sandbox cannot run inside runner containers.
-          - { arch: x86_64, runner: ubuntu-24.04, image: 'docker.io/library/archlinux:base' }
-          - { arch: aarch64, runner: ubuntu-24.04-arm, image: 'registry.fedoraproject.org/fedora:44' }
-    runs-on: ${{ matrix.runner }}
-    container: ${{ matrix.image }}
-    steps:
-      - name: Install checkout and build dependencies
-        run: |
-          if [ "${{ matrix.arch }}" = x86_64 ]; then
-            pacman -Syu --noconfirm --needed \
-                base-devel git cmake ninja qt6-base qt6-tools \
-                lcms2 libcups imagemagick zlib
-          else
-            dnf install -y --setopt=install_weak_deps=False \
-                git cmake ninja-build gcc-c++ \
-                qt6-qtbase-devel qt6-linguist \
-                lcms2-devel cups-devel zlib-devel ImageMagick-devel zstd
-          fi
-      - uses: actions/checkout@v5
-      - name: Build the package
-        run: |
-          if [ "${{ matrix.arch }}" = x86_64 ]; then
-            useradd -m builder
-            mkdir -p /build
-            cp packaging/PKGBUILD /build/
-            chown -R builder:builder /build
-            su builder -c 'cd /build && makepkg -f --noconfirm'
-            mkdir -p out
-            cp /build/photoprint-*.pkg.tar.zst out/
-            rm -f out/photoprint-debug-*.pkg.tar.zst
-          else
-            cmake -S . -B build/release-arm64 -G Ninja -DCMAKE_BUILD_TYPE=Release
-            cmake --build build/release-arm64
-            python3 packaging/assemble-arch-package.py aarch64
-            mkdir -p out
-            cp build/pkg-out/*.pkg.tar.zst out/
-          fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: arch-${{ matrix.arch }}
-          path: out/
-
   appimage:
     name: AppImage
     runs-on: ubuntu-24.04
-    container: fedora:44
+    container: ubuntu:24.04
     steps:
       - name: Install checkout and build dependencies
         run: |
-          dnf install -y --setopt=install_weak_deps=False \
-              git cmake ninja-build gcc-c++ \
-              qt6-qtbase-devel qt6-linguist \
-              lcms2-devel cups-devel zlib-devel ImageMagick-devel \
-              librsvg2-tools poppler-utils curl file
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              git ca-certificates cmake ninja-build g++ pkg-config \
+              qt6-base-dev qt6-tools-dev-tools qt6-l10n-tools qt6-wayland \
+              libxkbcommon-dev liblcms2-dev libcups2-dev zlib1g-dev \
+              librsvg2-bin poppler-utils curl file
       - uses: actions/checkout@v5
       - name: Build the release binary
         run: |
@@ -170,81 +150,22 @@ jobs:
         # The script downloads the pinned AppImage tools itself and sets
         # APPIMAGE_EXTRACT_AND_RUN, so no FUSE is needed on the runner.
         run: packaging/build-appimage.sh
+      - name: Check the AppImage on Ubuntu 24.04
+        run: |
+          build/release/Printypo-*-x86_64.AppImage --appimage-extract 'usr/plugins/platforms/libqwayland*.so'
+          test -f squashfs-root/usr/plugins/platforms/libqwayland-generic.so
+          test -f squashfs-root/usr/plugins/platforms/libqwayland-egl.so
+          QT_QPA_PLATFORM=minimal PHOTOPRINT_NO_CUPS=1 \
+              build/release/Printypo-*-x86_64.AppImage --appimage-extract-and-run --startup-probe
       - uses: actions/upload-artifact@v4
         with:
           name: appimage
-          path: build/release/PhotoPrint-*-x86_64.AppImage
-
-  flatpak:
-    name: Flatpak
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-      - name: Install Flatpak tooling
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y flatpak flatpak-builder
-      - name: Install the KDE runtime
-        run: |
-          flatpak remote-add --user --if-not-exists flathub \
-              https://flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y --noninteractive \
-              flathub org.kde.Platform//6.11 org.kde.Sdk//6.11
-      - name: Read the project version
-        id: ver
-        run: |
-          echo "version=$(sed -n 's/^project(PhotoPrint VERSION \([0-9][0-9.]*\).*/\1/p' CMakeLists.txt)" >> "$GITHUB_OUTPUT"
-      - name: Build the bundle
-        run: |
-          flatpak-builder --force-clean --user --repo=build/flatpak-repo \
-              build/flatpak packaging/hu.lavx.PhotoPrint.yml
-          flatpak build-bundle build/flatpak-repo \
-              "build/PhotoPrint-${{ steps.ver.outputs.version }}-x86_64.flatpak" \
-              hu.lavx.PhotoPrint
-      - uses: actions/upload-artifact@v4
-        with:
-          name: flatpak
-          path: build/PhotoPrint-*-x86_64.flatpak
-
-  tarball:
-    name: ARM64 tarball
-    runs-on: ubuntu-24.04-arm
-    container: fedora:44
-    steps:
-      - name: Install checkout and build dependencies
-        run: |
-          dnf install -y --setopt=install_weak_deps=False \
-              git cmake ninja-build gcc-c++ \
-              qt6-qtbase-devel qt6-linguist \
-              lcms2-devel cups-devel zlib-devel ImageMagick-devel
-      - uses: actions/checkout@v5
-      - name: Read the project version
-        id: ver
-        run: |
-          echo "version=$(sed -n 's/^project(PhotoPrint VERSION \([0-9][0-9.]*\).*/\1/p' CMakeLists.txt)" >> "$GITHUB_OUTPUT"
-      - name: Build
-        run: |
-          cmake -S . -B build/release-arm64 -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build build/release-arm64
-      - name: Package
-        run: |
-          v='${{ steps.ver.outputs.version }}'
-          mkdir -p "stage/PhotoPrint-$v-arm64"
-          cp build/release-arm64/photoprint LICENSE README.md \
-              resources/photoprint-256.png resources/photoprint.svg \
-              "stage/PhotoPrint-$v-arm64/"
-          mv "stage/PhotoPrint-$v-arm64/photoprint-256.png" \
-             "stage/PhotoPrint-$v-arm64/photoprint.png"
-          tar -C stage -czf "PhotoPrint-$v-arm64.tar.gz" "PhotoPrint-$v-arm64"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tarball
-          path: PhotoPrint-*-arm64.tar.gz
+          path: build/release/Printypo-*-x86_64.AppImage
 
   release:
     name: Upload to the release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [tests, deb, rpm, arch, appimage, flatpak, tarball]
+    needs: [tests, deb, ubuntu-deb, rpm, appimage]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
@@ -263,44 +184,7 @@ jobs:
         run: |
           gh release view "${GITHUB_REF_NAME}" -R "${GITHUB_REPOSITORY}" || \
               gh release create "${GITHUB_REF_NAME}" -R "${GITHUB_REPOSITORY}" \
-                  --verify-tag --title "PhotoPrint ${GITHUB_REF_NAME#v}" \
+                  --verify-tag --title "Printypo ${GITHUB_REF_NAME#v}" \
                   --generate-notes
           gh release upload "${GITHUB_REF_NAME}" -R "${GITHUB_REPOSITORY}" \
               --clobber flat/*
-
-  site:
-    name: Publish checksums on the site
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [release]
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      actions: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: master
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-      - name: Rewrite the verify block
-        run: python3 packaging/update-site-checksums.py dist
-      - name: Commit, push and dispatch the deployment
-        # A GITHUB_TOKEN push does not trigger the Pages deployment workflow,
-        # and the github-pages environment only accepts deployments from the
-        # branches its policy allows, so the deployment is dispatched from the
-        # master checkout instead of running inline on the tag.
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git config user.name "Laszlo Toth"
-          git config user.email "lavx@lavx.hu"
-          git add website/index.html
-          git commit -m "Publish the release checksums on the site" || true
-          git push origin master
-          gh workflow run deploy-website.yml --ref master -R "${GITHUB_REPOSITORY}"
-          sleep 20
-          run_id=$(gh run list -R "${GITHUB_REPOSITORY}" \
-              --workflow=deploy-website.yml --limit 1 --json databaseId \
-              --jq '.[0].databaseId')
-          gh run watch "$run_id" -R "${GITHUB_REPOSITORY}" --exit-status

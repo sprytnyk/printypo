@@ -99,6 +99,8 @@ private slots:
     void adapterMapsIppPhotoPaper();
     void unknownDriverGetsNoBrotherOptions();
     void unsupportedBorderlessIsRejected();
+    void advertisedA4BorderlessIsUsable();
+    void driverlessOptionsPreservePaperAndMargins();
     void unknownPaperIsRejected();
     void unknownImageableAreaStaysUnknown();
     void borderlessPhotoPaperUsesBorderlessMedia();
@@ -155,7 +157,8 @@ void TestPrinterOptions::nativeDriverHasItsOwnOptions()
     QVERIFY(std::abs(page->imageableMm.left() - 3.175) < 0.05);
     QVERIFY(std::abs(page->imageableMm.right() - 98.425) < 0.05);
 
-    const PageSizeCapability *borderless = capabilities.findPageSize(QStringLiteral("BrPostC4x6_B"));
+    const PageSizeCapability *borderless =
+        capabilities.findPageSize(QStringLiteral("BrPostC4x6_B"));
     QVERIFY(borderless);
     QVERIFY(borderless->borderless);
     QVERIFY(borderless->imageableKnown);
@@ -262,6 +265,70 @@ void TestPrinterOptions::unsupportedBorderlessIsRejected()
     const auto ticket = PrinterAdapter::resolve(capabilities, selection);
     QVERIFY(!ticket.ok());
     QCOMPARE(ticket.error().code, QStringLiteral("borderless-unsupported"));
+}
+
+void TestPrinterOptions::advertisedA4BorderlessIsUsable()
+{
+    PrinterCapabilities capabilities = ippCaps();
+    PageSizeCapability borderless;
+    borderless.option = QStringLiteral("A4.Borderless");
+    borderless.displayName = QStringLiteral("A4 borderless");
+    borderless.widthMm = 210.0;
+    borderless.heightMm = 297.0;
+    borderless.borderless = true;
+    capabilities.pageSizes.append(borderless);
+    PrintSelection selection = a4Selection();
+    selection.borderless = true;
+    const auto ticket = PrinterAdapter::resolve(capabilities, selection);
+    QVERIFY2(ticket.ok(), ticket ? "" : qPrintable(ticket.error().message));
+    QCOMPARE(ticket.value().pageSizeOption, borderless.option);
+    QVERIFY(ticket.value().geometry.borderless);
+}
+
+void TestPrinterOptions::driverlessOptionsPreservePaperAndMargins()
+{
+    PrinterCapabilities capabilities;
+    capabilities.driverIdentity = QStringLiteral("ipp");
+    capabilities.queueName = QStringLiteral("driverless-printer");
+    capabilities.ippQualities = {3, 4};
+    capabilities.defaultIppQuality = 4;
+    capabilities.colorOptions = {QStringLiteral("monochrome")};
+    capabilities.pageSizes = {
+        {QStringLiteral("iso_a4_210x297mm"), QStringLiteral("A4"), 210, 297, false,
+         QRectF(4, 5, 203, 286), true, true},
+        {QStringLiteral("iso_a4_210x297mm"), QStringLiteral("A4"), 210, 297, true,
+         QRectF(0, 0, 210, 297), true, true},
+    };
+    capabilities.mediaTypes = {
+        {QStringLiteral("stationery"), QStringLiteral("Plain paper"), false},
+        {QStringLiteral("photographic-matte"), QStringLiteral("Matte photo paper"), true},
+    };
+
+    auto selection = a4Selection();
+    selection.mediaTypeOption = QStringLiteral("photographic-matte");
+    selection.color = false;
+    auto ticket = PrinterAdapter::resolve(capabilities, selection);
+    QVERIFY2(ticket.ok(), ticket ? "" : qPrintable(ticket.error().message));
+    QCOMPARE(ticket.value().geometry.logicalSizeMm(), QSizeF(210, 297));
+    QCOMPARE(ticket.value().ippPrintQuality, 4);
+    QCOMPARE(ticket.value().colorOption, QStringLiteral("monochrome"));
+    QCOMPARE(ticket.value().mediaCollection,
+             QStringLiteral("{media-size={x-dimension=21000 y-dimension=29700} "
+                            "media-left-margin=400 media-top-margin=500 media-right-margin=300 "
+                            "media-bottom-margin=600 media-type=photographic-matte}"));
+
+    selection.borderless = true;
+    selection.draftQuality = true;
+    ticket = PrinterAdapter::resolve(capabilities, selection);
+    QVERIFY(ticket.ok());
+    QCOMPARE(ticket.value().ippPrintQuality, 3);
+    QVERIFY(ticket.value().geometry.borderless);
+    QVERIFY(ticket.value().mediaCollection.contains(QStringLiteral("media-bottom-margin=0")));
+
+    selection.mediaTypeOption = QStringLiteral("unavailable");
+    ticket = PrinterAdapter::resolve(capabilities, selection);
+    QVERIFY(!ticket.ok());
+    QCOMPARE(ticket.error().code, QStringLiteral("media-unsupported"));
 }
 
 void TestPrinterOptions::unknownPaperIsRejected()
@@ -454,6 +521,7 @@ void TestPrinterOptions::qualityChoiceMapsToTheHighAndNormalOptions()
     if (!fineIpp)
         QFAIL(qPrintable(fineIpp.error().message));
     QCOMPARE(fineIpp.value().qualityOption, QStringLiteral("High"));
+    QCOMPARE(fineIpp.value().ippPrintQuality, 5);
 
     selection.fineQuality = false;
     const auto normalNative = PrinterAdapter::resolve(nativeCaps(), selection);
@@ -465,6 +533,14 @@ void TestPrinterOptions::qualityChoiceMapsToTheHighAndNormalOptions()
     if (!normalIpp)
         QFAIL(qPrintable(normalIpp.error().message));
     QCOMPARE(normalIpp.value().qualityOption, QStringLiteral("Normal"));
+    QCOMPARE(normalIpp.value().ippPrintQuality, 4);
+
+    selection.draftQuality = true;
+    const auto draft = PrinterAdapter::resolve(ippCaps(), selection);
+    QVERIFY(draft.ok());
+    QCOMPARE(draft.value().qualityOption, QStringLiteral("Draft"));
+    QCOMPARE(draft.value().ippPrintQuality, 3);
+    QCOMPARE(PrinterAdapter::contextFor(draft.value()).ippPrintQuality, 3);
 }
 
 void TestPrinterOptions::resolutionGroupIsRead()
@@ -575,8 +651,7 @@ void TestPrinterOptions::duplexFollowsTheQueueDefault()
     // A queue that exposes a Duplex group but no "None" keyword makes the
     // driver default the resolved value; the adapter must not invent "None".
     PrinterCapabilities capabilities = nativeCaps();
-    capabilities.duplexOptions = {QStringLiteral("DuplexTumble"),
-                                  QStringLiteral("DuplexNoTumble")};
+    capabilities.duplexOptions = {QStringLiteral("DuplexTumble"), QStringLiteral("DuplexNoTumble")};
     capabilities.defaultDuplex = QStringLiteral("DuplexTumble");
 
     const auto ticket = PrinterAdapter::resolve(capabilities, photoSelection());
@@ -629,11 +704,9 @@ void TestPrinterOptions::halfDeclaredLogicalSizeKeepsOneSheet()
     QCOMPARE(ticket.value().geometry.logicalSizeMm(), QSizeF(95.0, 145.0));
 
     // The driver option and the media box must name the same sheet.
-    const PageSizeCapability *chosen =
-        capabilities.findPageSize(ticket.value().pageSizeOption);
+    const PageSizeCapability *chosen = capabilities.findPageSize(ticket.value().pageSizeOption);
     QVERIFY(chosen);
-    QCOMPARE(QSizeF(chosen->widthMm, chosen->heightMm),
-             ticket.value().geometry.logicalSizeMm());
+    QCOMPARE(QSizeF(chosen->widthMm, chosen->heightMm), ticket.value().geometry.logicalSizeMm());
 
     // A fully declared logical sheet is still what the driver gets.
     selection.paper.logicalHeightMm = 145.0;
@@ -681,8 +754,7 @@ void TestPrinterOptions::adapterPageDescribesTheSameSheetAsTheMediaBox()
     QCOMPARE(ticket.value().geometry.logicalSizeMm(), QSizeF(101.6, 152.4));
     const PageSizeCapability *chosen = matching.findPageSize(ticket.value().pageSizeOption);
     QVERIFY(chosen);
-    QCOMPARE(QSizeF(chosen->widthMm, chosen->heightMm),
-             ticket.value().geometry.logicalSizeMm());
+    QCOMPARE(QSizeF(chosen->widthMm, chosen->heightMm), ticket.value().geometry.logicalSizeMm());
 
     // A custom sheet gets the custom option for the sheet the driver is asked
     // for, which is the logical one: the option name and the media box agree.
@@ -716,8 +788,7 @@ void TestPrinterOptions::landscapeCustomPageMatchesTheMediaBox()
     QVERIFY(ticket.value().geometry.landscape);
     QCOMPARE(ticket.value().geometry.logicalSizeMm(), QSizeF(190.0, 130.0));
     QCOMPARE(ticket.value().pageSizeOption, QStringLiteral("Custom.190x130mm"));
-    QCOMPARE(ticket.value().pageSizeOption,
-             PrinterAdapter::customPageSizeOption(190.0, 130.0));
+    QCOMPARE(ticket.value().pageSizeOption, PrinterAdapter::customPageSizeOption(190.0, 130.0));
 
     // Portrait keeps the natural order, so the flag is what decides.
     selection.landscape = false;
@@ -836,8 +907,8 @@ void TestPrinterOptions::toleranceMatchedNamedPageKeepsTheDeclaredSheet()
     const PrinterCapabilities capabilities = nativeCaps();
     const PageSizeCapability *mode = capabilities.findPageSize(QStringLiteral("BrPhoto2L_S"));
     QVERIFY(mode);
-    QVERIFY(std::abs(mode->widthMm - 127.0) < 0.45);   // accepted by sameSize()
-    QVERIFY(std::abs(mode->widthMm - 127.0) > 0.01);   // but not the same context
+    QVERIFY(std::abs(mode->widthMm - 127.0) < 0.45); // accepted by sameSize()
+    QVERIFY(std::abs(mode->widthMm - 127.0) > 0.01); // but not the same context
 
     PrintSelection thirteen = photoSelection();
     thirteen.paper.name = QStringLiteral("13 × 18 cm");
@@ -881,12 +952,10 @@ void TestPrinterOptions::destinationLookupNeedsTheStatus()
 {
     // libcups answers "cannot reach the scheduler" with the same zero count as
     // "no queues configured"; only the status separates the two answers.
-    QCOMPARE(int(classifyDestinationLookup(2, int(IPP_STATUS_OK))),
-             int(LookupAnswer::Printers));
+    QCOMPARE(int(classifyDestinationLookup(2, int(IPP_STATUS_OK))), int(LookupAnswer::Printers));
     QCOMPARE(int(classifyDestinationLookup(2, int(IPP_STATUS_ERROR_INTERNAL))),
              int(LookupAnswer::Printers));
-    QCOMPARE(int(classifyDestinationLookup(0, int(IPP_STATUS_OK))),
-             int(LookupAnswer::NoPrinters));
+    QCOMPARE(int(classifyDestinationLookup(0, int(IPP_STATUS_OK))), int(LookupAnswer::NoPrinters));
     QCOMPARE(int(classifyDestinationLookup(0, int(IPP_STATUS_ERROR_INTERNAL))),
              int(LookupAnswer::Unavailable));
     QCOMPARE(int(classifyDestinationLookup(0, int(IPP_STATUS_ERROR_SERVICE_UNAVAILABLE))),

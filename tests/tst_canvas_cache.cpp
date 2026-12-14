@@ -12,8 +12,8 @@
 #include <QRgba64>
 #include <QThread>
 #include <QWheelEvent>
-#include <QtTest>
 #include <QtMath>
+#include <QtTest>
 
 #include <cstdlib>
 #include <stop_token>
@@ -79,7 +79,8 @@ QSize cappedSize(QSize size)
     const qint64 area = static_cast<qint64>(size.width()) * size.height();
     if (area <= kMaxRasterPixels)
         return size;
-    const double factor = std::sqrt(static_cast<double>(kMaxRasterPixels) / static_cast<double>(area));
+    const double factor =
+        std::sqrt(static_cast<double>(kMaxRasterPixels) / static_cast<double>(area));
     return QSize(std::max(1, static_cast<int>(size.width() * factor)),
                  std::max(1, static_cast<int>(size.height() * factor)));
 }
@@ -91,8 +92,8 @@ QSize targetRasterSize(const PageView &view)
     if (page.isEmpty())
         return {};
     const double dpr = view.devicePixelRatioF();
-    return cappedSize(QSize(std::max(1, qRound(page.width() * dpr)),
-                            std::max(1, qRound(page.height() * dpr))));
+    return cappedSize(
+        QSize(std::max(1, qRound(page.width() * dpr)), std::max(1, qRound(page.height() * dpr))));
 }
 
 /// The fitted (100%) raster size: what a drag is allowed to compose.
@@ -125,8 +126,8 @@ QByteArray rasterHash(const QImage &image)
 
 bool closeTo(QSize actual, QSize expected, int tolerance)
 {
-    return std::abs(actual.width() - expected.width()) <= tolerance
-        && std::abs(actual.height() - expected.height()) <= tolerance;
+    return std::abs(actual.width() - expected.width()) <= tolerance &&
+           std::abs(actual.height() - expected.height()) <= tolerance;
 }
 
 /// A linear premultiplied page-like image. `alphaMode` 0 is opaque, 1 fully
@@ -215,11 +216,11 @@ void TestCanvasCache::panKeepsTheComposedRaster()
     QTRY_VERIFY_WITH_TIMEOUT(view.compositionCount() >= 1, 15000);
     settle(view);
     QTest::qWait(250); // nothing may be pending during the pan
-    const quint64 installed = view.compositionCount();
-    const quint64 requested = view.compositionRequestCount();
     const QImage first = view.composedImage();
     QVERIFY(!first.isNull());
     QVERIFY(first.width() > 800); // a 200% page, not the fitted one
+    const quint64 installed = view.compositionCount();
+    const quint64 requested = view.compositionRequestCount();
 
     QTest::mousePress(&view, Qt::MiddleButton, Qt::NoModifier, QPoint(450, 350));
     for (int step = 0; step < 20; ++step) {
@@ -395,8 +396,10 @@ void TestCanvasCache::dragComposesAtTheFittedScaleAndSettlesOnRelease()
     const QImage coarse = view.composedImage();
     QVERIFY2(closeTo(coarse.size(), fitted, 2),
              qPrintable(QStringLiteral("drag raster %1x%2, fitted %3x%4")
-                            .arg(coarse.width()).arg(coarse.height())
-                            .arg(fitted.width()).arg(fitted.height())));
+                            .arg(coarse.width())
+                            .arg(coarse.height())
+                            .arg(fitted.width())
+                            .arg(fitted.height())));
 
     QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, end.toPoint());
     // The release schedules the full-scale rebuild instead of composing inline.
@@ -493,9 +496,9 @@ void TestCanvasCache::largeViewportStaysInsideTheCap()
     const QImage composed = view.composedImage();
     QVERIFY(!composed.isNull());
     const qint64 pixels = static_cast<qint64>(composed.width()) * composed.height();
-    QVERIFY2(pixels <= kMaxRasterPixels,
-             qPrintable(QStringLiteral("raster %1 x %2")
-                            .arg(composed.width()).arg(composed.height())));
+    QVERIFY2(
+        pixels <= kMaxRasterPixels,
+        qPrintable(QStringLiteral("raster %1 x %2").arg(composed.width()).arg(composed.height())));
     QVERIFY(pixels > kMaxRasterPixels / 2); // it does not shrink further than the cap
     QCOMPARE(composed.size(), targetRasterSize(view));
 
@@ -537,11 +540,14 @@ void TestCanvasCache::cropPanUsesTheFittedScale()
     const QImage coarse = view.composedImage();
     QVERIFY2(closeTo(coarse.size(), fitted, 2),
              qPrintable(QStringLiteral("crop raster %1x%2, fitted %3x%4, target %5x%6")
-                            .arg(coarse.width()).arg(coarse.height())
-                            .arg(fitted.width()).arg(fitted.height())
-                            .arg(target.width()).arg(target.height())));
-    QVERIFY(static_cast<qint64>(coarse.width()) * coarse.height() * 3
-            < static_cast<qint64>(target.width()) * target.height());
+                            .arg(coarse.width())
+                            .arg(coarse.height())
+                            .arg(fitted.width())
+                            .arg(fitted.height())
+                            .arg(target.width())
+                            .arg(target.height())));
+    QVERIFY(static_cast<qint64>(coarse.width()) * coarse.height() * 3 <
+            static_cast<qint64>(target.width()) * target.height());
 
     QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier,
                         (start + QPointF(15.0, 8.0)).toPoint());
@@ -553,7 +559,6 @@ void TestCanvasCache::cropPanUsesTheFittedScale()
     // sharpen to the target rather than sampling it after a fixed delay.
     QTRY_COMPARE_WITH_TIMEOUT(view.composedImage().size(), target, 15000);
 }
-
 
 void TestCanvasCache::cropWheelComposesAtFittedScale()
 {
@@ -579,8 +584,13 @@ void TestCanvasCache::cropWheelComposesAtFittedScale()
     const Frame frame = document.pages.first().frames.first();
     const QPointF centre = pageToWidget(view, QPointF(frame.cx, frame.cy));
 
-    for (int notch = 0; notch < 6; ++notch) {
-        sendWheel(view, centre, 40);
+    // Keep the wheel gesture active while the asynchronous raster builds.
+    // Alternate the direction so the crop does not hit its zoom limit.
+    QElapsedTimer wheelTime;
+    wheelTime.start();
+    for (int notch = 0; view.compositionCount() < before + 2 && wheelTime.elapsed() < 2000;
+         ++notch) {
+        sendWheel(view, centre, (notch / 3) % 2 == 0 ? 40 : -40);
         QTest::qWait(30);
     }
 
@@ -592,9 +602,12 @@ void TestCanvasCache::cropWheelComposesAtFittedScale()
     const QImage coarse = view.composedImage();
     QVERIFY2(closeTo(coarse.size(), fitted, 2),
              qPrintable(QStringLiteral("crop wheel raster %1x%2, fitted %3x%4, target %5x%6")
-                            .arg(coarse.width()).arg(coarse.height())
-                            .arg(fitted.width()).arg(fitted.height())
-                            .arg(target.width()).arg(target.height())));
+                            .arg(coarse.width())
+                            .arg(coarse.height())
+                            .arg(fitted.width())
+                            .arg(fitted.height())
+                            .arg(target.width())
+                            .arg(target.height())));
     QVERIFY(coarse.width() < target.width());
 
     // Once the wheel stops, the settle sharpens to the full target.
@@ -650,7 +663,9 @@ void TestCanvasCache::composedPixelsFollowTheDocument()
     const QRgb covered = before.pixel(before.width() / 2, before.height() / 2);
     QVERIFY2(qRed(covered) > 150 && qGreen(covered) < 100,
              qPrintable(QStringLiteral("centre %1,%2,%3")
-                            .arg(qRed(covered)).arg(qGreen(covered)).arg(qBlue(covered))));
+                            .arg(qRed(covered))
+                            .arg(qGreen(covered))
+                            .arg(qBlue(covered))));
 
     // Move the photo off the centre: the next installed raster must show paper
     // there, not the old pixels.
@@ -662,7 +677,9 @@ void TestCanvasCache::composedPixelsFollowTheDocument()
     const QRgb empty = after.pixel(after.width() / 2, after.height() / 2);
     QVERIFY2(qRed(empty) > 240 && qGreen(empty) > 240 && qBlue(empty) > 240,
              qPrintable(QStringLiteral("centre %1,%2,%3")
-                            .arg(qRed(empty)).arg(qGreen(empty)).arg(qBlue(empty))));
+                            .arg(qRed(empty))
+                            .arg(qGreen(empty))
+                            .arg(qBlue(empty))));
     QVERIFY(after != before);
 }
 
@@ -766,7 +783,6 @@ void TestCanvasCache::failedComposeDoesNotLoop()
     QTRY_COMPARE_WITH_TIMEOUT(view.compositionCount(), rebuilt + 1, 15000);
 }
 
-
 void TestCanvasCache::blankCanvasGetsExactlyOneRetry()
 {
     // Nothing on screen to keep: a failed first build must not leave the canvas
@@ -782,7 +798,7 @@ void TestCanvasCache::blankCanvasGetsExactlyOneRetry()
 
     QTRY_VERIFY_WITH_TIMEOUT(view.compositionRequestCount() >= 1, 15000);
     QTRY_VERIFY_WITH_TIMEOUT(!view.compositionPending(), 15000);
-    QTest::qWait(400); // a spinning retry would have been counted by now
+    QTest::qWait(400);                           // a spinning retry would have been counted by now
     QCOMPARE(view.compositionRequestCount(), 2); // the build and one retry
     QCOMPARE(view.compositionCount(), 0);
     QVERIFY(view.composedImage().isNull());
@@ -833,7 +849,9 @@ void TestCanvasCache::inFlightBuildIsSupersededByANewDocument()
     const QRgb middle = raster.pixel(raster.width() / 2, raster.height() / 2);
     QVERIFY2(qRed(middle) > 150 && qGreen(middle) < 100,
              qPrintable(QStringLiteral("centre %1,%2,%3")
-                            .arg(qRed(middle)).arg(qGreen(middle)).arg(qBlue(middle))));
+                            .arg(qRed(middle))
+                            .arg(qGreen(middle))
+                            .arg(qBlue(middle))));
 }
 
 void TestCanvasCache::inFlightBuildIsSupersededByAPaperChange()
@@ -868,9 +886,10 @@ void TestCanvasCache::inFlightBuildIsSupersededByAPaperChange()
     const QRectF page = view.pageRect();
     const double rasterAspect = double(raster.width()) / raster.height();
     const double pageAspect = page.width() / page.height();
-    QVERIFY2(std::abs(rasterAspect - pageAspect) < 0.01,
-             qPrintable(QStringLiteral("raster aspect %1, page aspect %2")
-                            .arg(rasterAspect).arg(pageAspect)));
+    QVERIFY2(
+        std::abs(rasterAspect - pageAspect) < 0.01,
+        qPrintable(
+            QStringLiteral("raster aspect %1, page aspect %2").arg(rasterAspect).arg(pageAspect)));
 }
 
 void TestCanvasCache::lostMouseUpResetsTheGesture()

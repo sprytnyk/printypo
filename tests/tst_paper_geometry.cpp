@@ -2,15 +2,15 @@
 #include "PageRenderer.h"
 #include "PaperGeometry.h"
 
+#include <QColor>
 #include <QDir>
 #include <QFile>
-#include <QColor>
 #include <QImage>
 #include <QImageWriter>
 #include <QPainter>
 #include <QProcess>
-#include <QTemporaryDir>
 #include <QRegularExpression>
+#include <QTemporaryDir>
 #include <QtTest>
 
 #include <algorithm>
@@ -70,8 +70,8 @@ QString runTool(const QString &program, const QStringList &arguments, int *exitC
     process.start(program, arguments);
     process.waitForFinished(120000);
     *exitCode = process.exitCode();
-    return QString::fromLocal8Bit(process.readAllStandardOutput())
-        + QString::fromLocal8Bit(process.readAllStandardError());
+    return QString::fromLocal8Bit(process.readAllStandardOutput()) +
+           QString::fromLocal8Bit(process.readAllStandardError());
 }
 
 struct PdfPage {
@@ -87,20 +87,21 @@ bool inspect(const QString &pdfPath, const QString &base, PdfPage *page)
     const QString info = runTool(QStringLiteral("pdfinfo"), {pdfPath}, &exitCode);
     if (exitCode != 0)
         return false;
-    const auto sizeMatch = QRegularExpression(QStringLiteral("Page size:\\s+([0-9.]+) x ([0-9.]+) pts"))
-                               .match(info);
+    const auto sizeMatch =
+        QRegularExpression(QStringLiteral("Page size:\\s+([0-9.]+) x ([0-9.]+) pts")).match(info);
     if (!sizeMatch.hasMatch())
         return false;
     page->widthPt = sizeMatch.captured(1).toDouble();
     page->heightPt = sizeMatch.captured(2).toDouble();
-    const auto rotateMatch = QRegularExpression(QStringLiteral("Page rot:\\s+(-?\\d+)")).match(info);
+    const auto rotateMatch =
+        QRegularExpression(QStringLiteral("Page rot:\\s+(-?\\d+)")).match(info);
     page->rotation = rotateMatch.hasMatch() ? rotateMatch.captured(1).toInt() : -1;
 
-    const QString rendered = runTool(QStringLiteral("pdftoppm"),
-                                     {QStringLiteral("-r"), QStringLiteral("300"),
-                                      QStringLiteral("-png"), QStringLiteral("-singlefile"), pdfPath,
-                                      base},
-                                     &exitCode);
+    const QString rendered =
+        runTool(QStringLiteral("pdftoppm"),
+                {QStringLiteral("-r"), QStringLiteral("300"), QStringLiteral("-png"),
+                 QStringLiteral("-singlefile"), pdfPath, base},
+                &exitCode);
     Q_UNUSED(rendered)
     if (exitCode != 0)
         return false;
@@ -111,8 +112,7 @@ bool inspect(const QString &pdfPath, const QString &base, PdfPage *page)
 double darkness(const QImage &image, int x, int y)
 {
     const QRgb pixel = image.pixel(x, y);
-    const double luminance =
-        0.2126 * qRed(pixel) + 0.7152 * qGreen(pixel) + 0.0722 * qBlue(pixel);
+    const double luminance = 0.2126 * qRed(pixel) + 0.7152 * qGreen(pixel) + 0.0722 * qBlue(pixel);
     return std::max(0.0, (255.0 - luminance) / 255.0);
 }
 
@@ -239,12 +239,10 @@ void TestPaperGeometry::logicalFallbackKeepsTheSheetWhole()
 
     PaperSpec negativeWidth = half;
     negativeWidth.logicalWidthMm = -101.6;
-    QCOMPARE(PaperGeometry::forPaper(negativeWidth, false).logicalSizeMm(),
-             QSizeF(100.0, 150.0));
+    QCOMPARE(PaperGeometry::forPaper(negativeWidth, false).logicalSizeMm(), QSizeF(100.0, 150.0));
 
     // A fully declared logical sheet is still used, as one piece.
-    QCOMPARE(PaperGeometry::forPaper(photoPaper(), true).logicalSizeMm(),
-             QSizeF(152.4, 101.6));
+    QCOMPARE(PaperGeometry::forPaper(photoPaper(), true).logicalSizeMm(), QSizeF(152.4, 101.6));
 }
 
 void TestPaperGeometry::portraitLogicalPdfHasExactMediaBox()
@@ -339,9 +337,8 @@ void TestPaperGeometry::marksSitAtPhysicalMillimetres()
 
     // Horizontal corner stroke sits exactly 5 mm below the physical top edge,
     // with no second margin offset on top of it.
-    const double markY =
-        centroidY(page.raster, qRound(10.0 * pxPerMm), qRound(3.0 * pxPerMm),
-                  qRound(8.0 * pxPerMm));
+    const double markY = centroidY(page.raster, qRound(10.0 * pxPerMm), qRound(3.0 * pxPerMm),
+                                   qRound(8.0 * pxPerMm));
     QVERIFY2(markY > 0.0, "corner mark not found");
     QVERIFY2(std::abs(markY / pxPerMm - 5.0) < 0.1,
              qPrintable(QStringLiteral("corner mark at %1 mm").arg(markY / pxPerMm)));
@@ -364,9 +361,8 @@ void TestPaperGeometry::explicitOffsetIsAppliedOnce()
     PdfPage page;
     QVERIFY(inspect(path, evidenceDir() + QStringLiteral("/paper-offset"), &page));
     const double pxPerMm = 300.0 / 25.4;
-    const double markY =
-        centroidY(page.raster, qRound(10.8 * pxPerMm), qRound(5.0 * pxPerMm),
-                  qRound(11.0 * pxPerMm));
+    const double markY = centroidY(page.raster, qRound(10.8 * pxPerMm), qRound(5.0 * pxPerMm),
+                                   qRound(11.0 * pxPerMm));
     QVERIFY2(markY > 0.0, "offset corner mark not found");
     QVERIFY2(std::abs(markY / pxPerMm - 6.2) < 0.1,
              qPrintable(QStringLiteral("offset mark at %1 mm").arg(markY / pxPerMm)));
@@ -520,9 +516,9 @@ void TestPaperGeometry::grayscalePreviewAndPdfAreNeutral()
     const double pdfPxPerMm = 300.0 / 25.4;
     for (double yMm = 95.0; yMm < 200.0; yMm += 20.0) {
         for (double xMm = 20.0; xMm < 190.0; xMm += 20.0) {
-            pdfSpread = std::max(pdfSpread,
-                                 maxChannelSpread(pdfPage.raster, qRound(xMm * pdfPxPerMm),
-                                                  qRound(yMm * pdfPxPerMm)));
+            pdfSpread =
+                std::max(pdfSpread, maxChannelSpread(pdfPage.raster, qRound(xMm * pdfPxPerMm),
+                                                     qRound(yMm * pdfPxPerMm)));
         }
     }
     QVERIFY2(pdfSpread <= 2, qPrintable(QStringLiteral("pdf grey spread %1").arg(pdfSpread)));
