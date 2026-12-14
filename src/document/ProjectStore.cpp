@@ -414,17 +414,15 @@ ParsedLayout layoutFromJson(const QJsonValue &value, const QSizeF &sheetMm)
     return parsed;
 }
 
-QJsonObject frameToJson(const Frame &frame, const QString &projectDir, const QString &portableDir,
-                        const QHash<QString, QString> &portableNames)
+QJsonObject photoSourceToJson(const PhotoSource &source, const QString &projectDir,
+                              const QString &portableDir,
+                              const QHash<QString, QString> &portableNames)
 {
     QJsonObject object;
-    object.insert(QStringLiteral("id"), frame.id);
-
     if (!portableDir.isEmpty()) {
         // A portable copy carries its own images and nothing about the
         // author's disk layout.
-        const QString source = lexicalPath(frame.sourcePath);
-        const QString name = portableNames.value(source);
+        const QString name = portableNames.value(lexicalPath(source.path));
         if (name.isEmpty()) {
             object.insert(QStringLiteral("source"), QString());
         } else {
@@ -432,12 +430,20 @@ QJsonObject frameToJson(const Frame &frame, const QString &projectDir, const QSt
             object.insert(QStringLiteral("source"), QDir(projectDir).relativeFilePath(target));
         }
     } else {
-        const QString relative = QDir(projectDir).relativeFilePath(frame.sourcePath);
-        object.insert(QStringLiteral("source"), relative.isEmpty() ? frame.sourcePath : relative);
-        object.insert(QStringLiteral("original"), frame.sourcePath);
+        const QString relative = QDir(projectDir).relativeFilePath(source.path);
+        object.insert(QStringLiteral("source"), relative.isEmpty() ? source.path : relative);
+        object.insert(QStringLiteral("original"), source.path);
     }
+    object.insert(QStringLiteral("sha256"), QString::fromLatin1(source.sha256.toHex()));
+    return object;
+}
 
-    object.insert(QStringLiteral("sha256"), QString::fromLatin1(frame.sourceSha256.toHex()));
+QJsonObject frameToJson(const Frame &frame, const QString &projectDir, const QString &portableDir,
+                        const QHash<QString, QString> &portableNames)
+{
+    QJsonObject object = photoSourceToJson({frame.sourcePath, frame.sourceSha256}, projectDir,
+                                           portableDir, portableNames);
+    object.insert(QStringLiteral("id"), frame.id);
     object.insert(QStringLiteral("cx"), frame.cx);
     object.insert(QStringLiteral("cy"), frame.cy);
     object.insert(QStringLiteral("width"), frame.width);
@@ -509,32 +515,6 @@ Frame frameFromJson(const QJsonObject &object)
     frame.tone.shadowLift = tone.value(QStringLiteral("shadowLift")).toDouble();
     frame.tone.highlightCompress = tone.value(QStringLiteral("highlightCompress")).toDouble();
     return frame;
-}
-
-/// One library entry, written with the same path rules as a frame: a normal
-/// project stores the project-relative path plus the absolute original, a
-/// portable copy stores only a contained relative path and no original.
-QJsonObject unusedSourceToJson(const PhotoSource &source, const QString &projectDir,
-                               const QString &portableDir,
-                               const QHash<QString, QString> &portableNames)
-{
-    QJsonObject object;
-    if (!portableDir.isEmpty()) {
-        const QString path = lexicalPath(source.path);
-        const QString name = portableNames.value(path);
-        if (name.isEmpty()) {
-            object.insert(QStringLiteral("source"), QString());
-        } else {
-            const QString target = QDir(portableDir).filePath(name);
-            object.insert(QStringLiteral("source"), QDir(projectDir).relativeFilePath(target));
-        }
-    } else {
-        const QString relative = QDir(projectDir).relativeFilePath(source.path);
-        object.insert(QStringLiteral("source"), relative.isEmpty() ? source.path : relative);
-        object.insert(QStringLiteral("original"), source.path);
-    }
-    object.insert(QStringLiteral("sha256"), QString::fromLatin1(source.sha256.toHex()));
-    return object;
 }
 
 /// A library entry whose file cannot be resolved is skipped, not kept with an
@@ -976,7 +956,7 @@ QByteArray ProjectStore::serialize(const DocumentSnapshot &document, const QStri
             QJsonArray unusedArray;
             for (const PhotoSource &source : page.unusedPhotos) {
                 unusedArray.append(
-                    unusedSourceToJson(source, projectDir, portableDir, portableNames));
+                    photoSourceToJson(source, projectDir, portableDir, portableNames));
             }
             pageObject.insert(QStringLiteral("unused"), unusedArray);
         }

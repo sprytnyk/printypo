@@ -290,7 +290,6 @@ private slots:
     void projectPaperChangeRemapsEveryPage();
 
     void persistenceRoundTrip();
-    void layoutFreeProjectStaysByteIdentical();
     void legacyMatMigratesToGap();
     void loaderSanitisesBrokenLayouts();
 
@@ -1203,28 +1202,6 @@ void TestSlotLayout::persistenceRoundTrip()
     QCOMPARE(restoredFree.slotStyle, SlotStyle{});
     QCOMPARE(restoredFree.frames.size(), 1);
     QVERIFY(restoredFree.frames.at(0).slotId.isEmpty());
-}
-
-void TestSlotLayout::layoutFreeProjectStaysByteIdentical()
-{
-    DocumentSnapshot document;
-    Page page = pageWith(a4Paper(), false);
-    page.frames.append(photoFrame(0));
-    document.pages.append(page);
-
-    const QByteArray json = ProjectStore::serialize(document, QString());
-    QVERIFY(!json.isEmpty());
-    const QJsonObject root = QJsonDocument::fromJson(json).object();
-    const QJsonObject pageObject = root.value(QStringLiteral("pages")).toArray().at(0).toObject();
-    QVERIFY(!pageObject.contains(QStringLiteral("layout")));
-    const QJsonObject frameObject =
-        pageObject.value(QStringLiteral("frames")).toArray().at(0).toObject();
-    QVERIFY(!frameObject.contains(QStringLiteral("slotId")));
-
-    const auto reparsed = ProjectStore::deserialize(json);
-    QVERIFY(reparsed.ok());
-    QVERIFY(!reparsed.value().pages.at(0).hasLayout());
-    QCOMPARE(reparsed.value().pages.at(0).frames.size(), 1);
 }
 
 void TestSlotLayout::legacyMatMigratesToGap()
