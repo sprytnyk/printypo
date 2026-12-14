@@ -20,6 +20,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QLocale>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -834,13 +835,18 @@ void TestDailyFlow::placePhotoOnPage()
 void TestDailyFlow::typedDimensionsKeepThePhotoFillingItsFrame_data()
 {
     QTest::addColumn<bool>("rotated");
-    QTest::newRow("rotated") << true;
-    QTest::newRow("panned") << false;
+    QTest::addColumn<QLocale>("locale");
+    const QLocale ukrainian(QLocale::Ukrainian, QLocale::Ukraine);
+    QTest::newRow("rotated-dot") << true << QLocale::c();
+    QTest::newRow("panned-dot") << false << QLocale::c();
+    QTest::newRow("rotated-comma") << true << ukrainian;
+    QTest::newRow("panned-comma") << false << ukrainian;
 }
 
 void TestDailyFlow::typedDimensionsKeepThePhotoFillingItsFrame()
 {
     QFETCH(bool, rotated);
+    QFETCH(QLocale, locale);
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
     const QString path = directory.filePath(QStringLiteral("photo.png"));
@@ -857,17 +863,18 @@ void TestDailyFlow::typedDimensionsKeepThePhotoFillingItsFrame()
     auto *scroll = window.findChild<QScrollArea *>(QStringLiteral("photoScroll"));
     QVERIFY(view && fill && scroll);
 
-    const auto enter = [&window, scroll](const QString &name, const QString &value) {
+    const auto enter = [&window, scroll, &locale](const QString &name, double value) {
         auto *field = window.findChild<QDoubleSpinBox *>(name);
         QVERIFY(field);
+        field->setLocale(locale);
         scroll->ensureWidgetVisible(field);
         field->setFocus();
         field->selectAll();
-        QTest::keyClicks(field, value);
+        QTest::keyClicks(field, locale.toString(value, 'f', field->decimals()));
         QTest::keyClick(field, Qt::Key_Return);
     };
     if (rotated)
-        enter(QStringLiteral("angleSpin"), QStringLiteral("35"));
+        enter(QStringLiteral("angleSpin"), 35.0);
     scroll->ensureWidgetVisible(fill);
     QTest::mouseClick(fill, Qt::LeftButton);
     if (!rotated) {
@@ -884,8 +891,8 @@ void TestDailyFlow::typedDimensionsKeepThePhotoFillingItsFrame()
                 0.02);
     }
 
-    enter(QStringLiteral("widthSpin"), QStringLiteral("10.00"));
-    enter(QStringLiteral("heightSpin"), QStringLiteral("5.00"));
+    enter(QStringLiteral("widthSpin"), 10.0);
+    enter(QStringLiteral("heightSpin"), 5.0);
     const auto document = window.document();
     const Frame frame = document.pages.first().frames.first();
     QCOMPARE(frame.fit, FitMode::Fill);
