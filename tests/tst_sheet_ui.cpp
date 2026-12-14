@@ -277,7 +277,8 @@ void TestSheetUi::batchDefaultsShowFitAndMargins()
 
     SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, document, 0, source,
                             previewsFor(document));
-    QCOMPARE(dialog.currentTabIndexForTest(), 0);
+    QVERIFY(dialog.findChild<QDoubleSpinBox *>(QStringLiteral("batchWidthCm")));
+    QVERIFY(!dialog.findChild<QDoubleSpinBox *>(QStringLiteral("alignMargin")));
     QVERIFY(dialog.createEnabledForTest());
 
     const auto grid = dialog.batchGridForTest();
@@ -805,7 +806,7 @@ void TestSheetUi::alignGridPreservesFieldsAndCentres()
 
     SheetToolsDialog dialog(SheetToolsDialog::Mode::Align, document, 0, std::nullopt,
                             previewsFor(document, QSize(600, 600)));
-    QCOMPARE(dialog.currentTabIndexForTest(), 1);
+    QVERIFY(!dialog.findChild<QDoubleSpinBox *>(QStringLiteral("batchWidthCm")));
     auto *margin = dialog.findChild<QDoubleSpinBox *>(QStringLiteral("alignMargin"));
     auto *gutter = dialog.findChild<QDoubleSpinBox *>(QStringLiteral("alignGutter"));
     QVERIFY(margin && gutter);
@@ -1680,11 +1681,10 @@ void TestSheetUi::arrangePhotosRendersAppTheme()
             QVERIFY(dialog);
             const auto close = qScopeGuard([dialog] { dialog->close(); });
             QCOMPARE(dialog->objectName(), QStringLiteral("sheetToolsDialog"));
-            const auto *tabs = dialog->findChild<QTabWidget *>(QStringLiteral("sheetToolsTabs"));
+            const auto *scroll =
+                dialog->findChild<QScrollArea *>(QStringLiteral("sheetToolsScroll"));
             const auto *preview = dialog->findChild<SheetPreview *>();
-            QVERIFY(tabs && preview);
-            const auto *scroll = qobject_cast<QScrollArea *>(tabs->currentWidget());
-            QVERIFY(scroll);
+            QVERIFY(scroll && preview);
             const QWidget *settings = scroll->viewport();
             const QImage rendered = dialog->grab().toImage();
             const qreal scale = rendered.devicePixelRatio();

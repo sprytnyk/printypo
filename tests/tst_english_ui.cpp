@@ -705,7 +705,8 @@ void TestEnglishUi::sheetToolsBatch()
     dialog.show();
     QTest::qWait(300);
 
-    verifyNoHungarian(&dialog, QStringLiteral("the batch copies dialog"), 60);
+    QCOMPARE(dialog.windowTitle(), QStringLiteral("Print multiple copies"));
+    verifyNoHungarian(&dialog, QStringLiteral("the batch copies dialog"), 50);
     dialog.close();
 }
 
@@ -724,7 +725,8 @@ void TestEnglishUi::sheetToolsAlign()
     dialog.show();
     QTest::qWait(300);
 
-    verifyNoHungarian(&dialog, QStringLiteral("the align photos dialog"), 60);
+    QCOMPARE(dialog.windowTitle(), QStringLiteral("Arrange photos"));
+    verifyNoHungarian(&dialog, QStringLiteral("the align photos dialog"), 35);
     dialog.close();
 }
 

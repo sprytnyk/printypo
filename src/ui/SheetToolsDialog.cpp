@@ -23,7 +23,6 @@
 #include <QSettings>
 #include <QSpinBox>
 #include <QStackedWidget>
-#include <QTabWidget>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -37,9 +36,6 @@ QString uiText(const char *text, int count = -1)
 {
     return QCoreApplication::translate("Printypo", text, nullptr, count < 0 ? -1 : count);
 }
-
-constexpr int kBatchTab = 0;
-constexpr int kAlignTab = 1;
 
 /// One decimal, no trailing ".0": a margin of 3.5 mm reads "3.5", a cell of
 /// 90.0 mm reads "90".
@@ -185,7 +181,7 @@ SheetToolsDialog::SheetToolsDialog(Mode mode, DocumentSnapshot document, int pag
                                    std::optional<Frame> sourceFrame,
                                    QHash<QString, QImage> previews, bool sourceReadable,
                                    QWidget *parent)
-    : QDialog(parent), m_document(std::move(document)), m_pageIndex(pageIndex),
+    : QDialog(parent), m_mode(mode), m_document(std::move(document)), m_pageIndex(pageIndex),
       m_source(std::move(sourceFrame)), m_sourceReadable(sourceReadable),
       m_previews(std::move(previews))
 {
@@ -194,8 +190,7 @@ SheetToolsDialog::SheetToolsDialog(Mode mode, DocumentSnapshot document, int pag
     setWindowTitle(mode == Mode::Batch
                        ? uiText(QT_TRANSLATE_NOOP("Printypo", "Print multiple copies"))
                        : uiText(QT_TRANSLATE_NOOP("Printypo", "Arrange photos")));
-    // The feedback panel below the tabs keeps Create, the warnings and the sheet
-    // count in view at every system font size; the settings scroll on their own.
+    // The settings scroll on their own so the feedback and action stay in view.
     setMinimumSize(760, 560);
     resize(1020, 720);
 
@@ -203,8 +198,17 @@ SheetToolsDialog::SheetToolsDialog(Mode mode, DocumentSnapshot document, int pag
     auto *body = new QHBoxLayout;
     body->setSpacing(16);
 
-    m_tabs = new QTabWidget(this);
-    m_tabs->setObjectName(QStringLiteral("sheetToolsTabs"));
+    auto *scroll = new QScrollArea(this);
+    scroll->setObjectName(QStringLiteral("sheetToolsScroll"));
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    auto *page = new QWidget(scroll);
+    page->setObjectName(QStringLiteral("sheetToolsPanel"));
+    auto *form = new QVBoxLayout(page);
+    form->setContentsMargins(4, 8, 4, 8);
+    scroll->setWidget(page);
+    body->addWidget(scroll, 1);
+
     auto *previewColumn = new QVBoxLayout;
     auto *previewTitle = new QLabel(uiText(QT_TRANSLATE_NOOP("Printypo", "Preview")), this);
     QFont titleFont = previewTitle->font();
@@ -220,9 +224,6 @@ SheetToolsDialog::SheetToolsDialog(Mode mode, DocumentSnapshot document, int pag
     m_caption->setProperty("secondary", true);
     previewColumn->addWidget(m_caption);
 
-    buildBatchTab();
-    buildAlignTab();
-    body->addWidget(m_tabs, 1);
     body->addLayout(previewColumn, 1);
     outer->addLayout(body, 1);
     buildFeedback();
@@ -236,42 +237,17 @@ SheetToolsDialog::SheetToolsDialog(Mode mode, DocumentSnapshot document, int pag
     outer->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(m_createButton, &QPushButton::clicked, this, &SheetToolsDialog::accept);
-    connect(m_tabs, &QTabWidget::currentChanged, this, [this](int index) {
-        setWindowTitle(index == kBatchTab
-                           ? uiText(QT_TRANSLATE_NOOP("Printypo", "Print multiple copies"))
-                           : uiText(QT_TRANSLATE_NOOP("Printypo", "Arrange photos")));
-        setCreateText();
-        // The create state belongs to the active tab: switching must re-evaluate
-        // that tab's inputs, not leave the other tab's answer in place.
-        if (index == kBatchTab)
-            updateBatch();
-        else
-            updateAlign();
-    });
-
-    m_tabs->setCurrentIndex(mode == Mode::Batch ? kBatchTab : kAlignTab);
-    if (m_tabs->count() == 2)
-        m_tabs->setTabVisible(mode == Mode::Batch ? kAlignTab : kBatchTab, false);
-    setCreateText();
-    // Only the active mode fills the shared feedback line: running both would
-    // let the hidden tab overwrite the visible one's summary.
-    if (m_tabs->currentIndex() == kBatchTab)
+    if (mode == Mode::Batch) {
+        buildBatchForm(page, form);
         updateBatch();
-    else
+    } else {
+        buildAlignForm(page, form);
         updateAlign();
+    }
 }
 
-void SheetToolsDialog::buildBatchTab()
+void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
 {
-    auto *scroll = new QScrollArea(this);
-    scroll->setWidgetResizable(true);
-    scroll->setFrameShape(QFrame::NoFrame);
-    auto *page = new QWidget(scroll);
-    page->setObjectName(QStringLiteral("sheetToolsPanel"));
-    auto *v = new QVBoxLayout(page);
-    v->setContentsMargins(4, 8, 4, 8);
-    scroll->setWidget(page);
-
     auto *intro = new QLabel(
         uiText(QT_TRANSLATE_NOOP("Printypo", "The same photo many times, in a straight grid.")),
         page);
@@ -514,21 +490,10 @@ void SheetToolsDialog::buildBatchTab()
     });
     connect(m_batchGuides, &QComboBox::currentIndexChanged, this, [this](int) { updateBatch(); });
     connect(m_batchCurrent, &QRadioButton::toggled, this, [this](bool) { updateBatch(); });
-
-    m_tabs->addTab(scroll, uiText(QT_TRANSLATE_NOOP("Printypo", "Print multiple copies")));
 }
 
-void SheetToolsDialog::buildAlignTab()
+void SheetToolsDialog::buildAlignForm(QWidget *page, QVBoxLayout *v)
 {
-    auto *scroll = new QScrollArea(this);
-    scroll->setWidgetResizable(true);
-    scroll->setFrameShape(QFrame::NoFrame);
-    auto *page = new QWidget(scroll);
-    page->setObjectName(QStringLiteral("sheetToolsPanel"));
-    auto *v = new QVBoxLayout(page);
-    v->setContentsMargins(4, 8, 4, 8);
-    scroll->setWidget(page);
-
     auto *intro = new QLabel(
         uiText(QT_TRANSLATE_NOOP("Printypo", "Photos stay in their current order.")), page);
     intro->setWordWrap(true);
@@ -686,8 +651,6 @@ void SheetToolsDialog::buildAlignTab()
     connect(m_alignFill, &QCheckBox::toggled, this, [this](bool) { updateAlign(); });
     connect(m_alignAxis, &QComboBox::currentIndexChanged, this, [this](int) { updateAlign(); });
     connect(m_alignGap, &QDoubleSpinBox::valueChanged, this, [this](double) { updateAlign(); });
-
-    m_tabs->addTab(scroll, uiText(QT_TRANSLATE_NOOP("Printypo", "Arrange photos")));
 }
 
 SheetLayout::BatchSpec SheetToolsDialog::batchSpec() const
@@ -843,8 +806,7 @@ void SheetToolsDialog::updatePageNavigation()
 {
     if (!m_pageLabel)
         return;
-    const bool multiple =
-        m_tabs->currentIndex() == kBatchTab && m_batchGrid && m_batchGrid->pageCount() > 1;
+    const bool multiple = m_batchGrid && m_batchGrid->pageCount() > 1;
     m_prevPage->setVisible(multiple);
     m_nextPage->setVisible(multiple);
     m_pageLabel->setVisible(multiple);
@@ -870,7 +832,7 @@ void SheetToolsDialog::announce()
     if (m_pageLabel && !m_pageLabel->isHidden())
         description += QLatin1Char('\n') + m_pageLabel->text();
     // The preview announces the current fit count and every warning, so a
-    // screen reader hears what the sighted user reads below the tabs.
+    // screen reader hears what the sighted user reads below the form.
     m_preview->setAccessibleDescription(description);
     QAccessibleEvent event(m_summary, QAccessible::NameChanged);
     QAccessible::updateAccessibility(&event);
@@ -881,9 +843,7 @@ void SheetToolsDialog::updateBatch()
     m_batchGrid.reset();
     m_summaryText.clear();
     m_warningText.clear();
-    const bool onTab = m_tabs->currentIndex() == kBatchTab;
-
-    const auto refuse = [this, onTab](const QString &message) {
+    const auto refuse = [this](const QString &message) {
         m_summaryText = message;
         m_warningText.clear();
         m_note->clear();
@@ -892,8 +852,7 @@ void SheetToolsDialog::updateBatch()
         m_nextPage->setVisible(false);
         m_pageLabel->setVisible(false);
         m_exactNote->setVisible(false);
-        if (onTab)
-            m_createButton->setEnabled(false);
+        m_createButton->setEnabled(false);
         applyFeedback();
         setCreateText();
         updatePreview();
@@ -1015,8 +974,7 @@ void SheetToolsDialog::updateBatch()
     m_note->setVisible(chosen.pageCount() > 1);
     m_exactNote->setVisible(true);
     m_previewPage = std::clamp(m_previewPage, 0, chosen.pageCount() - 1);
-    if (onTab)
-        m_createButton->setEnabled(true);
+    m_createButton->setEnabled(true);
     applyFeedback();
     updatePageNavigation();
     setCreateText();
@@ -1032,9 +990,7 @@ void SheetToolsDialog::updateAlign()
     m_alignValid = false;
     m_summaryText.clear();
     m_warningText.clear();
-    const bool onTab = m_tabs->currentIndex() == kAlignTab;
-
-    const auto refuse = [this, onTab](const QString &message) {
+    const auto refuse = [this](const QString &message) {
         m_summaryText = message;
         m_warningText.clear();
         m_note->clear();
@@ -1043,8 +999,7 @@ void SheetToolsDialog::updateAlign()
         m_nextPage->setVisible(false);
         m_pageLabel->setVisible(false);
         m_exactNote->setVisible(false);
-        if (onTab)
-            m_createButton->setEnabled(false);
+        m_createButton->setEnabled(false);
         applyFeedback();
         setCreateText();
         updatePreview();
@@ -1154,8 +1109,7 @@ void SheetToolsDialog::updateAlign()
     m_prevPage->setVisible(false);
     m_nextPage->setVisible(false);
     m_pageLabel->setVisible(false);
-    if (onTab)
-        m_createButton->setEnabled(true);
+    m_createButton->setEnabled(true);
     applyFeedback();
     setCreateText();
     updatePreview();
@@ -1166,7 +1120,7 @@ void SheetToolsDialog::updatePreview()
 {
     if (!m_preview)
         return;
-    if (m_tabs->currentIndex() == kBatchTab) {
+    if (m_mode == Mode::Batch) {
         if (!m_source || !m_batchGrid || m_batchGrid->pagesMm.isEmpty()) {
             m_preview->setSheetMm(m_pageIndex >= 0 && m_pageIndex < m_document.pages.size()
                                       ? SheetLayout::sheetOf(m_document.pages.at(m_pageIndex))
@@ -1215,7 +1169,7 @@ void SheetToolsDialog::setCreateText()
 {
     if (!m_createButton)
         return;
-    if (m_tabs->currentIndex() != kBatchTab) {
+    if (m_mode == Mode::Align) {
         m_createButton->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "Arrange")));
         return;
     }
@@ -1299,14 +1253,13 @@ void SheetToolsDialog::accept()
     if (!m_createButton || !m_createButton->isEnabled())
         return;
     ApplyLayoutEdit built;
-    const bool batch = m_tabs->currentIndex() == kBatchTab;
+    const bool batch = m_mode == Mode::Batch;
     const bool ok = batch ? buildBatchEdit(&built) : buildAlignEdit(&built);
     if (!ok)
         return;
     m_edit = built;
     m_hasEdit = true;
-    m_replacesCurrentPage =
-        batch && m_batchNew && !m_batchNew->isChecked() && !m_edit.pages.isEmpty();
+    m_replacesCurrentPage = batch && !m_batchNew->isChecked() && !m_edit.pages.isEmpty();
     saveSettings();
     QDialog::accept();
 }
@@ -1316,7 +1269,7 @@ void SheetToolsDialog::saveSettings() const
     if (!settingsEnabled())
         return;
     QSettings settings;
-    if (m_tabs->currentIndex() == kBatchTab) {
+    if (m_mode == Mode::Batch) {
         const double copyWidth = m_batchWidthCm->value();
         const double copyHeight = m_batchHeightCm->value();
         const SheetLayout::CopyPreset *preset =
@@ -1363,8 +1316,6 @@ bool SheetToolsDialog::replacesCurrentPage() const
     // and its guides, so it must not trigger the replacement question.
     return m_hasEdit && m_replacesCurrentPage;
 }
-
-int SheetToolsDialog::currentTabIndexForTest() const { return m_tabs->currentIndex(); }
 
 std::optional<SheetLayout::BatchGrid> SheetToolsDialog::batchGridForTest() const
 {

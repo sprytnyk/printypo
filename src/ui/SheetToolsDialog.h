@@ -20,7 +20,7 @@ class QPushButton;
 class QRadioButton;
 class QSpinBox;
 class QStackedWidget;
-class QTabWidget;
+class QVBoxLayout;
 
 namespace pp {
 
@@ -53,10 +53,9 @@ private:
     CutGuides m_guides = CutGuides::None;
 };
 
-/// The two sheet tools in one window with two tabs: many copies of one
-/// photograph, and tidying the photographs already on a page. The dialog owns a
-/// copy of the document and only produces an ApplyLayoutEdit on accept, so the
-/// window applies one edit and pushes one undo step.
+/// A dialog for printing copies of one photo or arranging the photos on a page.
+/// It owns a document copy and only produces an ApplyLayoutEdit on accept, so
+/// the window applies one edit and pushes one undo step.
 class SheetToolsDialog : public QDialog
 {
     Q_OBJECT
@@ -80,9 +79,8 @@ public:
     /// what the window asks about before applying a batch.
     bool replacesCurrentPage() const;
 
-    /// Accepting builds the edit for the active tab; a refused state stays
-    /// open. Public because it is the one step a test drives without a modal
-    /// event loop.
+    /// Accepting builds the edit for the requested tool. A refused state stays
+    /// open. Tests can call this without a modal event loop.
     void accept() override;
 
     // Test hooks: the computed result of the current controls, exactly what the
@@ -96,11 +94,10 @@ public:
     QString warningTextForTest() const;
     bool createEnabledForTest() const;
     bool lastSheetNoteVisibleForTest() const;
-    int currentTabIndexForTest() const;
 
 private:
-    void buildBatchTab();
-    void buildAlignTab();
+    void buildBatchForm(QWidget *page, QVBoxLayout *v);
+    void buildAlignForm(QWidget *page, QVBoxLayout *v);
     void buildFeedback();
     void updateBatch();
     void updateAlign();
@@ -121,6 +118,7 @@ private:
     /// copy is a free frame, and it must not claim a cell of the source page.
     QList<Frame> freeFrames(const QList<Frame> &frames) const;
 
+    const Mode m_mode;
     DocumentSnapshot m_document;
     int m_pageIndex = 0;
     std::optional<Frame> m_source;
@@ -138,12 +136,11 @@ private:
     std::optional<SheetLayout::DistributePlan> m_distributePlan;
     QList<Frame> m_alignFrames;
 
-    QTabWidget *m_tabs = nullptr;
     SheetPreview *m_preview = nullptr;
     QLabel *m_caption = nullptr;
     QPushButton *m_createButton = nullptr;
 
-    // Feedback lives outside both scroll areas, so a warning, the sheet count,
+    // Feedback lives outside the scroll area, so a warning, the sheet count,
     // the page indicator and Create are visible without scrolling.
     QWidget *m_feedback = nullptr;
     QLabel *m_summary = nullptr;
@@ -154,7 +151,7 @@ private:
     QPushButton *m_prevPage = nullptr;
     QPushButton *m_nextPage = nullptr;
 
-    // Batch tab.
+    // Batch form.
     QComboBox *m_batchPreset = nullptr;
     QDoubleSpinBox *m_batchWidthCm = nullptr;
     QDoubleSpinBox *m_batchHeightCm = nullptr;
@@ -169,7 +166,7 @@ private:
     QLabel *m_batchPlaceNote = nullptr;
     QLabel *m_batchGuideHint = nullptr;
 
-    // Align tab.
+    // Arrange form.
     QRadioButton *m_alignGridMode = nullptr;
     QRadioButton *m_alignGapMode = nullptr;
     QStackedWidget *m_alignStack = nullptr;
