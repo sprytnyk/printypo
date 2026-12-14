@@ -6665,35 +6665,34 @@ void MainWindow::savePdfCurrent() { exportPdf(false); }
 
 void MainWindow::savePdfAll() { exportPdf(true); }
 
-void MainWindow::pageSelected(int index)
+void MainWindow::prepareForPageChange()
 {
     flushSlotStyle();
     m_selectedId.clear();
     m_selectedSlotId.clear();
+}
+
+void MainWindow::pageSelected(int index)
+{
+    prepareForPageChange();
     m_controller.setCurrentPage(index);
 }
 
 void MainWindow::addPage()
 {
-    flushSlotStyle();
-    m_selectedId.clear();
-    m_selectedSlotId.clear();
+    prepareForPageChange();
     m_controller.apply(AddPageEdit{m_controller.document().currentPage});
 }
 
 void MainWindow::duplicatePage()
 {
-    flushSlotStyle();
-    m_selectedId.clear();
-    m_selectedSlotId.clear();
+    prepareForPageChange();
     m_controller.apply(DuplicatePageEdit{m_controller.document().currentPage});
 }
 
 void MainWindow::removePage()
 {
-    flushSlotStyle();
-    m_selectedId.clear();
-    m_selectedSlotId.clear();
+    prepareForPageChange();
     m_controller.apply(RemovePageEdit{m_controller.document().currentPage});
 }
 

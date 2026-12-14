@@ -668,6 +668,7 @@ private:
     /// Writes the photograph's own rotation into the slider and its readout,
     /// skipping the slider while the user is dragging it.
     void syncImageRotationControls(const Frame &frame);
+    void prepareForPageChange();
     /// The page-level sheet controls: the align button and the cut guide combo,
     /// plus the batch entry's enabled state.
     void syncPageTools();
