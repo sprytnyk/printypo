@@ -1,5 +1,7 @@
 #include "SheetToolsDialog.h"
 #include "ColorPipeline.h"
+#include "PageRenderer.h"
+#include "PhotoItem.h"
 
 #include <QAccessible>
 #include <QCheckBox>
@@ -71,35 +73,6 @@ double defaultAlignMargin(const SheetLayout::Sheet &sheet)
     return std::clamp(0.05 * std::min(sheet.width, sheet.height), 4.0, 10.0);
 }
 
-QList<QLineF> rectEdges(const QRectF &rect)
-{
-    return {QLineF(rect.topLeft(), rect.topRight()), QLineF(rect.topRight(), rect.bottomRight()),
-            QLineF(rect.bottomRight(), rect.bottomLeft()),
-            QLineF(rect.bottomLeft(), rect.topLeft())};
-}
-
-/// Source rectangle for a cover draw: the largest centred part of the image with
-/// the target's aspect. The preview has to look like the print, and a copy fills
-/// its rectangle to the edge.
-QRectF coverSource(const QImage &image, const QRectF &target)
-{
-    if (image.isNull() || target.isEmpty())
-        return {};
-    const double targetAspect = target.height() / target.width();
-    const double imageAspect = double(image.height()) / double(image.width());
-    QRectF source(0.0, 0.0, image.width(), image.height());
-    if (imageAspect > targetAspect) {
-        const double height = image.width() * targetAspect;
-        source.setTop((image.height() - height) / 2.0);
-        source.setHeight(height);
-    } else {
-        const double width = image.height() / targetAspect;
-        source.setLeft((image.width() - width) / 2.0);
-        source.setWidth(width);
-    }
-    return source;
-}
-
 } // namespace
 
 SheetPreview::SheetPreview(QWidget *parent) : QWidget(parent)
@@ -117,9 +90,9 @@ void SheetPreview::setSheetMm(const SheetLayout::Sheet &sheet)
     update();
 }
 
-void SheetPreview::setRects(const QList<QRectF> &rectsMm, const QList<QImage> &images)
+void SheetPreview::setFrames(const QList<Frame> &frames, const QList<QImage> &images)
 {
-    m_rects = rectsMm;
+    m_frames = frames;
     m_images.clear();
     m_images.reserve(images.size());
     // The canvas preview cache holds linear Rec.2020 layers, which the page
@@ -153,7 +126,7 @@ void SheetPreview::setGuideState(CutGuides guides)
 QString SheetPreview::description() const
 {
     return uiText(QT_TRANSLATE_NOOP("Printypo", "Preview")) + QStringLiteral(" · ") +
-           QString::number(m_rects.size());
+           QString::number(m_frames.size());
 }
 
 void SheetPreview::paintEvent(QPaintEvent *)
@@ -182,15 +155,17 @@ void SheetPreview::paintEvent(QPaintEvent *)
     pageTransform.translate(page.left(), page.top());
     pageTransform.scale(scale, scale);
 
-    for (int i = 0; i < m_rects.size(); ++i) {
-        const QRectF target = pageTransform.mapRect(m_rects.at(i));
-        if (target.width() < 0.5 || target.height() < 0.5)
-            continue;
-        const QImage image = i < m_images.size() ? m_images.at(i) : QImage();
-        if (!image.isNull())
-            painter.drawImage(target, image, coverSource(image, target));
-        else
-            painter.fillRect(target, QColor(0xe6, 0xe6, 0xea));
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+    for (int i = 0; i < m_frames.size(); ++i) {
+        const Frame &frame = m_frames.at(i);
+        const QImage image = m_images.value(i);
+        if (!image.isNull()) {
+            paintFramePhoto(painter, frame, image, pageTransform);
+        } else {
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(QColor(0xe6, 0xe6, 0xea));
+            painter.drawPolygon(pageTransform.map(PhotoItem::frameQuadMm(frame)));
+        }
     }
 
     if (m_guides != CutGuides::None) {
@@ -201,11 +176,8 @@ void SheetPreview::paintEvent(QPaintEvent *)
         painter.setPen(pen);
         painter.setBrush(Qt::NoBrush);
         painter.setTransform(pageTransform);
-        for (const QRectF &rectMm : m_rects) {
-            for (const QLineF &line : rectEdges(rectMm))
-                painter.drawLine(line);
-        }
-        painter.setTransform(QTransform());
+        for (const Frame &frame : m_frames)
+            painter.drawPolygon(PhotoItem::frameQuadMm(frame));
     }
 }
 
@@ -580,14 +552,6 @@ void SheetToolsDialog::buildAlignTab()
     auto *gridPage = new QWidget(m_alignStack);
     auto *gridLayout = new QVBoxLayout(gridPage);
     gridLayout->setContentsMargins(0, 0, 0, 0);
-    auto *gridHint = new QLabel(
-        uiText(QT_TRANSLATE_NOOP("Printypo", "The photos go into equal cells. Each photo fills "
-                                             "its cell and the overflow is cropped.")),
-        gridPage);
-    gridHint->setWordWrap(true);
-    gridHint->setProperty("secondary", true);
-    gridLayout->addWidget(gridHint);
-
     auto *gridForm = new QFormLayout;
     m_alignMargin = new QDoubleSpinBox(gridPage);
     m_alignMargin->setObjectName(QStringLiteral("alignMargin"));
@@ -617,11 +581,19 @@ void SheetToolsDialog::buildAlignTab()
         new QCheckBox(uiText(QT_TRANSLATE_NOOP("Printypo", "Show the whole photo")), gridPage);
     m_alignFill->setObjectName(QStringLiteral("alignFill"));
     gridLayout->addWidget(m_alignFill);
-    auto *fillHint = new QLabel(
-        uiText(QT_TRANSLATE_NOOP("Printypo", "Any space around the photo stays white.")), gridPage);
+    auto *fillHint = new QLabel(gridPage);
     fillHint->setWordWrap(true);
     fillHint->setProperty("secondary", true);
     gridLayout->addWidget(fillHint);
+    const auto describeFit = [fillHint](bool whole) {
+        const char *hint =
+            whole ? QT_TRANSLATE_NOOP("Printypo", "Any space around the photo stays white.")
+                  : QT_TRANSLATE_NOOP("Printypo", "The photos go into equal cells. Each photo "
+                                                  "fills its cell and the overflow is cropped.");
+        fillHint->setText(uiText(hint));
+    };
+    describeFit(m_alignFill->isChecked());
+    connect(m_alignFill, &QCheckBox::toggled, fillHint, describeFit);
     gridLayout->addStretch(1);
     m_alignStack->addWidget(gridPage);
 
@@ -1126,7 +1098,7 @@ void SheetToolsDialog::updateAlign()
         }
         m_alignFrames = frames.value();
         m_alignValid = true;
-        if (count == 1) {
+        if (count == 1 && spec.fill) {
             m_summaryText = uiText(QT_TRANSLATE_NOOP(
                 "Printypo",
                 "There is one photo on the page. It is only centred; its size does not change."));
@@ -1195,24 +1167,23 @@ void SheetToolsDialog::updatePreview()
     if (!m_preview)
         return;
     if (m_tabs->currentIndex() == kBatchTab) {
-        if (!m_batchGrid || m_batchGrid->pagesMm.isEmpty()) {
+        if (!m_source || !m_batchGrid || m_batchGrid->pagesMm.isEmpty()) {
             m_preview->setSheetMm(m_pageIndex >= 0 && m_pageIndex < m_document.pages.size()
                                       ? SheetLayout::sheetOf(m_document.pages.at(m_pageIndex))
                                       : SheetLayout::Sheet{});
-            m_preview->setRects({}, {});
+            m_preview->setFrames({}, {});
             m_preview->setGuideState(CutGuides::None);
             m_caption->clear();
             return;
         }
         const SheetLayout::BatchGrid &grid = *m_batchGrid;
         m_previewPage = std::clamp(m_previewPage, 0, grid.pageCount() - 1);
-        const QList<QRectF> &rects = grid.pagesMm.at(m_previewPage);
+        const auto copies = SheetLayout::batchPageFrames(*m_source, grid);
         QList<QImage> images;
-        const QImage source = m_source ? m_previews.value(m_source->id) : QImage();
-        for (int i = 0; i < rects.size(); ++i)
-            images.append(source);
+        const QList<Frame> frames = copies ? copies.value().at(m_previewPage) : QList<Frame>{};
+        images.fill(m_previews.value(m_source->id), frames.size());
         m_preview->setSheetMm(grid.sheet);
-        m_preview->setRects(rects, images);
+        m_preview->setFrames(frames, images);
         m_preview->setGuideState(static_cast<CutGuides>(m_batchGuides->currentData().toInt()));
         const QString margins =
             uiText(
@@ -1225,21 +1196,17 @@ void SheetToolsDialog::updatePreview()
 
     if (m_pageIndex < 0 || m_pageIndex >= m_document.pages.size()) {
         m_preview->setSheetMm(SheetLayout::Sheet{});
-        m_preview->setRects({}, {});
+        m_preview->setFrames({}, {});
         m_preview->setGuideState(CutGuides::None);
         m_caption->clear();
         return;
     }
     const Page &page = m_document.pages.at(m_pageIndex);
-    QList<QRectF> rects;
     QList<QImage> images;
-    for (const Frame &frame : m_alignFrames) {
-        rects.append(QRectF(frame.cx - frame.width / 2.0, frame.cy - frame.height / 2.0,
-                            frame.width, frame.height));
+    for (const Frame &frame : m_alignFrames)
         images.append(m_previews.value(frame.id));
-    }
     m_preview->setSheetMm(SheetLayout::sheetOf(page));
-    m_preview->setRects(rects, images);
+    m_preview->setFrames(m_alignFrames, images);
     m_preview->setGuideState(page.cutGuides);
     m_caption->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "The preview is approximate")));
 }
@@ -1311,29 +1278,13 @@ bool SheetToolsDialog::buildBatchEdit(ApplyLayoutEdit *out)
 
 bool SheetToolsDialog::buildAlignEdit(ApplyLayoutEdit *out)
 {
-    if (!m_alignValid || m_pageIndex < 0 || m_pageIndex >= m_document.pages.size())
-        return false;
-    QList<Frame> frames;
-    if (m_alignGridMode->isChecked()) {
-        const auto aligned =
-            SheetLayout::alignFrames(m_document.pages.at(m_pageIndex), alignSpec(), sourcePixels());
-        if (!aligned)
-            return false;
-        frames = aligned.value();
-    } else {
-        const auto distributed =
-            SheetLayout::distributeFrames(m_document.pages.at(m_pageIndex), distributeSpec());
-        if (!distributed)
-            return false;
-        frames = distributed.value();
-    }
-    if (frames.isEmpty())
+    if (!m_alignValid || m_alignFrames.isEmpty())
         return false;
 
     ApplyLayoutEdit edit;
     PageLayout change;
     change.pageIndex = m_pageIndex;
-    change.frames = frames;
+    change.frames = m_alignFrames;
     edit.pages.append(change);
     edit.actionText = uiText(QT_TRANSLATE_NOOP("Printypo", "Arrange photos"));
     edit.selectPage = m_pageIndex;

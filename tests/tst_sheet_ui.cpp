@@ -1,6 +1,7 @@
 #include "Document.h"
 #include "ImageSource.h"
 #include "JobController.h"
+#include "LayoutEngine.h"
 #include "MainWindow.h"
 #include "PaperGeometry.h"
 #include "PrintTicket.h"
@@ -214,9 +215,11 @@ private slots:
 
     void arrangePhotosInheritsWindowPalette();
     void arrangePhotosRendersAppTheme();
+    void arrangePhotosWaitsForTheCurrentPreview();
     void alignGridPreservesFieldsAndCentres();
     void alignWarnsOnHeavyCropAndFullPhotoKeepsAll();
     void alignSinglePhotoCentresOnly();
+    void alignShowsWholePhotoAfterFillPage();
     void alignTooManyPhotosRefused();
     void alignDisabledForLaidOutPage();
     void distributeKeepsSizesAndEqualGaps();
@@ -709,7 +712,7 @@ void TestSheetUi::batchDissolvesTargetLayout()
     const auto applied = window.applySheetEdit(dialog.edit());
     QVERIFY2(applied.ok(), qPrintable(why(applied)));
 
-    const Page &after = window.document().pages.at(0);
+    const Page after = window.document().pages.at(0);
     QVERIFY(!after.hasLayout());
     QVERIFY(after.layoutId.isEmpty());
     QCOMPARE(after.frames.size(), 6);
@@ -897,7 +900,8 @@ void TestSheetUi::alignWarnsOnHeavyCropAndFullPhotoKeepsAll()
     QVERIFY(dialog.warningTextForTest().isEmpty());
     dialog.accept();
     QVERIFY(dialog.hasEdit());
-    for (const Frame &frame : dialog.edit().pages.first().frames.value())
+    const QList<Frame> fitted = dialog.edit().pages.first().frames.value();
+    for (const Frame &frame : fitted)
         QVERIFY(frame.fit == FitMode::Full);
 }
 
@@ -925,6 +929,82 @@ void TestSheetUi::alignSinglePhotoCentresOnly()
     QVERIFY(std::abs(after.at(0).cx - 105.0) < 1e-6);
     QVERIFY(std::abs(after.at(0).cy - 148.5) < 1e-6);
     QVERIFY(!after.at(0).autoPlaced);
+}
+
+void TestSheetUi::alignShowsWholePhotoAfterFillPage()
+{
+    const QColor photoColour(175, 45, 60);
+    QImage photo(800, 400, QImage::Format_RGB32);
+    photo.fill(photoColour);
+    Frame frame = frameAt(QStringLiteral("wide.png"), {}, 105.0, 148.5, 190.0, 277.0);
+    frame.fit = FitMode::Fill;
+    frame.zoom = 1.4;
+    frame.cropCenter = QPointF(0.6, 0.5);
+    frame.imageRotationDeg = 15.0;
+    const DocumentSnapshot document = singlePage(a4(), {frame});
+
+    SheetToolsDialog dialog(SheetToolsDialog::Mode::Align, document, 0, std::nullopt,
+                            {{frame.id, photo}});
+    auto *whole = dialog.findChild<QCheckBox *>(QStringLiteral("alignFill"));
+    auto *preview = dialog.findChild<SheetPreview *>();
+    QVERIFY(whole && preview);
+    dialog.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+
+    const QRectF area = QRectF(preview->rect()).adjusted(14.0, 14.0, -14.0, -14.0);
+    const double scale = std::min(area.width() / 210.0, area.height() / 297.0);
+    const QPoint nearTop = (area.center() - QPointF(0.0, (148.5 - 20.0) * scale)).toPoint();
+    const auto previewColour = [preview](const QPoint &point) {
+        const QPixmap image = preview->grab();
+        return image.toImage().pixelColor(point * image.devicePixelRatio());
+    };
+    QCOMPARE(previewColour(nearTop), photoColour);
+
+    whole->setChecked(true);
+    QCOMPARE(previewColour(nearTop), QColor(Qt::white));
+    QCOMPARE(previewColour(area.center().toPoint()), photoColour);
+
+    dialog.accept();
+    QVERIFY(dialog.hasEdit());
+    const Frame fitted = dialog.edit().pages.first().frames->first();
+    QCOMPARE(fitted.fit, FitMode::Full);
+    QCOMPARE(fitted.cropCenter, QPointF(0.5, 0.5));
+    QCOMPARE(fitted.zoom, 1.0);
+    QCOMPARE(fitted.angleDeg, 15.0);
+    const QRectF bounds = LayoutEngine::imageToPage(fitted, photo.size()).mapRect(photo.rect());
+    const double margin =
+        dialog.findChild<QDoubleSpinBox *>(QStringLiteral("alignMargin"))->value();
+    const QRectF inset = QRectF(0.0, 0.0, 210.0, 297.0).adjusted(margin, margin, -margin, -margin);
+    QVERIFY(inset.adjusted(-0.001, -0.001, 0.001, 0.001).contains(bounds));
+    QVERIFY(std::abs(bounds.width() - inset.width()) < 0.001);
+}
+
+void TestSheetUi::arrangePhotosWaitsForTheCurrentPreview()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("loading.png"), QColor(90, 120, 90), QSize(600, 400));
+    const Frame frame = frameAt(photo, fileSha256(photo), 105.0, 148.5, 100.0, 120.0);
+    LoadedProject loaded;
+    loaded.document = singlePage(a4(), {frame});
+
+    MainWindow window;
+    window.show();
+    auto *arrange = window.findChild<QPushButton *>(QStringLiteral("alignPhotosButton"));
+    auto *cancel = window.findChild<QPushButton *>(QStringLiteral("busyCancelButton"));
+    QVERIFY(arrange && cancel);
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject", Qt::DirectConnection,
+                                      Q_ARG(pp::LoadedProject, loaded), Q_ARG(bool, false)));
+    QVERIFY(window.previewPending());
+    QVERIFY(!arrange->isEnabled());
+    cancel->click();
+    QVERIFY(!window.previewPending());
+    arrange->click();
+    QVERIFY(window.previewPending());
+    QVERIFY(!arrange->isEnabled());
+    QVERIFY(window.waitForPreview(15000));
+    QVERIFY(arrange->isEnabled());
 }
 
 void TestSheetUi::alignTooManyPhotosRefused()

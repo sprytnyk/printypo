@@ -4893,6 +4893,8 @@ void MainWindow::updateBusyOverlay()
 {
     if (m_pageView)
         m_pageView->setBusyOverlay(m_previewJobActive || m_originalJobActive);
+    if (m_alignButton)
+        m_alignButton->setEnabled(!previewPending());
 }
 
 void MainWindow::updateResolutionHint()
@@ -5674,7 +5676,6 @@ void MainWindow::syncPageTools()
     const bool canArrange = page && !page->frames.isEmpty() && !page->hasLayout();
     // Pages with a layout use the layout spacing controls.
     m_alignButton->setVisible(canArrange);
-    m_alignButton->setEnabled(canArrange);
 
     const int index = page ? (page->cutGuides == CutGuides::Print
                                   ? 2
@@ -5955,33 +5956,24 @@ void MainWindow::placePhoto(FitMode mode)
                               : QRectF(QPointF(), sheet).adjusted(margin, margin, -margin, -margin);
     if (target.isEmpty())
         return;
-    const QSizeF area = target.size();
-    const double angle = normalizedImageRotationDeg(frame->angleDeg + frame->imageRotationDeg);
     Frame fitted = *frame;
-    fitted.fit = mode;
-    fitted.zoom = 1.0;
-    fitted.cx = target.center().x();
-    fitted.cy = target.center().y();
-    fitted.cropCenter = QPointF(0.5, 0.5);
-    fitted.autoPlaced = false;
-
     if (mode == FitMode::Full) {
-        fitted.angleDeg = angle;
-        fitted.imageRotationDeg = 0.0;
-        const QRectF rotated =
-            QTransform().rotate(angle).mapRect(QRectF(QPointF(), QSizeF(pixels)));
-        const double scale =
-            std::min(area.width() / rotated.width(), area.height() / rotated.height());
-        fitted.width = pixels.width() * scale;
-        fitted.height = pixels.height() * scale;
+        fitted = PhotoItem::fitInside(*frame, pixels, target);
     } else {
+        fitted.fit = FitMode::Fill;
+        fitted.zoom = 1.0;
+        fitted.cx = target.center().x();
+        fitted.cy = target.center().y();
+        fitted.cropCenter = QPointF(0.5, 0.5);
+        fitted.autoPlaced = false;
         // Use the nearest quarter turn for the frame. The remaining rotation
         // belongs to the photo so the crop stays aligned with the target.
+        const double angle = normalizedImageRotationDeg(frame->angleDeg + frame->imageRotationDeg);
         fitted.angleDeg = normalizedImageRotationDeg(std::round(angle / 90.0) * 90.0);
         fitted.imageRotationDeg = normalizedImageRotationDeg(angle - fitted.angleDeg);
         const bool quarterTurn = std::abs(fitted.angleDeg) == 90.0;
-        fitted.width = quarterTurn ? area.height() : area.width();
-        fitted.height = quarterTurn ? area.width() : area.height();
+        fitted.width = quarterTurn ? target.height() : target.width();
+        fitted.height = quarterTurn ? target.width() : target.height();
         const QRectF crop = QTransform()
                                 .rotate(-fitted.imageRotationDeg)
                                 .mapRect(QRectF(0.0, 0.0, fitted.width, fitted.height));
@@ -7325,8 +7317,19 @@ void MainWindow::openBatchCopies()
 void MainWindow::openAlignPhotos()
 {
     const DocumentSnapshot document = m_controller.document();
-    if (document.pages.isEmpty())
+    if (document.pages.isEmpty() || previewPending())
         return;
+    const Page &page = document.pages.at(document.currentPage);
+    // After cancelling a preview, Arrange needs a new pass for photos whose size is unknown.
+    const bool needsPreview =
+        std::any_of(page.frames.cbegin(), page.frames.cend(), [this](const Frame &frame) {
+            return !frame.sourcePath.isEmpty() && !m_previewImages.contains(frame.id) &&
+                   !m_unavailableFrames.contains(frame.id);
+        });
+    if (needsPreview) {
+        rebuildPreviewImages();
+        return;
+    }
     SheetToolsDialog dialog(SheetToolsDialog::Mode::Align, document, document.currentPage,
                             std::nullopt, m_previewImages, true, this);
     if (dialog.exec() != QDialog::Accepted || !dialog.hasEdit())

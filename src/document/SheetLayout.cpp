@@ -425,8 +425,6 @@ Result<AlignPlan> alignGridFor(const QList<Frame> &frames, const Sheet &sheet,
                      QCoreApplication::translate("Printypo", "Invalid column count."));
     }
     if (count == 1) {
-        // One photo is centred and nothing else happens. This is deliberately
-        // not "fit the page": FitPageEdit already does that.
         plan.columns = 1;
         plan.rows = 1;
         plan.cellWidthMm = usableWidth;
@@ -646,28 +644,42 @@ Result<AlignPlan> alignGrid(const Page &page, const AlignSpec &spec,
 Result<QList<Frame>> alignFrames(const QList<Frame> &frames, const Sheet &sheet,
                                  const AlignSpec &spec, const QList<QSize> &sourcePixels)
 {
-    const auto plan = alignGridFor(frames, sheet, spec, sourcePixels);
-    if (!plan)
-        return plan.error();
+    const auto planned = alignGridFor(frames, sheet, spec, sourcePixels);
+    if (!planned)
+        return planned.error();
+    const AlignPlan &plan = planned.value();
 
     QList<Frame> result = frames;
-    if (result.size() == 1) {
-        // Size and angle stay; only the centre and the autoPlaced flag move.
-        result[0].cx = plan.value().centresMm.at(0).x();
-        result[0].cy = plan.value().centresMm.at(0).y();
+    if (result.size() == 1 && spec.fill) {
+        result[0].cx = plan.centresMm.first().x();
+        result[0].cy = plan.centresMm.first().y();
         result[0].autoPlaced = false;
         return result;
     }
 
     for (int i = 0; i < result.size(); ++i) {
         Frame &frame = result[i];
-        frame.cx = plan.value().centresMm.at(i).x();
-        frame.cy = plan.value().centresMm.at(i).y();
-        frame.width = plan.value().cellWidthMm;
-        frame.height = plan.value().cellHeightMm;
+        const QPointF centre = plan.centresMm.at(i);
+        const QSize pixels = sourcePixels.value(i);
+        if (!spec.fill && !pixels.isEmpty()) {
+            const QRectF cell(centre.x() - plan.cellWidthMm / 2.0,
+                              centre.y() - plan.cellHeightMm / 2.0, plan.cellWidthMm,
+                              plan.cellHeightMm);
+            frame = PhotoItem::fitInside(frame, pixels, cell);
+            continue;
+        }
+
+        frame.cx = centre.x();
+        frame.cy = centre.y();
+        frame.width = plan.cellWidthMm;
+        frame.height = plan.cellHeightMm;
         frame.angleDeg = 0.0;
         frame.fit = spec.fill ? FitMode::Fill : FitMode::Full;
         frame.autoPlaced = false;
+        if (!spec.fill) {
+            frame.cropCenter = QPointF(0.5, 0.5);
+            frame.zoom = 1.0;
+        }
     }
     return result;
 }

@@ -53,6 +53,10 @@ struct PageImages {
     bool operator==(const PageImages &) const = default;
 };
 
+/// Paints an image in its frame, including its crop and rotation.
+void paintFramePhoto(QPainter &painter, const Frame &frame, const QImage &image,
+                     const QTransform &pageTransform);
+
 /// Paints one page from prepared linear layers on a millimetre canvas.
 void paintPageContent(QPainter &painter, const DocumentSnapshot &snapshot, int pageIndex,
                       const PageImages &images);

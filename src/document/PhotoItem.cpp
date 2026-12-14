@@ -2,6 +2,7 @@
 
 #include "LayoutEngine.h"
 
+#include <QTransform>
 #include <QtMath>
 
 #include <algorithm>
@@ -136,6 +137,25 @@ Frame adjustCropAfterResize(Frame frame, const QSize &pixels)
             frame.zoom = std::min(kMaxFrameZoom, frame.zoom * factor);
     }
     return clampCrop(frame, pixels);
+}
+
+Frame fitInside(Frame frame, const QSize &pixels, const QRectF &target)
+{
+    frame.cx = target.center().x();
+    frame.cy = target.center().y();
+    frame.fit = FitMode::Full;
+    frame.zoom = 1.0;
+    frame.cropCenter = QPointF(0.5, 0.5);
+    frame.angleDeg = normalizedImageRotationDeg(frame.angleDeg + frame.imageRotationDeg);
+    frame.imageRotationDeg = 0.0;
+    frame.autoPlaced = false;
+
+    const QRectF rotated = QTransform().rotate(frame.angleDeg).mapRect(QRectF(QPointF(), pixels));
+    const double scale =
+        std::min(target.width() / rotated.width(), target.height() / rotated.height());
+    frame.width = pixels.width() * scale;
+    frame.height = pixels.height() * scale;
+    return frame;
 }
 
 Frame zoomAt(Frame frame, const QPointF &pagePoint, double factor, const QSize &pixels)

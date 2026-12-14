@@ -35,9 +35,7 @@ public:
     explicit SheetPreview(QWidget *parent = nullptr);
 
     void setSheetMm(const SheetLayout::Sheet &sheet);
-    /// Rectangles in page millimetres, with one image per rectangle. A null
-    /// image paints the placeholder the paper colour provides.
-    void setRects(const QList<QRectF> &rectsMm, const QList<QImage> &images);
+    void setFrames(const QList<Frame> &frames, const QList<QImage> &images);
     void setGuideState(CutGuides guides);
     /// What the preview is showing, for the accessible description.
     QString description() const;
@@ -50,7 +48,7 @@ protected:
 
 private:
     SheetLayout::Sheet m_sheet;
-    QList<QRectF> m_rects;
+    QList<Frame> m_frames;
     QList<QImage> m_images;
     CutGuides m_guides = CutGuides::None;
 };

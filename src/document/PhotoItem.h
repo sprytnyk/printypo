@@ -29,6 +29,9 @@ Frame clampCrop(Frame frame, const QSize &pixels);
 /// A Fill frame uses at least enough zoom for the rotated photo to cover it.
 Frame adjustCropAfterResize(Frame frame, const QSize &pixels);
 
+/// Centres the entire photo in the target, preserving its visible rotation.
+Frame fitInside(Frame frame, const QSize &pixels, const QRectF &target);
+
 /// Multiplies the inner zoom while keeping the image point under `pagePoint`
 /// fixed. The page view zoom is untouched.
 Frame zoomAt(Frame frame, const QPointF &pagePoint, double factor, const QSize &pixels);

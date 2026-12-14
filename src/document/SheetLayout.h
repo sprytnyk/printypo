@@ -232,18 +232,14 @@ struct AlignPlan {
 /// `sourcePixels` is optional and positional: a valid entry overrides the
 /// frame's current aspect, swapped for a 90 or 270 degree image rotation.
 ///
-/// One frame gets a one-cell plan over the content box and no search, because
-/// alignFrames() centres it without resizing; the plan's cell size is not used
-/// in that case.
+/// One frame gets a one-cell plan over the content box without a search.
 Result<AlignPlan> alignGrid(const QList<Frame> &frames, const Sheet &sheet, const AlignSpec &spec,
                             const QList<QSize> &sourcePixels = {});
 Result<AlignPlan> alignGrid(const Page &page, const AlignSpec &spec,
                             const QList<QSize> &sourcePixels = {});
 
-/// The frame list the plan produces. Ids, order, source, crop, zoom, tone,
-/// effect, label and image rotation survive; only the geometry, angle, fit and
-/// autoPlaced change. One frame is centred and left at its own size, which is
-/// deliberately not "fit the page": FitPageEdit already does that.
+/// Fill keeps each photo's crop. With one photo, it only centres the frame.
+/// The whole-photo option clears the crop and fits the image into its cell.
 Result<QList<Frame>> alignFrames(const QList<Frame> &frames, const Sheet &sheet,
                                  const AlignSpec &spec, const QList<QSize> &sourcePixels = {});
 Result<QList<Frame>> alignFrames(const Page &page, const AlignSpec &spec,

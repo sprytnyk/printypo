@@ -176,9 +176,10 @@ QByteArray xmpPacket()
         "<?xpacket end=\"w\"?>");
 }
 
-/// Draws a photograph within its frame, with crop and rotation applied.
-void drawFramePhoto(QPainter &painter, const Frame &frame, const QImage &image,
-                    const QTransform &pageTransform)
+} // namespace
+
+void paintFramePhoto(QPainter &painter, const Frame &frame, const QImage &image,
+                     const QTransform &pageTransform)
 {
     const QSize pixels = image.size();
     const QTransform imageTransform = LayoutEngine::imageToPage(frame, pixels);
@@ -197,6 +198,8 @@ void drawFramePhoto(QPainter &painter, const Frame &frame, const QImage &image,
     painter.restore();
 }
 
+namespace {
+
 /// Draws one slotted photograph: the cell is the clipping window, and inside it
 /// the photograph is drawn at the frame's own rectangle, size and angle. A photo
 /// smaller than the cell leaves paper around it; a larger one is cut away at the
@@ -209,7 +212,7 @@ void drawSlottedFramePhoto(QPainter &painter, const Frame &frame, const QImage &
     painter.save();
     painter.setTransform(pageTransform);
     painter.setClipRect(cell, Qt::IntersectClip);
-    drawFramePhoto(painter, frame, image, pageTransform);
+    paintFramePhoto(painter, frame, image, pageTransform);
     painter.restore();
 }
 
@@ -338,7 +341,7 @@ void paintPageContent(QPainter &painter, const DocumentSnapshot &snapshot, int p
             continue;
         if (!LayoutEngine::validFrame(frame))
             continue;
-        drawFramePhoto(painter, frame, *it, pageTransform);
+        paintFramePhoto(painter, frame, *it, pageTransform);
     }
 
     const QList<TextItem> texts = sanitiseTexts(page.texts, pageSizeMm(page));
