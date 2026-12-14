@@ -31,7 +31,9 @@ int main(int argc, char *argv[])
     QApplication::setOrganizationName(QStringLiteral("Printypo"));
     QApplication::setDesktopFileName(QStringLiteral("printypo"));
     QApplication::setApplicationVersion(pp::AboutDialog::versionString());
-    QApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/printypo.png")));
+    QIcon launcherIcon(QStringLiteral(":/icons/printypo-256.png"));
+    launcherIcon.addFile(QStringLiteral(":/icons/printypo-32.png"), QSize(32, 32));
+    QApplication::setWindowIcon(launcherIcon);
     pp::configureSettings();
 
     // Use the saved choice, or English on first launch.

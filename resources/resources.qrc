@@ -1,7 +1,8 @@
 <RCC>
   <qresource prefix="/icons">
-    <file alias="printypo.png">printypo-256.png</file>
-    <file>printypo.svg</file>
+    <file>printypo.png</file>
+    <file>printypo-32.png</file>
+    <file>printypo-256.png</file>
   </qresource>
   <qresource prefix="/">
     <file>menu-icons/open_directory.png</file>

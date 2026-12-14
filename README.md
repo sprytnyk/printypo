@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="resources/printypo.svg" width="96" height="96" alt="">
+  <img src="resources/printypo.png" width="96" height="96" alt="">
 </p>
 
 <h1 align="center">Printypo</h1>

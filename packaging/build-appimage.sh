@@ -115,12 +115,18 @@ export NO_STRIP=1
 export QMAKE="${QMAKE:-$(command -v qmake6 || command -v qmake)}"
 export ARCH=x86_64
 
+# Match the icon basename to the desktop entry for linuxdeploy.
+icon_stage="$(mktemp -d)"
+trap 'rm -rf -- "$icon_stage"' EXIT
+launcher_svg="$icon_stage/printypo.svg"
+cp "$root/resources/printypo-3d.svg" "$launcher_svg"
+
 rm -rf "$appdir"
 "$tools_dir/linuxdeploy-x86_64.AppImage" \
     --appdir "$appdir" \
     --executable "$build_dir/printypo" \
     --desktop-file "$root/resources/printypo.desktop" \
-    --icon-file "$root/resources/printypo.svg" \
+    --icon-file "$launcher_svg" \
     --plugin qt
 
 # linuxdeploy only bundles the host's XCB platform plugin. Add Wayland for
@@ -261,13 +267,12 @@ chmod +x "$appdir/AppRun"
 icons_dir="$appdir/usr/share/icons/hicolor"
 for size in 16 22 24 32 48 64 128 256 512; do
     mkdir -p "$icons_dir/${size}x${size}/apps"
-    rsvg-convert -w "$size" -h "$size" "$root/resources/printypo.svg" -o \
+    rsvg-convert -w "$size" -h "$size" "$launcher_svg" -o \
         "$icons_dir/${size}x${size}/apps/printypo.png"
 done
 
 # AppImage root icon and .DirIcon.
-rsvg-convert -w 256 -h 256 "$root/resources/printypo.svg" -o \
-    "$appdir/printypo.png"
+cp "$icons_dir/256x256/apps/printypo.png" "$appdir/printypo.png"
 ln -sf printypo.png "$appdir/.DirIcon"
 
 "$tools_dir/appimagetool-x86_64.AppImage" "$appdir" \

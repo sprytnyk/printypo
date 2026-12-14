@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 620 620">
+<title>Printypo — glossy CMYK cube</title>
+<defs>
+  <linearGradient id="body" x1="0" y1="0" x2="1" y2="0.34">
+    <stop stop-color="#39465a"/><stop offset=".16" stop-color="#222c40"/><stop offset=".43" stop-color="#28364d"/><stop offset=".52" stop-color="#182337"/><stop offset=".8" stop-color="#141e32"/><stop offset="1" stop-color="#303d54"/>
+  </linearGradient>
+  <linearGradient id="left" x1="0" y1="0" x2=".78" y2="1">
+    <stop stop-color="#465366"/><stop offset=".28" stop-color="#283347"/><stop offset=".75" stop-color="#172236"/><stop offset="1" stop-color="#10192b"/>
+  </linearGradient>
+  <linearGradient id="right" x1="0" y1="0" x2=".9" y2="1">
+    <stop stop-color="#455b78"/><stop offset=".3" stop-color="#23334d"/><stop offset=".7" stop-color="#131e34"/><stop offset="1" stop-color="#28364b"/>
+  </linearGradient>
+  <linearGradient id="top" x1=".2" y1="0" x2=".75" y2="1">
+    <stop stop-color="#59687e"/><stop offset=".22" stop-color="#303e55"/><stop offset=".65" stop-color="#253149"/><stop offset="1" stop-color="#3f536b"/>
+  </linearGradient>
+  <linearGradient id="topRim" x1="0" y1="0" x2=".78" y2="1">
+    <stop stop-color="#a9bad0" stop-opacity=".6"/><stop offset=".26" stop-color="#e8f6ff"/><stop offset=".5" stop-color="#839cbf" stop-opacity=".5"/><stop offset=".83" stop-color="#a5d6ff"/><stop offset="1" stop-color="#536c90" stop-opacity=".25"/>
+  </linearGradient>
+  <linearGradient id="bottomRim" x1="0" y1="0" x2=".4" y2="1"><stop stop-color="#a1b5d0" stop-opacity=".3"/><stop offset=".45" stop-color="#b9c9e2" stop-opacity="0"/><stop offset="1" stop-color="#6c7d98" stop-opacity=".35"/></linearGradient>
+  <radialGradient id="corner" cx=".5" cy=".06" r=".53" gradientTransform="translate(0 -.04) scale(1 1.65)"><stop stop-color="#c0e0ff" stop-opacity=".55"/><stop offset=".48" stop-color="#7794b7" stop-opacity=".17"/><stop offset="1" stop-color="#10192b" stop-opacity="0"/></radialGradient>
+  <radialGradient id="rightLight" cx=".18" cy=".05" r=".9"><stop stop-color="#90bbef" stop-opacity=".35"/><stop offset=".4" stop-color="#6c9bce" stop-opacity=".07"/><stop offset="1" stop-color="#6c9bce" stop-opacity="0"/></radialGradient>
+  <linearGradient id="frame" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset=".42" stop-color="#eef2f8"/><stop offset="1" stop-color="#b9c6d9"/></linearGradient>
+  <linearGradient id="frameEdge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f9fcff"/><stop offset=".45" stop-color="#cbd4e2"/><stop offset="1" stop-color="#798ba5"/></linearGradient>
+  <linearGradient id="sky" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#8199b3"/><stop offset=".4" stop-color="#c6d7e8"/><stop offset="1" stop-color="#a2b8d0"/></linearGradient>
+  <linearGradient id="hillBack" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#8da9c5"/><stop offset="1" stop-color="#58769a"/></linearGradient>
+  <linearGradient id="hillFront" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#455f83"/><stop offset="1" stop-color="#182a46"/></linearGradient>
+  <linearGradient id="sun" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce6f3"/></linearGradient>
+  <linearGradient id="kFace" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#303640"/><stop offset=".45" stop-color="#0b0e13"/><stop offset=".8" stop-color="#1e2631"/><stop offset="1" stop-color="#0b0e13"/></linearGradient>
+  <linearGradient id="kEdge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7f8a9b"/><stop offset=".66" stop-color="#0c1016"/><stop offset="1" stop-color="#11151c"/></linearGradient>
+  <linearGradient id="kRim" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#dce9f5"/><stop offset=".48" stop-color="#7f8a9b" stop-opacity=".45"/><stop offset=".82" stop-color="#dce9f5" stop-opacity=".9"/><stop offset="1" stop-color="#7f8a9b"/></linearGradient>
+  <linearGradient id="kShine" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#fff" stop-opacity="0.7"/><stop offset="1" stop-color="#fff" stop-opacity="0.04"/></linearGradient>
+  <linearGradient id="cFace" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#61edff"/><stop offset=".45" stop-color="#00c9ec"/><stop offset=".8" stop-color="#00a6cf"/><stop offset="1" stop-color="#00c9ec"/></linearGradient>
+  <linearGradient id="cEdge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0cdaff"/><stop offset=".66" stop-color="#005b7b"/><stop offset="1" stop-color="#007e9f"/></linearGradient>
+  <linearGradient id="cRim" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#b9ffff"/><stop offset=".48" stop-color="#0cdaff" stop-opacity=".45"/><stop offset=".82" stop-color="#b9ffff" stop-opacity=".9"/><stop offset="1" stop-color="#0cdaff"/></linearGradient>
+  <linearGradient id="cShine" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#fff" stop-opacity="0.55"/><stop offset="1" stop-color="#fff" stop-opacity="0.04"/></linearGradient>
+  <linearGradient id="mFace" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ff8cd3"/><stop offset=".45" stop-color="#ff1d9b"/><stop offset=".8" stop-color="#e60078"/><stop offset="1" stop-color="#ff1d9b"/></linearGradient>
+  <linearGradient id="mEdge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff54b7"/><stop offset=".66" stop-color="#8b0645"/><stop offset="1" stop-color="#ad0759"/></linearGradient>
+  <linearGradient id="mRim" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ffd0f0"/><stop offset=".48" stop-color="#ff54b7" stop-opacity=".45"/><stop offset=".82" stop-color="#ffd0f0" stop-opacity=".9"/><stop offset="1" stop-color="#ff54b7"/></linearGradient>
+  <linearGradient id="mShine" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#fff" stop-opacity="0.55"/><stop offset="1" stop-color="#fff" stop-opacity="0.04"/></linearGradient>
+  <linearGradient id="yFace" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff991"/><stop offset=".45" stop-color="#ffdc12"/><stop offset=".8" stop-color="#ffc000"/><stop offset="1" stop-color="#ffdc12"/></linearGradient>
+  <linearGradient id="yEdge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe86d"/><stop offset=".66" stop-color="#a86a00"/><stop offset="1" stop-color="#d89400"/></linearGradient>
+  <linearGradient id="yRim" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ffffd7"/><stop offset=".48" stop-color="#ffe86d" stop-opacity=".45"/><stop offset=".82" stop-color="#ffffd7" stop-opacity=".9"/><stop offset="1" stop-color="#ffe86d"/></linearGradient>
+  <linearGradient id="yShine" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#fff" stop-opacity="0.55"/><stop offset="1" stop-color="#fff" stop-opacity="0.04"/></linearGradient>
+</defs>
+<!-- Rounded cube, built from independent vector surfaces. -->
+<path fill="url(#body)" stroke="#172235" stroke-width="1.8" d="M75 224 Q74 192 104 171 L273 59 Q310 34 347 59 L516 170 Q546 190 546 225 L546 399 Q546 440 512 463 L347 561 Q310 584 276 562 L108 463 Q75 441 75 402 Z"/>
+<path fill="url(#left)" d="M79 211 Q83 207 94 214 L278 321 Q298 334 308 329 L308 554 Q308 569 296 569 Q287 567 276 561 L108 462 Q76 440 76 402 L76 225 Q76 216 79 211Z"/>
+<path fill="url(#right)" d="M310 329 Q328 329 345 319 L529 211 Q540 205 545 216 L545 399 Q545 439 512 462 L347 560 Q321 576 309 570 Q304 568 304 554 L304 342Z"/>
+<path fill="url(#rightLight)" d="M310 329 Q328 329 345 319 L529 211 Q540 205 545 216 L545 399 Q545 439 512 462 L347 560 Q321 576 309 570 Q304 568 304 554 L304 342Z"/>
+<path fill="url(#corner)" d="M284 312 Q308 328 336 311 Q326 338 325 374 L325 537 Q325 561 309 570 Q296 565 294 544 L294 372 Q294 338 284 312Z"/>
+<path fill="none" stroke="url(#bottomRim)" stroke-width="3" d="M78 224 L78 399 Q78 439 110 460 L278 560 Q311 580 345 560 L510 462 Q543 439 543 399 L543 225"/>
+<path fill="url(#top)" d="M84 195 Q87 182 108 168 L276 58 Q310 35 344 58 L512 168 Q535 183 537 196 Q537 205 523 214 L343 318 Q311 337 278 318 L98 214 Q83 205 84 195Z"/>
+<path fill="none" stroke="url(#topRim)" stroke-width="8" stroke-opacity=".18" d="M85 197 Q84 204 98 213 L278 318 Q311 337 343 318 L523 214 Q539 205 536 195"/>
+<path fill="none" stroke="url(#topRim)" stroke-width="3.5" d="M85 197 Q84 204 98 213 L278 318 Q311 337 343 318 L523 214 Q539 205 536 195"/>
+<path fill="none" stroke="#b4c6df" stroke-opacity=".25" stroke-width="2" d="M91 183 Q99 174 109 168 L276 58 Q310 35 344 58 L512 168 Q530 180 535 190"/>
+<!-- Four ink keys: raised, rounded, glossy surfaces. -->
+<g id="ink-k" transform="translate(312 110)">
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 L-14 53 Q0 62 14 53 L81 13 Q94 5 88 -4 Q86 -8 81 -11 L14 -51 Q0 -60 -14 -51Z" transform="translate(0 6) scale(1.055 1.055)" fill="#0a1220" opacity=".55"/>
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 L-14 53 Q0 62 14 53 L81 13 Q94 5 88 -4 Q86 -8 81 -11 L14 -51 Q0 -60 -14 -51Z" transform="translate(0 5)" fill="url(#kEdge)" stroke="#101925" stroke-width="1.5"/>
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 L-14 53 Q0 62 14 53 L81 13 Q94 5 88 -4 Q86 -8 81 -11 L14 -51 Q0 -60 -14 -51Z" fill="url(#kFace)" stroke="url(#kRim)" stroke-width="1.9"/>
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 Q-33 10 4 -8 Q36 -23 52 -29 L14 -51 Q0 -60 -14 -51Z" fill="url(#kShine)"/>
+  <path d="M-85 9 L-14 52 Q0 61 14 52 L83 11" fill="none" stroke="url(#kRim)" stroke-width="1.15" stroke-opacity=".8"/>
+</g>
+<g id="ink-c" transform="translate(199 174)">
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 L-14 53 Q0 62 14 53 L81 13 Q94 5 88 -4 Q86 -8 81 -11 L14 -51 Q0 -60 -14 -51Z" transform="translate(0 6) scale(1.055 1.055)" fill="#0a1220" opacity=".55"/>
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 L-14 53 Q0 62 14 53 L81 13 Q94 5 88 -4 Q86 -8 81 -11 L14 -51 Q0 -60 -14 -51Z" transform="translate(0 5)" fill="url(#cEdge)" stroke="#101925" stroke-width="1.5"/>
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 L-14 53 Q0 62 14 53 L81 13 Q94 5 88 -4 Q86 -8 81 -11 L14 -51 Q0 -60 -14 -51Z" fill="url(#cFace)" stroke="url(#cRim)" stroke-width="1.9"/>
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 Q-33 10 4 -8 Q36 -23 52 -29 L14 -51 Q0 -60 -14 -51Z" fill="url(#cShine)"/>
+  <path d="M-85 9 L-14 52 Q0 61 14 52 L83 11" fill="none" stroke="url(#cRim)" stroke-width="1.15" stroke-opacity=".8"/>
+</g>
+<g id="ink-m" transform="translate(420 174)">
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 L-14 53 Q0 62 14 53 L81 13 Q94 5 88 -4 Q86 -8 81 -11 L14 -51 Q0 -60 -14 -51Z" transform="translate(0 6) scale(1.055 1.055)" fill="#0a1220" opacity=".55"/>
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 L-14 53 Q0 62 14 53 L81 13 Q94 5 88 -4 Q86 -8 81 -11 L14 -51 Q0 -60 -14 -51Z" transform="translate(0 5)" fill="url(#mEdge)" stroke="#101925" stroke-width="1.5"/>
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 L-14 53 Q0 62 14 53 L81 13 Q94 5 88 -4 Q86 -8 81 -11 L14 -51 Q0 -60 -14 -51Z" fill="url(#mFace)" stroke="url(#mRim)" stroke-width="1.9"/>
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 Q-33 10 4 -8 Q36 -23 52 -29 L14 -51 Q0 -60 -14 -51Z" fill="url(#mShine)"/>
+  <path d="M-85 9 L-14 52 Q0 61 14 52 L83 11" fill="none" stroke="url(#mRim)" stroke-width="1.15" stroke-opacity=".8"/>
+</g>
+<g id="ink-y" transform="translate(309 242)">
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 L-14 53 Q0 62 14 53 L81 13 Q94 5 88 -4 Q86 -8 81 -11 L14 -51 Q0 -60 -14 -51Z" transform="translate(0 6) scale(1.055 1.055)" fill="#0a1220" opacity=".55"/>
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 L-14 53 Q0 62 14 53 L81 13 Q94 5 88 -4 Q86 -8 81 -11 L14 -51 Q0 -60 -14 -51Z" transform="translate(0 5)" fill="url(#yEdge)" stroke="#101925" stroke-width="1.5"/>
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 L-14 53 Q0 62 14 53 L81 13 Q94 5 88 -4 Q86 -8 81 -11 L14 -51 Q0 -60 -14 -51Z" fill="url(#yFace)" stroke="url(#yRim)" stroke-width="1.9"/>
+  <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 Q-33 10 4 -8 Q36 -23 52 -29 L14 -51 Q0 -60 -14 -51Z" fill="url(#yShine)"/>
+  <path d="M-85 9 L-14 52 Q0 61 14 52 L83 11" fill="none" stroke="url(#yRim)" stroke-width="1.15" stroke-opacity=".8"/>
+</g>
+<!-- Photo in a bevelled frame, projected onto the left cube face. -->
+<g id="photograph" transform="matrix(1 .60 0 1 104 239)">
+  <rect x="-2" y="4" width="178" height="179" rx="25" fill="#101929" opacity=".68"/>
+  <rect x="3" y="2" width="173" height="175" rx="23" fill="url(#frameEdge)" stroke="#65788f" stroke-width="1.2"/>
+  <rect x="0" y="0" width="172" height="174" rx="23" fill="url(#frame)" stroke="#f6f9ff" stroke-width="1.2"/>
+  <rect x="13" y="15" width="146" height="143" rx="14" fill="#788fa9"/>
+  <rect x="15" y="17" width="142" height="139" rx="12" fill="url(#sky)"/>
+  <circle cx="115" cy="43" r="18" fill="url(#sun)" stroke="#f1f6fc" stroke-width=".6"/>
+  <path fill="url(#hillBack)" d="M15 102 L43 56 Q51 43 61 53 L122 135 L122 156 H27 Q15 156 15 144Z"/>
+  <path fill="url(#hillFront)" d="M15 130 L83 84 Q94 77 104 85 L157 117 V144 Q157 156 145 156 H27 Q15 156 15 144Z"/>
+  <rect x="14" y="16" width="144" height="141" rx="13" fill="none" stroke="#d5e0ed" stroke-width="1.1"/>
+  <path d="M5 22 Q5 5 23 5 H149" fill="none" stroke="#fff" stroke-width="1.5" stroke-opacity=".8"/>
+</g>
+</svg>

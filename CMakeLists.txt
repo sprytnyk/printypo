@@ -104,11 +104,6 @@ add_custom_target(printypo_translations DEPENDS ${PRINTYPO_QM_FILES})
 
 add_library(printypo_resources OBJECT)
 add_dependencies(printypo_resources printypo_translations)
-set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/resources/printypo.svg"
-  PROPERTIES QT_RESOURCE_ALIAS "printypo.svg")
-qt_add_resources(printypo_resources "printypo_icons"
-  PREFIX "/icons"
-  FILES "${CMAKE_CURRENT_SOURCE_DIR}/resources/printypo.svg")
 qt_add_resources(printypo_resources "printypo_l10n"
   PREFIX "/l10n"
   BASE "${qm_dir}"

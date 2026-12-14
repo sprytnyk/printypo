@@ -189,7 +189,7 @@ void TestAboutDialog::showsApplicationIdentity()
     QVERIFY(icon);
     const QPixmap displayed = icon->pixmap();
     QVERIFY(!displayed.isNull());
-    const QIcon source(QStringLiteral(PRINTYPO_SOURCE_DIR "/resources/printypo-256.png"));
+    const QIcon source(QStringLiteral(PRINTYPO_SOURCE_DIR "/resources/printypo.png"));
     const QPixmap expected = source.pixmap(QSize(64, 64), dialog.devicePixelRatioF());
     QCOMPARE(displayed.toImage(), expected.toImage());
 

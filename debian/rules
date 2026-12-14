@@ -20,5 +20,6 @@ override_dh_auto_install:
 	mkdir -p debian/printypo/usr/bin
 	install -m 755 build/deb/printypo debian/printypo/usr/bin/printypo
 	install -Dm644 resources/printypo.desktop debian/printypo/usr/share/applications/printypo.desktop
-	install -Dm644 resources/printypo.svg debian/printypo/usr/share/icons/hicolor/scalable/apps/printypo.svg
+	install -Dm644 resources/printypo-3d.svg debian/printypo/usr/share/icons/hicolor/scalable/apps/printypo.svg
+	install -Dm644 resources/printypo-32.png debian/printypo/usr/share/icons/hicolor/32x32/apps/printypo.png
 	install -Dm644 resources/printypo-256.png debian/printypo/usr/share/icons/hicolor/256x256/apps/printypo.png
