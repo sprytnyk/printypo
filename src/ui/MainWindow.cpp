@@ -69,6 +69,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
+#include <QShortcut>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStandardPaths>
@@ -93,6 +94,8 @@
 namespace pp {
 
 namespace {
+
+constexpr auto kRefreshPrintersKey = Qt::CTRL | Qt::Key_R;
 
 QThreadPool *previewThreadPool()
 {
@@ -2766,6 +2769,10 @@ void MainWindow::buildUi()
     setButtonIcon(m_recheckButton, QStringLiteral("refresh"));
     toolbar->addWidget(m_recheckButton);
     connect(m_recheckButton, &QPushButton::clicked, this, &MainWindow::refreshPrinters);
+
+    auto *refreshShortcut = new QShortcut(QKeySequence(kRefreshPrintersKey), this);
+    refreshShortcut->setAutoRepeat(false);
+    connect(refreshShortcut, &QShortcut::activated, m_recheckButton, &QPushButton::click);
 
     auto *paperLabel = new QLabel(QCoreApplication::translate("PhotoPrint", "Paper size:"), this);
     toolbar->addWidget(paperLabel);
@@ -6529,7 +6536,8 @@ void MainWindow::syncMediaTypes()
 
 void MainWindow::showPrinterAvailability(const QString &detail)
 {
-    QString hint = m_recheckButton->accessibleName();
+    const QString shortcut = QKeySequence(kRefreshPrintersKey).toString(QKeySequence::NativeText);
+    QString hint = QStringLiteral("%1 (%2)").arg(m_recheckButton->accessibleName(), shortcut);
     if (!detail.isEmpty())
         hint += QLatin1Char('\n') + detail;
     m_recheckButton->setToolTip(hint);

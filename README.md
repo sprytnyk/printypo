@@ -19,8 +19,8 @@ sheet up to the margin. A photo in a template cell has its own fit and fill
 buttons. Use **Adjust crop** to pan or zoom the photo inside the crop. Select
 a photo in the sidebar and press Delete to remove it from the project.
 
-Choose a printer, paper size and orientation at the top of the window. Use the
-refresh button beside the printer list to look for printers again. Choose
+Choose a printer, paper size and orientation at the top of the window. Press
+**Ctrl+R** or click the refresh button to update the printer list. Choose
 Automatic orientation to match the first photo on a blank page. Open
 **Print settings** to choose paper type, borderless printing, quality and colour.
 Use **Save PDF…** beside **Print** to export all pages, even without a printer.
