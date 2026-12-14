@@ -72,8 +72,9 @@ SubmitOutcome RealCupsBackend::submit(const QString &queue, const ExportArtifact
     else
         add(QStringLiteral("media-col"), ticket.mediaCollection);
     add(QStringLiteral("copies"), QString::number(ticket.copies));
-    // The PDF already matches the logical media size. Send the fit-to-page
-    // value from the ticket with the other job settings.
+    // Set scaling explicitly so the queue default cannot resize the PDF.
+    add(QStringLiteral("print-scaling"),
+        ticket.scaleToFit ? QStringLiteral("fit") : QStringLiteral("none"));
     add(QStringLiteral("fit-to-page"),
         ticket.scaleToFit ? QStringLiteral("true") : QStringLiteral("false"));
     add(QStringLiteral("job-name"), QStringLiteral("Printypo"));
@@ -91,8 +92,6 @@ SubmitOutcome RealCupsBackend::submit(const QString &queue, const ExportArtifact
         if (ticket.mediaCollection.isEmpty())
             add(QStringLiteral("media-type"), ticket.mediaTypeOption);
         add(QStringLiteral("print-color-mode"), ticket.colorOption);
-        add(QStringLiteral("print-scaling"),
-            ticket.scaleToFit ? QStringLiteral("fit") : QStringLiteral("none"));
     } else {
         add(QStringLiteral("media-type"), ticket.mediaTypeOption);
         add(QStringLiteral("cupsPrintQuality"), ticket.qualityOption);

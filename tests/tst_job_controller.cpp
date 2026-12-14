@@ -657,6 +657,7 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
              qPrintable(call.options.join(QLatin1Char(' '))));
     QVERIFY2(call.options.contains(QStringLiteral("fit-to-page=true")),
              qPrintable(call.options.join(QLatin1Char(' '))));
+    QVERIFY(call.options.contains(QStringLiteral("print-scaling=fit")));
     QVERIFY(call.options.contains(QStringLiteral("print-quality=3")));
     // The old code sent this invented option; it is not a CUPS keyword.
     for (const QString &option : call.options)
@@ -666,6 +667,7 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
     plain.result.jobId = 6;
     RealCupsBackend plainBackend(&plain);
     PrintTicket withoutDuplex = ticketFor(a4());
+    withoutDuplex.driverIdentity = QStringLiteral("unknown");
     withoutDuplex.duplexOption.clear();
     withoutDuplex.scaleToFit = false;
     QCOMPARE(plainBackend.submit(withoutDuplex.queueName, artifact, withoutDuplex).status,
@@ -674,6 +676,7 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
     for (const QString &option : plain.options)
         QVERIFY(!option.startsWith(QStringLiteral("Duplex=")));
     QVERIFY(plain.options.contains(QStringLiteral("fit-to-page=false")));
+    QVERIFY(plain.options.contains(QStringLiteral("print-scaling=none")));
 }
 
 void TestJobController::borderlessPlacementCoversThePage()
