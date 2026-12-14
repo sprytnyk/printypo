@@ -68,16 +68,14 @@ sudo apt install cmake ninja-build g++ qt6-base-dev \
   libcups2-dev zlib1g-dev poppler-utils librsvg2-bin
 ```
 
-Configure and run a development build.
+From the checkout, build and open Printypo.
 
 ```sh
-cmake --preset dev
-cmake --build --preset dev-app
-./build/dev/printypo
+make run
 ```
 
-The `dev-app` build preset compiles only the app and shares `build/dev` with
-the full development build. The `release` preset builds the app with tests
+The first run sets up `build/dev`. The command builds the app in the same
+directory as the test suite. The `release` preset builds the app with tests
 disabled. The scripts in `packaging/` build the DEB and AppImage.
 `packaging/printypo.spec` builds the Fedora RPM.
 
