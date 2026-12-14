@@ -28,8 +28,11 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QRandomGenerator>
+#include <QScopeGuard>
+#include <QScrollArea>
 #include <QSettings>
 #include <QSpinBox>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QtTest>
@@ -210,6 +213,7 @@ private slots:
     void livePreviewDoesNotMutate();
 
     void arrangePhotosInheritsWindowPalette();
+    void arrangePhotosRendersAppTheme();
     void alignGridPreservesFieldsAndCentres();
     void alignWarnsOnHeavyCropAndFullPhotoKeepsAll();
     void alignSinglePhotoCentresOnly();
@@ -1550,6 +1554,71 @@ void TestSheetUi::arrangePhotosInheritsWindowPalette()
     window.setPalette(palette);
     QCOMPARE(dialog.palette().color(QPalette::Window), dark);
     QCOMPARE(preview->grab().toImage().pixelColor(2, 2), dark);
+}
+
+void TestSheetUi::arrangePhotosRendersAppTheme()
+{
+    const QByteArray originalTheme = qgetenv("PHOTOPRINT_THEME");
+    const QPalette originalPalette = QApplication::palette();
+    const auto restore = qScopeGuard([&] {
+        if (originalTheme.isNull())
+            qunsetenv("PHOTOPRINT_THEME");
+        else
+            qputenv("PHOTOPRINT_THEME", originalTheme);
+        QApplication::setPalette(originalPalette);
+    });
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("theme.png"), QColor(90, 120, 150), QSize(200, 200));
+    const DocumentSnapshot document =
+        singlePage(a4(), {frameAt(photo, fileSha256(photo), 105.0, 148.5, 40.0, 40.0)});
+
+    for (const QByteArray &theme : {QByteArray(), QByteArray("light"), QByteArray("dark")}) {
+        if (theme.isNull()) {
+            qunsetenv("PHOTOPRINT_THEME");
+            QPalette desktopPalette = originalPalette;
+            desktopPalette.setColor(QPalette::Window, QColor(18, 18, 18));
+            QApplication::setPalette(desktopPalette);
+        } else {
+            qputenv("PHOTOPRINT_THEME", theme);
+        }
+        MainWindow window;
+        window.show();
+        QVERIFY(loadDocument(window, dir, document));
+        auto *inspector = window.findChild<QTabWidget *>(QStringLiteral("inspectorTabs"));
+        auto *page = window.findChild<QScrollArea *>(QStringLiteral("pageScroll"));
+        auto *arrange = window.findChild<QPushButton *>(QStringLiteral("alignPhotosButton"));
+        QVERIFY(inspector && page && arrange);
+        inspector->setCurrentWidget(page);
+        QVERIFY(arrange->isVisible() && arrange->isEnabled());
+
+        bool checked = false;
+        QTimer::singleShot(0, &window, [&] {
+            auto *dialog = QApplication::activeModalWidget();
+            QVERIFY(dialog);
+            const auto close = qScopeGuard([dialog] { dialog->close(); });
+            QCOMPARE(dialog->objectName(), QStringLiteral("sheetToolsDialog"));
+            const auto *tabs = dialog->findChild<QTabWidget *>(QStringLiteral("sheetToolsTabs"));
+            const auto *preview = dialog->findChild<SheetPreview *>();
+            QVERIFY(tabs && preview);
+            const auto *scroll = qobject_cast<QScrollArea *>(tabs->currentWidget());
+            QVERIFY(scroll);
+            const QWidget *settings = scroll->viewport();
+            const QImage rendered = dialog->grab().toImage();
+            const qreal scale = rendered.devicePixelRatio();
+            const QColor panel = window.palette().color(QPalette::ToolTipBase);
+            const QColor backdrop = window.palette().color(QPalette::Window);
+
+            checked = true;
+            QCOMPARE(rendered.pixelColor(QPoint(2, 2) * scale), panel);
+            QCOMPARE(rendered.pixelColor(settings->mapTo(dialog, QPoint(2, 2)) * scale), panel);
+            QCOMPARE(rendered.pixelColor(preview->mapTo(dialog, QPoint(2, 2)) * scale), backdrop);
+        });
+        QTest::mouseClick(arrange, Qt::LeftButton);
+        QVERIFY(checked);
+    }
 }
 
 void TestSheetUi::alignDoesNotClaimReplacement()

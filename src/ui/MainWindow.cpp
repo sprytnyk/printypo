@@ -275,10 +275,13 @@ QWidget#library { background: @hover; border-right: 1px solid @border; }
 QWidget#inspector { background: @panel; border-left: 1px solid @border; }
 QTabWidget#inspectorTabs::pane { border: none; }
 QTabWidget#inspectorTabs QScrollArea, QWidget#photoPanel, QWidget#slotPanel, QWidget#pagePanel, QWidget#elemPanel { background: @panel; border: none; }
-QTabWidget#inspectorTabs QTabBar::tab { background: transparent; color: @secondary; padding: 5px 9px; margin-right: 2px; border: none; border-bottom: 2px solid transparent; }
-QTabWidget#inspectorTabs QTabBar::tab:selected { color: @accent; border-bottom: 2px solid @accent; font-weight: 600; }
-QTabWidget#inspectorTabs QTabBar::tab:hover:!selected { color: @text; }
-QTabWidget#inspectorTabs QTabBar::tab:disabled { color: @disabled; }
+QTabWidget#sheetToolsTabs::pane { background: @panel; border: none; }
+QTabWidget#sheetToolsTabs QScrollArea, QWidget#sheetToolsPanel { background: @panel; border: none; }
+QWidget#sheetPreview { background: @window; selection-background-color: @primary; }
+QTabWidget#inspectorTabs QTabBar::tab, QTabWidget#sheetToolsTabs QTabBar::tab { background: transparent; color: @secondary; padding: 5px 9px; margin-right: 2px; border: none; border-bottom: 2px solid transparent; }
+QTabWidget#inspectorTabs QTabBar::tab:selected, QTabWidget#sheetToolsTabs QTabBar::tab:selected { color: @accent; border-bottom: 2px solid @accent; font-weight: 600; }
+QTabWidget#inspectorTabs QTabBar::tab:hover:!selected, QTabWidget#sheetToolsTabs QTabBar::tab:hover:!selected { color: @text; }
+QTabWidget#inspectorTabs QTabBar::tab:disabled, QTabWidget#sheetToolsTabs QTabBar::tab:disabled { color: @disabled; }
 QToolBar { background: @window; border: none; border-bottom: 1px solid @border; spacing: 7px; padding: 3px 10px; }
 QToolBar QLabel { color: @secondary; font-size: 11px; }
 QMenuBar { background: @window; color: @text; padding: 2px 4px; }

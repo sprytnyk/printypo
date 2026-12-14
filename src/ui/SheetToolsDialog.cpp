@@ -105,6 +105,8 @@ QRectF coverSource(const QImage &image, const QRectF &target)
 SheetPreview::SheetPreview(QWidget *parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("sheetPreview"));
+    setAttribute(Qt::WA_StyledBackground);
+    setAutoFillBackground(true);
     setMinimumWidth(240);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 }
@@ -157,7 +159,6 @@ QString SheetPreview::description() const
 void SheetPreview::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
-    painter.fillRect(rect(), palette().color(QPalette::Window));
     if (!m_sheet.isValid())
         return;
 
@@ -294,6 +295,7 @@ void SheetToolsDialog::buildBatchTab()
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
     auto *page = new QWidget(scroll);
+    page->setObjectName(QStringLiteral("sheetToolsPanel"));
     auto *v = new QVBoxLayout(page);
     v->setContentsMargins(4, 8, 4, 8);
     scroll->setWidget(page);
@@ -554,6 +556,7 @@ void SheetToolsDialog::buildAlignTab()
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
     auto *page = new QWidget(scroll);
+    page->setObjectName(QStringLiteral("sheetToolsPanel"));
     auto *v = new QVBoxLayout(page);
     v->setContentsMargins(4, 8, 4, 8);
     scroll->setWidget(page);
