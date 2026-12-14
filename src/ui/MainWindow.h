@@ -8,7 +8,6 @@
 #include "PageRenderer.h"
 #include "PagesPanel.h"
 #include "PaperCatalog.h"
-#include "PaperPresetStore.h"
 #include "PrinterCatalog.h"
 #include "ProjectStore.h"
 #include "RecoveryStore.h"
@@ -504,7 +503,6 @@ private slots:
     void savePortableCopy();
     void openProject();
     void printNow();
-    void showTrialSheet();
     void toggleAutoTone(bool enabled);
     void brightnessChanged(int value);
     /// The photograph's own rotation inside its frame. The slider, the quarter
@@ -763,7 +761,6 @@ private:
     QPushButton *m_originalButton = nullptr;
     QSpinBox *m_copiesSpin = nullptr;
     QPushButton *m_printButton = nullptr;
-    QPushButton *m_trialButton = nullptr;
     QPushButton *m_batchButton = nullptr;
     QPushButton *m_alignButton = nullptr;
     QComboBox *m_guidesCombo = nullptr;
@@ -885,7 +882,6 @@ private:
     bool m_printInProgress = false;
     QFutureWatcher<Result<JobResult>> *m_printWatcher = nullptr;
     QFutureWatcher<Result<ExportArtifact>> *m_pdfWatcher = nullptr;
-    PaperPresetStore m_presets;
     QString m_paperName;
     bool m_landscape = false;
     bool m_autoOrientation = false;

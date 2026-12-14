@@ -133,10 +133,6 @@
         <translation>Яскравість</translation>
     </message>
     <message>
-        <source>Test print</source>
-        <translation>Пробний друк</translation>
-    </message>
-    <message>
         <source>Width</source>
         <translation>Ширина</translation>
     </message>
@@ -396,34 +392,6 @@
         <source>Waiting to print.</source>
         <translation>Очікування друку.</translation>
     </message>
-    <message>
-        <source>Choose a photo for the test sheet.</source>
-        <translation>Виберіть фотографію для пробного аркуша.</translation>
-    </message>
-    <message>
-        <source>Pick the one you like best.</source>
-        <translation>Виберіть варіант, який вам найбільше подобається.</translation>
-    </message>
-    <message>
-        <source>Variant %1</source>
-        <translation>Варіант %1</translation>
-    </message>
-    <message>
-        <source>Print the test sheet</source>
-        <translation>Надрукувати пробний аркуш</translation>
-    </message>
-    <message>
-        <source>I use different ink</source>
-        <translation>Я використовую інше чорнило</translation>
-    </message>
-    <message>
-        <source>The test sheet has been sent. Look at the printout, then choose the one you like.</source>
-        <translation>Пробний аркуш надіслано на принтер. Перегляньте відбиток і виберіть найкращий варіант.</translation>
-    </message>
-    <message>
-        <source>The paper setting is saved.</source>
-        <translation>Налаштування паперу збережено.</translation>
-    </message>
     <message numerus="yes">
         <source>Print %n page</source>
         <translation>
@@ -629,10 +597,6 @@
         <translation>Не вдалося прочитати налаштування принтера.</translation>
     </message>
     <message>
-        <source>The paper setting cannot be saved.</source>
-        <translation>Не вдалося зберегти налаштування паперу.</translation>
-    </message>
-    <message>
         <source>The paper settings cannot be read.</source>
         <translation>Не вдалося прочитати налаштування паперу.</translation>
     </message>
@@ -655,14 +619,6 @@
     <message>
         <source>The paper could not be deleted.</source>
         <translation>Не вдалося видалити папір.</translation>
-    </message>
-    <message>
-        <source>There is nothing to try.</source>
-        <translation>Немає чого перевіряти.</translation>
-    </message>
-    <message>
-        <source>This paper is too small for the test sheet.</source>
-        <translation>Цей папір замалий для пробного аркуша.</translation>
     </message>
     <message>
         <source>New page</source>

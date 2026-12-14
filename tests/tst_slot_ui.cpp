@@ -5134,8 +5134,7 @@ void TestSlotUi::inspectorTabsHoldTheRightControls()
          {"fitButton", "fillButton", "cropButton", "deleteButton", "forwardButton",
           "backwardButton", "autoToneSwitch", "brightnessSlider", "originalButton",
           "imageRotationSlider", "imageRotateLeft", "imageRotateRight", "imageRotationReset",
-          "widthSpin", "heightSpin", "angleSpin", "replaceInSlotButton", "trialSheetButton",
-          "batchCopiesButton"}) {
+          "widthSpin", "heightSpin", "angleSpin", "replaceInSlotButton", "batchCopiesButton"}) {
         auto *widget = window.findChild<QWidget *>(QString::fromLatin1(name));
         QVERIFY2(widget, name);
         QVERIFY2(
@@ -5527,8 +5526,7 @@ void TestSlotUi::inspectorTabsFitAt1280By720()
                       view->slotRect(page.slotList.at(0).id).center().toPoint());
     checkTab(0);
     QScrollArea *photoScroll = scrollFor(0);
-    for (const char *name :
-         {"widthSpin", "heightSpin", "angleSpin", "trialSheetButton", "batchCopiesButton"}) {
+    for (const char *name : {"widthSpin", "heightSpin", "angleSpin", "batchCopiesButton"}) {
         auto *widget = window.findChild<QWidget *>(QString::fromLatin1(name));
         QVERIFY2(widget, name);
         photoScroll->ensureWidgetVisible(widget, 0, 16);
@@ -5854,9 +5852,9 @@ void TestSlotUi::inspectorControlsExistOnce()
 
     for (const char *name :
          {"inspectorTabs", "photoScroll", "slotScroll", "pageScroll", "fitButton", "cropButton",
-          "widthSpin", "heightSpin", "angleSpin", "trialSheetButton", "batchCopiesButton",
-          "addSlotButton", "dissolveLayoutButton", "slotAddPhotosButton", "slotRemoveButton",
-          "slotSizeValue", "slotPositionValue", "slotStateValue", "slotClipValue"}) {
+          "widthSpin", "heightSpin", "angleSpin", "batchCopiesButton", "addSlotButton",
+          "dissolveLayoutButton", "slotAddPhotosButton", "slotRemoveButton", "slotSizeValue",
+          "slotPositionValue", "slotStateValue", "slotClipValue"}) {
         const QList<QWidget *> found = window.findChildren<QWidget *>(QString::fromLatin1(name));
         QVERIFY2(found.size() == 1, qPrintable(QStringLiteral("%1 exists %2 times")
                                                    .arg(QString::fromLatin1(name))

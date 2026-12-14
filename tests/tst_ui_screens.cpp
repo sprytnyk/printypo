@@ -649,7 +649,7 @@ void TestUiScreens::captureInspectorTabs()
     QTest::qWait(150);
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-inspector-page-scrolled.png")));
 
-    // The end of the Fotó page: Méret, Próbanyomat and Sokszorosítás are reachable
+    // The end of the Fotó page: Méret and Sokszorosítás are reachable
     // by scrolling, not lost under the fold.
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(page.slotList.at(0).id).center().toPoint());

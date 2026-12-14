@@ -1,5 +1,4 @@
 #include "PaperCatalog.h"
-#include "PaperPresetStore.h"
 #include "PrintTicket.h"
 
 #include <QDir>
@@ -49,9 +48,7 @@ private slots:
     void nonFiniteSizesAreRejected();
     void settingsFailureIsNotSticky();
     void aConcurrentWriterIsRefused();
-    void corruptPresetFileIsNotOverwritten();
-    void corruptPresetEntriesAreRefused();
-    void printContextToleranceIsShared();
+    void paperSizeComparisonAllowsRounding();
 };
 
 void TestPaperCatalog::defaultsAreTheSixEverydayPapers()
@@ -720,185 +717,16 @@ void TestPaperCatalog::aConcurrentWriterIsRefused()
     QCOMPARE(store.all().size(), 1);
 }
 
-void TestPaperCatalog::corruptPresetFileIsNotOverwritten()
+void TestPaperCatalog::paperSizeComparisonAllowsRounding()
 {
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString path = QDir(dir.path()).filePath(QStringLiteral("presets.json"));
-    QFile file(path);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    file.write("{ this is not a preset list");
-    file.close();
-
-    PaperPresetStore presets(path);
-    const auto read = presets.readAll();
-    QVERIFY(!read.ok());
-    QCOMPARE(read.error().code, QStringLiteral("preset-corrupt"));
-
-    PaperPreset preset;
-    preset.id = QStringLiteral("a");
-    preset.context.queueName = QStringLiteral("DCPT730DW");
-    preset.context.physicalWidthMm = 100.0;
-    preset.context.physicalHeightMm = 150.0;
-    preset.context.logicalWidthMm = 101.6;
-    preset.context.logicalHeightMm = 152.4;
-    preset.paperEv = 0.05;
-    preset.savedAt = QDateTime::currentDateTimeUtc();
-    const auto saved = presets.save(preset);
-    QVERIFY(!saved.ok());
-    QCOMPARE(saved.error().code, QStringLiteral("preset-corrupt"));
-
-    // The damaged file is left in place; a successful save must not be the
-    // reason the user's old favourites disappear without a trace.
-    QVERIFY(file.open(QIODevice::ReadOnly));
-    QCOMPARE(file.readAll(), QByteArray("{ this is not a preset list"));
-}
-
-void TestPaperCatalog::corruptPresetEntriesAreRefused()
-{
-    // Each of these entries would have been read as a preset with an empty
-    // context, and an empty context matches a caller whose context was never
-    // filled in. That is a paper correction applied to a sheet that was never
-    // measured, so the entry is damage and the whole file is refused.
-    const QList<QByteArray> damaged = {
-        QByteArray(R"([{"paperEv":0.05}])"),
-        QByteArray(R"([{"id":"a"}])"),
-        QByteArray(R"([{"id":"a","context":[]}])"),
-        QByteArray(R"([{"id":"","context":{"queue":"DCPT730DW","physicalWidthMm":100,)"
-                   R"("physicalHeightMm":150,"logicalWidthMm":101.6,"logicalHeightMm":152.4}}])"),
-        QByteArray(R"([{"id":"a","context":{"physicalWidthMm":100,)"
-                   R"("physicalHeightMm":150,"logicalWidthMm":101.6,"logicalHeightMm":152.4}}])"),
-        QByteArray(
-            R"([{"id":"a","context":{"queue":"DCPT730DW","physicalWidthMm":100,)"
-            R"("physicalHeightMm":150,"logicalWidthMm":101.6,"logicalHeightMm":152.4}},null])"),
-    };
-
-    for (const QByteArray &content : damaged) {
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const QString path = QDir(dir.path()).filePath(QStringLiteral("presets.json"));
-        {
-            QFile file(path);
-            QVERIFY(file.open(QIODevice::WriteOnly));
-            QCOMPARE(file.write(content), qint64(content.size()));
-        }
-
-        PaperPresetStore presets(path);
-        const auto read = presets.readAll();
-        QVERIFY2(!read.ok(), content.constData());
-        QCOMPARE(read.error().code, QStringLiteral("preset-corrupt"));
-        // The plain accessor answers with nothing, so an unusable preset can
-        // never be matched against an unfilled context.
-        QVERIFY(presets.all().isEmpty());
-        QVERIFY(!presets.match(PrintContext{}).has_value());
-
-        PaperPreset preset;
-        preset.id = QStringLiteral("b");
-        preset.context.queueName = QStringLiteral("DCPT730DW");
-        preset.context.physicalWidthMm = 100.0;
-        preset.context.physicalHeightMm = 150.0;
-        preset.context.logicalWidthMm = 101.6;
-        preset.context.logicalHeightMm = 152.4;
-        const auto saved = presets.save(preset);
-        QVERIFY2(!saved.ok(), "a valid preset must not repair a damaged file");
-        QCOMPARE(saved.error().code, QStringLiteral("preset-corrupt"));
-
-        QFile file(path);
-        QVERIFY(file.open(QIODevice::ReadOnly));
-        QCOMPARE(file.readAll(), content);
-    }
-
-    // A well-formed entry is still read and matched, so the refusal is about the
-    // damage and not about refusing presets in general.
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    const QString path = QDir(dir.path()).filePath(QStringLiteral("presets.json"));
-    PaperPresetStore presets(path);
-
-    // And a preset without an environment is refused on the way in: writing it
-    // would make the store read its own file as damaged on the next start.
-    PaperPreset unusable;
-    unusable.id = QStringLiteral("d");
-    const auto refused = presets.save(unusable);
-    QVERIFY(!refused.ok());
-    QCOMPARE(refused.error().code, QStringLiteral("preset-context"));
-    QVERIFY(presets.readAll().ok());
-
-    PrintContext context;
-    context.queueName = QStringLiteral("DCPT730DW");
-    context.driverIdentity = QStringLiteral("brother-native");
-    context.physicalWidthMm = 100.0;
-    context.physicalHeightMm = 150.0;
-    context.logicalWidthMm = 101.6;
-    context.logicalHeightMm = 152.4;
-    PaperPreset good;
-    good.id = QStringLiteral("c");
-    good.context = context;
-    good.paperEv = 0.06;
-    QVERIFY(presets.save(good).ok());
-    const auto match = presets.match(context);
-    QVERIFY(match.has_value());
-    QCOMPARE(match->paperEv, 0.06);
-}
-
-void TestPaperCatalog::printContextToleranceIsShared()
-{
-    // One predicate decides whether two print environments are the same: the
-    // millimetre tolerance in sameMillimetres(), used by
-    // PrintContext::operator== and forwarded by PaperPresetStore.
-    PrintContext context;
-    context.queueName = QStringLiteral("DCPT730DW");
-    context.driverIdentity = QStringLiteral("brother-native");
-    context.physicalWidthMm = 101.6;
-    context.physicalHeightMm = 152.4;
-    context.logicalWidthMm = 101.6;
-    context.logicalHeightMm = 152.4;
-
-    // A JSON round trip and PPD parsing both add noise far below 0.01 mm.
     QVERIFY(sameMillimetres(101.6, 101.6041));
     QVERIFY(sameMillimetres(0.0, 0.0099));
     QVERIFY(!sameMillimetres(101.6, 101.62));
     QVERIFY(!sameMillimetres(0.0, 0.01));
-
-    PrintContext noisy = context;
-    noisy.physicalWidthMm += 0.0041;
-    noisy.logicalHeightMm -= 0.0041;
-    QVERIFY(noisy == context);
-    QVERIFY(samePrintContext(noisy, context));
-
-    PrintContext moved = context;
-    moved.logicalWidthMm += 0.02;
-    QVERIFY(!(moved == context));
-    QVERIFY(!samePrintContext(moved, context));
-
-    // Every millimetre field takes part, not only the physical width.
-    const auto perturbed = [&context](double PrintContext::*field) {
-        PrintContext copy = context;
-        copy.*field += 0.02;
-        return copy;
-    };
-    for (double PrintContext::*field :
-         {&PrintContext::physicalWidthMm, &PrintContext::physicalHeightMm,
-          &PrintContext::logicalWidthMm, &PrintContext::logicalHeightMm}) {
-        QVERIFY(!(perturbed(field) == context));
-        QVERIFY(!samePrintContext(perturbed(field), context));
-    }
-
-    // A finite context is reflexive.
-    QVERIFY(context == context);
-    QVERIFY(samePrintContext(context, context));
-
-    // Undeclared or corrupted measurements never match, not even themselves:
-    // a preset must not be applied to a sheet that was never measured.
     const double nan = std::numeric_limits<double>::quiet_NaN();
     const double inf = std::numeric_limits<double>::infinity();
-    for (const double value : {nan, inf, -inf}) {
-        QVERIFY(!sameMillimetres(value, value));
-        PrintContext broken = context;
-        broken.physicalWidthMm = value;
-        QVERIFY(!(broken == broken));
-        QVERIFY(!samePrintContext(broken, broken));
-    }
+    QVERIFY(!sameMillimetres(nan, nan));
+    QVERIFY(!sameMillimetres(inf, inf));
 }
 
 QTEST_GUILESS_MAIN(TestPaperCatalog)

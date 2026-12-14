@@ -49,8 +49,6 @@ add_library(printypo_core STATIC
   src/printing/JobJournal.cpp
   src/printing/CupsBackend.cpp
   src/printing/JobController.cpp
-  src/printing/TrialSheetBuilder.cpp
-  src/printing/PaperPresetStore.cpp
   src/printing/PaperCatalog.cpp
   src/document/PaperGeometry.cpp
   src/printing/LegacyPpdReader.cpp
@@ -158,8 +156,6 @@ if(BUILD_TESTING)
   printypo_test(tst_recovery)
   printypo_test(tst_tone_engine)
   printypo_test(tst_job_recovery)
-  printypo_test(tst_trial_sheet)
-  printypo_test(tst_paper_presets)
   printypo_test(tst_paper_catalog)
   printypo_test(tst_daily_flow)
   printypo_test(tst_collage_templates)

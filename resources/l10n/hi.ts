@@ -133,10 +133,6 @@
         <translation>चमक</translation>
     </message>
     <message>
-        <source>Test print</source>
-        <translation>परीक्षण प्रिंट</translation>
-    </message>
-    <message>
         <source>Width</source>
         <translation>चौड़ाई</translation>
     </message>
@@ -395,34 +391,6 @@
         <source>Waiting to print.</source>
         <translation>प्रिंट के लिए प्रतीक्षा।</translation>
     </message>
-    <message>
-        <source>Choose a photo for the test sheet.</source>
-        <translation>परीक्षण शीट के लिए एक फ़ोटो चुनें।</translation>
-    </message>
-    <message>
-        <source>Pick the one you like best.</source>
-        <translation>जो सबसे अच्छा लगे उसे चुनें।</translation>
-    </message>
-    <message>
-        <source>Variant %1</source>
-        <translation>रूप %1</translation>
-    </message>
-    <message>
-        <source>Print the test sheet</source>
-        <translation>परीक्षण शीट प्रिंट करें</translation>
-    </message>
-    <message>
-        <source>I use different ink</source>
-        <translation>मैं दूसरी स्याही लगाता हूँ</translation>
-    </message>
-    <message>
-        <source>The test sheet has been sent. Look at the printout, then choose the one you like.</source>
-        <translation>परीक्षण शीट भेज दी गई है। प्रिंट देखें, फिर पसंद वाला चुनें।</translation>
-    </message>
-    <message>
-        <source>The paper setting is saved.</source>
-        <translation>कागज़ की सेटिंग सहेज दी गई।</translation>
-    </message>
     <message numerus="yes">
         <source>Print %n page</source>
         <translation>
@@ -627,10 +595,6 @@
         <translation>प्रिंटर की सेटिंग पढ़ी नहीं जा सकती।</translation>
     </message>
     <message>
-        <source>The paper setting cannot be saved.</source>
-        <translation>कागज़ की सेटिंग सहेजी नहीं जा सकती।</translation>
-    </message>
-    <message>
         <source>The paper settings cannot be read.</source>
         <translation>कागज़ की सेटिंग पढ़ी नहीं जा सकती।</translation>
     </message>
@@ -653,14 +617,6 @@
     <message>
         <source>The paper could not be deleted.</source>
         <translation>कागज़ हटाया नहीं जा सका।</translation>
-    </message>
-    <message>
-        <source>There is nothing to try.</source>
-        <translation>आज़माने के लिए कुछ नहीं है।</translation>
-    </message>
-    <message>
-        <source>This paper is too small for the test sheet.</source>
-        <translation>यह कागज़ परीक्षण शीट के लिए बहुत छोटा है।</translation>
     </message>
     <message>
         <source>New page</source>

@@ -472,24 +472,4 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
     return ticket;
 }
 
-PrintContext PrinterAdapter::contextFor(const PrintTicket &ticket)
-{
-    PrintContext context;
-    context.queueName = ticket.queueName;
-    context.driverIdentity = ticket.driverIdentity;
-    context.ppdFingerprint = ticket.ppdFingerprint;
-    context.pageSizeOption = ticket.pageSizeOption;
-    context.mediaTypeOption = ticket.mediaTypeOption;
-    context.qualityOption = ticket.qualityOption;
-    context.ippPrintQuality = ticket.ippPrintQuality;
-    context.colorOption = ticket.colorOption;
-    context.physicalWidthMm = ticket.geometry.physicalSizeMm().width();
-    context.physicalHeightMm = ticket.geometry.physicalSizeMm().height();
-    context.logicalWidthMm = ticket.geometry.logicalSizeMm().width();
-    context.logicalHeightMm = ticket.geometry.logicalSizeMm().height();
-    context.landscape = ticket.geometry.landscape;
-    context.borderless = ticket.geometry.borderless;
-    return context;
-}
-
 } // namespace pp

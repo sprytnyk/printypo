@@ -59,9 +59,9 @@ struct Frame {
     PhotoTone tone;         ///< image component suggested by the tone engine
     bool autoTone = false;
     double brightness = 0.0;    ///< manual offset in EV, -0.5 .. +0.5
-    bool paperOverride = false; ///< trial variants carry their own paper tone
+    bool paperOverride = false; ///< legacy project frames can override the paper tone
     double paperEv = 0.0;
-    QString label; ///< optional number on a trial sheet
+    QString label; ///< optional number stored by older projects
     /// Empty for a free frame. Otherwise the slot on the page whose cell clips
     /// this frame. The slot is a clipping window, not a box that owns the
     /// photograph: the frame keeps its own centre, size and angle, so the photo
@@ -308,11 +308,8 @@ struct Page {
     QList<Frame> frames;
     CutGuides cutGuides = CutGuides::None;
     BorderlessOverride borderlessOverride = BorderlessOverride::Auto;
-    /// The slots of one laid-out page, in fill order. Empty means a free canvas:
-    /// every existing project, every batch sheet and every trial sheet lands
-    /// here, and a free-canvas page serialises exactly as it did before slots
-    /// existed. The field is not called `slots` because Qt reserves that word as
-    /// a macro in every translation unit that includes a QObject header.
+    /// Cells in fill order. Free pages, including batch sheets, leave this list
+    /// empty and serialise without a layout. Qt reserves the name `slots`.
     QList<Slot> slotList;
     SlotStyle slotStyle;
     /// Catalogue id of the applied layout. A label only: it is never resolved
@@ -361,13 +358,13 @@ CutGuides cutGuidesFromKey(const QString &key);
 QString borderlessOverrideKey(BorderlessOverride value);
 BorderlessOverride borderlessOverrideFromKey(const QString &key);
 
-/// Document-wide colour recipe. The image component is taken per frame from
-/// `effectiveTone`; the paper component is added once at export.
+/// Document colour settings. Preview and export get each photo's tone from
+/// effectiveTone(). Older projects can also store a paper exposure adjustment.
 struct ColorRecipe {
     int version = 1;
     bool autoEnhance = false;
     PhotoTone tone;
-    double paperStrength = 0.0; ///< paper component, still zero in slices 1-6
+    double paperStrength = 0.0; ///< paper exposure stored by older projects
     /// Output is rendered as neutral grey: luminance in linear space, before
     /// the sRGB conversion, so preview and PDF agree.
     bool grayscale = false;
@@ -375,26 +372,17 @@ struct ColorRecipe {
     QByteArray digest() const;
 };
 
-/// Clamps the recipe values that can arrive from a project file. The renderer
-/// applies the paper component as std::pow(2, paperStrength) to every pixel, so
-/// nothing outside these bounds may pass. The preview clamps in MainWindow; the
-/// renderer clamps again at its own boundary, because a crafted preset or a
-/// caller that filled the value in directly would otherwise print a page the
-/// preview never showed.
+/// The legacy paper adjustment uses 2 raised to this exposure value. Preview
+/// and export clamp it to keep bad values in project files out of the renderer.
 constexpr double kMaxPaperEv = 0.5;
 
-/// Range of the trial sheet's paper steps. The builder offers these values and
-/// the project loader clamps loaded frames to them, so one constant decides
-/// both sides of that round trip.
+/// Paper exposure range used by the trial variants in older projects.
 constexpr double kTrialPaperEv = 0.12;
 
 inline ColorRecipe sanitiseRecipe(ColorRecipe recipe)
 {
     recipe.tone = sanitiseTone(recipe.tone);
-    // Same rule as the tone above: a non-finite paper component is corruption,
-    // not a direction to saturate towards, so it becomes neutral instead of the
-    // strongest cast. A finite value is clamped, because an extreme one is a
-    // request that has an obvious nearest allowed value.
+    // Non-finite exposure values use zero. Finite values are clamped.
     recipe.paperStrength = std::isfinite(recipe.paperStrength)
                                ? std::clamp(recipe.paperStrength, -kMaxPaperEv, kMaxPaperEv)
                                : 0.0;

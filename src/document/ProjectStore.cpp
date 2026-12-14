@@ -30,9 +30,7 @@ namespace {
 
 const QString kProjectFormat = QStringLiteral("printypo-project");
 
-/// The trial sheet offers only steps up to kTrialPaperEv, and this loader clamps
-/// to the same range, so a crafted project cannot drive a cell to black or blown
-/// out through the paper exposure.
+/// Keep the original bounds when reading a legacy paper adjustment.
 double clampTrialPaperEv(double ev)
 {
     // std::clamp passes NaN through, and a NaN here poisons every pixel.
@@ -461,8 +459,7 @@ QJsonObject frameToJson(const Frame &frame, const QString &projectDir, const QSt
         object.insert(QStringLiteral("slotId"), frame.slotId);
     object.insert(QStringLiteral("autoTone"), frame.autoTone);
     object.insert(QStringLiteral("brightness"), frame.brightness);
-    // Trial sheets number their variants and carry their own paper tone; both
-    // are part of the page the user sees, so both have to survive a save.
+    // Keep saved frame labels and paper adjustments on a round trip.
     object.insert(QStringLiteral("label"), frame.label);
     object.insert(QStringLiteral("paperOverride"), frame.paperOverride);
     object.insert(QStringLiteral("paperEv"), frame.paperEv);

@@ -133,10 +133,6 @@
         <translation>Luminosità</translation>
     </message>
     <message>
-        <source>Test print</source>
-        <translation>Stampa di prova</translation>
-    </message>
-    <message>
         <source>Width</source>
         <translation>Larghezza</translation>
     </message>
@@ -395,34 +391,6 @@
         <source>Waiting to print.</source>
         <translation>In attesa di stampa.</translation>
     </message>
-    <message>
-        <source>Choose a photo for the test sheet.</source>
-        <translation>Scegli una foto per il foglio di prova.</translation>
-    </message>
-    <message>
-        <source>Pick the one you like best.</source>
-        <translation>Scegli quella che ti piace di più.</translation>
-    </message>
-    <message>
-        <source>Variant %1</source>
-        <translation>Variante %1</translation>
-    </message>
-    <message>
-        <source>Print the test sheet</source>
-        <translation>Stampa il foglio di prova</translation>
-    </message>
-    <message>
-        <source>I use different ink</source>
-        <translation>Uso un altro inchiostro</translation>
-    </message>
-    <message>
-        <source>The test sheet has been sent. Look at the printout, then choose the one you like.</source>
-        <translation>Il foglio di prova è stato inviato. Guarda la stampa e scegli quella che preferisci.</translation>
-    </message>
-    <message>
-        <source>The paper setting is saved.</source>
-        <translation>L&apos;impostazione della carta è stata salvata.</translation>
-    </message>
     <message numerus="yes">
         <source>Print %n page</source>
         <translation>
@@ -627,10 +595,6 @@
         <translation>Non riusciamo a leggere le impostazioni della stampante.</translation>
     </message>
     <message>
-        <source>The paper setting cannot be saved.</source>
-        <translation>Non è possibile salvare l&apos;impostazione della carta.</translation>
-    </message>
-    <message>
         <source>The paper settings cannot be read.</source>
         <translation>Non è possibile leggere le impostazioni della carta.</translation>
     </message>
@@ -653,14 +617,6 @@
     <message>
         <source>The paper could not be deleted.</source>
         <translation>Non è stato possibile eliminare la carta.</translation>
-    </message>
-    <message>
-        <source>There is nothing to try.</source>
-        <translation>Non c&apos;è niente da provare.</translation>
-    </message>
-    <message>
-        <source>This paper is too small for the test sheet.</source>
-        <translation>Questa carta è troppo piccola per il foglio di prova.</translation>
     </message>
     <message>
         <source>New page</source>

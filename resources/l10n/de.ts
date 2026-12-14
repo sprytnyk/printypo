@@ -133,10 +133,6 @@
         <translation>Helligkeit</translation>
     </message>
     <message>
-        <source>Test print</source>
-        <translation>Probedruck</translation>
-    </message>
-    <message>
         <source>Width</source>
         <translation>Breite</translation>
     </message>
@@ -395,34 +391,6 @@
         <source>Waiting to print.</source>
         <translation>Wartet auf den Druck.</translation>
     </message>
-    <message>
-        <source>Choose a photo for the test sheet.</source>
-        <translation>Wählen Sie ein Foto für das Probeblatt.</translation>
-    </message>
-    <message>
-        <source>Pick the one you like best.</source>
-        <translation>Wählen Sie, was Ihnen am besten gefällt.</translation>
-    </message>
-    <message>
-        <source>Variant %1</source>
-        <translation>Variante %1</translation>
-    </message>
-    <message>
-        <source>Print the test sheet</source>
-        <translation>Probeblatt drucken</translation>
-    </message>
-    <message>
-        <source>I use different ink</source>
-        <translation>Ich nutze andere Tinte</translation>
-    </message>
-    <message>
-        <source>The test sheet has been sent. Look at the printout, then choose the one you like.</source>
-        <translation>Das Probeblatt wurde gesendet. Sehen Sie sich den Ausdruck an und wählen Sie.</translation>
-    </message>
-    <message>
-        <source>The paper setting is saved.</source>
-        <translation>Die Papiereinstellung ist gespeichert.</translation>
-    </message>
     <message numerus="yes">
         <source>Print %n page</source>
         <translation>
@@ -627,10 +595,6 @@
         <translation>Die Druckereinstellungen lassen sich nicht lesen.</translation>
     </message>
     <message>
-        <source>The paper setting cannot be saved.</source>
-        <translation>Die Papiereinstellung kann nicht gespeichert werden.</translation>
-    </message>
-    <message>
         <source>The paper settings cannot be read.</source>
         <translation>Die Papiereinstellungen lassen sich nicht lesen.</translation>
     </message>
@@ -653,14 +617,6 @@
     <message>
         <source>The paper could not be deleted.</source>
         <translation>Das Papier konnte nicht gelöscht werden.</translation>
-    </message>
-    <message>
-        <source>There is nothing to try.</source>
-        <translation>Es gibt nichts auszuprobieren.</translation>
-    </message>
-    <message>
-        <source>This paper is too small for the test sheet.</source>
-        <translation>Dieses Papier ist zu klein für das Probeblatt.</translation>
     </message>
     <message>
         <source>New page</source>

@@ -133,10 +133,6 @@
         <translation>明るさ</translation>
     </message>
     <message>
-        <source>Test print</source>
-        <translation>試し印刷</translation>
-    </message>
-    <message>
         <source>Width</source>
         <translation>幅</translation>
     </message>
@@ -394,34 +390,6 @@
         <source>Waiting to print.</source>
         <translation>印刷待ちです。</translation>
     </message>
-    <message>
-        <source>Choose a photo for the test sheet.</source>
-        <translation>試し印刷用の写真を選んでください。</translation>
-    </message>
-    <message>
-        <source>Pick the one you like best.</source>
-        <translation>いちばん気に入ったものを選んでください。</translation>
-    </message>
-    <message>
-        <source>Variant %1</source>
-        <translation>パターン %1</translation>
-    </message>
-    <message>
-        <source>Print the test sheet</source>
-        <translation>試し印刷を印刷</translation>
-    </message>
-    <message>
-        <source>I use different ink</source>
-        <translation>別のインクを使う</translation>
-    </message>
-    <message>
-        <source>The test sheet has been sent. Look at the printout, then choose the one you like.</source>
-        <translation>試し印刷を送信しました。プリントを見て、気に入ったものを選んでください。</translation>
-    </message>
-    <message>
-        <source>The paper setting is saved.</source>
-        <translation>用紙の設定を保存しました。</translation>
-    </message>
     <message numerus="yes">
         <source>Print %n page</source>
         <translation>
@@ -625,10 +593,6 @@
         <translation>プリンターの設定を読み取れません。</translation>
     </message>
     <message>
-        <source>The paper setting cannot be saved.</source>
-        <translation>用紙の設定を保存できません。</translation>
-    </message>
-    <message>
         <source>The paper settings cannot be read.</source>
         <translation>用紙設定を読み取れません。</translation>
     </message>
@@ -651,14 +615,6 @@
     <message>
         <source>The paper could not be deleted.</source>
         <translation>用紙を削除できませんでした。</translation>
-    </message>
-    <message>
-        <source>There is nothing to try.</source>
-        <translation>試せるものがありません。</translation>
-    </message>
-    <message>
-        <source>This paper is too small for the test sheet.</source>
-        <translation>この用紙は試し印刷には小さすぎます。</translation>
     </message>
     <message>
         <source>New page</source>

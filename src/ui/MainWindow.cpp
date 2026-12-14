@@ -17,7 +17,6 @@
 #include "TextGeometry.h"
 #include "ToneEngine.h"
 #include "Translation.h"
-#include "TrialSheetBuilder.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -3386,14 +3385,6 @@ void MainWindow::buildUi()
     m_resolutionHint->setProperty("warning", true);
     photoLayout->addWidget(m_resolutionHint);
 
-    m_trialButton =
-        new QPushButton(QCoreApplication::translate("Printypo", "Test print"), photoTab);
-    m_trialButton->setObjectName(QStringLiteral("trialSheetButton"));
-    photoLayout->addWidget(m_trialButton);
-    connect(m_trialButton, &QPushButton::clicked, this, &MainWindow::showTrialSheet);
-
-    // Many identical copies of the selected photograph. It sits under the test
-    // sheet because both answer "how will this photo come out of the printer".
     m_batchButton =
         new QPushButton(QCoreApplication::translate("Printypo", "Duplicate…"), photoTab);
     m_batchButton->setObjectName(QStringLiteral("batchCopiesButton"));
@@ -6738,7 +6729,6 @@ void MainWindow::exportPdf(bool allPages)
                 options.contentScale = placement.scale;
                 options.contentOffsetMm = placement.offsetMm;
             }
-            document.recipe.paperStrength = m_presets.paperCorrection(ticket.value());
         }
     }
     statusBar()->showMessage(QCoreApplication::translate("Printypo", "Processing…"));
@@ -7049,14 +7039,12 @@ void MainWindow::printNow()
         return;
     }
 
-    PrintTicket value = ticket.value();
-    document.recipe.paperStrength = m_presets.paperCorrection(value);
     // Ask before the spool is written and before CUPS sees anything: a No must
     // leave no trace, and the printed marks are the one thing a person may not
     // expect from a layout tool.
     if (!confirmCutGuides(document))
         return;
-    submitPrint(document, value);
+    submitPrint(document, ticket.value());
 }
 
 void MainWindow::submitPrint(const DocumentSnapshot &document, const PrintTicket &ticket)
@@ -7086,131 +7074,6 @@ void MainWindow::submitPrint(const DocumentSnapshot &document, const PrintTicket
     });
     watcher->setFuture(QtConcurrent::run(
         [this, document, ticket] { return m_jobController->start(document, ticket); }));
-}
-
-void MainWindow::showTrialSheet()
-{
-    if (!projectPrintGeometryConsistent(m_controller.document())) {
-        showProblem(QCoreApplication::translate(
-            "Printypo", "The pages use different paper or orientation. Make them the same."));
-        return;
-    }
-    if (!projectBorderlessConsistent(m_controller.document())) {
-        showProblem(QCoreApplication::translate(
-            "Printypo", "The pages differ in borderless printing. Make them the same."));
-        return;
-    }
-    const std::optional<Frame> frame = selectedFrame();
-    if (!frame) {
-        showProblem(QCoreApplication::translate("Printypo", "Choose a photo for the test sheet."));
-        return;
-    }
-    if (m_queue.isEmpty()) {
-        showProblem(QCoreApplication::translate("Printypo", "Choose a printer."));
-        return;
-    }
-    const PrinterCapabilities *capabilities = printerByQueue(m_queue);
-    if (!capabilities) {
-        showProblem(QCoreApplication::translate("Printypo", "Printer unavailable."));
-        return;
-    }
-    const DocumentSnapshot document = m_controller.document();
-    const Page &page = document.pages.at(document.currentPage);
-    PrintSelection selection;
-    selection.queueName = m_queue;
-    selection.paper = page.paper;
-    selection.mediaTypeOption = m_mediaTypeCombo->currentData().toString();
-    selection.landscape = page.landscape;
-    selection.borderless = wantBorderless(page);
-    selection.fineQuality = document.fineQuality;
-    selection.draftQuality = document.draftQuality;
-    selection.color = !document.recipe.grayscale;
-    const auto ticket = PrinterAdapter::resolve(*capabilities, selection);
-    if (!ticket) {
-        showProblem(ticket.error().message);
-        return;
-    }
-    const PrintContext context = m_presets.contextForCurrentInk(ticket.value());
-    const auto built = TrialSheetBuilder::build(document, frame->id, context);
-    if (!built) {
-        showProblem(built.error().message);
-        return;
-    }
-    const TrialSheet sheet = built.value();
-
-    ImageStore store;
-    PageRenderer renderer(store);
-    RenderOptions trialOptions;
-    trialOptions.sourceMaxDimension = 1200;
-    const auto rendered = renderer.renderPage(sheet.document, 0, 110.0, {}, trialOptions);
-    if (!rendered) {
-        showProblem(rendered.error().message);
-        return;
-    }
-
-    QDialog dialog(this);
-    dialog.setWindowTitle(QCoreApplication::translate("Printypo", "Test print"));
-    auto *layout = new QVBoxLayout(&dialog);
-    layout->addWidget(new QLabel(
-        QCoreApplication::translate("Printypo", "Pick the one you like best."), &dialog));
-    auto *image = new QLabel(&dialog);
-    image->setPixmap(
-        QPixmap::fromImage(rendered.value().scaledToWidth(640, Qt::SmoothTransformation)));
-    layout->addWidget(image);
-    auto *choice = new QComboBox(&dialog);
-    for (const TrialVariant &variant : sheet.variants)
-        choice->addItem(QCoreApplication::translate("Printypo", "Variant %1").arg(variant.number),
-                        variant.paperEv);
-    layout->addWidget(choice);
-
-    auto *feedback = new QLabel(&dialog);
-    feedback->setWordWrap(true);
-    layout->addWidget(feedback);
-
-    auto *buttons =
-        new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
-    QPushButton *printTrial =
-        buttons->addButton(QCoreApplication::translate("Printypo", "Print the test sheet"),
-                           QDialogButtonBox::ActionRole);
-    QPushButton *otherInk =
-        buttons->addButton(QCoreApplication::translate("Printypo", "I use different ink"),
-                           QDialogButtonBox::ActionRole);
-    connect(printTrial, &QPushButton::clicked, &dialog,
-            [this, &dialog, &feedback, &sheet, &ticket] {
-                PrintTicket trialTicket = ticket.value();
-                trialTicket.copies = 1;
-                trialTicket.firstPage = 1;
-                trialTicket.lastPage = 1;
-                submitPrint(sheet.document, trialTicket);
-                feedback->setText(QCoreApplication::translate(
-                    "Printypo", "The test sheet has been sent. Look at the printout, then choose "
-                                "the one you like."));
-            });
-    bool differentInk = false;
-    connect(otherInk, &QPushButton::clicked, &dialog, [&differentInk, otherInk] {
-        differentInk = true;
-        otherInk->setEnabled(false);
-    });
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    layout->addWidget(buttons);
-
-    if (dialog.exec() != QDialog::Accepted)
-        return;
-
-    PaperPreset preset;
-    preset.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    preset.context = context;
-    preset.paperEv = choice->currentData().toDouble();
-    preset.label = choice->currentText();
-    preset.savedAt = QDateTime::currentDateTimeUtc();
-    const auto saved = m_presets.save(preset, differentInk);
-    if (!saved) {
-        showProblem(saved.error().message);
-        return;
-    }
-    statusBar()->showMessage(QCoreApplication::translate("Printypo", "The paper setting is saved."),
-                             5000);
 }
 
 void MainWindow::updatePrintButton()

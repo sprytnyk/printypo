@@ -1,6 +1,5 @@
 #include "AppSettings.h"
 #include "MainWindow.h"
-#include "PaperPresetStore.h"
 
 #include <QComboBox>
 #include <QDir>
@@ -189,8 +188,6 @@ void TestWindowSmoke::rememberedChoicesComeBack()
     configureSettings();
     const QDir config(profile.filePath(QStringLiteral("sprytnyk.dev/Printypo")));
     QCOMPARE(QSettings().fileName(), config.filePath(QStringLiteral("Printypo.ini")));
-    QCOMPARE(PaperPresetStore::defaultPath(),
-             config.filePath(QStringLiteral("paper-presets.json")));
 
     {
         MainWindow window;

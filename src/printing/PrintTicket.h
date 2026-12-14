@@ -108,50 +108,11 @@ struct PrintTicket {
     bool scaleToFit = false;
 };
 
-/// The one millimetre comparison used for print-context identity. PPD parsing
-/// and a JSON round trip both add sub-0.01 mm noise, so two contexts describe
-/// the same queue even when the driver reports 101.59999 instead of 101.6. A
-/// non-finite value never compares equal, not even to itself: an unset or
-/// corrupted dimension must not look like a known sheet.
+/// Treat sizes within 0.01 mm as equal to allow for rounding.
 inline bool sameMillimetres(double a, double b)
 {
     return std::isfinite(a) && std::isfinite(b) && std::abs(a - b) < 0.01;
 }
-
-/// Identity of the print environment a paper preset belongs to.
-struct PrintContext {
-    QString queueName;
-    QString driverIdentity;
-    QString ppdFingerprint;
-    QString pageSizeOption;
-    QString mediaTypeOption;
-    QString qualityOption;
-    int ippPrintQuality = 0;
-    QString colorOption;
-    QString inkIdentity = QStringLiteral("unknown");
-    double physicalWidthMm = 0.0;
-    double physicalHeightMm = 0.0;
-    double logicalWidthMm = 0.0;
-    double logicalHeightMm = 0.0;
-    bool landscape = false;
-    bool borderless = false;
-
-    /// Millimetre values go through sameMillimetres(), the single tolerance
-    /// predicate shared with PaperPresetStore::samePrintContext().
-    bool operator==(const PrintContext &other) const
-    {
-        return queueName == other.queueName && driverIdentity == other.driverIdentity &&
-               ppdFingerprint == other.ppdFingerprint && pageSizeOption == other.pageSizeOption &&
-               mediaTypeOption == other.mediaTypeOption && qualityOption == other.qualityOption &&
-               ippPrintQuality == other.ippPrintQuality && colorOption == other.colorOption &&
-               inkIdentity == other.inkIdentity &&
-               sameMillimetres(physicalWidthMm, other.physicalWidthMm) &&
-               sameMillimetres(physicalHeightMm, other.physicalHeightMm) &&
-               sameMillimetres(logicalWidthMm, other.logicalWidthMm) &&
-               sameMillimetres(logicalHeightMm, other.logicalHeightMm) &&
-               landscape == other.landscape && borderless == other.borderless;
-    }
-};
 
 class PrinterAdapter
 {
@@ -165,7 +126,6 @@ public:
 
     static Result<PrintTicket> resolve(const PrinterCapabilities &capabilities,
                                        const PrintSelection &selection);
-    static PrintContext contextFor(const PrintTicket &ticket);
 };
 
 } // namespace pp

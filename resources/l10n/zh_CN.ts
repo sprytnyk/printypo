@@ -133,10 +133,6 @@
         <translation>亮度</translation>
     </message>
     <message>
-        <source>Test print</source>
-        <translation>试印</translation>
-    </message>
-    <message>
         <source>Width</source>
         <translation>宽度</translation>
     </message>
@@ -394,34 +390,6 @@
         <source>Waiting to print.</source>
         <translation>等待打印。</translation>
     </message>
-    <message>
-        <source>Choose a photo for the test sheet.</source>
-        <translation>请为试印选择一个照片。</translation>
-    </message>
-    <message>
-        <source>Pick the one you like best.</source>
-        <translation>选择你最喜欢的一个。</translation>
-    </message>
-    <message>
-        <source>Variant %1</source>
-        <translation>第 %1 种</translation>
-    </message>
-    <message>
-        <source>Print the test sheet</source>
-        <translation>打印试印页</translation>
-    </message>
-    <message>
-        <source>I use different ink</source>
-        <translation>我换了墨水</translation>
-    </message>
-    <message>
-        <source>The test sheet has been sent. Look at the printout, then choose the one you like.</source>
-        <translation>试印页已发送。查看打印结果后选择你喜欢的。</translation>
-    </message>
-    <message>
-        <source>The paper setting is saved.</source>
-        <translation>纸张设置已保存。</translation>
-    </message>
     <message numerus="yes">
         <source>Print %n page</source>
         <translation>
@@ -625,10 +593,6 @@
         <translation>无法读取打印机设置。</translation>
     </message>
     <message>
-        <source>The paper setting cannot be saved.</source>
-        <translation>无法保存纸张设置。</translation>
-    </message>
-    <message>
         <source>The paper settings cannot be read.</source>
         <translation>无法读取纸张设置。</translation>
     </message>
@@ -651,14 +615,6 @@
     <message>
         <source>The paper could not be deleted.</source>
         <translation>纸张删除失败。</translation>
-    </message>
-    <message>
-        <source>There is nothing to try.</source>
-        <translation>没有可试印的内容。</translation>
-    </message>
-    <message>
-        <source>This paper is too small for the test sheet.</source>
-        <translation>这种纸张对于试印页来说太小。</translation>
     </message>
     <message>
         <source>New page</source>

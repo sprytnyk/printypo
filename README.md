@@ -44,8 +44,7 @@ queue to check or cancel your active jobs.
 The app starts in English. Choose another language under File > Language.
 Help > About checks GitHub for a new release when you open it.
 
-Printypo stores preferences in `~/.config/sprytnyk.dev/Printypo/Printypo.ini`
-and paper calibration presets in `paper-presets.json` in the same directory.
+Printypo stores preferences in `~/.config/sprytnyk.dev/Printypo/Printypo.ini`.
 If `XDG_CONFIG_HOME` is set, Printypo uses it in place of `~/.config`.
 
 ## Install

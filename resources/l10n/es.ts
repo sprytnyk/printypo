@@ -133,10 +133,6 @@
         <translation>Brillo</translation>
     </message>
     <message>
-        <source>Test print</source>
-        <translation>Impresión de prueba</translation>
-    </message>
-    <message>
         <source>Width</source>
         <translation>Ancho</translation>
     </message>
@@ -395,34 +391,6 @@
         <source>Waiting to print.</source>
         <translation>En espera de imprimir.</translation>
     </message>
-    <message>
-        <source>Choose a photo for the test sheet.</source>
-        <translation>Elige una foto para la hoja de prueba.</translation>
-    </message>
-    <message>
-        <source>Pick the one you like best.</source>
-        <translation>Elige la que más te guste.</translation>
-    </message>
-    <message>
-        <source>Variant %1</source>
-        <translation>Variante %1</translation>
-    </message>
-    <message>
-        <source>Print the test sheet</source>
-        <translation>Imprimir la hoja de prueba</translation>
-    </message>
-    <message>
-        <source>I use different ink</source>
-        <translation>Uso otra tinta</translation>
-    </message>
-    <message>
-        <source>The test sheet has been sent. Look at the printout, then choose the one you like.</source>
-        <translation>La hoja de prueba se ha enviado. Mira la impresión y elige la que te guste.</translation>
-    </message>
-    <message>
-        <source>The paper setting is saved.</source>
-        <translation>El ajuste de papel se ha guardado.</translation>
-    </message>
     <message numerus="yes">
         <source>Print %n page</source>
         <translation>
@@ -627,10 +595,6 @@
         <translation>No podemos leer los ajustes de la impresora.</translation>
     </message>
     <message>
-        <source>The paper setting cannot be saved.</source>
-        <translation>No se puede guardar el ajuste de papel.</translation>
-    </message>
-    <message>
         <source>The paper settings cannot be read.</source>
         <translation>No se pueden leer los ajustes de papel.</translation>
     </message>
@@ -653,14 +617,6 @@
     <message>
         <source>The paper could not be deleted.</source>
         <translation>No se pudo eliminar el papel.</translation>
-    </message>
-    <message>
-        <source>There is nothing to try.</source>
-        <translation>No hay nada que probar.</translation>
-    </message>
-    <message>
-        <source>This paper is too small for the test sheet.</source>
-        <translation>Este papel es demasiado pequeño para la hoja de prueba.</translation>
     </message>
     <message>
         <source>New page</source>

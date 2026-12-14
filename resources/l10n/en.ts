@@ -133,10 +133,6 @@
         <translation>Brightness</translation>
     </message>
     <message>
-        <source>Test print</source>
-        <translation>Test print</translation>
-    </message>
-    <message>
         <source>Width</source>
         <translation>Width</translation>
     </message>
@@ -395,34 +391,6 @@
         <source>Waiting to print.</source>
         <translation>Waiting to print.</translation>
     </message>
-    <message>
-        <source>Choose a photo for the test sheet.</source>
-        <translation>Choose a photo for the test sheet.</translation>
-    </message>
-    <message>
-        <source>Pick the one you like best.</source>
-        <translation>Pick the one you like best.</translation>
-    </message>
-    <message>
-        <source>Variant %1</source>
-        <translation>Variant %1</translation>
-    </message>
-    <message>
-        <source>Print the test sheet</source>
-        <translation>Print the test sheet</translation>
-    </message>
-    <message>
-        <source>I use different ink</source>
-        <translation>I use different ink</translation>
-    </message>
-    <message>
-        <source>The test sheet has been sent. Look at the printout, then choose the one you like.</source>
-        <translation>The test sheet has been sent. Look at the printout, then choose the one you like.</translation>
-    </message>
-    <message>
-        <source>The paper setting is saved.</source>
-        <translation>The paper setting is saved.</translation>
-    </message>
     <message numerus="yes">
         <source>Print %n page</source>
         <translation>
@@ -627,10 +595,6 @@
         <translation>We cannot read the printer settings.</translation>
     </message>
     <message>
-        <source>The paper setting cannot be saved.</source>
-        <translation>The paper setting cannot be saved.</translation>
-    </message>
-    <message>
         <source>The paper settings cannot be read.</source>
         <translation>The paper settings cannot be read.</translation>
     </message>
@@ -653,14 +617,6 @@
     <message>
         <source>The paper could not be deleted.</source>
         <translation>The paper could not be deleted.</translation>
-    </message>
-    <message>
-        <source>There is nothing to try.</source>
-        <translation>There is nothing to try.</translation>
-    </message>
-    <message>
-        <source>This paper is too small for the test sheet.</source>
-        <translation>This paper is too small for the test sheet.</translation>
     </message>
     <message>
         <source>New page</source>

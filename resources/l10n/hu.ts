@@ -133,10 +133,6 @@
             <translation>Világosítás</translation>
         </message>
         <message>
-            <source>Test print</source>
-            <translation>Próbanyomat</translation>
-        </message>
-        <message>
             <source>Width</source>
             <translation>Szélesség</translation>
         </message>
@@ -394,34 +390,6 @@
             <source>Waiting to print.</source>
             <translation>Nyomtatásra vár.</translation>
         </message>
-        <message>
-            <source>Choose a photo for the test sheet.</source>
-            <translation>Válassz egy fotót a próbalaphoz.</translation>
-        </message>
-        <message>
-            <source>Pick the one you like best.</source>
-            <translation>Válaszd ki, melyik tetszik legjobban.</translation>
-        </message>
-        <message>
-            <source>Variant %1</source>
-            <translation>%1. változat</translation>
-        </message>
-        <message>
-            <source>Print the test sheet</source>
-            <translation>Próbanyomat nyomtatása</translation>
-        </message>
-        <message>
-            <source>I use different ink</source>
-            <translation>Más tintát használok</translation>
-        </message>
-        <message>
-            <source>The test sheet has been sent. Look at the printout, then choose the one you like.</source>
-            <translation>A próbalap elküldve. Nézd meg a nyomatot, majd válaszd ki, amelyik tetszik.</translation>
-        </message>
-        <message>
-            <source>The paper setting is saved.</source>
-            <translation>A papírbeállítás elmentve.</translation>
-        </message>
         <message numerus="yes">
             <source>Print %n page</source>
             <translation>
@@ -625,10 +593,6 @@
             <translation>A nyomtató beállításait nem tudjuk elolvasni.</translation>
         </message>
         <message>
-            <source>The paper setting cannot be saved.</source>
-            <translation>A papírbeállítás nem menthető.</translation>
-        </message>
-        <message>
             <source>The paper settings cannot be read.</source>
             <translation>A papírbeállítások nem olvashatók.</translation>
         </message>
@@ -651,14 +615,6 @@
         <message>
             <source>The paper could not be deleted.</source>
             <translation>A papírt nem sikerült törölni.</translation>
-        </message>
-        <message>
-            <source>There is nothing to try.</source>
-            <translation>Nincs mit kipróbálni.</translation>
-        </message>
-        <message>
-            <source>This paper is too small for the test sheet.</source>
-            <translation>Ez a papír túl kicsi a próbalaphoz.</translation>
         </message>
         <message>
             <source>New page</source>

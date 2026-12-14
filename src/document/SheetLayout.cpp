@@ -330,7 +330,7 @@ Frame copyFrameAt(const Frame &source, const QRectF &rect)
     // A copy is hand work as far as the first-use grid is concerned: a
     // photograph added later must not reflow the sheet.
     frame.autoPlaced = false;
-    // A label numbers trial-sheet variants, not copies of one photo.
+    // Copies don't inherit the source's legacy label.
     frame.label.clear();
     // A copy is a free frame. Keeping the source's slot id would make
     // batchPages() alone produce a page whose frames all claim one cell, which

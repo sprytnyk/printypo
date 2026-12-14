@@ -180,7 +180,7 @@ Result<BatchGrid> batchGrid(const Page &page, const BatchSpec &spec);
 /// source and its sha, the image rotation, the crop, zoom, tone and effect, and
 /// is forced to angle 0, fit Fill and autoPlaced false. The last two are what
 /// make a 35 × 45 cell fill edge to edge and stop a photograph added later from
-/// reflowing the sheet. The label is cleared: a copy is not trial-sheet variant.
+/// reflowing the sheet. Copies don't inherit the source's legacy label.
 Result<QList<Frame>> batchFrames(const Frame &source, const BatchGrid &grid);
 
 /// The copies split by sheet, in page order, with the same frames batchFrames()
