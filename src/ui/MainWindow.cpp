@@ -325,6 +325,11 @@ QListWidget::item:selected { background: @selected; color: @text; }
 QListWidget#pageList { background: transparent; color: @secondary; }
 QListWidget#pageList::item { color: @secondary; border-radius: 8px; }
 QListWidget#pageList::item:selected { background: @selected; color: @accent; font-weight: 600; }
+QListWidget#pageList QScrollBar:horizontal { height: 8px; margin: 0; background: @border; border-radius: 4px; }
+QListWidget#pageList QScrollBar::handle:horizontal { min-width: 24px; background: @secondary; border-radius: 4px; }
+QListWidget#pageList QScrollBar::handle:horizontal:hover { background: @accent; }
+QListWidget#pageList QScrollBar::add-line:horizontal, QListWidget#pageList QScrollBar::sub-line:horizontal { width: 0; }
+QListWidget#pageList QScrollBar::add-page:horizontal, QListWidget#pageList QScrollBar::sub-page:horizontal { background: transparent; }
 QSlider::groove:horizontal { height: 4px; background: @border; border-radius: 2px; }
 QSlider::handle:horizontal { width: 16px; height: 16px; margin: -6px 0; border-radius: 8px; background: #ffffff; border: 1px solid @border; }
 QSlider::groove:horizontal:disabled { background: @border; }

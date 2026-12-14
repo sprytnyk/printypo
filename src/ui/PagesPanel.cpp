@@ -4,29 +4,9 @@
 #include <QHBoxLayout>
 #include <QListWidget>
 #include <QPushButton>
+#include <QSignalBlocker>
 
 namespace pp {
-
-namespace {
-
-/// Keeps the list and the callbacks quiet while the panel is rebuilt. The
-/// previous value is restored instead of cleared, so a nested setPages() cannot
-/// switch the guard off while the outer rebuild is still running.
-class SyncScope
-{
-public:
-    explicit SyncScope(bool &flag) : m_flag(flag), m_previous(flag) { m_flag = true; }
-    ~SyncScope() { m_flag = m_previous; }
-
-    SyncScope(const SyncScope &) = delete;
-    SyncScope &operator=(const SyncScope &) = delete;
-
-private:
-    bool &m_flag;
-    bool m_previous;
-};
-
-} // namespace
 
 PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
 {
@@ -41,9 +21,11 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
     m_list->setFixedHeight(40);
     m_list->setSelectionMode(QAbstractItemView::SingleSelection);
     m_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    m_list->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_list->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     layout->addWidget(m_list, 1);
     connect(m_list, &QListWidget::currentRowChanged, this, [this](int row) {
-        if (!m_syncing && row >= 0 && onSelect)
+        if (row >= 0 && onSelect)
             onSelect(row);
     });
 
@@ -87,7 +69,7 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
 
 void PagesPanel::setPages(const QList<Page> &pages, int current)
 {
-    const SyncScope syncing(m_syncing);
+    const QSignalBlocker blocker(m_list);
     m_list->clear();
     for (int i = 0; i < pages.size(); ++i) {
         const Page &page = pages.at(i);
@@ -99,13 +81,16 @@ void PagesPanel::setPages(const QList<Page> &pages, int current)
                 .arg(page.paper.name));
         m_list->addItem(item);
     }
-    if (current >= 0 && current < m_list->count())
-        m_list->setCurrentRow(current);
     // One page has no ordering or removal to offer, but it can still be
     // duplicated, so the copy button follows "has pages", not "has many".
     const bool many = pages.size() > 1;
     const bool hasPages = !pages.isEmpty();
     m_list->setVisible(many);
+    if (auto *item = m_list->item(current)) {
+        m_list->setCurrentItem(item);
+        if (many)
+            m_list->scrollToItem(item);
+    }
     m_duplicate->setVisible(hasPages);
     m_remove->setVisible(many);
     m_left->setVisible(many);

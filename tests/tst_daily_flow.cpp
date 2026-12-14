@@ -29,6 +29,7 @@
 #include <QRegularExpression>
 #include <QScopeGuard>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSettings>
 #include <QSlider>
 #include <QStatusBar>
@@ -94,6 +95,7 @@ private slots:
     void greyscalePreviewUsesNeutralColours();
     void pageCountAppearsOnThePrintButton();
     void newPageKeepsPhotosOnTheirOwnPages();
+    void pageStripScrollsHorizontally();
     void selectionReadsStayValidAcrossSelections();
     void cachedSourceStaysValidAfterLaterLoads();
     void digestIgnoresSignedZero();
@@ -477,6 +479,31 @@ void TestDailyFlow::newPageKeepsPhotosOnTheirOwnPages()
     QCOMPARE(canvasColour(), QColor(Qt::white));
     QVERIFY(window.waitForPreview(15000));
     QCOMPARE(centreColour(), firstColour);
+}
+
+void TestDailyFlow::pageStripScrollsHorizontally()
+{
+    MainWindow window;
+    window.resize(900, 650);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+    auto *pages = window.findChild<QListWidget *>(QStringLiteral("pageList"));
+    QVERIFY(pages);
+    for (int i = 0; i < 25; ++i)
+        QVERIFY(QMetaObject::invokeMethod(&window, "addPage", Qt::DirectConnection));
+
+    QTRY_VERIFY(pages->horizontalScrollBar()->isVisible());
+    QVERIFY(!pages->verticalScrollBar()->isVisible());
+    QCOMPARE(pages->currentRow(), pages->count() - 1);
+    const QRect viewport = pages->viewport()->rect();
+    const QRect selected = pages->visualItemRect(pages->currentItem());
+    QVERIFY(viewport.adjusted(-1, 0, 1, 0).contains(selected));
+
+    pages->horizontalScrollBar()->setValue(0);
+    QTest::mouseClick(pages->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      pages->visualItemRect(pages->item(0)).center());
+    QCOMPARE(window.document().currentPage, 0);
 }
 
 void TestDailyFlow::selectionReadsStayValidAcrossSelections()

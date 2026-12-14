@@ -33,7 +33,6 @@ private:
     QPushButton *m_remove = nullptr;
     QPushButton *m_left = nullptr;
     QPushButton *m_right = nullptr;
-    bool m_syncing = false;
 };
 
 } // namespace pp
