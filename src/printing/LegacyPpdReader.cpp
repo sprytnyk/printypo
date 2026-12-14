@@ -1,4 +1,5 @@
 #include "LegacyPpdReader.h"
+#include "PaperCatalog.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -88,8 +89,6 @@ Result<PrinterCapabilities> LegacyPpdReader::parse(const QByteArray &ppdText,
     QHash<QString, QSizeF> dimensions; // option -> logical size in mm
     QHash<QString, Area> areas;        // option -> imageable area in points
     QList<PageSizeCapability> pageSizes;
-    QStringList mediaOptions;
-    QHash<QString, QString> mediaDisplay;
     QStringList qualityOptions;
     QStringList colorOptions;
     QStringList duplexOptions;
@@ -167,15 +166,23 @@ Result<PrinterCapabilities> LegacyPpdReader::parse(const QByteArray &ppdText,
         } else if (key == QLatin1String("MediaType") || key == QLatin1String("BRMediaType")) {
             if (key == QLatin1String("BRMediaType"))
                 nativeBrother = true;
-            if (!optionRaw.isEmpty()) {
-                QString option;
-                QString display;
-                splitOption(optionRaw, &option, &display);
-                if (!mediaOptions.contains(option)) {
-                    mediaOptions.append(option);
-                    mediaDisplay.insert(option, display);
-                }
-            }
+            if (optionRaw.isEmpty())
+                continue;
+
+            QString option;
+            QString display;
+            splitOption(optionRaw, &option, &display);
+            auto &mediaTypes = capabilities.mediaTypes;
+            if (std::any_of(
+                    mediaTypes.cbegin(), mediaTypes.cend(),
+                    [&](const MediaTypeCapability &media) { return media.option == option; }))
+                continue;
+
+            const bool photo = option.contains(QLatin1String("Glossy"), Qt::CaseInsensitive) ||
+                               display.contains(QLatin1String("Glossy"), Qt::CaseInsensitive) ||
+                               display.contains(QLatin1String("Photo"), Qt::CaseInsensitive) ||
+                               option.contains(QLatin1String("Photo"), Qt::CaseInsensitive);
+            mediaTypes.append({option, printerMediaTypeLabel(option, display), photo});
         } else if (key == QLatin1String("Resolution") || key == QLatin1String("BRResolution") ||
                    key == QLatin1String("cupsPrintQuality")) {
             if (key == QLatin1String("BRResolution"))
@@ -243,14 +250,6 @@ Result<PrinterCapabilities> LegacyPpdReader::parse(const QByteArray &ppdText,
     }
 
     capabilities.pageSizes = pageSizes;
-    for (const QString &option : mediaOptions) {
-        const QString display = mediaDisplay.value(option, option);
-        const bool photo = option.contains(QLatin1String("Glossy"), Qt::CaseInsensitive) ||
-                           display.contains(QLatin1String("Glossy"), Qt::CaseInsensitive) ||
-                           display.contains(QLatin1String("Photo"), Qt::CaseInsensitive) ||
-                           option.contains(QLatin1String("Photo"), Qt::CaseInsensitive);
-        capabilities.mediaTypes.append({option, display, photo});
-    }
     capabilities.qualityOptions = qualityOptions;
     capabilities.colorOptions = colorOptions;
     capabilities.duplexOptions = duplexOptions;

@@ -1,6 +1,7 @@
 #include "PrinterCatalog.h"
 
 #include "LegacyPpdReader.h"
+#include "PaperCatalog.h"
 
 #include <QCoreApplication>
 #include <QDebug>
@@ -114,7 +115,7 @@ void readIppCapabilities(cups_dest_t *dest, PrinterCapabilities &printer)
         const QString option = QString::fromUtf8(keyword);
         const char *label =
             cupsLocalizeDestValue(CUPS_HTTP_DEFAULT, dest, info.get(), "media-type", keyword);
-        printer.mediaTypes.append({option, label ? QString::fromUtf8(label) : option,
+        printer.mediaTypes.append({option, printerMediaTypeLabel(option, QString::fromUtf8(label)),
                                    option.startsWith(QLatin1String("photographic"))});
     });
     readKeywords("print-color-mode", [&](const char *keyword) {

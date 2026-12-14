@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QLockFile>
+#include <QRegularExpression>
 #include <QSettings>
 
 #include <cmath>
@@ -145,17 +146,36 @@ QList<PaperSpec> defaultPapers()
             photoPaper(QStringLiteral("13 × 18 cm"), 127.0, 177.8, 127.0, 177.8)};
 }
 
-QString paperLabel(const PaperSpec &paper)
+QString paperLabel(const PaperSpec &paper, const QSizeF &sheetSize)
 {
-    if (paper.name == QLatin1String("A4"))
-        return QStringLiteral("A4 (21 × 29,7 cm)");
-    if (paper.name == QLatin1String("A5"))
-        return QStringLiteral("A5 (14,8 × 21 cm)");
-    if (paper.name == QLatin1String("A6"))
-        return QStringLiteral("A6 (10,5 × 14,8 cm)");
-    if (paper.name.isEmpty())
-        return sizeLabelCm(paper.physicalWidthMm, paper.physicalHeightMm);
-    return paper.name;
+    const QString storedSize = sizeLabelCm(paper.physicalWidthMm, paper.physicalHeightMm);
+    const bool showPageSize = sheetSize.isValid();
+    QString displaySize =
+        showPageSize ? sizeLabelCm(sheetSize.width(), sheetSize.height()) : storedSize;
+    if (paper.name.isEmpty() || paper.name == storedSize)
+        return displaySize;
+    if (paper.name == QLatin1String("A4") || paper.name == QLatin1String("A5") ||
+        paper.name == QLatin1String("A6"))
+        return QStringLiteral("%1 (%2)").arg(paper.name, displaySize);
+
+    // Projects and presets store printer paper names as "name · size".
+    const QString sizeSuffix = QStringLiteral(" · ") + storedSize;
+    if (paper.custom || !paper.name.endsWith(sizeSuffix)) {
+        if (showPageSize)
+            return QStringLiteral("%1 · %2").arg(paper.name, displaySize);
+        return paper.name;
+    }
+
+    const QString formatName = paper.name.chopped(sizeSuffix.size());
+    // Drivers can append suffixes to size codes. The dimensions come from the paper entry.
+    static const QRegularExpression sizeCodePrefix(
+        QStringLiteral(R"(^(?:[a-z]+_[a-z0-9._-]+_)?\d+(?:[.,]\d+)?\s*[x×]\s*\d+)"),
+        QRegularExpression::CaseInsensitiveOption);
+    if (!sizeCodePrefix.match(formatName).hasMatch())
+        return QStringLiteral("%1 (%2)").arg(formatName, displaySize);
+    if (std::abs(paper.physicalWidthMm - paper.physicalHeightMm) < kSizeTolerance)
+        return QCoreApplication::translate("Printypo", "Square (%1)").arg(displaySize);
+    return displaySize;
 }
 
 QString sizeLabelCm(double widthMm, double heightMm)
@@ -174,6 +194,46 @@ QString paperTypeLabel(PaperType type)
         break;
     }
     return QCoreApplication::translate("Printypo", "Normal");
+}
+
+QString printerMediaTypeLabel(const QString &option, const QString &driverLabel)
+{
+    QString driverText = driverLabel.trimmed();
+    if (!driverText.isEmpty() && driverText.compare(option, Qt::CaseInsensitive) != 0)
+        return driverText;
+
+    static constexpr struct {
+        const char *option;
+        const char *label;
+    } fallbackLabels[] = {
+        {"com.canonmtgr", QT_TRANSLATE_NOOP("Printypo", "Photo Paper Plus Glossy II (PP-201)")},
+        {"com.canonmtglossy", QT_TRANSLATE_NOOP("Printypo", "Glossy Photo Paper (GP-501)")},
+        {"com.canonmthagakiglossy", QT_TRANSLATE_NOOP("Printypo", "Hagaki K")},
+        {"com.canonmthagakiglossya", QT_TRANSLATE_NOOP("Printypo", "Hagaki K (A)")},
+        {"com.canonmtinkjet", QT_TRANSLATE_NOOP("Printypo", "Ink Jet Hagaki")},
+        {"com.canonmtinkjeta", QT_TRANSLATE_NOOP("Printypo", "Ink Jet Hagaki (A)")},
+        {"com.canonmthagaki", QT_TRANSLATE_NOOP("Printypo", "Hagaki")},
+        {"com.canonmthagakia", QT_TRANSLATE_NOOP("Printypo", "Hagaki (A)")},
+        {"stationery", QT_TRANSLATE_NOOP("Printypo", "Plain paper")},
+        {"photographic", QT_TRANSLATE_NOOP("Printypo", "Generic photo paper")},
+        {"auto", QT_TRANSLATE_NOOP("Printypo", "Automatic selection")},
+    };
+    const QString key = option.toLower();
+    for (const auto &type : fallbackLabels) {
+        if (key == QLatin1String(type.option))
+            return QCoreApplication::translate("Printypo", type.label);
+    }
+
+    // Dots and digits can be part of a vendor code.
+    static const QRegularExpression keyword(QStringLiteral("^[A-Za-z]+(?:[-_][A-Za-z]+)*$"));
+    if (!keyword.match(option).hasMatch())
+        return option;
+
+    static const QRegularExpression wordBreak(QStringLiteral("(?<=[a-z])(?=[A-Z])|[-_]"));
+    QString label = option;
+    label.replace(wordBreak, QStringLiteral(" "));
+    label[0] = label.at(0).toUpper();
+    return label;
 }
 
 QString paperTypeKey(PaperType type)

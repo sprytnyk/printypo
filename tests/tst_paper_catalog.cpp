@@ -32,6 +32,7 @@ class TestPaperCatalog : public QObject
 private slots:
     void defaultsAreTheSixEverydayPapers();
     void labelsUseCentimetresOnly();
+    void printerFormatsHaveReadableLabels();
     void fixedPhotoSizesAreRecognised();
     void customPapersSurviveARestart();
     void customPaperWithTheSameNameIsReplaced();
@@ -110,6 +111,30 @@ void TestPaperCatalog::labelsUseCentimetresOnly()
     QCOMPARE(paperTypeLabel(PaperType::Glossy), QStringLiteral("Glossy"));
     QCOMPARE(paperTypeLabel(PaperType::Matte), QStringLiteral("Matte"));
     QCOMPARE(paperTypeLabel(PaperType::Plain), QStringLiteral("Normal"));
+}
+
+void TestPaperCatalog::printerFormatsHaveReadableLabels()
+{
+    PaperSpec square;
+    square.name = QStringLiteral("12.7x12.7 · 12,7 × 12,7 cm");
+    square.physicalWidthMm = 127.0;
+    square.physicalHeightMm = 127.0;
+    QCOMPARE(paperLabel(square), QStringLiteral("Square (12,7 × 12,7 cm)"));
+
+    square.name = QStringLiteral("5x5a^3 · 12,7 × 12,7 cm");
+    QCOMPARE(paperLabel(square), QStringLiteral("Square (12,7 × 12,7 cm)"));
+
+    PaperSpec card;
+    card.name = QStringLiteral("5x8 · 12,7 × 20,32 cm");
+    card.physicalWidthMm = 127.0;
+    card.physicalHeightMm = 203.2;
+    QCOMPARE(paperLabel(card), QStringLiteral("12,7 × 20,32 cm"));
+    QCOMPARE(paperLabel(card, QSizeF(203.2, 127.0)), QStringLiteral("20,32 × 12,7 cm"));
+
+    card.name = QStringLiteral("Photo card · 12,7 × 20,32 cm");
+    QCOMPARE(paperLabel(card), QStringLiteral("Photo card (12,7 × 20,32 cm)"));
+    card.custom = true;
+    QCOMPARE(paperLabel(card), card.name);
 }
 
 void TestPaperCatalog::fixedPhotoSizesAreRecognised()

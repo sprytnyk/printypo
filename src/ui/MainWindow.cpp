@@ -5133,10 +5133,7 @@ void MainWindow::refreshPhotoList()
             else
                 ++it;
         }
-        const QSizeF size = pageSizeMm(page);
-        m_pageInfo->setText(QStringLiteral("%1 · %2")
-                                .arg(page.paper.name)
-                                .arg(sizeLabelCm(size.width(), size.height())));
+        m_pageInfo->setText(paperLabel(page.paper, pageSizeMm(page)));
     }
     QString hint;
     if (!document.pages.isEmpty() && printerByQueue(m_queue)) {

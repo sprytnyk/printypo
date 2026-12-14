@@ -15,14 +15,17 @@ namespace pp {
 /// The fixed paper choices. Sizes are millimetres, the labels are centimetres.
 QList<PaperSpec> defaultPapers();
 
-/// Human label with the centimetre size, e.g. "A4 (21 × 29,7 cm)". No inches.
-QString paperLabel(const PaperSpec &paper);
+/// Human label in centimetres. Pass the current page size to show its orientation.
+QString paperLabel(const PaperSpec &paper, const QSizeF &sheetSize = {});
 
 /// Size text in centimetres, e.g. "12 × 18 cm".
 QString sizeLabelCm(double widthMm, double heightMm);
 
 /// Translated name of a paper type.
 QString paperTypeLabel(PaperType type);
+
+/// Prefer the driver's label and format descriptive option codes when it has none.
+QString printerMediaTypeLabel(const QString &option, const QString &driverLabel);
 
 /// Stable key used in project files and settings: plain, glossy, matte.
 QString paperTypeKey(PaperType type);

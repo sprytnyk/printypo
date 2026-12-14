@@ -94,6 +94,7 @@ private slots:
     void initTestCase();
     void nativeDriverHasItsOwnOptions();
     void ippQueueUsesItsOwnCapabilities();
+    void paperTypeLabelsKeepTheDriverOptions();
     void twoQueuesStayDistinct();
     void adapterMapsNativePhotoPaper();
     void adapterMapsIppPhotoPaper();
@@ -197,6 +198,32 @@ void TestPrinterOptions::twoQueuesStayDistinct()
     QVERIFY(native.driverIdentity != ipp.driverIdentity);
     QVERIFY(native.ppdFingerprint != ipp.ppdFingerprint);
     QVERIFY(native.pageSizes.size() != ipp.pageSizes.size());
+}
+
+void TestPrinterOptions::paperTypeLabelsKeepTheDriverOptions()
+{
+    const auto parsed = PrinterCatalog::fromPpdText(QStringLiteral("PhotoPrinter"), R"ppd(
+*MediaType Com.canonMtgr/com.canonmtgr: ""
+*MediaType Com.canonMtglossy: ""
+*MediaType Com.canonMthagakia: ""
+*MediaType Stationery/Plain paper from the driver: ""
+*MediaType photographic-semi-gloss: ""
+*MediaType StationeryInkjet: ""
+*MediaType vendor.unlisted: ""
+)ppd");
+    QVERIFY(parsed);
+    const auto &media = parsed.value().mediaTypes;
+    QCOMPARE(media.size(), 7);
+    QCOMPARE(media.at(0).option, QStringLiteral("Com.canonMtgr"));
+    QCOMPARE(media.at(0).displayName, QStringLiteral("Photo Paper Plus Glossy II (PP-201)"));
+    QCOMPARE(media.at(1).option, QStringLiteral("Com.canonMtglossy"));
+    QCOMPARE(media.at(1).displayName, QStringLiteral("Glossy Photo Paper (GP-501)"));
+    QCOMPARE(media.at(2).displayName, QStringLiteral("Hagaki (A)"));
+    QCOMPARE(media.at(3).displayName, QStringLiteral("Plain paper from the driver"));
+    QCOMPARE(media.at(4).option, QStringLiteral("photographic-semi-gloss"));
+    QCOMPARE(media.at(4).displayName, QStringLiteral("Photographic semi gloss"));
+    QCOMPARE(media.at(5).displayName, QStringLiteral("Stationery Inkjet"));
+    QCOMPARE(media.at(6).displayName, media.at(6).option);
 }
 
 void TestPrinterOptions::adapterMapsNativePhotoPaper()
