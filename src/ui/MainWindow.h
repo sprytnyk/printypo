@@ -489,7 +489,7 @@ private slots:
     void toggleCrop(bool enabled);
     void deleteSelected();
     void fitPage();
-    void placePhoto(FitMode mode);
+    void placePhoto(const QString &frameId, FitMode mode);
     void pageSelected(int index);
     void addPage();
     void duplicatePage();
@@ -685,7 +685,7 @@ private:
     /// The list is cached by frame identity, because a document change arrives
     /// for every nudge and every selection and the pixels did not change.
     QList<QImage> templatePhotoThumbnails(const Page &page);
-    bool pageOverflows() const;
+    bool pageCutsOffPhoto(const Page &page) const;
     bool projectPrintGeometryConsistent(const DocumentSnapshot &document) const;
     /// The print path sends one ticket for the whole job, so pages that disagree
     /// about borderless cannot be printed honestly.

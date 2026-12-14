@@ -3198,8 +3198,10 @@ void MainWindow::buildUi()
     fitRow->addWidget(m_fitButton);
     fitRow->addWidget(m_fillButton);
     photoLayout->addLayout(fitRow);
-    connect(m_fitButton, &QPushButton::clicked, this, [this] { placePhoto(FitMode::Full); });
-    connect(m_fillButton, &QPushButton::clicked, this, [this] { placePhoto(FitMode::Fill); });
+    connect(m_fitButton, &QPushButton::clicked, this,
+            [this] { placePhoto(m_selectedId, FitMode::Full); });
+    connect(m_fillButton, &QPushButton::clicked, this,
+            [this] { placePhoto(m_selectedId, FitMode::Fill); });
 
     auto *pageMarginRow = new QHBoxLayout;
     m_photoPageMarginLabel =
@@ -3218,7 +3220,7 @@ void MainWindow::buildUi()
     connect(m_photoPageMargin, &QDoubleSpinBox::valueChanged, this, [this](double value) {
         m_photoPageMarginMm = value;
         if (const auto frame = selectedFrame(); frame && frame->slotId.isEmpty())
-            placePhoto(frame->fit);
+            placePhoto(frame->id, frame->fit);
     });
 
     auto *actionRow = new QHBoxLayout;
@@ -4621,14 +4623,6 @@ void MainWindow::onDocumentChanged()
                                         ? QCoreApplication::translate(
                                               "Printypo", "Drop photos here, or choose Add photos.")
                                         : QString()));
-    const bool overflows = pageOverflows();
-    m_overflowLabel->setVisible(overflows);
-    // "Fit to page" scales free photographs so they land on the paper. On
-    // a laid-out page the photographs are clipped to cells that already fit the
-    // sheet, and fitting would only break the composition inside a section, so
-    // the entry stays hidden.
-    m_fitPageButton->setVisible(overflows && !hasLayout);
-    m_fitPageButton->setEnabled(!hasLayout);
     updatePrintButton();
     updateNoticeBar();
     if (m_pagesPanel)
@@ -4747,6 +4741,7 @@ void MainWindow::handlePreviewFinished()
         m_pageView->setPageImages(displayedPageImages());
     }
     updateResolutionHint();
+    updateNoticeBar();
     // The preview job is what decodes the photographs, so the list built before
     // it ran has no used thumbnails yet. Refresh once the pixels are here; the
     // tiles are cached, so this is cheap and the drag pixmap is right too.
@@ -5877,21 +5872,24 @@ void MainWindow::fitPage()
     const DocumentSnapshot document = m_controller.document();
     if (document.pages.isEmpty())
         return;
-    // A laid-out page already fits: the cells are derived from the paper, so
-    // there is nothing to scale and scaling would break the slot invariant.
-    if (document.pages.at(document.currentPage).hasLayout())
+    const Page &page = document.pages.at(document.currentPage);
+    if (page.hasLayout())
         return;
+    if (page.frames.size() == 1 && !page.frames.first().sourcePath.isEmpty()) {
+        placePhoto(page.frames.first().id, FitMode::Full);
+        return;
+    }
     m_controller.apply(FitPageEdit{document.currentPage});
 }
 
-void MainWindow::placePhoto(FitMode mode)
+void MainWindow::placePhoto(const QString &frameId, FitMode mode)
 {
     const DocumentSnapshot document = m_controller.document();
     if (document.pages.isEmpty())
         return;
     const Page &page = document.pages.at(document.currentPage);
     int framePage = -1;
-    const Frame *frame = findFrame(document, m_selectedId, &framePage);
+    const Frame *frame = findFrame(document, frameId, &framePage);
     const QSizeF sheet = pageSizeMm(page);
     if (!frame || framePage != document.currentPage || frame->sourcePath.isEmpty() ||
         sheet.isEmpty())
@@ -5953,37 +5951,41 @@ void MainWindow::placePhoto(FitMode mode)
         showProblem(changed.error().message);
 }
 
-bool MainWindow::pageOverflows() const
+bool MainWindow::pageCutsOffPhoto(const Page &page) const
 {
-    const DocumentSnapshot document = m_controller.document();
-    if (document.pages.isEmpty())
+    const QRectF sheet(QPointF(), pageSizeMm(page));
+    if (sheet.isEmpty())
         return false;
-    const Page &page = document.pages.at(document.currentPage);
-    const QSizeF size = pageSizeMm(page);
-    if (size.width() <= 0.0 || size.height() <= 0.0)
-        return false;
+    const QRectF sheetWithTolerance = sheet.adjusted(-0.05, -0.05, 0.05, 0.05);
     for (const Frame &frame : page.frames) {
-        // A slotted photograph is clipped to its cell, which is inside the
-        // sheet by construction, so its own rectangle can never overflow the
-        // paper even when the user made it larger than the window.
-        if (!frame.slotId.isEmpty())
+        if (!frame.slotId.isEmpty() || !LayoutEngine::validFrame(frame))
             continue;
-        if (!LayoutEngine::validFrame(frame))
-            continue;
-        const double rad = qDegreesToRadians(frame.angleDeg);
-        const double width =
-            std::abs(frame.width * std::cos(rad)) + std::abs(frame.height * std::sin(rad));
-        const double height =
-            std::abs(frame.width * std::sin(rad)) + std::abs(frame.height * std::cos(rad));
-        if (frame.cx - width / 2.0 < -0.05 || frame.cy - height / 2.0 < -0.05 ||
-            frame.cx + width / 2.0 > size.width() + 0.05 ||
-            frame.cy + height / 2.0 > size.height() + 0.05)
+        if (!sheetWithTolerance.contains(PhotoItem::frameQuadMm(frame).boundingRect()))
             return true;
     }
-    // decoration, not a photograph the user meant to keep whole. Counting it
-    // here would warn about "a part of the picture is cut" and offer a fit that
-    // shrinks perfectly placed photos to chase a decoration.
-    return false;
+
+    // On a single-photo page, Fit to page can show the whole photo.
+    if (page.hasLayout() || page.frames.size() != 1)
+        return false;
+    const Frame &frame = page.frames.first();
+    if (frame.fit != FitMode::Fill || frame.sourcePath.isEmpty())
+        return false;
+    const auto source = m_store.cached(frame.sourcePath);
+    const QSize pixels = source ? source->size() : m_previewImages.value(frame.id).size();
+    if (pixels.isEmpty())
+        return false;
+
+    QTransform frameToPage;
+    frameToPage.translate(frame.cx, frame.cy);
+    frameToPage.rotate(frame.angleDeg);
+    const QTransform imageToFrame =
+        LayoutEngine::imageToPage(frame, pixels) * frameToPage.inverted();
+    if (!imageToFrame.isInvertible())
+        return false;
+    const QRectF photo = imageToFrame.mapRect(QRectF(QPointF(), QSizeF(pixels)));
+    const QRectF crop(-frame.width / 2.0, -frame.height / 2.0, frame.width, frame.height);
+    constexpr double toleranceMm = 1e-6;
+    return !crop.adjusted(-toleranceMm, -toleranceMm, toleranceMm, toleranceMm).contains(photo);
 }
 
 void MainWindow::deleteSelected()
@@ -7256,11 +7258,15 @@ void MainWindow::updateNoticeBar()
 {
     if (!m_noticeBar)
         return;
-    // The overflow state is the page's own, not the label's effective
-    // visibility: a child of a hidden bar reports itself hidden, which would
-    // keep the bar hidden and the warning could never appear.
-    const bool overflow = pageOverflows();
-    m_noticeBar->setVisible(overflow || !statusBar()->currentMessage().isEmpty());
+    const DocumentSnapshot document = m_controller.document();
+    const Page *page =
+        document.pages.isEmpty() ? nullptr : &document.pages.at(document.currentPage);
+    const bool cutOff = page && pageCutsOffPhoto(*page);
+    const bool canFit = page && !page->hasLayout();
+    m_overflowLabel->setVisible(cutOff);
+    m_fitPageButton->setVisible(cutOff && canFit);
+    m_fitPageButton->setEnabled(canFit);
+    m_noticeBar->setVisible(cutOff || !statusBar()->currentMessage().isEmpty());
 }
 
 bool MainWindow::event(QEvent *event)

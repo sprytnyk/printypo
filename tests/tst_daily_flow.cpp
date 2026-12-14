@@ -111,6 +111,9 @@ private slots:
     void olderQtFollowsApplicationPalette();
     void placePhotoOnPage_data();
     void placePhotoOnPage();
+    void overflowFitMatchesSidebarAfterPaperChange_data();
+    void overflowFitMatchesSidebarAfterPaperChange();
+    void fillMatchingPaperKeepsTheWholePhotoVisible();
     void typedDimensionsKeepThePhotoFillingItsFrame_data();
     void typedDimensionsKeepThePhotoFillingItsFrame();
     void buttonLabelsAndMenuIconsAreVisible();
@@ -907,6 +910,104 @@ void TestDailyFlow::placePhotoOnPage()
         window.undoStackForTest()->undo();
     }
     QCOMPARE(window.document().pages.first().frames.first(), before);
+}
+
+void TestDailyFlow::overflowFitMatchesSidebarAfterPaperChange_data()
+{
+    QTest::addColumn<double>("pageMargin");
+    QTest::newRow("default-margin") << 0.0;
+    QTest::newRow("five-mm-margin") << 5.0;
+}
+
+void TestDailyFlow::overflowFitMatchesSidebarAfterPaperChange()
+{
+    QFETCH(double, pageMargin);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QStringList photos = makePhotos(directory.path());
+    QVERIFY(!photos.isEmpty());
+
+    MainWindow window;
+    window.show();
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                      Q_ARG(QStringList, QStringList{photos.first()})));
+    QVERIFY(window.waitForPreview(10000));
+    QCOMPARE(window.document().pages.first().paper.name, QStringLiteral("A4"));
+
+    auto *fill = window.findChild<QPushButton *>(QStringLiteral("fillButton"));
+    auto *sidebarFit = window.findChild<QPushButton *>(QStringLiteral("fitButton"));
+    auto *overflowFit = window.findChild<QPushButton *>(QStringLiteral("fitPageButton"));
+    auto *margin = window.findChild<QDoubleSpinBox *>(QStringLiteral("photoPageMargin"));
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(fill && sidebarFit && overflowFit && margin && view);
+    QVERIFY(fill->isEnabled());
+    margin->setValue(pageMargin);
+    fill->click();
+    const Page filledA4 = window.document().pages.first();
+    auto *warning = window.findChild<QLabel *>(QStringLiteral("overflowLabel"));
+    QVERIFY(warning && warning->isVisible());
+    QVERIFY(overflowFit->isVisible() && overflowFit->isEnabled());
+    overflowFit->click();
+    QCOMPARE(window.document().pages.first().frames.first().fit, FitMode::Full);
+    QVERIFY(!warning->isVisible());
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document().pages.first(), filledA4);
+    QVERIFY(warning->isVisible());
+
+    const QString photoPaper = QStringLiteral("10 × 15 cm");
+    QComboBox *paper = nullptr;
+    for (QComboBox *combo : window.findChildren<QComboBox *>()) {
+        if (combo->findData(photoPaper) >= 0) {
+            paper = combo;
+            break;
+        }
+    }
+    QVERIFY(paper);
+    paper->setCurrentIndex(paper->findData(photoPaper));
+    const Page before = window.document().pages.first();
+    QCOMPARE(before.paper.name, photoPaper);
+    QCOMPARE(before.frames.first().fit, FitMode::Fill);
+    QVERIFY(overflowFit->isVisible());
+
+    sidebarFit->click();
+    const Frame expected = window.document().pages.first().frames.first();
+    QCOMPARE(expected.fit, FitMode::Full);
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document().pages.first(), before);
+
+    QTest::keyClick(view, Qt::Key_Escape);
+    QVERIFY(view->selectedFrame().isEmpty());
+    QVERIFY(!sidebarFit->isEnabled());
+    QVERIFY(overflowFit->isVisible() && overflowFit->isEnabled());
+    overflowFit->click();
+
+    const Frame actual = window.document().pages.first().frames.first();
+    QCOMPARE(actual.fit, FitMode::Full);
+    QCOMPARE(actual, expected);
+    QVERIFY(!overflowFit->isVisible());
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document().pages.first(), before);
+}
+
+void TestDailyFlow::fillMatchingPaperKeepsTheWholePhotoVisible()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString photo = directory.filePath(QStringLiteral("a4.png"));
+    QVERIFY(colourImage(Qt::darkBlue, 210, 297).save(photo));
+
+    MainWindow window;
+    window.show();
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                      Q_ARG(QStringList, QStringList{photo})));
+    QVERIFY(window.waitForPreview(10000));
+
+    auto *fill = window.findChild<QPushButton *>(QStringLiteral("fillButton"));
+    auto *warning = window.findChild<QLabel *>(QStringLiteral("overflowLabel"));
+    QVERIFY(fill && fill->isEnabled() && warning);
+    fill->click();
+    QCOMPARE(window.document().pages.first().frames.first().fit, FitMode::Fill);
+    QVERIFY(!warning->isVisible());
 }
 
 void TestDailyFlow::typedDimensionsKeepThePhotoFillingItsFrame_data()
