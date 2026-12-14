@@ -63,7 +63,7 @@ done
 
 %build
 cd %{_builddir}/printypo-build
-%cmake -G Ninja -DCMAKE_BUILD_TYPE=Release
+%cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
 %cmake_build
 
 %install

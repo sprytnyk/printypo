@@ -17,12 +17,14 @@
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/release",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "OFF"
       }
     }
   ],
   "buildPresets": [
     { "name": "dev", "configurePreset": "dev" },
+    { "name": "dev-app", "configurePreset": "dev", "targets": ["printypo"] },
     { "name": "release", "configurePreset": "release" }
   ],
   "testPresets": [

@@ -7,7 +7,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Gui Concurrent Network Test)
+option(BUILD_TESTING "Build the Printypo test suite" ON)
+
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Gui Concurrent Network)
 find_package(ZLIB REQUIRED)
 
 # Debian ships lrelease in /usr/lib/qt6/bin without a PATH symlink; Fedora
@@ -118,72 +120,67 @@ qt_add_resources(photoprint_resources "photoprint_i18n"
 add_executable(printypo src/app/main.cpp)
 target_link_libraries(printypo PRIVATE photoprint_core photoprint_resources)
 
-enable_testing()
+if(BUILD_TESTING)
+  find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
+  enable_testing()
 
-function(photoprint_test name)
-  add_executable(${name} tests/${name}.cpp)
-  target_link_libraries(${name} PRIVATE photoprint_core photoprint_resources Qt6::Test)
-  target_compile_definitions(${name} PRIVATE
-    PHOTOPRINT_EVIDENCE_DIR="${CMAKE_BINARY_DIR}/evidence"
-    PHOTOPRINT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-  add_test(NAME ${name} COMMAND ${name} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-  set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PHOTOPRINT_NO_CUPS=1;PHOTOPRINT_NO_SETTINGS=1;PHOTOPRINT_NO_RECOVERY=1;PHOTOPRINT_NO_UPDATE_CHECK=1")
-endfunction()
+  function(photoprint_test name)
+    add_executable(${name} tests/${name}.cpp)
+    target_link_libraries(${name} PRIVATE photoprint_core photoprint_resources Qt6::Test)
+    target_compile_definitions(${name} PRIVATE
+      PHOTOPRINT_EVIDENCE_DIR="${CMAKE_BINARY_DIR}/evidence"
+      PHOTOPRINT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+    add_test(NAME ${name} COMMAND ${name} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PHOTOPRINT_NO_CUPS=1;PHOTOPRINT_NO_SETTINGS=1;PHOTOPRINT_NO_RECOVERY=1;PHOTOPRINT_NO_UPDATE_CHECK=1")
+  endfunction()
 
-photoprint_test(tst_import_color)
-photoprint_test(tst_first_sheet_pdf)
-photoprint_test(tst_window_smoke)
-photoprint_test(tst_layout)
-photoprint_test(tst_canvas_edits)
-photoprint_test(tst_canvas_cache)
+  photoprint_test(tst_import_color)
+  photoprint_test(tst_first_sheet_pdf)
+  photoprint_test(tst_window_smoke)
+  photoprint_test(tst_layout)
+  photoprint_test(tst_canvas_edits)
+  photoprint_test(tst_canvas_cache)
 
-# The same cache contract on a 200% display: the raster, the cap and the
-# gesture policy must hold at devicePixelRatio 2 as well.
-add_test(NAME tst_canvas_cache_hidpi COMMAND tst_canvas_cache WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-set_tests_properties(tst_canvas_cache_hidpi PROPERTIES ENVIRONMENT
-  "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=2;PHOTOPRINT_NO_CUPS=1;PHOTOPRINT_NO_SETTINGS=1;PHOTOPRINT_NO_RECOVERY=1")
-photoprint_test(tst_printer_options)
-photoprint_test(tst_paper_geometry)
-photoprint_test(tst_composition)
-photoprint_test(tst_multipage_pdf)
-photoprint_test(tst_project_store)
-photoprint_test(tst_recovery)
-photoprint_test(tst_tone_engine)
-photoprint_test(tst_job_controller)
-photoprint_test(tst_job_recovery)
-photoprint_test(tst_trial_sheet)
-photoprint_test(tst_paper_presets)
-photoprint_test(tst_paper_catalog)
-photoprint_test(tst_daily_flow)
-photoprint_test(tst_collage_templates)
-photoprint_test(tst_sheet_layout)
-photoprint_test(tst_sheet_ui)
-photoprint_test(tst_pdf_streaming)
-photoprint_test(tst_slot_layout)
-photoprint_test(tst_slot_ui)
-# A test-only version of a shipped sticker. The resolver must answer any
-# version whose file exists, so this fixture stands in for the artwork a
-# future build would ship under a newer version.
-set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/sticker-v2.png"
-  PROPERTIES QT_RESOURCE_ALIAS "test-v2.png")
-qt_add_resources(tst_page_stickers "tst_sticker_fixtures"
-  PREFIX "/stickers"
-  FILES "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/sticker-v2.png")
-photoprint_test(tst_page_text)
-photoprint_test(tst_template_browser)
-photoprint_test(tst_ui_screens)
-photoprint_test(tst_i18n)
-photoprint_test(tst_about_dialog)
-# Every user-visible label is walked in English and must not contain Hungarian
-# text. It is the runtime half of the translation guard.
-photoprint_test(tst_english_ui)
+  # The same cache contract on a 200% display: the raster, the cap and the
+  # gesture policy must hold at devicePixelRatio 2 as well.
+  add_test(NAME tst_canvas_cache_hidpi COMMAND tst_canvas_cache WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  set_tests_properties(tst_canvas_cache_hidpi PROPERTIES ENVIRONMENT
+    "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=2;PHOTOPRINT_NO_CUPS=1;PHOTOPRINT_NO_SETTINGS=1;PHOTOPRINT_NO_RECOVERY=1")
+  photoprint_test(tst_printer_options)
+  photoprint_test(tst_paper_geometry)
+  photoprint_test(tst_composition)
+  photoprint_test(tst_multipage_pdf)
+  photoprint_test(tst_project_store)
+  photoprint_test(tst_recovery)
+  photoprint_test(tst_tone_engine)
+  photoprint_test(tst_job_controller)
+  photoprint_test(tst_job_recovery)
+  photoprint_test(tst_trial_sheet)
+  photoprint_test(tst_paper_presets)
+  photoprint_test(tst_paper_catalog)
+  photoprint_test(tst_daily_flow)
+  photoprint_test(tst_collage_templates)
+  photoprint_test(tst_sheet_layout)
+  photoprint_test(tst_sheet_ui)
+  photoprint_test(tst_pdf_streaming)
+  photoprint_test(tst_slot_layout)
+  photoprint_test(tst_slot_ui)
+  photoprint_test(tst_page_text)
+  photoprint_test(tst_template_browser)
+  photoprint_test(tst_ui_screens)
+  photoprint_test(tst_i18n)
+  photoprint_test(tst_about_dialog)
+  # Every user-visible label is walked in English and must not contain Hungarian
+  # text. It is the runtime half of the translation guard.
+  photoprint_test(tst_english_ui)
 
-# Measured targets only run with PHOTOPRINT_RUNTIME_TARGETS=1; otherwise SKIP.
-add_executable(tst_runtime_targets tests/tst_runtime_targets.cpp)
-target_link_libraries(tst_runtime_targets PRIVATE Qt6::Test)
-target_compile_definitions(tst_runtime_targets PRIVATE
-  PHOTOPRINT_BINARY="$<TARGET_FILE:printypo>"
-  PHOTOPRINT_EVIDENCE_DIR="${CMAKE_BINARY_DIR}/evidence")
-add_dependencies(tst_runtime_targets printypo)
-add_test(NAME tst_runtime_targets COMMAND tst_runtime_targets)
-set_tests_properties(tst_runtime_targets PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PHOTOPRINT_NO_CUPS=1")
+  # Measured targets only run with PHOTOPRINT_RUNTIME_TARGETS=1; otherwise SKIP.
+  add_executable(tst_runtime_targets tests/tst_runtime_targets.cpp)
+  target_link_libraries(tst_runtime_targets PRIVATE Qt6::Test)
+  target_compile_definitions(tst_runtime_targets PRIVATE
+    PHOTOPRINT_BINARY="$<TARGET_FILE:printypo>"
+    PHOTOPRINT_EVIDENCE_DIR="${CMAKE_BINARY_DIR}/evidence")
+  add_dependencies(tst_runtime_targets printypo)
+  add_test(NAME tst_runtime_targets COMMAND tst_runtime_targets)
+  set_tests_properties(tst_runtime_targets PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PHOTOPRINT_NO_CUPS=1")
+endif()
