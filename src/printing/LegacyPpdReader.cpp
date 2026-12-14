@@ -78,9 +78,8 @@ Result<PrinterCapabilities> LegacyPpdReader::parse(const QByteArray &ppdText,
                                                    const QString &queueName)
 {
     if (ppdText.isEmpty())
-        return error(
-            QStringLiteral("empty-ppd"),
-            QCoreApplication::translate("PhotoPrint", "The printer description is empty."));
+        return error(QStringLiteral("empty-ppd"),
+                     QCoreApplication::translate("Printypo", "The printer description is empty."));
 
     PrinterCapabilities capabilities;
     capabilities.queueName = queueName;
@@ -284,7 +283,7 @@ Result<PrinterCapabilities> LegacyPpdReader::readFile(const QString &path, const
     if (!file.open(QIODevice::ReadOnly))
         return error(
             QStringLiteral("ppd-unreadable"),
-            QCoreApplication::translate("PhotoPrint", "We cannot read the printer settings."));
+            QCoreApplication::translate("Printypo", "We cannot read the printer settings."));
     return parse(file.readAll(), queueName);
 }
 

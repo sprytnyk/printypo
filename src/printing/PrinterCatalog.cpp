@@ -179,14 +179,14 @@ Result<QList<PrinterCapabilities>> PrinterCatalog::refresh(std::stop_token token
         if (dests)
             cupsFreeDests(count, dests);
         return error(QStringLiteral("cups-unavailable"),
-                     QCoreApplication::translate("PhotoPrint", "Printer unavailable."));
+                     QCoreApplication::translate("Printypo", "Printer unavailable."));
     case LookupAnswer::NoPrinters:
         // A reachable scheduler with no queues is a real answer, not a CUPS
         // failure, and must not be reported as one.
         if (dests)
             cupsFreeDests(count, dests);
         return error(QStringLiteral("no-printers"),
-                     QCoreApplication::translate("PhotoPrint", "No printer"));
+                     QCoreApplication::translate("Printypo", "No printer"));
     case LookupAnswer::Printers:
         break;
     }
@@ -198,7 +198,7 @@ Result<QList<PrinterCapabilities>> PrinterCatalog::refresh(std::stop_token token
             // complete answer.
             cupsFreeDests(count, dests);
             return error(QStringLiteral("cups-cancelled"),
-                         QCoreApplication::translate("PhotoPrint", "The operation was cancelled."));
+                         QCoreApplication::translate("Printypo", "The operation was cancelled."));
         }
         cups_dest_t *dest = &dests[i];
         const QString name = QString::fromLocal8Bit(dest->name);

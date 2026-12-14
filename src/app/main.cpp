@@ -69,8 +69,8 @@ int main(int argc, char *argv[])
         const int index = arguments.indexOf(QStringLiteral("--benchmark"));
         QString photo = index + 1 < arguments.size() ? arguments.at(index + 1) : QString();
         if (photo.isEmpty())
-            photo = qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO",
-                                         QStringLiteral("/tmp/photoprint-test-photo.jpg"));
+            photo = qEnvironmentVariable("PRINTYPO_TEST_PHOTO",
+                                         QStringLiteral("/tmp/printypo-test-photo.jpg"));
 
         QElapsedTimer timer;
         timer.start();

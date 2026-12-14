@@ -66,7 +66,7 @@ Error invalid(const QString &where, const QString &what)
 Error tooSmall(const QString &paper)
 {
     const QString text = QCoreApplication::translate(
-        "PhotoPrint", "This layout would be too small on this paper (%1). Choose a larger paper.");
+        "Printypo", "This layout would be too small on this paper (%1). Choose a larger paper.");
     return error(QStringLiteral("template-too-small"), text.arg(paper));
 }
 
@@ -415,8 +415,8 @@ Result<CollageTemplates> CollageTemplates::fromJson(const QByteArray &json)
         if (root.contains(field) && !root.value(field).isString())
             return invalid(field, QStringLiteral("must be a string"));
     }
-    if (root.value(QStringLiteral("format")).toString() != QLatin1String("photoprint.collage/1")) {
-        return invalid(QStringLiteral("format"), QStringLiteral("must be 'photoprint.collage/1'"));
+    if (root.value(QStringLiteral("format")).toString() != QLatin1String("printypo.collage/1")) {
+        return invalid(QStringLiteral("format"), QStringLiteral("must be 'printypo.collage/1'"));
     }
     const QJsonValue latticeValue = root.value(QStringLiteral("lattice"));
     const double latticeNumber = latticeValue.toDouble();
@@ -549,16 +549,16 @@ Result<QList<Frame>> CollageTemplates::apply(const CollageTemplate &t, const Pap
     if (frames.size() != t.slotList.size()) {
         return error(QStringLiteral("template-count-mismatch"),
                      QCoreApplication::translate(
-                         "PhotoPrint", "This template needs %1 photos, the page currently has %2.")
+                         "Printypo", "This template needs %1 photos, the page currently has %2.")
                          .arg(t.photoCount)
                          .arg(frames.size()));
     }
     for (const Frame &frame : frames) {
         if (frame.sourcePath.isEmpty()) {
-            return error(QStringLiteral("template-missing-source"),
-                         QCoreApplication::translate(
-                             "PhotoPrint",
-                             "A photo has no source file, so the template cannot be applied."));
+            return error(
+                QStringLiteral("template-missing-source"),
+                QCoreApplication::translate(
+                    "Printypo", "A photo has no source file, so the template cannot be applied."));
         }
     }
 

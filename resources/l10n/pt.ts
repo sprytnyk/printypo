@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.1" language="es" sourcelanguage="en">
+<TS version="2.1" language="pt" sourcelanguage="en">
 <context>
-    <name>PhotoPrint</name>
+    <name>Printypo</name>
 
     <message>
         <source>Draft</source>
-        <translation>Borrador</translation>
+        <translation>Rascunho</translation>
     </message>
     <message>
         <source>Main</source>
@@ -14,19 +14,19 @@
     </message>
     <message>
         <source>Printer:</source>
-        <translation>Impresora:</translation>
+        <translation>Impressora:</translation>
     </message>
     <message>
         <source>Printer</source>
-        <translation>Impresora</translation>
+        <translation>Impressora</translation>
     </message>
     <message>
         <source>Paper size:</source>
-        <translation>Tamaño del papel:</translation>
+        <translation>Tamanho do papel:</translation>
     </message>
     <message>
         <source>Print settings</source>
-        <translation>Ajustes de impresión</translation>
+        <translation>Configurações de impressão</translation>
     </message>
     <message>
         <source>Paper</source>
@@ -34,15 +34,15 @@
     </message>
     <message>
         <source>Add or remove a custom paper size.</source>
-        <translation>Añadir o quitar un tamaño de papel propio.</translation>
+        <translation>Adicionar ou remover um tamanho de papel personalizado.</translation>
     </message>
     <message>
         <source>Processing…</source>
-        <translation>Procesando…</translation>
+        <translation>A processar…</translation>
     </message>
     <message>
         <source>Close without saving</source>
-        <translation>Cerrar sin guardar</translation>
+        <translation>Fechar sem salvar</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -50,11 +50,11 @@
     </message>
     <message>
         <source>Orientation:</source>
-        <translation>Orientación:</translation>
+        <translation>Orientação:</translation>
     </message>
     <message>
         <source>Orientation</source>
-        <translation>Orientación</translation>
+        <translation>Orientação</translation>
     </message>
     <message>
         <source>Portrait</source>
@@ -70,7 +70,7 @@
     </message>
     <message>
         <source>View zoom</source>
-        <translation>Zoom de la vista</translation>
+        <translation>Zoom da vista</translation>
     </message>
     <message>
         <source>Photos</source>
@@ -78,15 +78,15 @@
     </message>
     <message>
         <source>Add photos</source>
-        <translation>Añadir fotos</translation>
+        <translation>Adicionar fotos</translation>
     </message>
     <message>
         <source>Fit in cell</source>
-        <translation>Ajustar a la celda</translation>
+        <translation>Ajustar à célula</translation>
     </message>
     <message>
         <source>Fill cell</source>
-        <translation>Rellenar la celda</translation>
+        <translation>Preencher a célula</translation>
     </message>
     <message>
         <source>Adjust crop</source>
@@ -94,83 +94,83 @@
     </message>
     <message>
         <source>Drag to reposition the photo inside the crop. Scroll to zoom the photo.</source>
-        <translation>Arrastra para mover la foto dentro del recorte. Desplázate para cambiar su tamaño.</translation>
+        <translation>Arraste para mover a foto dentro do recorte. Role para ampliar ou reduzir a foto.</translation>
     </message>
     <message>
         <source>Done</source>
-        <translation>Listo</translation>
+        <translation>Concluído</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation>Quitar</translation>
+        <translation>Remover</translation>
     </message>
     <message>
         <source>Bring forward</source>
-        <translation>Traer al frente</translation>
+        <translation>Trazer para a frente</translation>
     </message>
     <message>
         <source>Send backward</source>
-        <translation>Enviar atrás</translation>
+        <translation>Enviar para trás</translation>
     </message>
     <message>
         <source>Automatic fix</source>
-        <translation>Corrección automática</translation>
+        <translation>Correção automática</translation>
     </message>
     <message>
         <source>Gently adjusts light and colour for printing.</source>
-        <translation>Ajusta con suavidad la luz y el color para la impresión.</translation>
+        <translation>Ajusta suavemente a luz e a cor para a impressão.</translation>
     </message>
     <message>
         <source>Gentle light and colour correction</source>
-        <translation>Corrección suave de luz y color</translation>
+        <translation>Correção suave de luz e cor</translation>
     </message>
     <message>
         <source>Hold to see the original.</source>
-        <translation>Mantén pulsado para ver el original.</translation>
+        <translation>Mantenha premido para ver o original.</translation>
     </message>
     <message>
         <source>Brightness</source>
-        <translation>Brillo</translation>
+        <translation>Brilho</translation>
     </message>
     <message>
         <source>Test print</source>
-        <translation>Impresión de prueba</translation>
+        <translation>Impressão de teste</translation>
     </message>
     <message>
         <source>Width</source>
-        <translation>Ancho</translation>
+        <translation>Largura</translation>
     </message>
     <message>
         <source>Height</source>
-        <translation>Alto</translation>
+        <translation>Altura</translation>
     </message>
     <message>
         <source>Angle</source>
-        <translation>Ángulo</translation>
+        <translation>Ângulo</translation>
     </message>
     <message>
         <source>Refresh printers</source>
-        <translation>Actualizar impresoras</translation>
+        <translation>Atualizar impressoras</translation>
     </message>
     <message>
         <source>Part of the photo will be cut off.</source>
-        <translation>Parte de la foto se quedará fuera.</translation>
+        <translation>Parte da foto vai ficar de fora.</translation>
     </message>
     <message>
         <source>Fit to page</source>
-        <translation>Ajustar a la página</translation>
+        <translation>Ajustar à página</translation>
     </message>
     <message>
         <source>Paper sheet</source>
-        <translation>Hoja de papel</translation>
+        <translation>Folha de papel</translation>
     </message>
     <message>
         <source>When zoomed in, drag the sheet with the middle mouse button.</source>
-        <translation>Al ampliar, mueve la hoja con el botón central del ratón.</translation>
+        <translation>Com zoom, mova a folha com o botão do meio do rato.</translation>
     </message>
     <message>
         <source>Quality</source>
-        <translation>Calidad</translation>
+        <translation>Qualidade</translation>
     </message>
     <message>
         <source>Best</source>
@@ -182,27 +182,27 @@
     </message>
     <message>
         <source>Print quality</source>
-        <translation>Calidad de impresión</translation>
+        <translation>Qualidade de impressão</translation>
     </message>
     <message>
         <source>Colour</source>
-        <translation>Color</translation>
+        <translation>Cor</translation>
     </message>
     <message>
         <source>In colour</source>
-        <translation>En color</translation>
+        <translation>A cores</translation>
     </message>
     <message>
         <source>Greyscale</source>
-        <translation>Escala de grises</translation>
+        <translation>Tons de cinza</translation>
     </message>
     <message>
         <source>Copies</source>
-        <translation>Copias</translation>
+        <translation>Cópias</translation>
     </message>
     <message>
         <source>Number of copies</source>
-        <translation>Número de copias</translation>
+        <translation>Número de cópias</translation>
     </message>
     <message>
         <source>Print</source>
@@ -210,7 +210,7 @@
     </message>
     <message>
         <source>&amp;File</source>
-        <translation>&amp;Archivo</translation>
+        <translation>&amp;Ficheiro</translation>
     </message>
     <message>
         <source>&amp;Edit</source>
@@ -218,7 +218,7 @@
     </message>
     <message>
         <source>&amp;Help</source>
-        <translation>A&amp;yuda</translation>
+        <translation>&amp;Ajuda</translation>
     </message>
     <message>
         <source>Language</source>
@@ -226,67 +226,67 @@
     </message>
     <message>
         <source>Open project</source>
-        <translation>Abrir proyecto</translation>
+        <translation>Abrir projeto</translation>
     </message>
     <message>
         <source>Save</source>
-        <translation>Guardar</translation>
+        <translation>Salvar</translation>
     </message>
     <message>
         <source>Save project as</source>
-        <translation>Guardar proyecto como</translation>
+        <translation>Salvar projeto como</translation>
     </message>
     <message>
         <source>Save portable copy</source>
-        <translation>Guardar copia portátil</translation>
+        <translation>Salvar cópia portátil</translation>
     </message>
     <message>
         <source>Portable copy</source>
-        <translation>Copia portátil</translation>
+        <translation>Cópia portátil</translation>
     </message>
     <message>
         <source>The portable copy is ready.</source>
-        <translation>La copia portátil está lista.</translation>
+        <translation>A cópia portátil está pronta.</translation>
     </message>
     <message>
         <source>Save PDF…</source>
-        <translation>Guardar PDF…</translation>
+        <translation>Salvar PDF…</translation>
     </message>
     <message>
         <source>Save as PDF</source>
-        <translation>Guardar como PDF</translation>
+        <translation>Salvar como PDF</translation>
     </message>
     <message>
         <source>Save current page as PDF</source>
-        <translation>Guardar la página actual como PDF</translation>
+        <translation>Salvar a página atual como PDF</translation>
     </message>
     <message>
         <source>The PDF is ready: %1</source>
-        <translation>El PDF está listo: %1</translation>
+        <translation>O PDF está pronto: %1</translation>
     </message>
     <message>
         <source>Quit</source>
-        <translation>Salir</translation>
+        <translation>Sair</translation>
     </message>
     <message>
         <source>Undo</source>
-        <translation>Deshacer</translation>
+        <translation>Desfazer</translation>
     </message>
     <message>
         <source>Redo</source>
-        <translation>Rehacer</translation>
+        <translation>Refazer</translation>
     </message>
     <message>
         <source>Diagnostics</source>
-        <translation>Datos de diagnóstico</translation>
+        <translation>Dados de diagnóstico</translation>
     </message>
     <message>
         <source>About</source>
-        <translation>Acerca de</translation>
+        <translation>Sobre</translation>
     </message>
     <message>
         <source>Drop photos here, or choose Add photos.</source>
-        <translation>Arrastra fotos aquí o elige Añadir fotos.</translation>
+        <translation>Arraste fotos para aqui ou escolha Adicionar fotos.</translation>
     </message>
     <message>
         <source>Photo %1</source>
@@ -301,27 +301,27 @@
     </message>
     <message>
         <source>The printer treats matte paper as inkjet paper.</source>
-        <translation>La impresora trata el papel mate como papel de inyección.</translation>
+        <translation>A impressora trata o papel mate como papel de jato de tinta.</translation>
     </message>
     <message>
         <source>With this paper a narrow white border may remain.</source>
-        <translation>Con este papel puede quedar un borde blanco estrecho.</translation>
+        <translation>Com este papel pode ficar uma margem branca estreita.</translation>
     </message>
     <message>
         <source>Off</source>
-        <translation>Desactivada</translation>
+        <translation>Desativada</translation>
     </message>
     <message>
         <source>This photo needs no correction.</source>
-        <translation>Esta foto no necesita corrección.</translation>
+        <translation>Esta foto não precisa de correção.</translation>
     </message>
     <message>
         <source>At this size the photo may look soft.</source>
-        <translation>A este tamaño la foto puede verse borrosa.</translation>
+        <translation>Neste tamanho a foto pode parecer desfocada.</translation>
     </message>
     <message>
         <source>The preview is approximate</source>
-        <translation>La vista previa es aproximada</translation>
+        <translation>A pré-visualização é aproximada</translation>
     </message>
     <message>
         <source>Apply</source>
@@ -329,31 +329,31 @@
     </message>
     <message>
         <source>Custom paper</source>
-        <translation>Papel propio</translation>
+        <translation>Papel personalizado</translation>
     </message>
     <message>
         <source>Saved custom papers:</source>
-        <translation>Papeles propios guardados:</translation>
+        <translation>Papéis personalizados guardados:</translation>
     </message>
     <message>
         <source>For example: Square 12 × 12</source>
-        <translation>Por ejemplo: Cuadrado 12 × 12</translation>
+        <translation>Por exemplo: Quadrado 12 × 12</translation>
     </message>
     <message>
         <source>%1 (custom)</source>
-        <translation>%1 (propio)</translation>
+        <translation>%1 (personalizado)</translation>
     </message>
     <message>
         <source>Borderless</source>
-        <translation>Sin bordes</translation>
+        <translation>Sem margens</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation>Nombre</translation>
+        <translation>Nome</translation>
     </message>
     <message>
         <source>Add</source>
-        <translation>Añadir</translation>
+        <translation>Adicionar</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -361,47 +361,47 @@
     </message>
     <message>
         <source>That name is already used by a built-in paper. Choose another name.</source>
-        <translation>Ese nombre ya lo usa un papel incluido. Elige otro nombre.</translation>
+        <translation>Esse nome já pertence a um papel incluído. Escolha outro nome.</translation>
     </message>
     <message>
         <source>No printer</source>
-        <translation>Sin impresora</translation>
+        <translation>Sem impressora</translation>
     </message>
     <message>
         <source>Printer unavailable.</source>
-        <translation>Impresora no disponible.</translation>
+        <translation>Impressora indisponível.</translation>
     </message>
     <message>
         <source>The pages use different paper or orientation. Make them the same.</source>
-        <translation>Las páginas usan papel u orientación distintos. Ignálalos.</translation>
+        <translation>As páginas usam papel ou orientação diferentes. Iguale-os.</translation>
     </message>
     <message>
         <source>Choose a printer.</source>
-        <translation>Elige una impresora.</translation>
+        <translation>Escolha uma impressora.</translation>
     </message>
     <message>
         <source>Choose a printer and paper.</source>
-        <translation>Elige impresora y papel.</translation>
+        <translation>Escolha impressora e papel.</translation>
     </message>
     <message>
         <source>A print is already in progress.</source>
-        <translation>Ya hay una impresión en curso.</translation>
+        <translation>Já há uma impressão em curso.</translation>
     </message>
     <message>
         <source>The print has already started. Wait for the result.</source>
-        <translation>La impresión ya ha empezado. Espera el resultado.</translation>
+        <translation>A impressão já começou. Aguarde o resultado.</translation>
     </message>
     <message>
         <source>Waiting to print.</source>
-        <translation>En espera de imprimir.</translation>
+        <translation>À espera de impressão.</translation>
     </message>
     <message>
         <source>Choose a photo for the test sheet.</source>
-        <translation>Elige una foto para la hoja de prueba.</translation>
+        <translation>Escolha uma foto para a folha de teste.</translation>
     </message>
     <message>
         <source>Pick the one you like best.</source>
-        <translation>Elige la que más te guste.</translation>
+        <translation>Escolha a de que mais gosta.</translation>
     </message>
     <message>
         <source>Variant %1</source>
@@ -409,19 +409,19 @@
     </message>
     <message>
         <source>Print the test sheet</source>
-        <translation>Imprimir la hoja de prueba</translation>
+        <translation>Imprimir a folha de teste</translation>
     </message>
     <message>
         <source>I use different ink</source>
-        <translation>Uso otra tinta</translation>
+        <translation>Uso outra tinta</translation>
     </message>
     <message>
         <source>The test sheet has been sent. Look at the printout, then choose the one you like.</source>
-        <translation>La hoja de prueba se ha enviado. Mira la impresión y elige la que te guste.</translation>
+        <translation>A folha de teste foi enviada. Veja a impressão e escolha a de que gosta.</translation>
     </message>
     <message>
         <source>The paper setting is saved.</source>
-        <translation>El ajuste de papel se ha guardado.</translation>
+        <translation>A definição do papel foi guardada.</translation>
     </message>
     <message numerus="yes">
         <source>Print %n page</source>
@@ -432,31 +432,31 @@
     </message>
     <message>
         <source>The project is saved.</source>
-        <translation>El proyecto se ha guardado.</translation>
+        <translation>O projeto foi guardado.</translation>
     </message>
     <message>
         <source>There is nothing to save.</source>
-        <translation>No hay nada que guardar.</translation>
+        <translation>Não há nada para guardar.</translation>
     </message>
     <message>
         <source>Save project</source>
-        <translation>Guardar proyecto</translation>
+        <translation>Guardar projeto</translation>
     </message>
     <message>
         <source>Printypo project (*.ppj)</source>
-        <translation>Proyecto de Printypo (*.ppj)</translation>
+        <translation>Projeto do Printypo (*.ppj)</translation>
     </message>
     <message>
         <source>The current work is not saved. Open the other one?</source>
-        <translation>El trabajo actual no está guardado. ¿Abrir el otro?</translation>
+        <translation>O trabalho atual não está guardado. Abrir o outro?</translation>
     </message>
     <message>
         <source>Find the photo</source>
-        <translation>Buscar la foto</translation>
+        <translation>Localizar a foto</translation>
     </message>
     <message>
         <source>Skip</source>
-        <translation>Omitir</translation>
+        <translation>Ignorar</translation>
     </message>
     <message>
         <source>Photos (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)</source>
@@ -464,207 +464,207 @@
     </message>
     <message>
         <source>Save the work before quitting?</source>
-        <translation>¿Guardar el trabajo antes de salir?</translation>
+        <translation>Guardar o trabalho antes de sair?</translation>
     </message>
     <message>
         <source>The result of an earlier print is uncertain. Check the printer.</source>
-        <translation>El resultado de una impresión anterior no es seguro. Comprueba la impresora.</translation>
+        <translation>O resultado de uma impressão anterior é incerto. Verifique a impressora.</translation>
     </message>
     <message>
         <source>An earlier job that was not saved is available. Continue it?</source>
-        <translation>Hay un trabajo anterior sin guardar. ¿Continuarlo?</translation>
+        <translation>Há um trabalho anterior por guardar. Continuar?</translation>
     </message>
     <message>
         <source>Use paper 8.9 to 21.6 cm wide and 12.7 to 35.6 cm long.</source>
-        <translation>Este tamaño de papel no se puede imprimir. La impresora admite tamaños propios de 8,9-21,6 × 12,7-35,6 cm.</translation>
+        <translation>Este tamanho de papel não pode ser impresso. A impressora aceita tamanhos personalizados de 8,9-21,6 × 12,7-35,6 cm.</translation>
     </message>
     <message>
         <source>This photo has changed. Add it again if you want to print it.</source>
-        <translation>Esta foto ha cambiado. Añádela de nuevo si quieres imprimirla.</translation>
+        <translation>Esta foto mudou. Adicione-a novamente se quiser imprimir.</translation>
     </message>
     <message>
         <source>We cannot find this photo.</source>
-        <translation>No encontramos esta foto.</translation>
+        <translation>Não encontramos esta foto.</translation>
     </message>
     <message>
         <source>We cannot open this image right now. Try a JPG or PNG copy.</source>
-        <translation>Ahora no podemos abrir esta imagen. Prueba con una copia JPG o PNG.</translation>
+        <translation>Agora não conseguimos abrir esta imagem. Tente uma cópia JPG ou PNG.</translation>
     </message>
     <message>
         <source>We cannot process this image right now. Try again.</source>
-        <translation>Ahora no podemos procesar esta imagen. Inténtalo de nuevo.</translation>
+        <translation>Agora não conseguimos processar esta imagem. Tente novamente.</translation>
     </message>
     <message>
         <source>The operation was cancelled.</source>
-        <translation>La operación se ha cancelado.</translation>
+        <translation>A operação foi cancelada.</translation>
     </message>
     <message>
         <source>Sent to the printer.</source>
-        <translation>Enviado a la impresora.</translation>
+        <translation>Enviado para a impressora.</translation>
     </message>
     <message>
         <source>The printer did not accept the job.</source>
-        <translation>La impresora no ha aceptado el trabajo.</translation>
+        <translation>A impressora não aceitou a tarefa.</translation>
     </message>
     <message>
         <source>We do not know whether printing started. Check the printer before you start it again.</source>
-        <translation>No sabemos si la impresión ha empezado. Mira la impresora antes de volver a empezar.</translation>
+        <translation>Não sabemos se a impressão começou. Verifique a impressora antes de recomeçar.</translation>
     </message>
     <message>
         <source>We do not know whether printing started.</source>
-        <translation>No sabemos si la impresión ha empezado.</translation>
+        <translation>Não sabemos se a impressão começou.</translation>
     </message>
     <message>
         <source>There is nothing to print.</source>
-        <translation>No hay nada que imprimir.</translation>
+        <translation>Não há nada para imprimir.</translation>
     </message>
     <message>
         <source>Preparing the print did not work.</source>
-        <translation>No se pudo preparar la impresión.</translation>
+        <translation>Não foi possível preparar a impressão.</translation>
     </message>
     <message>
         <source>The print manifest cannot be written.</source>
-        <translation>No se puede escribir el registro de impresión.</translation>
+        <translation>Não é possível escrever o registo de impressão.</translation>
     </message>
     <message>
         <source>The print log cannot be written.</source>
-        <translation>No se puede escribir el historial de impresión.</translation>
+        <translation>Não é possível escrever o histórico de impressão.</translation>
     </message>
     <message>
         <source>The print log cannot be read.</source>
-        <translation>No se puede leer el historial de impresión.</translation>
+        <translation>Não é possível ler o histórico de impressão.</translation>
     </message>
     <message>
         <source>This page cannot be found.</source>
-        <translation>No se encuentra esta página.</translation>
+        <translation>Não encontramos esta página.</translation>
     </message>
     <message>
         <source>The resolution is not valid.</source>
-        <translation>La resolución no es válida.</translation>
+        <translation>A resolução não é válida.</translation>
     </message>
     <message>
         <source>The paper size is not valid.</source>
-        <translation>El tamaño de papel no es válido.</translation>
+        <translation>O tamanho do papel não é válido.</translation>
     </message>
     <message>
         <source>The page cannot be drawn.</source>
-        <translation>No se puede dibujar la página.</translation>
+        <translation>Não é possível desenhar a página.</translation>
     </message>
     <message>
         <source>We cannot prepare the page right now. Try again.</source>
-        <translation>Ahora no podemos preparar la página. Inténtalo de nuevo.</translation>
+        <translation>Agora não conseguimos preparar a página. Tente novamente.</translation>
     </message>
     <message>
         <source>Saving the PDF did not work.</source>
-        <translation>No se pudo guardar el PDF.</translation>
+        <translation>Não foi possível guardar o PDF.</translation>
     </message>
     <message>
         <source>We cannot open this project right now.</source>
-        <translation>Ahora no podemos abrir este proyecto.</translation>
+        <translation>Agora não conseguimos abrir este projeto.</translation>
     </message>
     <message>
         <source>A newer version of the app made this project.</source>
-        <translation>Este proyecto lo creó una versión más reciente de la aplicación.</translation>
+        <translation>Este projeto foi criado por uma versão mais recente da aplicação.</translation>
     </message>
     <message>
-        <source>The folder cannot be created.</source>
-        <translation>No se puede crear la carpeta.</translation>
+        <source>The directory cannot be created.</source>
+        <translation>Não é possível criar o diretório.</translation>
     </message>
     <message>
-        <source>The folder for the portable copy cannot be created.</source>
-        <translation>No se puede crear la carpeta de la copia portátil.</translation>
+        <source>The directory for the portable copy cannot be created.</source>
+        <translation>Não é possível criar o diretório da cópia portátil.</translation>
     </message>
     <message>
         <source>The photo could not be put into the copy.</source>
-        <translation>No se pudo incluir la foto en la copia.</translation>
+        <translation>Não foi possível incluir a foto na cópia.</translation>
     </message>
     <message>
         <source>The project file cannot be copied in with the photos.</source>
-        <translation>No se puede copiar el archivo de proyecto junto a las fotos.</translation>
+        <translation>Não é possível copiar o ficheiro de projeto para junto das fotos.</translation>
     </message>
     <message>
         <source>The photo copy does not match the original.</source>
-        <translation>La copia de la foto no coincide con el original.</translation>
+        <translation>A cópia da foto não corresponde ao original.</translation>
     </message>
     <message>
         <source>The project could not be saved.</source>
-        <translation>No se pudo guardar el proyecto.</translation>
+        <translation>Não foi possível guardar o projeto.</translation>
     </message>
     <message>
         <source>The session could not be saved.</source>
-        <translation>No se pudo guardar la sesión.</translation>
+        <translation>Não foi possível guardar a sessão.</translation>
     </message>
     <message>
         <source>The saved session could not be deleted.</source>
-        <translation>No se pudo eliminar la sesión guardada.</translation>
+        <translation>Não foi possível eliminar a sessão guardada.</translation>
     </message>
     <message>
         <source>There is no work to continue.</source>
-        <translation>No hay trabajo que continuar.</translation>
+        <translation>Não há trabalho para continuar.</translation>
     </message>
     <message>
         <source>The earlier work cannot be opened.</source>
-        <translation>No se puede abrir el trabajo anterior.</translation>
+        <translation>Não é possível abrir o trabalho anterior.</translation>
     </message>
     <message>
         <source>The number of copies must be between 1 and 99.</source>
-        <translation>El número de copias debe estar entre 1 y 99.</translation>
+        <translation>O número de cópias deve estar entre 1 e 99.</translation>
     </message>
     <message>
         <source>This paper cannot be printed without a border.</source>
-        <translation>Este papel no admite impresión sin bordes.</translation>
+        <translation>Este papel não permite impressão sem margens.</translation>
     </message>
     <message>
         <source>We cannot print on this paper. Choose another paper.</source>
-        <translation>No podemos imprimir con este papel. Elige otro papel.</translation>
+        <translation>Não conseguimos imprimir neste papel. Escolha outro papel.</translation>
     </message>
     <message>
         <source>The printer description is empty.</source>
-        <translation>La descripción de la impresora está vacía.</translation>
+        <translation>A descrição da impressora está vazia.</translation>
     </message>
     <message>
         <source>We cannot read the printer settings.</source>
-        <translation>No podemos leer los ajustes de la impresora.</translation>
+        <translation>Não conseguimos ler as definições da impressora.</translation>
     </message>
     <message>
         <source>The paper setting cannot be saved.</source>
-        <translation>No se puede guardar el ajuste de papel.</translation>
+        <translation>A definição do papel não pode ser guardada.</translation>
     </message>
     <message>
         <source>The paper settings cannot be read.</source>
-        <translation>No se pueden leer los ajustes de papel.</translation>
+        <translation>Não é possível ler as definições do papel.</translation>
     </message>
     <message>
         <source>The paper settings file is damaged.</source>
-        <translation>El archivo de ajustes de papel está dañado.</translation>
+        <translation>O ficheiro das definições do papel está danificado.</translation>
     </message>
     <message>
         <source>Give the paper a name.</source>
-        <translation>Ponle un nombre al papel.</translation>
+        <translation>Dê um nome ao papel.</translation>
     </message>
     <message>
         <source>The paper could not be saved.</source>
-        <translation>No se pudo guardar el papel.</translation>
+        <translation>Não foi possível guardar o papel.</translation>
     </message>
     <message>
         <source>We cannot find this paper.</source>
-        <translation>No encontramos este papel.</translation>
+        <translation>Não encontramos este papel.</translation>
     </message>
     <message>
         <source>The paper could not be deleted.</source>
-        <translation>No se pudo eliminar el papel.</translation>
+        <translation>Não foi possível eliminar o papel.</translation>
     </message>
     <message>
         <source>There is nothing to try.</source>
-        <translation>No hay nada que probar.</translation>
+        <translation>Não há nada para testar.</translation>
     </message>
     <message>
         <source>This paper is too small for the test sheet.</source>
-        <translation>Este papel es demasiado pequeño para la hoja de prueba.</translation>
+        <translation>Este papel é demasiado pequeno para a folha de teste.</translation>
     </message>
     <message>
         <source>New page</source>
-        <translation>Página nueva</translation>
+        <translation>Nova página</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -672,15 +672,15 @@
     </message>
     <message>
         <source>Copy the page</source>
-        <translation>Copiar la página</translation>
+        <translation>Copiar a página</translation>
     </message>
     <message>
         <source>Move the page earlier</source>
-        <translation>Mover la página antes</translation>
+        <translation>Mover a página para antes</translation>
     </message>
     <message>
         <source>Move the page later</source>
-        <translation>Mover la página después</translation>
+        <translation>Mover a página para depois</translation>
     </message>
     <message>
         <source>Original</source>
@@ -688,7 +688,7 @@
     </message>
     <message>
         <source>Glossy</source>
-        <translation>Brillante</translation>
+        <translation>Brilhante</translation>
     </message>
     <message>
         <source>Matte</source>
@@ -696,7 +696,7 @@
     </message>
     <message>
         <source>Add page</source>
-        <translation>Añadir página</translation>
+        <translation>Adicionar página</translation>
     </message>
     <message>
         <source>Delete page</source>
@@ -708,87 +708,87 @@
     </message>
     <message>
         <source>Layer order</source>
-        <translation>Orden de capas</translation>
+        <translation>Ordem das camadas</translation>
     </message>
     <message>
         <source>Paper on every page</source>
-        <translation>Papel en todas las páginas</translation>
+        <translation>Papel em todas as páginas</translation>
     </message>
     <message>
         <source>Orientation on every page</source>
-        <translation>Orientación en todas las páginas</translation>
+        <translation>Orientação em todas as páginas</translation>
     </message>
     <message>
         <source>Colour setting</source>
-        <translation>Ajuste de color</translation>
+        <translation>Definição de cor</translation>
     </message>
     <message>
         <source>Layout</source>
-        <translation>Disposición</translation>
+        <translation>Disposição</translation>
     </message>
     <message>
         <source>Checking for updates…</source>
-        <translation>Buscando actualizaciones…</translation>
+        <translation>A procurar atualizações…</translation>
     </message>
     <message>
         <source>Could not check for updates.</source>
-        <translation>No se pudieron buscar actualizaciones.</translation>
+        <translation>Não foi possível procurar atualizações.</translation>
     </message>
     <message>
         <source>Printypo %1 is available on GitHub.</source>
-        <translation>Printypo %1 está disponible en GitHub.</translation>
+        <translation>O Printypo %1 está disponível no GitHub.</translation>
     </message>
     <message>
         <source>Printypo is up to date.</source>
-        <translation>Printypo está al día.</translation>
+        <translation>O Printypo está atualizado.</translation>
     </message>
     <message>
         <source>Arrange, crop and print photos on paper.</source>
-        <translation>Ordena, recorta e imprime fotos en papel.</translation>
+        <translation>Organize, recorte e imprima fotos em papel.</translation>
     </message>
     <message>
         <source>Close</source>
-        <translation>Cerrar</translation>
+        <translation>Fechar</translation>
     </message>
     <message>
         <source>The print log is currently in use.</source>
-        <translation>El historial de impresión está en uso.</translation>
+        <translation>O histórico de impressão está atualmente em uso.</translation>
     </message>
     <message>
         <source>The result could not be written to the print log.</source>
-        <translation>No se pudo escribir el resultado en el historial de impresión.</translation>
+        <translation>Não foi possível escrever o resultado no histórico de impressão.</translation>
     </message>
     <message>
         <source>The journal could not be written, and the half-written entry could not be removed.</source>
-        <translation>No se pudo escribir el historial de impresión y no se pudo eliminar la entrada a medio escribir.</translation>
+        <translation>Não foi possível escrever o histórico de impressão e não foi possível remover a entrada escrita pela metade.</translation>
     </message>
     <message>
         <source>The journal entry could not be removed. Printing did not start, but the journal may report an uncertain job, so the print file is kept.</source>
-        <translation>No se pudo eliminar la entrada del historial. La impresión no comenzó, pero el historial puede indicar un trabajo incierto, así que el archivo de impresión se conserva.</translation>
+        <translation>Não foi possível remover a entrada do histórico. A impressão não começou, mas o histórico pode indicar um trabalho incerto, por isso o ficheiro de impressão é mantido.</translation>
     </message>
     <message>
         <source>This layout would be too small on this paper (%1). Choose a larger paper.</source>
-        <translation>Este diseño sería demasiado pequeño en este papel (%1). Elige un papel más grande.</translation>
+        <translation>Este esquema seria demasiado pequeno neste papel (%1). Escolha um papel maior.</translation>
     </message>
     <message>
         <source>This template needs %1 photos, the page currently has %2.</source>
-        <translation>Esta plantilla necesita %1 fotos y la página tiene %2.</translation>
+        <translation>Este modelo precisa de %1 fotos, a página tem %2.</translation>
     </message>
     <message>
         <source>A photo has no source file, so the template cannot be applied.</source>
-        <translation>Una foto no tiene archivo de origen, así que no se puede aplicar la plantilla.</translation>
+        <translation>Uma foto não tem ficheiro de origem, por isso o modelo não pode ser aplicado.</translation>
     </message>
     <message>
         <source>Templates…</source>
-        <translation>Plantillas…</translation>
+        <translation>Modelos…</translation>
     </message>
     <message>
         <source>Templates for this page</source>
-        <translation>Plantillas para esta página</translation>
+        <translation>Modelos para esta página</translation>
     </message>
     <message>
         <source>How many photos?</source>
-        <translation>¿Para cuántas fotos?</translation>
+        <translation>Para quantas fotos?</translation>
     </message>
     <message>
         <source>Photo count</source>
@@ -796,7 +796,7 @@
     </message>
     <message>
         <source>Apply template</source>
-        <translation>Aplicar plantilla</translation>
+        <translation>Aplicar modelo</translation>
     </message>
     <message numerus="yes">
         <source>%n photo</source>
@@ -807,107 +807,107 @@
     </message>
     <message>
         <source>The new layout puts every photo in its own place.</source>
-        <translation>El nuevo diseño coloca cada foto en su propio sitio.</translation>
+        <translation>O novo layout coloca cada foto no seu próprio lugar.</translation>
     </message>
     <message>
         <source>The new layout puts every photo in its own place, and the crops are adjusted to it.</source>
-        <translation>El nuevo diseño coloca cada foto en su propio sitio y los recortes se ajustan a él.</translation>
+        <translation>O novo layout coloca cada foto no seu próprio lugar e os recortes são ajustados a ele.</translation>
     </message>
     <message>
         <source>The new layout puts every photo in its own place, and the rotation is set to zero.</source>
-        <translation>El nuevo diseño coloca cada foto en su propio sitio y la rotación se pone a cero.</translation>
+        <translation>O novo layout coloca cada foto no seu próprio lugar e a rotação volta a zero.</translation>
     </message>
     <message>
         <source>The new layout puts every photo in its own place, and both the crops and the rotation are adjusted to it.</source>
-        <translation>El nuevo diseño coloca cada foto en su propio sitio y tanto los recortes como la rotación se ajustan a él.</translation>
+        <translation>O novo layout coloca cada foto no seu próprio lugar e tanto os recortes como a rotação são ajustados a ele.</translation>
     </message>
     <message>
         <source>Selected</source>
-        <translation>Seleccionada</translation>
+        <translation>Selecionado</translation>
     </message>
     <message>
         <source>Invalid paper size.</source>
-        <translation>Tamaño de papel no válido.</translation>
+        <translation>Tamanho de papel inválido.</translation>
     </message>
     <message>
         <source>There is no photo on this page.</source>
-        <translation>No hay ninguna foto en esta página.</translation>
+        <translation>Não há nenhuma foto nesta página.</translation>
     </message>
     <message>
         <source>There is no room left with this margin. Reduce the margin.</source>
-        <translation>No queda espacio con este margen. Reduce el margen.</translation>
+        <translation>Não sobra espaço com esta margem. Reduz a margem.</translation>
     </message>
     <message>
         <source>The copy is larger than the sheet. Choose a smaller size or a larger paper.</source>
-        <translation>La copia es más grande que la hoja. Elige un tamaño menor o un papel mayor.</translation>
+        <translation>A cópia é maior do que a folha. Escolhe um tamanho menor ou um papel maior.</translation>
     </message>
     <message>
         <source>Largest: %1 × %2 mm.</source>
-        <translation>La mayor: %1 × %2 mm.</translation>
+        <translation>A maior: %1 × %2 mm.</translation>
     </message>
     <message>
         <source>At most %1 copies can be made at once.</source>
-        <translation>Se pueden crear como máximo %1 copias a la vez.</translation>
+        <translation>Podem ser criadas no máximo %1 cópias de cada vez.</translation>
     </message>
     <message>
         <source>This would be %1 pages. At most %2 pages can be made at once. Reduce the count.</source>
-        <translation>Serían %1 páginas. Se pueden crear como máximo %2 páginas a la vez. Reduce la cantidad.</translation>
+        <translation>Seriam %1 páginas. Podem ser criadas no máximo %2 páginas de cada vez. Reduz a quantidade.</translation>
     </message>
     <message>
         <source>Invalid column count.</source>
-        <translation>Número de columnas no válido.</translation>
+        <translation>Número de colunas inválido.</translation>
     </message>
     <message>
         <source>The photos do not fit at a readable size with this many columns.</source>
-        <translation>Las fotos no caben a un tamaño legible con tantas columnas.</translation>
+        <translation>As fotos não cabem a um tamanho legível com tantas colunas.</translation>
     </message>
     <message>
         <source>This page holds at most %1 photos at a readable size. There are %2 now. Spread them over more pages, or choose a larger paper.</source>
-        <translation>En esta página caben como máximo %1 fotos a un tamaño legible. Ahora hay %2. Repártelas en más páginas o elige un papel mayor.</translation>
+        <translation>Nesta página cabem no máximo %1 fotos a um tamanho legível. Agora há %2. Divide-as por mais páginas ou escolhe um papel maior.</translation>
     </message>
     <message>
         <source>Photo %1 is rotated, so the gaps cannot be equalised. Straighten it first.</source>
-        <translation>La foto %1 está girada, así que no se pueden igualar los espacios. Enderézala primero.</translation>
+        <translation>A foto %1 está rodada, por isso os espaços não podem ser igualados. Endireita-a primeiro.</translation>
     </message>
     <message>
         <source>Photo %1 does not fit in the other direction either. Make it smaller, or use the grid.</source>
-        <translation>La foto %1 tampoco cabe en la otra dirección. Hazla más pequeña o usa la cuadrícula.</translation>
+        <translation>A foto %1 também não cabe na outra direção. Torna-a menor ou usa a grelha.</translation>
     </message>
     <message>
         <source>The photos do not fit on the page like this. Make them smaller, or use the grid.</source>
-        <translation>Las fotos no caben así en la página. Hazlas más pequeñas o usa la cuadrícula.</translation>
+        <translation>As fotos não cabem assim na página. Torna-as menores ou usa a grelha.</translation>
     </message>
     <message>
         <source>Invalid page number.</source>
-        <translation>Número de página no válido.</translation>
+        <translation>Número de página inválido.</translation>
     </message>
     <message>
         <source>A page can appear only once in the change.</source>
-        <translation>Una página solo puede aparecer una vez en el cambio.</translation>
+        <translation>Uma página só pode aparecer uma vez na alteração.</translation>
     </message>
     <message>
         <source>The page id cannot be empty.</source>
-        <translation>El identificador de página no puede estar vacío.</translation>
+        <translation>O identificador da página não pode estar vazio.</translation>
     </message>
     <message>
         <source>A new page id already exists.</source>
-        <translation>Ya existe un identificador de página nueva.</translation>
+        <translation>Já existe um identificador de página nova.</translation>
     </message>
     <message>
         <source>Two new pages have the same id.</source>
-        <translation>Dos páginas nuevas tienen el mismo identificador.</translation>
+        <translation>Duas páginas novas têm o mesmo identificador.</translation>
     </message>
     <message>
         <source>Invalid insertion position.</source>
-        <translation>Posición de inserción no válida.</translation>
+        <translation>Posição de inserção inválida.</translation>
     </message>
     <message>
         <source>Invalid selected page.</source>
-        <translation>Página seleccionada no válida.</translation>
+        <translation>Página selecionada inválida.</translation>
     </message>
     <message>
         <source>35 × 45 mm (passport photo)</source>
-        <translation>35 × 45 mm (foto de carné)</translation>
+        <translation>35 × 45 mm (fotografia tipo passe)</translation>
     </message>
     <message>
         <source>50 × 70 mm</source>
@@ -927,35 +927,35 @@
     </message>
     <message>
         <source>A page can hold at most 12 slots.</source>
-        <translation>Una página puede tener como máximo 12 posiciones.</translation>
+        <translation>Uma página pode ter no máximo 12 posições.</translation>
     </message>
     <message>
         <source>A slot identifier is empty or repeated.</source>
-        <translation>Un identificador de posición está vacío o repetido.</translation>
+        <translation>Um identificador de posição está vazio ou repetido.</translation>
     </message>
     <message>
         <source>A slot falls outside the page.</source>
-        <translation>Una posición queda fuera de la página.</translation>
+        <translation>Uma posição fica fora da página.</translation>
     </message>
     <message>
         <source>A photo refers to a slot that does not exist.</source>
-        <translation>Una foto hace referencia a una posición que no existe.</translation>
+        <translation>Uma foto se refere a uma posição que não existe.</translation>
     </message>
     <message>
         <source>Two photos cannot occupy the same slot.</source>
-        <translation>Dos fotos no pueden ocupar la misma posición.</translation>
+        <translation>Duas fotos não podem ocupar a mesma posição.</translation>
     </message>
     <message>
         <source>The margin, gap or corner radius value is invalid.</source>
-        <translation>El valor del margen, la separación o el radio de las esquinas no es válido.</translation>
+        <translation>O valor da margem, do espaço ou do raio dos cantos é inválido.</translation>
     </message>
     <message>
         <source>Drag a photo here</source>
-        <translation>Arrastra una foto aquí</translation>
+        <translation>Arraste uma foto para aqui</translation>
     </message>
     <message>
         <source>Insert photo</source>
-        <translation>Insertar foto</translation>
+        <translation>Inserir foto</translation>
     </message>
     <message>
         <source>Move photo</source>
@@ -963,7 +963,7 @@
     </message>
     <message>
         <source>Swap photos</source>
-        <translation>Intercambiar fotos</translation>
+        <translation>Trocar fotos</translation>
     </message>
     <message>
         <source>Detach photo</source>
@@ -971,112 +971,112 @@
     </message>
     <message>
         <source>Clear cell</source>
-        <translation>Vaciar celda</translation>
+        <translation>Esvaziar célula</translation>
     </message>
     <message>
         <source>Current layout: %1</source>
-        <translation>Diseño actual: %1</translation>
+        <translation>Disposição atual: %1</translation>
     </message>
     <message>
         <source>Current layout</source>
-        <translation>Diseño actual</translation>
+        <translation>Disposição atual</translation>
     </message>
     <message>
         <source>This layout is already on the page.</source>
-        <translation>Este diseño ya está en la página.</translation>
+        <translation>Esta disposição já está na página.</translation>
     </message>
     <message>
         <source>The remaining photos were placed on a new page.</source>
-        <translation>Las demás fotos se colocaron en una página nueva.</translation>
+        <translation>As restantes fotos foram colocadas numa página nova.</translation>
     </message>
     <message>
         <source>Replace</source>
-        <translation>Reemplazar</translation>
+        <translation>Substituir</translation>
     </message>
     <message numerus="yes">
         <source>%n empty cell remains.</source>
         <translation>
-            <numerusform>Queda %n celda vacía.</numerusform>
-            <numerusform>Quedan %n celdas vacías.</numerusform>
+            <numerusform>Fica %n célula vazia.</numerusform>
+            <numerusform>Ficam %n células vazias.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%n photo stays free.</source>
         <translation>
-            <numerusform>Queda %n foto libre.</numerusform>
-            <numerusform>Quedan %n fotos libres.</numerusform>
+            <numerusform>Fica %n foto livre.</numerusform>
+            <numerusform>Ficam %n fotos livres.</numerusform>
         </translation>
     </message>
     <message>
         <source>Custom layout</source>
-        <translation>Diseño propio</translation>
+        <translation>Disposição personalizada</translation>
     </message>
     <message>
         <source>Outer margin</source>
-        <translation>Margen exterior</translation>
+        <translation>Margem exterior</translation>
     </message>
     <message>
         <source>Gap between photos</source>
-        <translation>Separación</translation>
+        <translation>Espaço</translation>
     </message>
     <message>
         <source>Add cell</source>
-        <translation>Añadir celda</translation>
+        <translation>Adicionar célula</translation>
     </message>
     <message>
         <source>Dissolve layout</source>
-        <translation>Eliminar el diseño</translation>
+        <translation>Remover a disposição</translation>
     </message>
     <message>
         <source>The photos stay where they are.</source>
-        <translation>Las fotos se quedan donde están.</translation>
+        <translation>As fotos ficam onde estão.</translation>
     </message>
     <message>
         <source>The other cells stay where they are.</source>
-        <translation>Las demás celdas se quedan donde están.</translation>
+        <translation>As outras células ficam onde estão.</translation>
     </message>
     <message>
         <source>The layout goes away and the photos stay where they are as free photos.</source>
-        <translation>El diseño desaparece y las fotos se quedan donde están como fotos libres.</translation>
+        <translation>A disposição desaparece e as fotos ficam onde estão como fotos livres.</translation>
     </message>
     <message>
         <source>Set margin</source>
-        <translation>Ajustar el margen</translation>
+        <translation>Definir a margem</translation>
     </message>
     <message>
         <source>Set gap</source>
-        <translation>Establecer separación</translation>
+        <translation>Definir espaço</translation>
     </message>
     <message numerus="yes">
         <source>%n cell</source>
         <translation>
-            <numerusform>%n celda</numerusform>
-            <numerusform>%n celdas</numerusform>
+            <numerusform>%n célula</numerusform>
+            <numerusform>%n células</numerusform>
         </translation>
     </message>
     <message>
         <source>Delete cell</source>
-        <translation>Borrar celda</translation>
+        <translation>Excluir célula</translation>
     </message>
     <message>
         <source>The photo stays on the page as a free photo. The other cells stay where they are.</source>
-        <translation>La foto se queda en la página, libre. Las demás celdas se quedan donde están.</translation>
+        <translation>A foto fica na página, livre. As outras células ficam onde estão.</translation>
     </message>
     <message>
         <source>The layout is gone.</source>
-        <translation>El diseño ha desaparecido.</translation>
+        <translation>A disposição desapareceu.</translation>
     </message>
     <message>
         <source>The layout is gone and the photo stays on the page.</source>
-        <translation>El diseño ha desaparecido y la foto se queda en la página.</translation>
+        <translation>A disposição desapareceu e a foto fica na página.</translation>
     </message>
     <message>
         <source>The same photo many times, in a straight grid.</source>
-        <translation>La misma foto varias veces, en una cuadrícula recta.</translation>
+        <translation>A mesma foto várias vezes, numa grelha regular.</translation>
     </message>
     <message>
         <source>Select a photo to duplicate.</source>
-        <translation>Selecciona una foto para duplicar.</translation>
+        <translation>Seleciona uma foto para duplicar.</translation>
     </message>
     <message>
         <source>Cut guides</source>
@@ -1084,15 +1084,15 @@
     </message>
     <message>
         <source>None</source>
-        <translation>Ninguna</translation>
+        <translation>Nenhuma</translation>
     </message>
     <message>
         <source>On screen</source>
-        <translation>En pantalla</translation>
+        <translation>No ecrã</translation>
     </message>
     <message>
         <source>Photos stay in their current order.</source>
-        <translation>Las fotos mantienen su orden.</translation>
+        <translation>As fotos mantêm a ordem atual.</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -1100,11 +1100,11 @@
     </message>
     <message>
         <source>The outer margin is the space between the paper edge and the photos. The gap is between photos. Auto matches the outer margin, and 0 mm makes the photos touch.</source>
-        <translation>El margen exterior está entre el borde del papel y las fotos. La separación está entre las fotos. En modo automático, ambos valores coinciden. Con 0 mm, las fotos se tocan.</translation>
+        <translation>A margem externa fica entre a borda do papel e as fotos. O espaço fica entre as fotos. No modo automático, ele é igual à margem. Com 0 mm, as fotos se encostam.</translation>
     </message>
     <message>
         <source>This page has a layout. Remove the layout to arrange the photos.</source>
-        <translation>Esta página tiene un diseño. Quita el diseño para organizar las fotos.</translation>
+        <translation>Esta página tem um layout. Remove o layout para organizar as fotos.</translation>
     </message>
     <message>
         <source>Duplicate…</source>
@@ -1120,54 +1120,54 @@
     </message>
     <message>
         <source>Replace photos</source>
-        <translation>Sustituir fotos</translation>
+        <translation>Substituir fotos</translation>
     </message>
     <message numerus="yes">
         <source>There is %n photo on the page. The copies will take its place. One step, undoable.</source>
         <translation>
-            <numerusform>Hay %n foto en la página. Las copias ocuparán su lugar. Un paso, se puede deshacer.</numerusform>
-            <numerusform>Hay %n fotos en la página. Las copias ocuparán su lugar. Un paso, se puede deshacer.</numerusform>
+            <numerusform>Há %n foto na página. As cópias ocupam o seu lugar. Um passo, anulável.</numerusform>
+            <numerusform>Há %n fotos na página. As cópias ocupam o seu lugar. Um passo, anulável.</numerusform>
         </translation>
     </message>
     <message>
         <source>Cut guides on the print</source>
-        <translation>Marcas de corte en la impresión</translation>
+        <translation>Marcas de corte na impressão</translation>
     </message>
     <message>
         <source>Cut guides will be printed on these pages: %1. Continue?</source>
-        <translation>Se imprimirán marcas de corte en estas páginas: %1. ¿Continuar?</translation>
+        <translation>As marcas de corte serão impressas nestas páginas: %1. Continuar?</translation>
     </message>
     <message>
         <source>It also appears on the print; the cut runs along the line's centre, and printing asks for confirmation.</source>
-        <translation>También aparece en la impresión; el corte pasa por el centro de la línea y antes de imprimir se pide confirmación.</translation>
+        <translation>Também aparece na impressão; o corte passa pelo centro da linha e a impressão pede confirmação.</translation>
     </message>
     <message>
         <source>It is visible on screen only and does not reach the print.</source>
-        <translation>Solo se ve en pantalla y no llega a la impresión.</translation>
+        <translation>Só aparece no ecrã e não chega à impressão.</translation>
     </message>
     <message>
         <source>There is no cut guide on screen or on the print.</source>
-        <translation>No hay marca de corte en pantalla ni en la impresión.</translation>
+        <translation>Não há marca de corte no ecrã nem na impressão.</translation>
     </message>
     <message>
         <source>The copies print at exactly the chosen size, with no enlargement.</source>
-        <translation>Las copias se imprimen exactamente al tamaño elegido, sin ampliación.</translation>
+        <translation>As cópias são impressas exatamente no tamanho escolhido, sem ampliação.</translation>
     </message>
     <message>
         <source>Borderless printing</source>
-        <translation>Impresión sin márgenes</translation>
+        <translation>Impressão sem margens</translation>
     </message>
     <message>
         <source>On</source>
-        <translation>Activado</translation>
+        <translation>Ligado</translation>
     </message>
     <message>
         <source>The pages differ in borderless printing. Make them the same.</source>
-        <translation>Las páginas difieren en la impresión sin márgenes. Iguálalas.</translation>
+        <translation>As páginas diferem na impressão sem margens. Iguala-as.</translation>
     </message>
     <message>
         <source>Preview</source>
-        <translation>Vista previa</translation>
+        <translation>Pré-visualização</translation>
     </message>
     <message>
         <source>Print multiple copies</source>
@@ -1183,47 +1183,47 @@
     </message>
     <message>
         <source>Placement</source>
-        <translation>Ubicación</translation>
+        <translation>Posição</translation>
     </message>
     <message>
         <source>On the current page</source>
-        <translation>En la página actual</translation>
+        <translation>Na página atual</translation>
     </message>
     <message>
         <source>On new pages</source>
-        <translation>En páginas nuevas</translation>
+        <translation>Em páginas novas</translation>
     </message>
     <message>
         <source>Size</source>
-        <translation>Tamaño</translation>
+        <translation>Tamanho</translation>
     </message>
     <message>
         <source>Custom size</source>
-        <translation>Tamaño personalizado</translation>
+        <translation>Tamanho personalizado</translation>
     </message>
     <message>
         <source>Swap size</source>
-        <translation>Cambiar tamaño</translation>
+        <translation>Trocar tamanho</translation>
     </message>
     <message>
         <source>Swap width and height</source>
-        <translation>Intercambiar anchura y altura</translation>
+        <translation>Trocar largura e altura</translation>
     </message>
     <message>
         <source>35 × 45 mm is the usual passport photo size. This tool only positions the copies; it does not check whether the photo meets the rules.</source>
-        <translation>35 × 45 mm es el tamaño habitual de una foto de carné. Esta herramienta solo coloca las copias; no comprueba si la foto cumple la normativa.</translation>
+        <translation>35 × 45 mm é o tamanho habitual de uma fotografia de identificação. Esta ferramenta só posiciona as cópias; não verifica se a foto cumpre as regras.</translation>
     </message>
     <message>
         <source>Gap</source>
-        <translation>Separación</translation>
+        <translation>Espaçamento</translation>
     </message>
     <message>
         <source>Minimum margin</source>
-        <translation>Margen mínimo</translation>
+        <translation>Margem mínima</translation>
     </message>
     <message>
         <source>The printer does not print within 3 mm of the paper edge, so the margin is at least 3.5 mm.</source>
-        <translation>La impresora no imprime los últimos 3 mm del borde del papel, por eso el margen es de al menos 3,5 mm.</translation>
+        <translation>A impressora não imprime os últimos 3 mm da margem do papel, por isso a margem é de pelo menos 3,5 mm.</translation>
     </message>
     <message>
         <source>Count</source>
@@ -1231,67 +1231,67 @@
     </message>
     <message>
         <source>pcs</source>
-        <translation>uds.</translation>
+        <translation>un.</translation>
     </message>
     <message>
         <source>As many as fit</source>
-        <translation>Tantas como quepan</translation>
+        <translation>Tantas quantas couberem</translation>
     </message>
     <message>
         <source>Into a grid</source>
-        <translation>En cuadrícula</translation>
+        <translation>Em grelha</translation>
     </message>
     <message>
         <source>Equalise gaps</source>
-        <translation>Igualar separaciones</translation>
+        <translation>Igualar espaçamentos</translation>
     </message>
     <message>
         <source>The photos go into equal cells. Each photo fills its cell and the overflow is cropped.</source>
-        <translation>Las fotos van a casillas iguales. Cada foto llena su casilla y el sobrante se recorta.</translation>
+        <translation>As fotos vão para células iguais. Cada foto enche a sua célula e o excesso é cortado.</translation>
     </message>
     <message>
         <source>Columns</source>
-        <translation>Columnas</translation>
+        <translation>Colunas</translation>
     </message>
     <message>
         <source>Show the whole photo</source>
-        <translation>Mostrar toda la foto</translation>
+        <translation>Mostrar a foto inteira</translation>
     </message>
     <message>
         <source>Any space around the photo stays white.</source>
-        <translation>El espacio alrededor de la foto queda en blanco.</translation>
+        <translation>O espaço à volta da foto fica branco.</translation>
     </message>
     <message>
         <source>The photos keep their size. The space between them becomes equal.</source>
-        <translation>Las fotos conservan su tamaño. El espacio entre ellas se iguala.</translation>
+        <translation>As fotos mantêm o tamanho. O espaço entre elas fica igual.</translation>
     </message>
     <message>
         <source>Direction</source>
-        <translation>Dirección</translation>
+        <translation>Direção</translation>
     </message>
     <message>
         <source>Side by side</source>
-        <translation>Uno al lado de otro</translation>
+        <translation>Lado a lado</translation>
     </message>
     <message>
         <source>One below the other</source>
-        <translation>Uno debajo de otro</translation>
+        <translation>Um abaixo do outro</translation>
     </message>
     <message>
         <source>If it does not fit, the program shrinks the gap.</source>
-        <translation>Si no cabe, el programa reduce la separación.</translation>
+        <translation>Se não couber, o programa reduz o espaçamento.</translation>
     </message>
     <message>
         <source>Summary</source>
-        <translation>Resumen</translation>
+        <translation>Resumo</translation>
     </message>
     <message>
         <source>Previous sheet</source>
-        <translation>Hoja anterior</translation>
+        <translation>Folha anterior</translation>
     </message>
     <message>
         <source>Next sheet</source>
-        <translation>Hoja siguiente</translation>
+        <translation>Folha seguinte</translation>
     </message>
     <message>
         <source>Warning</source>
@@ -1299,90 +1299,90 @@
     </message>
     <message>
         <source>%1/%2 sheet</source>
-        <translation>%1/%2 hoja</translation>
+        <translation>%1/%2 folha</translation>
     </message>
     <message>
         <source>The selected photo cannot be read.</source>
-        <translation>No se puede leer la foto seleccionada.</translation>
+        <translation>Não é possível ler a foto selecionada.</translation>
     </message>
     <message numerus="yes">
         <source>%n copy fits on one sheet.</source>
         <translation>
-            <numerusform>%n copia cabe en una hoja.</numerusform>
-            <numerusform>%n copias caben en una hoja.</numerusform>
+            <numerusform>%n cópia cabe numa folha.</numerusform>
+            <numerusform>%n cópias cabem numa folha.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Goes on %n sheet.</source>
         <translation>
-            <numerusform>Ocupa %n hoja.</numerusform>
-            <numerusform>Ocupa %n hojas.</numerusform>
+            <numerusform>Ocupa %n folha.</numerusform>
+            <numerusform>Ocupa %n folhas.</numerusform>
         </translation>
     </message>
     <message>
         <source>At most %1 copies go on one sheet.</source>
-        <translation>En una hoja caben como máximo %1 copias.</translation>
+        <translation>No máximo %1 cópias cabem numa folha.</translation>
     </message>
     <message>
         <source>The selected photo is rotated. The copies are placed upright in the grid.</source>
-        <translation>La foto seleccionada está girada. Las copias se colocan rectas en la cuadrícula.</translation>
+        <translation>A foto selecionada está rodada. As cópias são colocadas direitas na grelha.</translation>
     </message>
     <message>
         <source>The edges of the selected photo will be cropped.</source>
-        <translation>Se recortarán los bordes de la foto seleccionada.</translation>
+        <translation>As margens da foto selecionada serão cortadas.</translation>
     </message>
     <message>
         <source>With a margin this tight the printer may cut off the outer cut guide.</source>
-        <translation>Con un margen tan ajustado, la impresora puede cortar la marca de corte exterior.</translation>
+        <translation>Com uma margem tão justa, a impressora pode cortar a marca de corte exterior.</translation>
     </message>
     <message>
         <source>The page's layout is removed and the copies are placed freely on the page.</source>
-        <translation>Se quita el diseño de la página y las copias se colocan libremente.</translation>
+        <translation>O layout da página é removido e as cópias ficam livres na página.</translation>
     </message>
     <message>
         <source>The page's cut guide setting changes too: %1.</source>
-        <translation>También cambia la marca de corte de la página: %1.</translation>
+        <translation>A definição de marcas de corte da página também muda: %1.</translation>
     </message>
     <message numerus="yes">
         <source>Replaces %n photo</source>
         <translation>
-            <numerusform>Sustituye %n foto</numerusform>
-            <numerusform>Sustituye %n fotos</numerusform>
+            <numerusform>Substitui %n foto</numerusform>
+            <numerusform>Substitui %n fotos</numerusform>
         </translation>
     </message>
     <message>
         <source>The remainder fills from the first cells, so the sheets can be cut together.</source>
-        <translation>El resto se llena desde las primeras casillas, para poder cortar las hojas juntas.</translation>
+        <translation>O resto preenche a partir das primeiras células, para que as folhas possam ser cortadas juntas.</translation>
     </message>
     <message>
         <source>There is one photo on the page. It is only centred; its size does not change.</source>
-        <translation>Hay una foto en la página. Solo se centra; su tamaño no cambia.</translation>
+        <translation>Há uma foto na página. É apenas centrada; o tamanho não muda.</translation>
     </message>
     <message numerus="yes">
         <source>%n photo in a %1 × %2 grid. Each cell is %3 × %4 mm.</source>
         <translation>
-            <numerusform>%n foto en una cuadrícula de %1 × %2. Cada casilla mide %3 × %4 mm.</numerusform>
-            <numerusform>%n fotos en una cuadrícula de %1 × %2. Cada casilla mide %3 × %4 mm.</numerusform>
+            <numerusform>%n foto numa grelha de %1 × %2. Cada célula mede %3 × %4 mm.</numerusform>
+            <numerusform>%n fotos numa grelha de %1 × %2. Cada célula mede %3 × %4 mm.</numerusform>
         </translation>
     </message>
     <message>
         <source>The grid crops more than half of some photos. Select "Show the whole photo" or "Equalise gaps".</source>
-        <translation>La cuadrícula recorta más de la mitad de algunas fotos. Elige "Mostrar toda la foto" o "Igualar separaciones".</translation>
+        <translation>A grelha corta mais de metade de algumas fotos. Escolhe "Mostrar a foto inteira" ou "Igualar espaçamentos".</translation>
     </message>
     <message numerus="yes">
         <source>%n photo, %1 mm gap. The margin is %2 mm.</source>
         <translation>
-            <numerusform>%n foto, %1 mm de separación. El margen es de %2 mm.</numerusform>
-            <numerusform>%n fotos, %1 mm de separación. El margen es de %2 mm.</numerusform>
+            <numerusform>%n foto, %1 mm de espaço. A margem é %2 mm.</numerusform>
+            <numerusform>%n fotos, %1 mm de espaço. A margem é %2 mm.</numerusform>
         </translation>
     </message>
     <message>
         <source>The gap became %1 mm so the photos fit.</source>
-        <translation>La separación quedó en %1 mm para que quepan las fotos.</translation>
+        <translation>O espaço ficou em %1 mm para as fotos caberem.</translation>
     </message>
     <message>
         <source>Margins: %1 mm at the sides, %2 mm top and bottom.</source>
-        <translation>Márgenes: %1 mm a los lados, %2 mm arriba y abajo.</translation>
+        <translation>Margens: %1 mm nas laterais, %2 mm em cima e em baixo.</translation>
     </message>
     <message>
         <source>Arrange</source>
@@ -1391,121 +1391,121 @@
     <message numerus="yes">
         <source>Create (%n sheet)</source>
         <translation>
-            <numerusform>Crear (%n hoja)</numerusform>
-            <numerusform>Crear (%n hojas)</numerusform>
+            <numerusform>Criar (%n folha)</numerusform>
+            <numerusform>Criar (%n folhas)</numerusform>
         </translation>
     </message>
     <message>
         <source>Create</source>
-        <translation>Crear</translation>
+        <translation>Criar</translation>
     </message>
     <message>
         <source>That slot no longer exists.</source>
-        <translation>Esa posición ya no existe.</translation>
+        <translation>Essa posição não existe mais.</translation>
     </message>
     <message>
         <source>A photo on this page cannot be found.</source>
-        <translation>No se encuentra una foto de esta página.</translation>
+        <translation>Não foi possível encontrar uma foto desta página.</translation>
     </message>
     <message>
         <source>The layout cannot be built on this page.</source>
-        <translation>No se puede crear la composición en esta página.</translation>
+        <translation>Não é possível criar o layout nesta página.</translation>
     </message>
     <message>
         <source>The photo has no source file.</source>
-        <translation>La foto no tiene archivo de origen.</translation>
+        <translation>A foto não tem arquivo de origem.</translation>
     </message>
     <message>
         <source>A template must have exactly one slot for every photo.</source>
-        <translation>Una plantilla debe tener exactamente una posición por foto.</translation>
+        <translation>Um modelo deve ter exatamente uma posição para cada foto.</translation>
     </message>
     <message>
         <source>One of the template's slots is invalid.</source>
-        <translation>Una de las posiciones de la plantilla no es válida.</translation>
+        <translation>Uma das posições do modelo é inválida.</translation>
     </message>
     <message>
         <source>This page already uses a different layout.</source>
-        <translation>Esta página ya usa otra composición.</translation>
+        <translation>Esta página já usa outro layout.</translation>
     </message>
     <message>
         <source>This page does not have a layout yet.</source>
-        <translation>Esta página aún no tiene una composición.</translation>
+        <translation>Esta página ainda não tem um layout.</translation>
     </message>
     <message>
         <source>90° left</source>
-        <translation>90° a la izquierda</translation>
+        <translation>90° à esquerda</translation>
     </message>
     <message>
         <source>90° right</source>
-        <translation>90° a la derecha</translation>
+        <translation>90° à direita</translation>
     </message>
     <message>
         <source>Reset</source>
-        <translation>Restablecer</translation>
+        <translation>Redefinir</translation>
     </message>
     <message>
         <source>Restores the photo's zoom, position and rotation.</source>
-        <translation>Restaura la ampliación, la posición y la rotación de la foto.</translation>
+        <translation>Restaura a ampliação, a posição e a rotação da foto.</translation>
     </message>
     <message>
         <source>Photo rotation</source>
-        <translation>Rotación de la foto</translation>
+        <translation>Rotação da foto</translation>
     </message>
     <message>
         <source>Put the photo back</source>
-        <translation>Recolocar la foto</translation>
+        <translation>Recolocar a foto</translation>
     </message>
     <message>
         <source>Fits the photo back onto its place.</source>
-        <translation>Ajusta la foto de nuevo en su sitio.</translation>
+        <translation>Ajusta a foto de volta ao seu lugar.</translation>
     </message>
     <message>
         <source>Part of the photo is clipped.</source>
-        <translation>Parte de la foto está recortada.</translation>
+        <translation>Parte da foto está cortada.</translation>
     </message>
     <message>
         <source>There is no photo in the section.</source>
-        <translation>No hay ninguna foto en la sección.</translation>
+        <translation>Não há nenhuma foto na seção.</translation>
     </message>
     <message>
         <source>Unused photo %1: %2</source>
-        <translation>Foto sin usar %1: %2</translation>
+        <translation>Foto não utilizada %1: %2</translation>
     </message>
     <message>
         <source>The library is full. Remove a photo from the list first.</source>
-        <translation>La biblioteca está llena. Quita primero una foto de la lista.</translation>
+        <translation>A biblioteca está cheia. Remova primeiro uma foto da lista.</translation>
     </message>
     <message>
         <source>Part of the photo is outside the section.</source>
-        <translation>Parte de la foto queda fuera de la sección.</translation>
+        <translation>Parte da foto fica fora da seção.</translation>
     </message>
     <message>
         <source>The whole photo is inside the section.</source>
-        <translation>La foto entera está dentro de la sección.</translation>
+        <translation>A foto inteira está dentro da seção.</translation>
     </message>
     <message>
         <source>Take the photo off the page</source>
-        <translation>Quitar la foto de la página</translation>
+        <translation>Tirar a foto da página</translation>
     </message>
     <message>
         <source>Cropping moves the photo inside the section. Wheel: zoom. Done: exit.</source>
-        <translation>El recorte mueve la foto dentro de la sección. Rueda: zoom. Listo: salir.</translation>
+        <translation>O recorte move a foto dentro da seção. Roda: zoom. Concluído: sair.</translation>
     </message>
     <message>
         <source>Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit.</source>
-        <translation>Arrastra una esquina para recortar; el tirador gira la foto. Rueda: zoom. Listo: salir.</translation>
+        <translation>Arraste um canto para recortar; a alça gira a foto. Roda: zoom. Concluído: sair.</translation>
     </message>
     <message>
         <source>Remove from library</source>
-        <translation>Quitar de la biblioteca</translation>
+        <translation>Remover da biblioteca</translation>
     </message>
     <message>
         <source>Return photo to its cell</source>
-        <translation>Devolver la foto</translation>
+        <translation>Recolocar a foto</translation>
     </message>
     <message>
         <source>Remove photo from library</source>
-        <translation>Quitar la foto de la biblioteca</translation>
+        <translation>Remover a foto da biblioteca</translation>
     </message>
     <message>
         <source>Photo</source>
@@ -1513,11 +1513,11 @@
     </message>
     <message>
         <source>Settings</source>
-        <translation>Ajustes</translation>
+        <translation>Definições</translation>
     </message>
     <message>
         <source>An empty section is a cut-out on the page; a photo goes here.</source>
-        <translation>Una ubicación vacía es un recorte de la página; aquí va una foto.</translation>
+        <translation>Uma posição vazia é um recorte da página; aqui vai uma foto.</translation>
     </message>
     <message>
         <source>Status</source>
@@ -1525,7 +1525,7 @@
     </message>
     <message>
         <source>Empty</source>
-        <translation>Vacía</translation>
+        <translation>Vazia</translation>
     </message>
     <message>
         <source>Occupied</source>
@@ -1537,43 +1537,43 @@
     </message>
     <message>
         <source>Layout: %1</source>
-        <translation>Disposición: %1</translation>
+        <translation>Disposição: %1</translation>
     </message>
     <message>
         <source>Remove selected element</source>
-        <translation>Quitar el elemento seleccionado</translation>
+        <translation>Remover o elemento selecionado</translation>
     </message>
     <message>
         <source>Auto follows the printer and paper. Off may leave white margins. On may enlarge the page slightly and crop its edges.</source>
-        <translation>El modo automático depende de la impresora y el papel. Al desactivarlo, pueden quedar bordes blancos. Al activarlo, la página puede ampliarse un poco y recortarse por los bordes.</translation>
+        <translation>O modo automático segue a impressora e o papel. Desativado, pode deixar bordas brancas. Ativado, pode ampliar um pouco a página e cortar as bordas.</translation>
     </message>
     <message>
         <source>Fill page</source>
-        <translation>Llenar página</translation>
+        <translation>Preencher página</translation>
     </message>
     <message>
         <source>Page margin</source>
-        <translation>Margen de página</translation>
+        <translation>Margem da página</translation>
     </message>
     <message>
         <source>Straighten the photo a little before filling.</source>
-        <translation>Endereza un poco la foto antes de rellenar.</translation>
+        <translation>Endireite um pouco a foto antes de preencher.</translation>
     </message>
     <message>
         <source>A page can hold at most %1 texts.</source>
-        <translation>Una página admite como máximo %1 textos.</translation>
+        <translation>Uma página aceita no máximo %1 textos.</translation>
     </message>
     <message>
         <source>Add text</source>
-        <translation>Añadir texto</translation>
+        <translation>Adicionar texto</translation>
     </message>
     <message>
         <source>Alignment</source>
-        <translation>Alineación</translation>
+        <translation>Alinhamento</translation>
     </message>
     <message>
         <source>Bold</source>
-        <translation>Negrita</translation>
+        <translation>Negrito</translation>
     </message>
     <message>
         <source>Centre</source>
@@ -1581,11 +1581,11 @@
     </message>
     <message>
         <source>Choose a colour for the text.</source>
-        <translation>Elige un color para el texto.</translation>
+        <translation>Escolha uma cor para o texto.</translation>
     </message>
     <message>
         <source>Delete text</source>
-        <translation>Eliminar texto</translation>
+        <translation>Excluir texto</translation>
     </message>
     <message>
         <source>Edit selected text</source>
@@ -1597,35 +1597,35 @@
     </message>
     <message>
         <source>Font</source>
-        <translation>Fuente</translation>
+        <translation>Fonte</translation>
     </message>
     <message>
         <source>Text outline</source>
-        <translation>Contorno del texto</translation>
+        <translation>Contorno do texto</translation>
     </message>
     <message>
         <source>Font size</source>
-        <translation>Tamaño de letra</translation>
+        <translation>Tamanho da fonte</translation>
     </message>
     <message>
         <source>&amp;Insert</source>
-        <translation>&amp;Insertar</translation>
+        <translation>&amp;Inserir</translation>
     </message>
     <message>
         <source>Italic</source>
-        <translation>Cursiva</translation>
+        <translation>Itálico</translation>
     </message>
     <message>
         <source>Left</source>
-        <translation>Izquierda</translation>
+        <translation>Esquerda</translation>
     </message>
     <message>
         <source>Line spacing</source>
-        <translation>Interlineado</translation>
+        <translation>Espaçamento entre linhas</translation>
     </message>
     <message>
         <source>Right</source>
-        <translation>Derecha</translation>
+        <translation>Direita</translation>
     </message>
     <message>
         <source>Text</source>
@@ -1633,35 +1633,35 @@
     </message>
     <message>
         <source>Text on the page</source>
-        <translation>Texto en la página</translation>
+        <translation>Texto na página</translation>
     </message>
     <message>
         <source>The text</source>
-        <translation>El texto</translation>
+        <translation>O texto</translation>
     </message>
     <message>
         <source>This font is not installed on this computer. The system font is shown instead.</source>
-        <translation>Esta fuente no está instalada en este equipo. Se muestra la fuente del sistema.</translation>
+        <translation>Esta fonte não está instalada neste computador. Em vez dela, aparece a fonte do sistema.</translation>
     </message>
     <message>
         <source>Type at least one visible character.</source>
-        <translation>Escribe al menos un carácter visible.</translation>
+        <translation>Escreva pelo menos um caractere visível.</translation>
     </message>
     <message>
         <source>Type the text. Press Enter for a new line.</source>
-        <translation>Escribe el texto. Pulsa Intro para una línea nueva.</translation>
+        <translation>Escreva o texto. Pressione Enter para uma nova linha.</translation>
     </message>
     <message>
         <source>Underlined</source>
-        <translation>Subrayado</translation>
+        <translation>Sublinhado</translation>
     </message>
     <message>
         <source>Opacity</source>
-        <translation>Opacidad</translation>
+        <translation>Opacidade</translation>
     </message>
     <message>
         <source>Rotation</source>
-        <translation>Rotación</translation>
+        <translation>Rotação</translation>
     </message>
     <message>
         <source>Paper type</source>
@@ -1669,75 +1669,75 @@
     </message>
     <message>
         <source>Printer presets</source>
-        <translation>Preajustes de impresora</translation>
+        <translation>Predefinições da impressora</translation>
     </message>
     <message>
         <source>Replace the printer preset “%1”?</source>
-        <translation>¿Reemplazar el preajuste de impresora «%1»?</translation>
+        <translation>Substituir a predefinição «%1»?</translation>
     </message>
     <message>
         <source>Save current settings…</source>
-        <translation>Guardar los ajustes actuales…</translation>
+        <translation>Guardar definições atuais…</translation>
     </message>
     <message>
         <source>The printer or paper for this preset is unavailable.</source>
-        <translation>La impresora o el papel de este preajuste no está disponible.</translation>
+        <translation>A impressora ou o papel desta predefinição não está disponível.</translation>
     </message>
     <message>
         <source>Apply printer preset</source>
-        <translation>Aplicar preajuste de impresora</translation>
+        <translation>Aplicar predefinição da impressora</translation>
     </message>
     <message>
         <source>Cancel print job</source>
-        <translation>Cancelar trabajo de impresión</translation>
+        <translation>Cancelar trabalho de impressão</translation>
     </message>
     <message>
         <source>Cancel print job %1?</source>
-        <translation>¿Cancelar el trabajo de impresión %1?</translation>
+        <translation>Cancelar o trabalho de impressão %1?</translation>
     </message>
     <message>
         <source>Held</source>
-        <translation>Retenido</translation>
+        <translation>Retido</translation>
     </message>
     <message>
         <source>No active print jobs.</source>
-        <translation>No hay trabajos de impresión activos.</translation>
+        <translation>Não há trabalhos de impressão ativos.</translation>
     </message>
     <message>
         <source>Print queue</source>
-        <translation>Cola de impresión</translation>
+        <translation>Fila de impressão</translation>
     </message>
     <message>
         <source>Printing</source>
-        <translation>Imprimiendo</translation>
+        <translation>A imprimir</translation>
     </message>
     <message>
         <source>Stopped</source>
-        <translation>Detenido</translation>
+        <translation>Parado</translation>
     </message>
     <message>
         <source>The print job could not be cancelled.</source>
-        <translation>No se pudo cancelar el trabajo de impresión.</translation>
+        <translation>Não foi possível cancelar o trabalho de impressão.</translation>
     </message>
     <message>
         <source>The print queue could not be read.</source>
-        <translation>No se pudo leer la cola de impresión.</translation>
+        <translation>Não foi possível ler a fila de impressão.</translation>
     </message>
     <message>
         <source>This printer does not support the selected paper type.</source>
-        <translation>Esta impresora no admite el tipo de papel seleccionado.</translation>
+        <translation>Esta impressora não suporta o tipo de papel selecionado.</translation>
     </message>
     <message>
         <source>Unknown</source>
-        <translation>Desconocido</translation>
+        <translation>Desconhecido</translation>
     </message>
     <message>
         <source>Waiting</source>
-        <translation>En espera</translation>
+        <translation>Em espera</translation>
     </message>
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>
-        <translation>La orientación automática de una página en blanco se basa en la primera foto.</translation>
+        <translation>No modo automático, a primeira foto determina a orientação da página em branco.</translation>
     </message>
 </context>
 </TS>

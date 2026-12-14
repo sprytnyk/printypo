@@ -66,12 +66,12 @@ bool resolvedBorderless(const Page &page, bool printerBorderless);
 /// The drag payload a photo in the library publishes. The frame id travels as
 /// the data, so the canvas knows exactly which photo to move instead of guessing
 /// from a thumbnail. Never shown to the user.
-inline constexpr char kFrameMimeType[] = "application/x-photoprint-frame";
+inline constexpr char kFrameMimeType[] = "application/x-printypo-frame";
 
 /// The drag payload an unused library entry publishes: the photograph's path
 /// and content hash, so the canvas can put it back on the page even after the
 /// list was rebuilt. Never shown to the user.
-inline constexpr char kSourceMimeType[] = "application/x-photoprint-source";
+inline constexpr char kSourceMimeType[] = "application/x-printypo-source";
 
 /// The data roles one library item carries. A used item names its frame; an
 /// unused item names the source it would put back. The two are exclusive, so a

@@ -28,6 +28,8 @@ namespace pp {
 
 namespace {
 
+const QString kProjectFormat = QStringLiteral("printypo-project");
+
 /// The trial sheet offers only steps up to kTrialPaperEv, and this loader clamps
 /// to the same range, so a crafted project cannot drive a cell to black or blown
 /// out through the paper exposure.
@@ -117,8 +119,8 @@ QString resolveProjectSource(const QString &projectDir, const QString &stored)
 /// is lexical, so a `.files` entry that is a symlink would send every copy into
 /// a directory the project does not own. The canonical path is compared with
 /// the canonical parent plus the entry name: a project inside a symlinked
-/// folder still saves, while the `.files` entry itself may not be a link. An
-/// empty result means the folder cannot be trusted.
+/// directory still saves, while the `.files` entry itself may not be a link.
+/// An empty result means the directory cannot be trusted.
 QString canonicalBundleRoot(const QString &portableDir)
 {
     const QFileInfo info(portableDir);
@@ -136,8 +138,7 @@ QString canonicalBundleRoot(const QString &portableDir)
 /// value is only honoured through the same containment rule as `source`.
 ///
 /// An absolute value is the only way a 1.0.0 project reaches a photo that lives
-/// outside the project folder, so it cannot simply be dropped. It arrives from
-/// whoever wrote the file, though: adopted verbatim, it would let an untrusted
+/// outside the project directory. Following it verbatim would let an untrusted
 /// project name any local file for this app to stat, hash and render, and a
 /// FIFO or device there would block the read. It is therefore followed only
 /// when it still holds the recorded photo: a regular file whose content hash
@@ -449,8 +450,7 @@ QJsonObject frameToJson(const Frame &frame, const QString &projectDir, const QSt
     object.insert(QStringLiteral("fit"),
                   frame.fit == FitMode::Fill ? QStringLiteral("fill") : QStringLiteral("full"));
     object.insert(QStringLiteral("autoPlaced"), frame.autoPlaced);
-    // Optional and omitted when the frame is free, so a layout-free project is
-    // byte-identical to a 1.0.1 file and an older build ignores the key.
+    // Free frames omit the optional slot ID.
     if (!frame.slotId.isEmpty())
         object.insert(QStringLiteral("slotId"), frame.slotId);
     object.insert(QStringLiteral("autoTone"), frame.autoTone);
@@ -556,7 +556,7 @@ std::optional<PhotoSource> unusedSourceFromJson(const QJsonObject &object,
     // waits for a relink. Only an untrusted or empty path is dropped, because
     // there is nothing left to point at.
     if (resolved.path.isEmpty()) {
-        // A photograph kept outside the project folder is stored as a relative
+        // A photograph kept outside the project directory is stored as a relative
         // path that escapes it, with the absolute original beside it. The
         // resolver refuses the escape, and the original is gone when the card
         // is unplugged, so the lexical join is the only thing left to keep.
@@ -778,7 +778,7 @@ Result<ParsedProject> parseDocument(const QJsonObject &root, const QString &proj
     if (parsed.document.pages.isEmpty()) {
         return error(
             QStringLiteral("project-empty"),
-            QCoreApplication::translate("PhotoPrint", "We cannot open this project right now."));
+            QCoreApplication::translate("Printypo", "We cannot open this project right now."));
     }
     parsed.document.currentPage =
         std::clamp(parsed.document.currentPage, 0, int(parsed.document.pages.size()) - 1);
@@ -818,7 +818,7 @@ QString unusedBackupPath(const QString &directory)
     return path;
 }
 
-/// Copies every unique source into the portable folder, which the caller has
+/// Copies every unique source into the portable directory, which the caller has
 /// already checked to be a real directory and not a link (see
 /// canonicalBundleRoot()). The caller rolls the listed changes back when any
 /// later step fails.
@@ -835,7 +835,7 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
             if (!required)
                 return Result<void>();
             return error(QStringLiteral("source-missing"),
-                         QCoreApplication::translate("PhotoPrint", "We cannot find this photo."));
+                         QCoreApplication::translate("Printypo", "We cannot find this photo."));
         }
         const QString source = lexicalPath(path);
         if (handled.contains(source))
@@ -847,20 +847,19 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
             if (!required)
                 return Result<void>();
             return error(QStringLiteral("source-missing"),
-                         QCoreApplication::translate("PhotoPrint", "We cannot find this photo."));
+                         QCoreApplication::translate("Printypo", "We cannot find this photo."));
         }
         if (source == projectPath) {
-            return error(
-                QStringLiteral("portable-source"),
-                QCoreApplication::translate(
-                    "PhotoPrint", "The project file cannot be copied in with the photos."));
+            return error(QStringLiteral("portable-source"),
+                         QCoreApplication::translate(
+                             "Printypo", "The project file cannot be copied in with the photos."));
         }
 
         const QString name = names.value(source);
         const QString target = QDir::cleanPath(QDir(portableDir).filePath(name));
         if (name.isEmpty() || !isInsideDirectory(portableDir, target) || target == projectPath) {
             return error(QStringLiteral("portable-path"),
-                         QCoreApplication::translate("PhotoPrint",
+                         QCoreApplication::translate("Printypo",
                                                      "The photo could not be put into the copy."));
         }
 
@@ -881,13 +880,13 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
             if (backup.isEmpty() || !QFile::rename(target, backup)) {
                 return error(QStringLiteral("portable-write"),
                              QCoreApplication::translate(
-                                 "PhotoPrint", "The photo could not be put into the copy."));
+                                 "Printypo", "The photo could not be put into the copy."));
             }
             changes->replaced.append(qMakePair(backup, target));
         }
         if (!QFile::copy(source, target)) {
             return error(QStringLiteral("portable-copy"),
-                         QCoreApplication::translate("PhotoPrint",
+                         QCoreApplication::translate("Printypo",
                                                      "The photo could not be put into the copy."));
         }
         changes->added.append(target);
@@ -895,7 +894,7 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
         if (required && !sha256.isEmpty() && fileSha256(target) != sha256) {
             return error(QStringLiteral("portable-hash"),
                          QCoreApplication::translate(
-                             "PhotoPrint", "The photo copy does not match the original."));
+                             "Printypo", "The photo copy does not match the original."));
         }
         return Result<void>();
     };
@@ -925,7 +924,7 @@ QByteArray ProjectStore::serialize(const DocumentSnapshot &document, const QStri
     const QHash<QString, QString> portableNames = portableFileNames(document);
 
     QJsonObject root;
-    root.insert(QStringLiteral("format"), QStringLiteral("photoprint-project"));
+    root.insert(QStringLiteral("format"), kProjectFormat);
     root.insert(QStringLiteral("version"), kFormatVersion);
     root.insert(QStringLiteral("recipe"), recipeToJson(document.recipe));
     root.insert(QStringLiteral("currentPage"), document.currentPage);
@@ -938,18 +937,15 @@ QByteArray ProjectStore::serialize(const DocumentSnapshot &document, const QStri
         pageObject.insert(QStringLiteral("id"), page.id);
         pageObject.insert(QStringLiteral("paper"), paperToJson(page.paper));
         pageObject.insert(QStringLiteral("landscape"), page.landscape);
-        // Both keys are optional and written only when they say something. An
-        // older build ignores them, and a page that never made the choice reads
-        // back with the safe default.
+        // Pages that omit these optional keys read back with the defaults.
         if (page.cutGuides != CutGuides::None)
             pageObject.insert(QStringLiteral("cutGuides"), cutGuidesKey(page.cutGuides));
         if (page.borderlessOverride != BorderlessOverride::Auto) {
             pageObject.insert(QStringLiteral("borderlessOverride"),
                               borderlessOverrideKey(page.borderlessOverride));
         }
-        // One optional object per page. A page without slots writes nothing, so
-        // a layout-free project stays byte-identical to a 1.0.1 file. Inside it,
-        // the template and the style are omitted at their defaults too.
+        // Only pages with slots write a layout. Inside it, the template and
+        // style are omitted at their defaults.
         if (page.hasLayout()) {
             QJsonObject layout;
             if (!page.layoutId.isEmpty())
@@ -974,9 +970,8 @@ QByteArray ProjectStore::serialize(const DocumentSnapshot &document, const QStri
                 textArray.append(textToJson(text));
             pageObject.insert(QStringLiteral("texts"), textArray);
         }
-        // The library keeps the photographs that are no longer on the page. The
-        // array is omitted when empty, so a page that never removed a photo
-        // stays byte-identical to a file written before the library existed.
+        // The library keeps photographs that are no longer on the page and is
+        // omitted when empty.
         if (!page.unusedPhotos.isEmpty()) {
             QJsonArray unusedArray;
             for (const PhotoSource &source : page.unusedPhotos) {
@@ -1002,17 +997,17 @@ Result<DocumentSnapshot> ProjectStore::deserialize(const QByteArray &json)
     if (parseError.error != QJsonParseError::NoError || !parsed.isObject())
         return error(
             QStringLiteral("project-corrupt"),
-            QCoreApplication::translate("PhotoPrint", "We cannot open this project right now."));
+            QCoreApplication::translate("Printypo", "We cannot open this project right now."));
 
     const QJsonObject root = parsed.object();
-    if (root.value(QStringLiteral("format")).toString() != QLatin1String("photoprint-project"))
+    if (root.value(QStringLiteral("format")).toString() != kProjectFormat)
         return error(
             QStringLiteral("project-format"),
-            QCoreApplication::translate("PhotoPrint", "We cannot open this project right now."));
+            QCoreApplication::translate("Printypo", "We cannot open this project right now."));
     const int version = root.value(QStringLiteral("version")).toInt(-1);
     if (version != kFormatVersion) {
         return error(QStringLiteral("project-version"),
-                     QCoreApplication::translate("PhotoPrint",
+                     QCoreApplication::translate("Printypo",
                                                  "A newer version of the app made this project."));
     }
 
@@ -1028,18 +1023,18 @@ Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &doc
     // An empty project cannot be opened again, so it is not written either.
     if (document.pages.isEmpty()) {
         return error(QStringLiteral("project-empty"),
-                     QCoreApplication::translate("PhotoPrint", "There is nothing to save."));
+                     QCoreApplication::translate("Printypo", "There is nothing to save."));
     }
     if (path.isEmpty() || QFileInfo(path).fileName().isEmpty()) {
         return error(QStringLiteral("project-path"),
-                     QCoreApplication::translate("PhotoPrint", "The project could not be saved."));
+                     QCoreApplication::translate("Printypo", "The project could not be saved."));
     }
 
     const QFileInfo info(path);
     const QDir projectDir(info.absolutePath());
     if (!projectDir.exists() && !QDir().mkpath(projectDir.absolutePath())) {
         return error(QStringLiteral("project-dir"),
-                     QCoreApplication::translate("PhotoPrint", "The folder cannot be created."));
+                     QCoreApplication::translate("Printypo", "The directory cannot be created."));
     }
 
     QString portableDir;
@@ -1072,7 +1067,7 @@ Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &doc
         if (!QDir().mkpath(portableDir)) {
             return error(QStringLiteral("portable-dir"),
                          QCoreApplication::translate(
-                             "PhotoPrint", "The folder for the portable copy cannot be created."));
+                             "Printypo", "The directory for the portable copy cannot be created."));
         }
         // The copies are only allowed inside the bundle. A `.files` entry that
         // is a symlink would pass the lexical containment check and still write
@@ -1081,7 +1076,7 @@ Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &doc
         if (bundleRoot.isEmpty()) {
             return error(QStringLiteral("portable-dir"),
                          QCoreApplication::translate(
-                             "PhotoPrint", "The folder for the portable copy cannot be created."));
+                             "Printypo", "The directory for the portable copy cannot be created."));
         }
         const auto copied =
             copyPortableSources(document, bundleRoot, info.absoluteFilePath(), &changes);
@@ -1096,18 +1091,18 @@ Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &doc
     if (!file.open(QIODevice::WriteOnly)) {
         rollback();
         return error(QStringLiteral("project-write"),
-                     QCoreApplication::translate("PhotoPrint", "The project could not be saved."));
+                     QCoreApplication::translate("Printypo", "The project could not be saved."));
     }
     if (file.write(json) != json.size()) {
         file.cancelWriting();
         rollback();
         return error(QStringLiteral("project-write"),
-                     QCoreApplication::translate("PhotoPrint", "The project could not be saved."));
+                     QCoreApplication::translate("Printypo", "The project could not be saved."));
     }
     if (!file.commit()) {
         rollback();
         return error(QStringLiteral("project-write"),
-                     QCoreApplication::translate("PhotoPrint", "The project could not be saved."));
+                     QCoreApplication::translate("Printypo", "The project could not be saved."));
     }
     discardBackups();
     return Result<void>();
@@ -1119,7 +1114,7 @@ Result<LoadedProject> ProjectStore::load(const QString &path)
     if (!file.open(QIODevice::ReadOnly))
         return error(
             QStringLiteral("project-open"),
-            QCoreApplication::translate("PhotoPrint", "We cannot open this project right now."));
+            QCoreApplication::translate("Printypo", "We cannot open this project right now."));
     const QByteArray json = file.readAll();
     file.close();
 
@@ -1128,16 +1123,16 @@ Result<LoadedProject> ProjectStore::load(const QString &path)
     if (parseError.error != QJsonParseError::NoError || !parsed.isObject())
         return error(
             QStringLiteral("project-corrupt"),
-            QCoreApplication::translate("PhotoPrint", "We cannot open this project right now."));
+            QCoreApplication::translate("Printypo", "We cannot open this project right now."));
     const QJsonObject root = parsed.object();
-    if (root.value(QStringLiteral("format")).toString() != QLatin1String("photoprint-project"))
+    if (root.value(QStringLiteral("format")).toString() != kProjectFormat)
         return error(
             QStringLiteral("project-format"),
-            QCoreApplication::translate("PhotoPrint", "We cannot open this project right now."));
+            QCoreApplication::translate("Printypo", "We cannot open this project right now."));
     const int version = root.value(QStringLiteral("version")).toInt(-1);
     if (version != kFormatVersion)
         return error(QStringLiteral("project-version"),
-                     QCoreApplication::translate("PhotoPrint",
+                     QCoreApplication::translate("Printypo",
                                                  "A newer version of the app made this project."));
 
     const auto document = parseDocument(root, QFileInfo(path).absolutePath());

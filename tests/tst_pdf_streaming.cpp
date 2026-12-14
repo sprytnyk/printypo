@@ -26,8 +26,8 @@ namespace {
 
 QString evidenceDir()
 {
-#ifdef PHOTOPRINT_EVIDENCE_DIR
-    const QString dir = QStringLiteral(PHOTOPRINT_EVIDENCE_DIR);
+#ifdef PRINTYPO_EVIDENCE_DIR
+    const QString dir = QStringLiteral(PRINTYPO_EVIDENCE_DIR);
 #else
     const QString dir = QDir::currentPath() + QStringLiteral("/build/evidence");
 #endif
@@ -153,12 +153,12 @@ private slots:
 void TestPdfStreaming::initTestCase()
 {
     QSettings::setDefaultFormat(QSettings::IniFormat);
-    QCoreApplication::setOrganizationName(QStringLiteral("PhotoPrintTest"));
-    QCoreApplication::setApplicationName(QStringLiteral("PhotoPrintPdfStreamingTest"));
+    QCoreApplication::setOrganizationName(QStringLiteral("PrintypoTest"));
+    QCoreApplication::setApplicationName(QStringLiteral("PrintypoPdfStreamingTest"));
     QSettings().clear();
-    qputenv("PHOTOPRINT_NO_RECOVERY", "1");
-    qputenv("PHOTOPRINT_NO_SETTINGS", "1");
-    qputenv("PHOTOPRINT_NO_CUPS", "1");
+    qputenv("PRINTYPO_NO_RECOVERY", "1");
+    qputenv("PRINTYPO_NO_SETTINGS", "1");
+    qputenv("PRINTYPO_NO_CUPS", "1");
 }
 
 void TestPdfStreaming::hundredCopiesAtPrintResolutionStayBounded()

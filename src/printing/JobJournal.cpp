@@ -46,7 +46,7 @@ constexpr int kLockWaitMsecs = 2000;
 Error writeError()
 {
     return error(QStringLiteral("journal-write"),
-                 QCoreApplication::translate("PhotoPrint", "The print log cannot be written."));
+                 QCoreApplication::translate("Printypo", "The print log cannot be written."));
 }
 
 /// The append failed and what it wrote could not be withdrawn. A distinct code,
@@ -57,7 +57,7 @@ Error uncertainError()
     return error(
         QStringLiteral("journal-uncertain"),
         QCoreApplication::translate(
-            "PhotoPrint",
+            "Printypo",
             "The journal could not be written, and the half-written entry could not be removed."));
 }
 
@@ -160,9 +160,8 @@ Result<void> JobJournal::appendLine(const JobRecord &record)
     // lost without a trace. The lock covers both steps.
     QLockFile lock(lockPathFor(m_path));
     if (!lock.tryLock(kLockWaitMsecs)) {
-        return error(
-            QStringLiteral("journal-lock"),
-            QCoreApplication::translate("PhotoPrint", "The print log is currently in use."));
+        return error(QStringLiteral("journal-lock"),
+                     QCoreApplication::translate("Printypo", "The print log is currently in use."));
     }
 
     const auto compacted = compactIfNeeded();
@@ -279,7 +278,7 @@ Result<QList<JobRecord>> JobJournal::readAll() const
         return records; // first run
     if (!file.open(QIODevice::ReadOnly)) {
         return error(QStringLiteral("journal-read"),
-                     QCoreApplication::translate("PhotoPrint", "The print log cannot be read."));
+                     QCoreApplication::translate("Printypo", "The print log cannot be read."));
     }
     while (!file.atEnd()) {
         const QByteArray line = file.readLine().trimmed();

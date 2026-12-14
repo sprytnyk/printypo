@@ -688,16 +688,16 @@ void TestDailyFlow::olderQtFollowsApplicationPalette()
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
     QSKIP("Qt 6.5 and newer use the platform color scheme signal.");
 #else
-    const QByteArray originalOverride = qgetenv("PHOTOPRINT_THEME");
+    const QByteArray originalOverride = qgetenv("PRINTYPO_THEME");
     const QPalette originalPalette = QApplication::palette();
     const auto restore = qScopeGuard([&] {
         if (originalOverride.isNull())
-            qunsetenv("PHOTOPRINT_THEME");
+            qunsetenv("PRINTYPO_THEME");
         else
-            qputenv("PHOTOPRINT_THEME", originalOverride);
+            qputenv("PRINTYPO_THEME", originalOverride);
         QApplication::setPalette(originalPalette);
     });
-    qunsetenv("PHOTOPRINT_THEME");
+    qunsetenv("PRINTYPO_THEME");
     QPalette light = originalPalette;
     light.setColor(QPalette::Window, Qt::white);
     QApplication::setPalette(light);
@@ -956,19 +956,19 @@ void TestDailyFlow::menuHoverFollowsTheActiveRow()
 
 void TestDailyFlow::primaryButtonReturnsToItsOriginalAppearance()
 {
-    const QByteArray oldTheme = qgetenv("PHOTOPRINT_THEME");
-    const bool hadTheme = qEnvironmentVariableIsSet("PHOTOPRINT_THEME");
+    const QByteArray oldTheme = qgetenv("PRINTYPO_THEME");
+    const bool hadTheme = qEnvironmentVariableIsSet("PRINTYPO_THEME");
     const QPalette originalPalette = QApplication::palette();
     const auto restore = qScopeGuard([&] {
         if (hadTheme)
-            qputenv("PHOTOPRINT_THEME", oldTheme);
+            qputenv("PRINTYPO_THEME", oldTheme);
         else
-            qunsetenv("PHOTOPRINT_THEME");
+            qunsetenv("PRINTYPO_THEME");
         QApplication::setPalette(originalPalette);
     });
 
     for (const QByteArray &theme : {QByteArray("light"), QByteArray("dark")}) {
-        qputenv("PHOTOPRINT_THEME", theme);
+        qputenv("PRINTYPO_THEME", theme);
         MainWindow window;
         window.show();
         auto *button = window.findChild<QPushButton *>(QStringLiteral("addButton"));

@@ -71,8 +71,8 @@ private slots:
 
 void TestImportColor::realPhotoKeepsItsProfile()
 {
-    const QString path = qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO",
-                                              QStringLiteral("/tmp/photoprint-test-photo.jpg"));
+    const QString path =
+        qEnvironmentVariable("PRINTYPO_TEST_PHOTO", QStringLiteral("/tmp/printypo-test-photo.jpg"));
     QVERIFY2(QFileInfo::exists(path), "The agreed local sample photo is missing.");
 
     ImageStore store;
@@ -217,8 +217,8 @@ void TestImportColor::exifOrientationIsApplied()
 
 void TestImportColor::sourceFileIsNotModified()
 {
-    const QString path = qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO",
-                                              QStringLiteral("/tmp/photoprint-test-photo.jpg"));
+    const QString path =
+        qEnvironmentVariable("PRINTYPO_TEST_PHOTO", QStringLiteral("/tmp/printypo-test-photo.jpg"));
     QVERIFY(QFileInfo::exists(path));
     const QByteArray before = fileSha256(path);
     ImageStore store;

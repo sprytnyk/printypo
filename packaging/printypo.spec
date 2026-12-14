@@ -69,9 +69,9 @@ cd %{_builddir}/printypo-build
 %install
 cd %{_builddir}/printypo-build
 install -D -m 0755 %{_vpath_builddir}/printypo %{buildroot}%{_bindir}/printypo
-install -D -m 0644 resources/photoprint.desktop %{buildroot}%{_datadir}/applications/printypo.desktop
-install -D -m 0644 resources/photoprint.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/printypo.svg
-install -D -m 0644 resources/photoprint-256.png %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/printypo.png
+install -D -m 0644 resources/printypo.desktop %{buildroot}%{_datadir}/applications/printypo.desktop
+install -D -m 0644 resources/printypo.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/printypo.svg
+install -D -m 0644 resources/printypo-256.png %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/printypo.png
 install -D -m 0644 LICENSE %{buildroot}%{_licensedir}/%{name}/LICENSE
 install -D -m 0644 resources/menu-icons/LICENSE.txt %{buildroot}%{_licensedir}/%{name}/phosphor-icons.txt
 

@@ -159,12 +159,12 @@ QString positionBase()
 QString emptySlotsSentence(int count)
 {
     // The counted lines are %n messages with numerus forms, not %1 arguments.
-    return QCoreApplication::translate("PhotoPrint", "%n empty cell remains.", nullptr, count);
+    return QCoreApplication::translate("Printypo", "%n empty cell remains.", nullptr, count);
 }
 
 QString freePhotosSentence(int count)
 {
-    return QCoreApplication::translate("PhotoPrint", "%n photo stays free.", nullptr, count);
+    return QCoreApplication::translate("Printypo", "%n photo stays free.", nullptr, count);
 }
 
 const Frame *frameInSlot(const Page &page, const QString &slotId)
@@ -236,8 +236,8 @@ void TestTemplateBrowser::initTestCase()
     QVERIFY(m_settingsDir.isValid());
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
-    QCoreApplication::setOrganizationName(QStringLiteral("PhotoPrintTest"));
-    QCoreApplication::setApplicationName(QStringLiteral("PhotoPrintTest"));
+    QCoreApplication::setOrganizationName(QStringLiteral("PrintypoTest"));
+    QCoreApplication::setApplicationName(QStringLiteral("PrintypoTest"));
     QSettings().clear();
     QVERIFY(i18n::installLanguage(QStringLiteral("en")));
 }

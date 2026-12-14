@@ -22,7 +22,7 @@ if(NOT LRELEASE_EXECUTABLE)
 endif()
 
 # English supplies plural forms, and the other catalogues translate from English.
-set(PHOTOPRINT_LOCALES en uk hu zh_CN hi es fr pt ja de it)
+set(PRINTYPO_LOCALES en uk hu zh_CN hi es fr pt ja de it)
 
 
 find_path(CUPS_INCLUDE_DIR NAMES cups/cups.h)
@@ -37,7 +37,7 @@ if(NOT LCMS2_INCLUDE_DIR OR NOT LCMS2_LIBRARY)
   message(FATAL_ERROR "LittleCMS2 (lcms2) development files are required.")
 endif()
 
-add_library(photoprint_core STATIC
+add_library(printypo_core STATIC
   src/document/Document.cpp
   src/document/LayoutEngine.cpp
   src/document/PhotoItem.cpp
@@ -75,112 +75,111 @@ add_library(photoprint_core STATIC
   src/app/AppSettings.cpp
   resources/resources.qrc
 )
-target_include_directories(photoprint_core PUBLIC
+target_include_directories(printypo_core PUBLIC
   src/app src/ui src/printing src/imaging src/document
   ${LCMS2_INCLUDE_DIR} ${CUPS_INCLUDE_DIR})
-target_link_libraries(photoprint_core PUBLIC Qt6::Widgets Qt6::Gui Qt6::Concurrent Qt6::Network ${LCMS2_LIBRARY} ${CUPS_LIBRARY} ZLIB::ZLIB)
-target_compile_options(photoprint_core PRIVATE -Wall -Wextra -Wpedantic)
-target_compile_definitions(photoprint_core PUBLIC PHOTOPRINT_VERSION="${PROJECT_VERSION}")
+target_link_libraries(printypo_core PUBLIC Qt6::Widgets Qt6::Gui Qt6::Concurrent Qt6::Network ${LCMS2_LIBRARY} ${CUPS_LIBRARY} ZLIB::ZLIB)
+target_compile_options(printypo_core PRIVATE -Wall -Wextra -Wpedantic)
+target_compile_definitions(printypo_core PUBLIC PRINTYPO_VERSION="${PROJECT_VERSION}")
 
 # Translations are compiled at build time and embedded, so the installed binary
 # carries every language without extra files.
-set(PHOTOPRINT_QM_FILES "")
-foreach(locale ${PHOTOPRINT_LOCALES})
-  set(ts_file "${CMAKE_CURRENT_SOURCE_DIR}/resources/i18n/photoprint_${locale}.ts")
-  set(qm_file "${CMAKE_CURRENT_BINARY_DIR}/i18n/photoprint_${locale}.qm")
+set(qm_dir "${CMAKE_CURRENT_BINARY_DIR}/l10n")
+set(PRINTYPO_QM_FILES "")
+foreach(locale ${PRINTYPO_LOCALES})
+  set(ts_file "${CMAKE_CURRENT_SOURCE_DIR}/resources/l10n/${locale}.ts")
+  set(qm_file "${qm_dir}/${locale}.qm")
   if(NOT EXISTS "${ts_file}")
     message(FATAL_ERROR "Missing translation source ${ts_file}")
   endif()
   add_custom_command(
     OUTPUT "${qm_file}"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/i18n"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${qm_dir}"
     COMMAND "${LRELEASE_EXECUTABLE}" -silent "${ts_file}" -qm "${qm_file}"
     DEPENDS "${ts_file}"
     COMMENT "Compiling ${locale} translation"
     VERBATIM)
-  set_source_files_properties("${qm_file}" PROPERTIES
-    QT_RESOURCE_ALIAS "photoprint_${locale}.qm"
-    GENERATED TRUE)
-  list(APPEND PHOTOPRINT_QM_FILES "${qm_file}")
+  list(APPEND PRINTYPO_QM_FILES "${qm_file}")
 endforeach()
 
-add_custom_target(photoprint_translations DEPENDS ${PHOTOPRINT_QM_FILES})
+add_custom_target(printypo_translations DEPENDS ${PRINTYPO_QM_FILES})
 
-add_library(photoprint_resources OBJECT)
-add_dependencies(photoprint_resources photoprint_translations)
-set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/resources/photoprint.svg"
+add_library(printypo_resources OBJECT)
+add_dependencies(printypo_resources printypo_translations)
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/resources/printypo.svg"
   PROPERTIES QT_RESOURCE_ALIAS "printypo.svg")
-qt_add_resources(photoprint_resources "photoprint_icons"
+qt_add_resources(printypo_resources "printypo_icons"
   PREFIX "/icons"
-  FILES "${CMAKE_CURRENT_SOURCE_DIR}/resources/photoprint.svg")
-qt_add_resources(photoprint_resources "photoprint_i18n"
-  PREFIX "/i18n"
-  FILES ${PHOTOPRINT_QM_FILES})
+  FILES "${CMAKE_CURRENT_SOURCE_DIR}/resources/printypo.svg")
+qt_add_resources(printypo_resources "printypo_l10n"
+  PREFIX "/l10n"
+  BASE "${qm_dir}"
+  FILES ${PRINTYPO_QM_FILES})
 
 add_executable(printypo src/app/main.cpp)
-target_link_libraries(printypo PRIVATE photoprint_core photoprint_resources)
+target_link_libraries(printypo PRIVATE printypo_core printypo_resources)
 
 if(BUILD_TESTING)
   find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
   enable_testing()
 
-  function(photoprint_test name)
+  function(printypo_test name)
     add_executable(${name} tests/${name}.cpp)
-    target_link_libraries(${name} PRIVATE photoprint_core photoprint_resources Qt6::Test)
+    target_link_libraries(${name} PRIVATE printypo_core printypo_resources Qt6::Test)
     target_compile_definitions(${name} PRIVATE
-      PHOTOPRINT_EVIDENCE_DIR="${CMAKE_BINARY_DIR}/evidence"
-      PHOTOPRINT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+      PRINTYPO_EVIDENCE_DIR="${CMAKE_BINARY_DIR}/evidence"
+      PRINTYPO_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     add_test(NAME ${name} COMMAND ${name} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-    set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PHOTOPRINT_NO_CUPS=1;PHOTOPRINT_NO_SETTINGS=1;PHOTOPRINT_NO_RECOVERY=1;PHOTOPRINT_NO_UPDATE_CHECK=1")
+    set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PRINTYPO_NO_CUPS=1;PRINTYPO_NO_SETTINGS=1;PRINTYPO_NO_RECOVERY=1;PRINTYPO_NO_UPDATE_CHECK=1")
   endfunction()
 
-  photoprint_test(tst_import_color)
-  photoprint_test(tst_first_sheet_pdf)
-  photoprint_test(tst_window_smoke)
-  photoprint_test(tst_layout)
-  photoprint_test(tst_canvas_edits)
-  photoprint_test(tst_canvas_cache)
+  printypo_test(tst_import_color)
+  printypo_test(tst_first_sheet_pdf)
+  printypo_test(tst_window_smoke)
+  printypo_test(tst_layout)
+  printypo_test(tst_canvas_edits)
+  printypo_test(tst_canvas_cache)
 
   # The same cache contract on a 200% display: the raster, the cap and the
   # gesture policy must hold at devicePixelRatio 2 as well.
   add_test(NAME tst_canvas_cache_hidpi COMMAND tst_canvas_cache WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(tst_canvas_cache_hidpi PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=2;PHOTOPRINT_NO_CUPS=1;PHOTOPRINT_NO_SETTINGS=1;PHOTOPRINT_NO_RECOVERY=1")
-  photoprint_test(tst_printer_options)
-  photoprint_test(tst_paper_geometry)
-  photoprint_test(tst_composition)
-  photoprint_test(tst_multipage_pdf)
-  photoprint_test(tst_project_store)
-  photoprint_test(tst_recovery)
-  photoprint_test(tst_tone_engine)
-  photoprint_test(tst_job_controller)
-  photoprint_test(tst_job_recovery)
-  photoprint_test(tst_trial_sheet)
-  photoprint_test(tst_paper_presets)
-  photoprint_test(tst_paper_catalog)
-  photoprint_test(tst_daily_flow)
-  photoprint_test(tst_collage_templates)
-  photoprint_test(tst_sheet_layout)
-  photoprint_test(tst_sheet_ui)
-  photoprint_test(tst_pdf_streaming)
-  photoprint_test(tst_slot_layout)
-  photoprint_test(tst_slot_ui)
-  photoprint_test(tst_page_text)
-  photoprint_test(tst_template_browser)
-  photoprint_test(tst_ui_screens)
-  photoprint_test(tst_i18n)
-  photoprint_test(tst_about_dialog)
+    "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=2;PRINTYPO_NO_CUPS=1;PRINTYPO_NO_SETTINGS=1;PRINTYPO_NO_RECOVERY=1")
+  printypo_test(tst_printer_options)
+  printypo_test(tst_paper_geometry)
+  printypo_test(tst_composition)
+  printypo_test(tst_multipage_pdf)
+  printypo_test(tst_project_store)
+  printypo_test(tst_recovery)
+  printypo_test(tst_tone_engine)
+  printypo_test(tst_job_controller)
+  printypo_test(tst_job_recovery)
+  printypo_test(tst_trial_sheet)
+  printypo_test(tst_paper_presets)
+  printypo_test(tst_paper_catalog)
+  printypo_test(tst_daily_flow)
+  printypo_test(tst_collage_templates)
+  printypo_test(tst_sheet_layout)
+  printypo_test(tst_sheet_ui)
+  printypo_test(tst_pdf_streaming)
+  printypo_test(tst_slot_layout)
+  printypo_test(tst_slot_ui)
+  printypo_test(tst_page_text)
+  printypo_test(tst_template_browser)
+  printypo_test(tst_ui_screens)
+  printypo_test(tst_i18n)
+  printypo_test(tst_about_dialog)
   # Every user-visible label is walked in English and must not contain Hungarian
   # text. It is the runtime half of the translation guard.
-  photoprint_test(tst_english_ui)
+  printypo_test(tst_english_ui)
 
-  # Measured targets only run with PHOTOPRINT_RUNTIME_TARGETS=1; otherwise SKIP.
+  # Measured targets only run with PRINTYPO_RUNTIME_TARGETS=1; otherwise SKIP.
   add_executable(tst_runtime_targets tests/tst_runtime_targets.cpp)
   target_link_libraries(tst_runtime_targets PRIVATE Qt6::Test)
   target_compile_definitions(tst_runtime_targets PRIVATE
-    PHOTOPRINT_BINARY="$<TARGET_FILE:printypo>"
-    PHOTOPRINT_EVIDENCE_DIR="${CMAKE_BINARY_DIR}/evidence")
+    PRINTYPO_BINARY="$<TARGET_FILE:printypo>"
+    PRINTYPO_EVIDENCE_DIR="${CMAKE_BINARY_DIR}/evidence")
   add_dependencies(tst_runtime_targets printypo)
   add_test(NAME tst_runtime_targets COMMAND tst_runtime_targets)
-  set_tests_properties(tst_runtime_targets PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PHOTOPRINT_NO_CUPS=1")
+  set_tests_properties(tst_runtime_targets PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PRINTYPO_NO_CUPS=1")
 endif()

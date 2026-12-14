@@ -2,7 +2,7 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="hu" sourcelanguage="en">
     <context>
-        <name>PhotoPrint</name>
+        <name>Printypo</name>
 
         <message>
             <source>Draft</source>
@@ -565,12 +565,12 @@
             <translation>Ezt a projektet az alkalmazás egy újabb változata készítette.</translation>
         </message>
         <message>
-            <source>The folder cannot be created.</source>
-            <translation>A mappa nem hozható létre.</translation>
+            <source>The directory cannot be created.</source>
+            <translation>A könyvtár nem hozható létre.</translation>
         </message>
         <message>
-            <source>The folder for the portable copy cannot be created.</source>
-            <translation>A hordozható másolat mappája nem hozható létre.</translation>
+            <source>The directory for the portable copy cannot be created.</source>
+            <translation>A hordozható másolat könyvtára nem hozható létre.</translation>
         </message>
         <message>
             <source>The photo could not be put into the copy.</source>

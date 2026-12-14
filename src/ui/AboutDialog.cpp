@@ -76,7 +76,7 @@ QString aboutText()
 {
     const QString version = AboutDialog::versionString();
     const QString description =
-        QCoreApplication::translate("PhotoPrint", "Arrange, crop and print photos on paper.");
+        QCoreApplication::translate("Printypo", "Arrange, crop and print photos on paper.");
     return QStringLiteral("<h2>Printypo %1</h2><p>%2</p>"
                           "<p>Qt 6 · LittleCMS2 · CUPS · Phosphor Icons<br>© 2026 Sprytnyk</p>"
                           "<p><a href='https://sprytnyk.dev/'>sprytnyk.dev</a> · MIT License</p>")
@@ -85,13 +85,13 @@ QString aboutText()
 
 } // namespace
 
-QString AboutDialog::versionString() { return QStringLiteral(PHOTOPRINT_VERSION); }
+QString AboutDialog::versionString() { return QStringLiteral(PRINTYPO_VERSION); }
 
 AboutDialog::AboutDialog(QWidget *parent, QNetworkAccessManager *network)
     : QDialog(parent), m_network(network)
 {
     setObjectName(QStringLiteral("aboutDialog"));
-    setWindowTitle(QCoreApplication::translate("PhotoPrint", "About"));
+    setWindowTitle(QCoreApplication::translate("Printypo", "About"));
     setAccessibleName(windowTitle());
     setModal(true);
     setWindowFlag(Qt::WindowContextHelpButtonHint, false);
@@ -150,8 +150,7 @@ AboutDialog::AboutDialog(QWidget *parent, QNetworkAccessManager *network)
 void AboutDialog::showEvent(QShowEvent *event)
 {
     QDialog::showEvent(event);
-    if (!m_checkStarted &&
-        (m_network || !qEnvironmentVariableIsSet("PHOTOPRINT_NO_UPDATE_CHECK"))) {
+    if (!m_checkStarted && (m_network || !qEnvironmentVariableIsSet("PRINTYPO_NO_UPDATE_CHECK"))) {
         m_checkStarted = true;
         checkForUpdates();
     }
@@ -162,7 +161,7 @@ void AboutDialog::checkForUpdates()
     if (!m_network)
         m_network = new QNetworkAccessManager(this);
     m_updateStatus->setText(
-        QCoreApplication::translate("PhotoPrint", "Checking for updates…").toHtmlEscaped());
+        QCoreApplication::translate("Printypo", "Checking for updates…").toHtmlEscaped());
     m_updateStatus->show();
     m_spinner->show();
 
@@ -189,14 +188,14 @@ void AboutDialog::checkForUpdates()
         if (reply->error() != QNetworkReply::NoError || body.size() > kMaxReleaseBytes ||
             latest.isNull() || suffix != version.size()) {
             m_updateStatus->setText(
-                QCoreApplication::translate("PhotoPrint", "Could not check for updates.")
+                QCoreApplication::translate("Printypo", "Could not check for updates.")
                     .toHtmlEscaped());
             return;
         }
         const QVersionNumber installed = QVersionNumber::fromString(versionString());
         if (latest.normalized() > installed.normalized()) {
             const QString label =
-                QCoreApplication::translate("PhotoPrint", "Printypo %1 is available on GitHub.")
+                QCoreApplication::translate("Printypo", "Printypo %1 is available on GitHub.")
                     .arg(latest.toString());
             m_updateStatus->setText(
                 QStringLiteral(
@@ -204,7 +203,7 @@ void AboutDialog::checkForUpdates()
                     .arg(releaseTag.toHtmlEscaped(), label.toHtmlEscaped()));
         } else {
             const QString label =
-                QCoreApplication::translate("PhotoPrint", "Printypo is up to date.");
+                QCoreApplication::translate("Printypo", "Printypo is up to date.");
             m_updateStatus->setText(
                 QStringLiteral("<span style='color:%1'>%2</span>")
                     .arg(palette().color(QPalette::Link).name(), label.toHtmlEscaped()));

@@ -191,7 +191,7 @@ struct ThemeColors {
 ThemeColors themeColors()
 {
     ThemeColors colors;
-    const QString override = qEnvironmentVariable("PHOTOPRINT_THEME");
+    const QString override = qEnvironmentVariable("PRINTYPO_THEME");
     colors.dark = override == QLatin1String("dark");
     if (override.isEmpty()) {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
@@ -694,11 +694,10 @@ PageView::PageView(QWidget *parent) : QWidget(parent)
     auto *busyLayout = new QHBoxLayout(m_busyOverlay);
     busyLayout->setContentsMargins(10, 5, 6, 5);
     busyLayout->setSpacing(8);
-    m_busyLabel =
-        new QLabel(QCoreApplication::translate("PhotoPrint", "Processing…"), m_busyOverlay);
+    m_busyLabel = new QLabel(QCoreApplication::translate("Printypo", "Processing…"), m_busyOverlay);
     m_busyLabel->setObjectName(QStringLiteral("previewBusyLabel"));
     m_busyCancel =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Cancel"), m_busyOverlay);
+        new QPushButton(QCoreApplication::translate("Printypo", "Cancel"), m_busyOverlay);
     m_busyCancel->setObjectName(QStringLiteral("busyCancelButton"));
     m_busyCancel->setAutoDefault(false);
     m_busyCancel->setFlat(true);
@@ -1555,11 +1554,11 @@ QString PageView::cropHint() const
         return {};
     if (frame->slotId.isEmpty()) {
         return QCoreApplication::translate(
-            "PhotoPrint",
+            "Printypo",
             "Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit.");
     }
     return QCoreApplication::translate(
-        "PhotoPrint", "Cropping moves the photo inside the section. Wheel: zoom. Done: exit.");
+        "Printypo", "Cropping moves the photo inside the section. Wheel: zoom. Done: exit.");
 }
 
 void PageView::updateAccessibleDescription()
@@ -1569,7 +1568,7 @@ void PageView::updateAccessibleDescription()
     if (page) {
         if (const Frame *frame = selectedFramePtr()) {
             if (SlotGeometry::frameIsClipped(*page, *frame)) {
-                parts << QCoreApplication::translate("PhotoPrint", "Part of the photo is clipped.");
+                parts << QCoreApplication::translate("Printypo", "Part of the photo is clipped.");
             }
         }
     }
@@ -1599,7 +1598,7 @@ void PageView::updateDropCue()
         // A filled cell is replaced, not filled: the cue says so before the
         // button is released, so a photo never disappears without warning.
         if (SlotGeometry::frameInSlot(*page, m_dropSlotId))
-            cue = QCoreApplication::translate("PhotoPrint", "Replace");
+            cue = QCoreApplication::translate("Printypo", "Replace");
     }
     if (cue == m_dropCue)
         return;
@@ -1931,7 +1930,7 @@ void PageView::paintSlotOverlays(QPainter &painter, const Page &page) const
             border = muted;
             fill = QColor(muted.red(), muted.green(), muted.blue(), 18);
             if (firstEmpty && firstEmpty->id == slot.id)
-                text = QCoreApplication::translate("PhotoPrint", "Drag a photo here");
+                text = QCoreApplication::translate("Printypo", "Drag a photo here");
             break;
         case SlotState::Loading:
             border = QColor(0x9a, 0x9a, 0xa0);
@@ -1940,7 +1939,7 @@ void PageView::paintSlotOverlays(QPainter &painter, const Page &page) const
         case SlotState::Missing:
             border = QColor(0xb3, 0x26, 0x1e);
             fill = QColor(0xb3, 0x26, 0x1e, 14);
-            text = QCoreApplication::translate("PhotoPrint", "We cannot find this photo.");
+            text = QCoreApplication::translate("Printypo", "We cannot find this photo.");
             break;
         }
 
@@ -1988,7 +1987,7 @@ void PageView::paintSlotOverlays(QPainter &painter, const Page &page) const
             drawTwoToneRing(painter, cell.adjusted(1.5, 1.5, -1.5, -1.5), cue, 4.0, 2.4,
                             Qt::SolidLine);
             if (occupied) {
-                const QString label = QCoreApplication::translate("PhotoPrint", "Replace");
+                const QString label = QCoreApplication::translate("Printypo", "Replace");
                 QFont font = baseFont;
                 font.setBold(true);
                 font.setPointSizeF(std::max(7.0, baseFont.pointSizeF() * 0.9));
@@ -2568,7 +2567,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this,
             [this](Qt::ColorScheme) {
-                if (!qEnvironmentVariableIsSet("PHOTOPRINT_THEME"))
+                if (!qEnvironmentVariableIsSet("PRINTYPO_THEME"))
                     applyTheme();
             });
 #endif
@@ -2585,7 +2584,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_jobController = std::make_unique<JobController>(m_printStore, jobConfig, &m_cups);
 
     restoreSettings();
-    m_recoveryEnabled = !qEnvironmentVariableIsSet("PHOTOPRINT_NO_RECOVERY");
+    m_recoveryEnabled = !qEnvironmentVariableIsSet("PRINTYPO_NO_RECOVERY");
     m_checkpointTimer = new QTimer(this);
     m_checkpointTimer->setSingleShot(true);
     m_checkpointTimer->setInterval(2000);
@@ -2604,16 +2603,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
         // The journal exists but cannot be read: do not claim there is nothing
         // to check, because a print may be waiting for an answer.
         statusBar()->showMessage(
-            QCoreApplication::translate("PhotoPrint", "The print log cannot be read.") +
+            QCoreApplication::translate("Printypo", "The print log cannot be read.") +
                 QLatin1Char(' ') +
                 QCoreApplication::translate(
-                    "PhotoPrint",
-                    "The result of an earlier print is uncertain. Check the printer."),
+                    "Printypo", "The result of an earlier print is uncertain. Check the printer."),
             0);
     } else if (pendingPrints > 0) {
         statusBar()->showMessage(
             QCoreApplication::translate(
-                "PhotoPrint", "The result of an earlier print is uncertain. Check the printer."),
+                "Printypo", "The result of an earlier print is uncertain. Check the printer."),
             0);
     }
 
@@ -2623,7 +2621,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             const auto answer = askQuestion(
                 this, QStringLiteral("Printypo"),
                 QCoreApplication::translate(
-                    "PhotoPrint", "An earlier job that was not saved is available. Continue it?"),
+                    "Printypo", "An earlier job that was not saved is available. Continue it?"),
                 QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
             if (answer == QMessageBox::Yes) {
                 applyLoadedProject(latest.value(), true);
@@ -2668,7 +2666,7 @@ MainWindow::~MainWindow()
 
 void MainWindow::addPrintSettings(QToolBar &toolbar)
 {
-    const QString title = QCoreApplication::translate("PhotoPrint", "Print settings");
+    const QString title = QCoreApplication::translate("Printypo", "Print settings");
     auto *button = new QPushButton(title, &toolbar);
     button->setObjectName(QStringLiteral("printSettingsButton"));
     toolbar.addWidget(button);
@@ -2686,7 +2684,7 @@ void MainWindow::addPrintSettings(QToolBar &toolbar)
 
     m_mediaTypeCombo = new QComboBox(dialog);
     m_mediaTypeCombo->setObjectName(QStringLiteral("mediaType"));
-    addField(QCoreApplication::translate("PhotoPrint", "Paper type"), m_mediaTypeCombo);
+    addField(QCoreApplication::translate("Printypo", "Paper type"), m_mediaTypeCombo);
     connect(m_mediaTypeCombo, &QComboBox::currentIndexChanged, this, [this] {
         if (!m_queue.isEmpty()) {
             m_mediaByQueue.insert(m_queue, m_mediaTypeCombo->currentData());
@@ -2696,36 +2694,36 @@ void MainWindow::addPrintSettings(QToolBar &toolbar)
 
     m_borderlessCombo = new QComboBox(dialog);
     m_borderlessCombo->setObjectName(QStringLiteral("borderlessCombo"));
-    m_borderlessCombo->addItem(QCoreApplication::translate("PhotoPrint", "Automatic"),
+    m_borderlessCombo->addItem(QCoreApplication::translate("Printypo", "Automatic"),
                                int(BorderlessOverride::Auto));
-    m_borderlessCombo->addItem(QCoreApplication::translate("PhotoPrint", "Off"),
+    m_borderlessCombo->addItem(QCoreApplication::translate("Printypo", "Off"),
                                int(BorderlessOverride::Off));
-    m_borderlessCombo->addItem(QCoreApplication::translate("PhotoPrint", "On"),
+    m_borderlessCombo->addItem(QCoreApplication::translate("Printypo", "On"),
                                int(BorderlessOverride::On));
-    addField(QCoreApplication::translate("PhotoPrint", "Borderless printing"), m_borderlessCombo);
+    addField(QCoreApplication::translate("Printypo", "Borderless printing"), m_borderlessCombo);
     connect(m_borderlessCombo, &QComboBox::currentIndexChanged, this,
             &MainWindow::borderlessChanged);
 
     m_qualityCombo = new QComboBox(dialog);
     m_qualityCombo->setObjectName(QStringLiteral("qualityCombo"));
-    m_qualityCombo->addItem(QCoreApplication::translate("PhotoPrint", "Best"), true);
-    m_qualityCombo->addItem(QCoreApplication::translate("PhotoPrint", "Normal"), false);
-    m_qualityCombo->addItem(QCoreApplication::translate("PhotoPrint", "Draft"), false);
-    addField(QCoreApplication::translate("PhotoPrint", "Quality"), m_qualityCombo);
+    m_qualityCombo->addItem(QCoreApplication::translate("Printypo", "Best"), true);
+    m_qualityCombo->addItem(QCoreApplication::translate("Printypo", "Normal"), false);
+    m_qualityCombo->addItem(QCoreApplication::translate("Printypo", "Draft"), false);
+    addField(QCoreApplication::translate("Printypo", "Quality"), m_qualityCombo);
     connect(m_qualityCombo, &QComboBox::currentIndexChanged, this, &MainWindow::qualityChanged);
 
     m_colorCombo = new QComboBox(dialog);
     m_colorCombo->setObjectName(QStringLiteral("colorCombo"));
-    m_colorCombo->addItem(QCoreApplication::translate("PhotoPrint", "In colour"), false);
-    m_colorCombo->addItem(QCoreApplication::translate("PhotoPrint", "Greyscale"), true);
-    addField(QCoreApplication::translate("PhotoPrint", "Colour"), m_colorCombo);
+    m_colorCombo->addItem(QCoreApplication::translate("Printypo", "In colour"), false);
+    m_colorCombo->addItem(QCoreApplication::translate("Printypo", "Greyscale"), true);
+    addField(QCoreApplication::translate("Printypo", "Colour"), m_colorCombo);
     connect(m_colorCombo, &QComboBox::currentIndexChanged, this, &MainWindow::colorChanged);
     layout->addLayout(form);
 
     auto *hint = new QLabel(
         QCoreApplication::translate(
-            "PhotoPrint", "Auto follows the printer and paper. Off may leave white margins. On may "
-                          "enlarge the page slightly and crop its edges."),
+            "Printypo", "Auto follows the printer and paper. Off may leave white margins. On may "
+                        "enlarge the page slightly and crop its edges."),
         dialog);
     hint->setWordWrap(true);
     markSecondaryText(hint);
@@ -2739,7 +2737,7 @@ void MainWindow::addPrintSettings(QToolBar &toolbar)
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
     auto *close = buttons->button(QDialogButtonBox::Close);
-    close->setText(QCoreApplication::translate("PhotoPrint", "Close"));
+    close->setText(QCoreApplication::translate("Printypo", "Close"));
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
     connect(button, &QPushButton::clicked, dialog, &QDialog::open);
@@ -2750,25 +2748,24 @@ void MainWindow::buildUi()
     setWindowTitle(QStringLiteral("Printypo"));
     resize(1280, 800);
 
-    auto *toolbar = addToolBar(QCoreApplication::translate("PhotoPrint", "Main"));
+    auto *toolbar = addToolBar(QCoreApplication::translate("Printypo", "Main"));
     toolbar->setMovable(false);
     toolbar->setToolButtonStyle(Qt::ToolButtonTextOnly);
 
-    auto *printerLabel = new QLabel(QCoreApplication::translate("PhotoPrint", "Printer:"), this);
+    auto *printerLabel = new QLabel(QCoreApplication::translate("Printypo", "Printer:"), this);
     toolbar->addWidget(printerLabel);
     m_printerCombo = new QComboBox(this);
     printerLabel->setBuddy(m_printerCombo);
     m_printerCombo->setMinimumContentsLength(9);
     m_printerCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    m_printerCombo->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Printer"));
-    m_printerCombo->setPlaceholderText(QCoreApplication::translate("PhotoPrint", "No printer"));
+    m_printerCombo->setAccessibleName(QCoreApplication::translate("Printypo", "Printer"));
+    m_printerCombo->setPlaceholderText(QCoreApplication::translate("Printypo", "No printer"));
     toolbar->addWidget(m_printerCombo);
     connect(m_printerCombo, &QComboBox::currentIndexChanged, this, &MainWindow::printerChanged);
 
     m_recheckButton = new QPushButton(toolbar);
     m_recheckButton->setObjectName(QStringLiteral("recheckPrinterButton"));
-    m_recheckButton->setAccessibleName(
-        QCoreApplication::translate("PhotoPrint", "Refresh printers"));
+    m_recheckButton->setAccessibleName(QCoreApplication::translate("Printypo", "Refresh printers"));
     setButtonIcon(m_recheckButton, QStringLiteral("refresh"));
     toolbar->addWidget(m_recheckButton);
     connect(m_recheckButton, &QPushButton::clicked, this, &MainWindow::refreshPrinters);
@@ -2777,7 +2774,7 @@ void MainWindow::buildUi()
     refreshShortcut->setAutoRepeat(false);
     connect(refreshShortcut, &QShortcut::activated, m_recheckButton, &QPushButton::click);
 
-    auto *paperLabel = new QLabel(QCoreApplication::translate("PhotoPrint", "Paper size:"), this);
+    auto *paperLabel = new QLabel(QCoreApplication::translate("Printypo", "Paper size:"), this);
     toolbar->addWidget(paperLabel);
     m_paperCombo = new QComboBox(this);
     paperLabel->setBuddy(m_paperCombo);
@@ -2789,22 +2786,22 @@ void MainWindow::buildUi()
     m_customPaperButton = new QPushButton(QStringLiteral("+"), this);
     m_customPaperButton->setObjectName(QStringLiteral("customPaperButton"));
     m_customPaperButton->setToolTip(
-        QCoreApplication::translate("PhotoPrint", "Add or remove a custom paper size."));
+        QCoreApplication::translate("Printypo", "Add or remove a custom paper size."));
     m_customPaperButton->setAccessibleName(m_customPaperButton->toolTip());
     toolbar->addWidget(m_customPaperButton);
     connect(m_customPaperButton, &QPushButton::clicked, this, &MainWindow::manageCustomPapers);
     rebuildPaperCombo(m_paperName);
     connect(m_paperCombo, &QComboBox::currentIndexChanged, this, &MainWindow::paperChanged);
 
-    toolbar->addWidget(new QLabel(QCoreApplication::translate("PhotoPrint", "Orientation:"), this));
+    toolbar->addWidget(new QLabel(QCoreApplication::translate("Printypo", "Orientation:"), this));
     m_orientationCombo = new QComboBox(this);
     m_orientationCombo->setObjectName(QStringLiteral("pageOrientation"));
-    m_orientationCombo->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Orientation"));
-    m_orientationCombo->addItem(QCoreApplication::translate("PhotoPrint", "Portrait"));
-    m_orientationCombo->addItem(QCoreApplication::translate("PhotoPrint", "Landscape"));
-    m_orientationCombo->addItem(QCoreApplication::translate("PhotoPrint", "Automatic"));
+    m_orientationCombo->setAccessibleName(QCoreApplication::translate("Printypo", "Orientation"));
+    m_orientationCombo->addItem(QCoreApplication::translate("Printypo", "Portrait"));
+    m_orientationCombo->addItem(QCoreApplication::translate("Printypo", "Landscape"));
+    m_orientationCombo->addItem(QCoreApplication::translate("Printypo", "Automatic"));
     m_orientationCombo->setToolTip(QCoreApplication::translate(
-        "PhotoPrint", "Automatic uses the first photo to orient a blank page."));
+        "Printypo", "Automatic uses the first photo to orient a blank page."));
 
     toolbar->addWidget(m_orientationCombo);
     connect(m_orientationCombo, &QComboBox::currentIndexChanged, this,
@@ -2812,9 +2809,9 @@ void MainWindow::buildUi()
 
     addPrintSettings(*toolbar);
     toolbar->addSeparator();
-    toolbar->addWidget(new QLabel(QCoreApplication::translate("PhotoPrint", "View:"), this));
+    toolbar->addWidget(new QLabel(QCoreApplication::translate("Printypo", "View:"), this));
     m_zoomCombo = new QComboBox(this);
-    m_zoomCombo->setAccessibleName(QCoreApplication::translate("PhotoPrint", "View zoom"));
+    m_zoomCombo->setAccessibleName(QCoreApplication::translate("Printypo", "View zoom"));
     m_zoomCombo->addItem(QStringLiteral("50%"), 0.5);
     m_zoomCombo->addItem(QStringLiteral("100%"), 1.0);
     m_zoomCombo->addItem(QStringLiteral("200%"), 2.0);
@@ -2856,13 +2853,13 @@ void MainWindow::buildUi()
     auto *libraryLayout = new QVBoxLayout(library);
     libraryLayout->setContentsMargins(12, 12, 12, 12);
 
-    auto *libraryTitle = new QLabel(QCoreApplication::translate("PhotoPrint", "Photos"), library);
+    auto *libraryTitle = new QLabel(QCoreApplication::translate("Printypo", "Photos"), library);
     libraryTitle->setObjectName(QStringLiteral("sectionHeader"));
     libraryLayout->addWidget(libraryTitle);
 
-    m_addButton = new QPushButton(QCoreApplication::translate("PhotoPrint", "Add photos"), library);
+    m_addButton = new QPushButton(QCoreApplication::translate("Printypo", "Add photos"), library);
     m_addButton->setObjectName(QStringLiteral("addButton"));
-    m_addButton->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Add photos"));
+    m_addButton->setAccessibleName(QCoreApplication::translate("Printypo", "Add photos"));
     libraryLayout->addWidget(m_addButton);
     connect(m_addButton, &QPushButton::clicked, this, &MainWindow::addPhotos);
 
@@ -2876,7 +2873,7 @@ void MainWindow::buildUi()
     m_photoList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_photoList->setWordWrap(true);
     m_photoList->setUniformItemSizes(true);
-    m_photoList->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Photos"));
+    m_photoList->setAccessibleName(QCoreApplication::translate("Printypo", "Photos"));
     libraryLayout->addWidget(m_photoList, 1);
     connect(m_photoList, &QListWidget::currentItemChanged, this,
             [this](QListWidgetItem *current, QListWidgetItem *) {
@@ -2893,7 +2890,7 @@ void MainWindow::buildUi()
     // navigation stable, even when the selection disables a tab.
     m_inspectorTabs = new InspectorTabs(side);
     m_inspectorTabs->setObjectName(QStringLiteral("inspectorTabs"));
-    m_inspectorTabs->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Settings"));
+    m_inspectorTabs->setAccessibleName(QCoreApplication::translate("Printypo", "Settings"));
     m_inspectorTabs->setDocumentMode(true);
     m_inspectorTabs->tabBar()->setExpanding(false);
     m_inspectorTabs->tabBar()->setDrawBase(false);
@@ -2929,23 +2926,23 @@ void MainWindow::buildUi()
     };
 
     auto *photoScroll = makeScrollPage(QStringLiteral("photoScroll"), QStringLiteral("photoPanel"),
-                                       QCoreApplication::translate("PhotoPrint", "Photo"));
+                                       QCoreApplication::translate("Printypo", "Photo"));
     auto *photoTab = photoScroll->widget();
     auto *photoLayout = qobject_cast<QVBoxLayout *>(photoTab->layout());
 
     auto *slotScroll = makeScrollPage(QStringLiteral("slotScroll"), QStringLiteral("slotPanel"),
-                                      QCoreApplication::translate("PhotoPrint", "Placement"));
+                                      QCoreApplication::translate("Printypo", "Placement"));
     auto *slotTab = slotScroll->widget();
     auto *slotLayout = qobject_cast<QVBoxLayout *>(slotTab->layout());
 
     auto *pageScroll = makeScrollPage(QStringLiteral("pageScroll"), QStringLiteral("pagePanel"),
-                                      QCoreApplication::translate("PhotoPrint", "Page"));
+                                      QCoreApplication::translate("Printypo", "Page"));
     auto *pageTab = pageScroll->widget();
     auto *pageTabLayout = qobject_cast<QVBoxLayout *>(pageTab->layout());
 
-    m_inspectorTabs->addTab(photoScroll, QCoreApplication::translate("PhotoPrint", "Photo"));
-    m_inspectorTabs->addTab(slotScroll, QCoreApplication::translate("PhotoPrint", "Placement"));
-    m_inspectorTabs->addTab(pageScroll, QCoreApplication::translate("PhotoPrint", "Page"));
+    m_inspectorTabs->addTab(photoScroll, QCoreApplication::translate("Printypo", "Photo"));
+    m_inspectorTabs->addTab(slotScroll, QCoreApplication::translate("Printypo", "Placement"));
+    m_inspectorTabs->addTab(pageScroll, QCoreApplication::translate("Printypo", "Page"));
     // --- Page: the page's own layout -----------------------------------------
     // A laid-out page is dressed as a whole, so these controls belong to the
     // page and not to one photograph. They live in the Page tab, never next to
@@ -3004,26 +3001,26 @@ void MainWindow::buildUi()
         return check;
     };
 
-    addTitle(QCoreApplication::translate("PhotoPrint", "Outer margin"),
+    addTitle(QCoreApplication::translate("Printypo", "Outer margin"),
              QStringLiteral("marginTitle"));
-    m_marginAutoCheck = addAutomatic(QCoreApplication::translate("PhotoPrint", "Automatic"),
+    m_marginAutoCheck = addAutomatic(QCoreApplication::translate("Printypo", "Automatic"),
                                      QStringLiteral("marginAutoCheck"));
     m_marginSpin = addLength(QStringLiteral("marginSpin"),
-                             QCoreApplication::translate("PhotoPrint", "Outer margin"),
+                             QCoreApplication::translate("Printypo", "Outer margin"),
                              SlotGeometry::kMaxMarginMm, 0.5);
 
     // The gap is the border: the white paper between two photographs. It has
     // no width and no colour of its own, only the distance.
-    addTitle(QCoreApplication::translate("PhotoPrint", "Gap between photos"),
+    addTitle(QCoreApplication::translate("Printypo", "Gap between photos"),
              QStringLiteral("gutterTitle"));
-    m_gutterAutoCheck = addAutomatic(QCoreApplication::translate("PhotoPrint", "Automatic"),
+    m_gutterAutoCheck = addAutomatic(QCoreApplication::translate("Printypo", "Automatic"),
                                      QStringLiteral("gutterAutoCheck"));
     m_gutterSpin = addLength(QStringLiteral("gutterSpin"),
-                             QCoreApplication::translate("PhotoPrint", "Gap between photos"),
+                             QCoreApplication::translate("Printypo", "Gap between photos"),
                              SlotGeometry::kMaxGutterMm, 0.5);
     m_gutterHint = new QLabel(
         QCoreApplication::translate(
-            "PhotoPrint",
+            "Printypo",
             "The outer margin is the space between the paper edge and the photos. The gap is "
             "between photos. Auto matches the outer margin, and 0 mm makes the photos touch."),
         layoutPanel);
@@ -3036,16 +3033,16 @@ void MainWindow::buildUi()
     // selected section, so that action lives in Cell instead of sitting greyed
     // out in this panel.
     m_addSlotButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Add cell"), layoutPanel);
+        new QPushButton(QCoreApplication::translate("Printypo", "Add cell"), layoutPanel);
     m_addSlotButton->setObjectName(QStringLiteral("addSlotButton"));
     layoutLayout->addWidget(m_addSlotButton);
     connect(m_addSlotButton, &QPushButton::clicked, this, &MainWindow::addSlotToPage);
 
     m_dissolveLayoutButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Dissolve layout"), layoutPanel);
+        new QPushButton(QCoreApplication::translate("Printypo", "Dissolve layout"), layoutPanel);
     m_dissolveLayoutButton->setObjectName(QStringLiteral("dissolveLayoutButton"));
     m_dissolveLayoutButton->setToolTip(
-        QCoreApplication::translate("PhotoPrint", "The photos stay where they are."));
+        QCoreApplication::translate("Printypo", "The photos stay where they are."));
     layoutLayout->addWidget(m_dissolveLayoutButton);
     connect(m_dissolveLayoutButton, &QPushButton::clicked, this, &MainWindow::dissolvePageLayout);
 
@@ -3097,9 +3094,9 @@ void MainWindow::buildUi()
     m_pageSummaryPanel->setObjectName(QStringLiteral("pageSummaryPanel"));
     auto *summaryLayout = new QVBoxLayout(m_pageSummaryPanel);
     summaryLayout->setContentsMargins(0, 0, 0, 0);
-    auto *pageLayoutHint = new QLabel(
-        QCoreApplication::translate("PhotoPrint", "This page does not have a layout yet."),
-        m_pageSummaryPanel);
+    auto *pageLayoutHint =
+        new QLabel(QCoreApplication::translate("Printypo", "This page does not have a layout yet."),
+                   m_pageSummaryPanel);
     pageLayoutHint->setObjectName(QStringLiteral("pageLayoutHint"));
     pageLayoutHint->setWordWrap(true);
     markSecondaryText(pageLayoutHint);
@@ -3113,25 +3110,23 @@ void MainWindow::buildUi()
     pageToolsLayout->setContentsMargins(0, 0, 0, 0);
 
     m_alignButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Arrange photos…"), pageTools);
+        new QPushButton(QCoreApplication::translate("Printypo", "Arrange photos…"), pageTools);
     m_alignButton->setObjectName(QStringLiteral("alignPhotosButton"));
     m_alignButton->setToolTip(
-        QCoreApplication::translate("PhotoPrint", "Photos stay in their current order."));
+        QCoreApplication::translate("Printypo", "Photos stay in their current order."));
     pageToolsLayout->addWidget(m_alignButton);
     connect(m_alignButton, &QPushButton::clicked, this, &MainWindow::openAlignPhotos);
 
-    auto *guideTitle =
-        new QLabel(QCoreApplication::translate("PhotoPrint", "Cut guides"), pageTools);
+    auto *guideTitle = new QLabel(QCoreApplication::translate("Printypo", "Cut guides"), pageTools);
     guideTitle->setWordWrap(true);
     pageToolsLayout->addWidget(guideTitle);
     m_guidesCombo = new QComboBox(pageTools);
     m_guidesCombo->setObjectName(QStringLiteral("cutGuidesCombo"));
     m_guidesCombo->setAccessibleName(guideTitle->text());
-    m_guidesCombo->addItem(QCoreApplication::translate("PhotoPrint", "None"), int(CutGuides::None));
-    m_guidesCombo->addItem(QCoreApplication::translate("PhotoPrint", "On screen"),
+    m_guidesCombo->addItem(QCoreApplication::translate("Printypo", "None"), int(CutGuides::None));
+    m_guidesCombo->addItem(QCoreApplication::translate("Printypo", "On screen"),
                            int(CutGuides::Screen));
-    m_guidesCombo->addItem(QCoreApplication::translate("PhotoPrint", "Print"),
-                           int(CutGuides::Print));
+    m_guidesCombo->addItem(QCoreApplication::translate("Printypo", "Print"), int(CutGuides::Print));
     pageToolsLayout->addWidget(m_guidesCombo);
     connect(m_guidesCombo, &QComboBox::currentIndexChanged, this, &MainWindow::guidesChanged);
     m_guidesHint = new QLabel(pageTools);
@@ -3156,10 +3151,10 @@ void MainWindow::buildUi()
     // the section's facts, the action that fills this exact cell, and the action
     // that removes it. No layout numbers, no photo controls, no page tools and no
     // drop hint, because a panel is not a drop target.
-    auto *slotExplanation = new QLabel(
-        QCoreApplication::translate(
-            "PhotoPrint", "An empty section is a cut-out on the page; a photo goes here."),
-        slotTab);
+    auto *slotExplanation =
+        new QLabel(QCoreApplication::translate(
+                       "Printypo", "An empty section is a cut-out on the page; a photo goes here."),
+                   slotTab);
     slotExplanation->setObjectName(QStringLiteral("slotExplanation"));
     slotExplanation->setWordWrap(true);
     markSecondaryText(slotExplanation);
@@ -3181,19 +3176,19 @@ void MainWindow::buildUi()
         return value;
     };
     m_slotSizeValue =
-        addFact(QCoreApplication::translate("PhotoPrint", "Size"), QStringLiteral("slotSizeValue"));
-    m_slotPositionValue = addFact(QCoreApplication::translate("PhotoPrint", "Placement"),
+        addFact(QCoreApplication::translate("Printypo", "Size"), QStringLiteral("slotSizeValue"));
+    m_slotPositionValue = addFact(QCoreApplication::translate("Printypo", "Placement"),
                                   QStringLiteral("slotPositionValue"));
-    m_slotStateValue = addFact(QCoreApplication::translate("PhotoPrint", "Status"),
+    m_slotStateValue = addFact(QCoreApplication::translate("Printypo", "Status"),
                                QStringLiteral("slotStateValue"));
-    m_slotClipValue = addFact(QCoreApplication::translate("PhotoPrint", "Clipping"),
+    m_slotClipValue = addFact(QCoreApplication::translate("Printypo", "Clipping"),
                               QStringLiteral("slotClipValue"));
     slotLayout->addLayout(facts);
 
     // "Add photo" fills this cell, not the first empty one: the panel is
     // talking about this section, so the file must land here.
     m_slotFillButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Insert photo"), slotTab);
+        new QPushButton(QCoreApplication::translate("Printypo", "Insert photo"), slotTab);
     m_slotFillButton->setObjectName(QStringLiteral("slotAddPhotosButton"));
     slotLayout->addWidget(m_slotFillButton);
     connect(m_slotFillButton, &QPushButton::clicked, this, &MainWindow::addPhotosToSelectedSlot);
@@ -3201,7 +3196,7 @@ void MainWindow::buildUi()
     // Removing a section needs a selected section, so this is the only place the
     // action lives. The Page tab adds sections; it does not repeat this one.
     m_slotRemoveButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Delete cell"), slotTab);
+        new QPushButton(QCoreApplication::translate("Printypo", "Delete cell"), slotTab);
     m_slotRemoveButton->setObjectName(QStringLiteral("slotRemoveButton"));
     slotLayout->addWidget(m_slotRemoveButton);
     connect(m_slotRemoveButton, &QPushButton::clicked, this, &MainWindow::removeSlotFromPage);
@@ -3221,7 +3216,7 @@ void MainWindow::buildUi()
 
     auto *pageMarginRow = new QHBoxLayout;
     m_photoPageMarginLabel =
-        new QLabel(QCoreApplication::translate("PhotoPrint", "Page margin"), photoTab);
+        new QLabel(QCoreApplication::translate("Printypo", "Page margin"), photoTab);
     m_photoPageMarginLabel->setWordWrap(true);
     m_photoPageMargin = new QDoubleSpinBox(photoTab);
     m_photoPageMargin->setObjectName(QStringLiteral("photoPageMargin"));
@@ -3241,12 +3236,12 @@ void MainWindow::buildUi()
 
     auto *actionRow = new QHBoxLayout;
     m_cropButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Adjust crop"), photoTab);
+        new QPushButton(QCoreApplication::translate("Printypo", "Adjust crop"), photoTab);
     m_cropButton->setObjectName(QStringLiteral("cropButton"));
     m_cropButton->setToolTip(QCoreApplication::translate(
-        "PhotoPrint", "Drag to reposition the photo inside the crop. Scroll to zoom the photo."));
+        "Printypo", "Drag to reposition the photo inside the crop. Scroll to zoom the photo."));
     m_cropButton->setCheckable(true);
-    m_deleteButton = new QPushButton(QCoreApplication::translate("PhotoPrint", "Remove"), photoTab);
+    m_deleteButton = new QPushButton(QCoreApplication::translate("Printypo", "Remove"), photoTab);
     m_deleteButton->setObjectName(QStringLiteral("deleteButton"));
     actionRow->addWidget(m_cropButton);
     actionRow->addWidget(m_deleteButton);
@@ -3256,10 +3251,10 @@ void MainWindow::buildUi()
 
     auto *layerRow = new QHBoxLayout;
     m_forwardButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Bring forward"), photoTab);
+        new QPushButton(QCoreApplication::translate("Printypo", "Bring forward"), photoTab);
     m_forwardButton->setObjectName(QStringLiteral("forwardButton"));
     m_backwardButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Send backward"), photoTab);
+        new QPushButton(QCoreApplication::translate("Printypo", "Send backward"), photoTab);
     m_backwardButton->setObjectName(QStringLiteral("backwardButton"));
     layerRow->addWidget(m_forwardButton);
     layerRow->addWidget(m_backwardButton);
@@ -3270,26 +3265,26 @@ void MainWindow::buildUi()
     auto *toneRow = new QHBoxLayout;
     m_autoCheck = new ToggleSwitch(photoTab);
     m_autoCheck->setObjectName(QStringLiteral("autoToneSwitch"));
-    m_autoCheck->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Automatic fix"));
+    m_autoCheck->setAccessibleName(QCoreApplication::translate("Printypo", "Automatic fix"));
     m_autoCheck->setToolTip(
-        QCoreApplication::translate("PhotoPrint", "Gently adjusts light and colour for printing."));
+        QCoreApplication::translate("Printypo", "Gently adjusts light and colour for printing."));
     auto *toneText = new QVBoxLayout;
     auto *toneTitle =
-        new QLabel(QCoreApplication::translate("PhotoPrint", "Automatic fix"), photoTab);
+        new QLabel(QCoreApplication::translate("Printypo", "Automatic fix"), photoTab);
     QFont toneFont = toneTitle->font();
     toneFont.setWeight(QFont::DemiBold);
     toneTitle->setFont(toneFont);
     m_autoHint = new QLabel(
-        QCoreApplication::translate("PhotoPrint", "Gentle light and colour correction"), photoTab);
+        QCoreApplication::translate("Printypo", "Gentle light and colour correction"), photoTab);
     markSecondaryText(m_autoHint);
     m_autoHint->setWordWrap(true);
     toneText->addWidget(toneTitle);
     toneText->addWidget(m_autoHint);
     m_originalButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Original"), photoTab);
+        new QPushButton(QCoreApplication::translate("Printypo", "Original"), photoTab);
     m_originalButton->setObjectName(QStringLiteral("originalButton"));
     m_originalButton->setToolTip(
-        QCoreApplication::translate("PhotoPrint", "Hold to see the original."));
+        QCoreApplication::translate("Printypo", "Hold to see the original."));
     toneRow->addWidget(m_autoCheck);
     toneRow->addLayout(toneText);
     toneRow->addStretch(1);
@@ -3301,23 +3296,23 @@ void MainWindow::buildUi()
 
     m_brightnessSlider = new QSlider(Qt::Horizontal, photoTab);
     m_brightnessSlider->setObjectName(QStringLiteral("brightnessSlider"));
-    m_brightnessSlider->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Brightness"));
+    m_brightnessSlider->setAccessibleName(QCoreApplication::translate("Printypo", "Brightness"));
     m_brightnessSlider->setRange(kBrightnessSliderMin, kBrightnessSliderMax);
     m_brightnessSlider->setValue(kBrightnessSliderNeutral);
     m_brightnessSlider->setTracking(false);
     photoLayout->addWidget(
-        new QLabel(QCoreApplication::translate("PhotoPrint", "Brightness"), photoTab));
+        new QLabel(QCoreApplication::translate("Printypo", "Brightness"), photoTab));
     photoLayout->addWidget(m_brightnessSlider);
     connect(m_brightnessSlider, &QSlider::valueChanged, this, &MainWindow::brightnessChanged);
 
     // The frame angle below turns the window; this turns the picture inside it.
     // One slider, the two quarter turns and a reset, each one undo step.
-    addSectionTo(photoLayout, QCoreApplication::translate("PhotoPrint", "Photo rotation"));
+    addSectionTo(photoLayout, QCoreApplication::translate("Printypo", "Photo rotation"));
     auto *imageRotationRow = new QHBoxLayout;
     m_imageRotationSlider = new QSlider(Qt::Horizontal, photoTab);
     m_imageRotationSlider->setObjectName(QStringLiteral("imageRotationSlider"));
     m_imageRotationSlider->setAccessibleName(
-        QCoreApplication::translate("PhotoPrint", "Photo rotation"));
+        QCoreApplication::translate("Printypo", "Photo rotation"));
     m_imageRotationSlider->setRange(int(kMinImageRotationDeg), int(kMaxImageRotationDeg));
     m_imageRotationSlider->setSingleStep(1);
     m_imageRotationSlider->setPageStep(15);
@@ -3334,16 +3329,16 @@ void MainWindow::buildUi()
 
     auto *imageTurnRow = new QHBoxLayout;
     m_imageRotateLeftButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "90° left"), photoTab);
+        new QPushButton(QCoreApplication::translate("Printypo", "90° left"), photoTab);
     m_imageRotateLeftButton->setObjectName(QStringLiteral("imageRotateLeft"));
     m_imageRotateRightButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "90° right"), photoTab);
+        new QPushButton(QCoreApplication::translate("Printypo", "90° right"), photoTab);
     m_imageRotateRightButton->setObjectName(QStringLiteral("imageRotateRight"));
     m_imageResetButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Reset"), photoTab);
+        new QPushButton(QCoreApplication::translate("Printypo", "Reset"), photoTab);
     m_imageResetButton->setObjectName(QStringLiteral("imageRotationReset"));
     m_imageResetButton->setToolTip(QCoreApplication::translate(
-        "PhotoPrint", "Restores the photo's zoom, position and rotation."));
+        "Printypo", "Restores the photo's zoom, position and rotation."));
     imageTurnRow->addWidget(m_imageRotateLeftButton);
     imageTurnRow->addWidget(m_imageRotateRightButton);
     imageTurnRow->addWidget(m_imageResetButton);
@@ -3352,7 +3347,7 @@ void MainWindow::buildUi()
     connect(m_imageRotateRightButton, &QPushButton::clicked, this, [this] { rotateImageBy(90.0); });
     connect(m_imageResetButton, &QPushButton::clicked, this, &MainWindow::resetImageInsideFrame);
 
-    addSectionTo(photoLayout, QCoreApplication::translate("PhotoPrint", "Size"));
+    addSectionTo(photoLayout, QCoreApplication::translate("Printypo", "Size"));
     auto *grid = new QGridLayout;
     grid->setContentsMargins(0, 0, 0, 0);
     m_widthSpin = new QDoubleSpinBox(photoTab);
@@ -3370,12 +3365,11 @@ void MainWindow::buildUi()
     m_angleSpin->setRange(-180.0, 180.0);
     m_angleSpin->setDecimals(1);
     m_angleSpin->setSuffix(QStringLiteral("°"));
-    grid->addWidget(new QLabel(QCoreApplication::translate("PhotoPrint", "Width"), photoTab), 0, 0);
+    grid->addWidget(new QLabel(QCoreApplication::translate("Printypo", "Width"), photoTab), 0, 0);
     grid->addWidget(m_widthSpin, 0, 1);
-    grid->addWidget(new QLabel(QCoreApplication::translate("PhotoPrint", "Height"), photoTab), 1,
-                    0);
+    grid->addWidget(new QLabel(QCoreApplication::translate("Printypo", "Height"), photoTab), 1, 0);
     grid->addWidget(m_heightSpin, 1, 1);
-    grid->addWidget(new QLabel(QCoreApplication::translate("PhotoPrint", "Angle"), photoTab), 2, 0);
+    grid->addWidget(new QLabel(QCoreApplication::translate("Printypo", "Angle"), photoTab), 2, 0);
     grid->addWidget(m_angleSpin, 2, 1);
     photoLayout->addLayout(grid);
     for (QDoubleSpinBox *spin : {m_widthSpin, m_heightSpin, m_angleSpin})
@@ -3385,16 +3379,16 @@ void MainWindow::buildUi()
     // reset puts it back on the cell; the hint says when part of the picture is
     // clipped away.
     m_replaceInSlotButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Put the photo back"), photoTab);
+        new QPushButton(QCoreApplication::translate("Printypo", "Put the photo back"), photoTab);
     m_replaceInSlotButton->setObjectName(QStringLiteral("replaceInSlotButton"));
     m_replaceInSlotButton->setToolTip(
-        QCoreApplication::translate("PhotoPrint", "Fits the photo back onto its place."));
+        QCoreApplication::translate("Printypo", "Fits the photo back onto its place."));
     m_replaceInSlotButton->setVisible(false);
     photoLayout->addWidget(m_replaceInSlotButton);
     connect(m_replaceInSlotButton, &QPushButton::clicked, this, &MainWindow::replaceFrameInSlot);
 
     m_clippedHint = new QLabel(
-        QCoreApplication::translate("PhotoPrint", "Part of the photo is clipped."), photoTab);
+        QCoreApplication::translate("Printypo", "Part of the photo is clipped."), photoTab);
     m_clippedHint->setObjectName(QStringLiteral("clippedHint"));
     m_clippedHint->setWordWrap(true);
     markSecondaryText(m_clippedHint);
@@ -3407,7 +3401,7 @@ void MainWindow::buildUi()
     photoLayout->addWidget(m_resolutionHint);
 
     m_trialButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Test print"), photoTab);
+        new QPushButton(QCoreApplication::translate("Printypo", "Test print"), photoTab);
     m_trialButton->setObjectName(QStringLiteral("trialSheetButton"));
     photoLayout->addWidget(m_trialButton);
     connect(m_trialButton, &QPushButton::clicked, this, &MainWindow::showTrialSheet);
@@ -3415,10 +3409,10 @@ void MainWindow::buildUi()
     // Many identical copies of the selected photograph. It sits under the test
     // sheet because both answer "how will this photo come out of the printer".
     m_batchButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Duplicate…"), photoTab);
+        new QPushButton(QCoreApplication::translate("Printypo", "Duplicate…"), photoTab);
     m_batchButton->setObjectName(QStringLiteral("batchCopiesButton"));
-    m_batchButton->setToolTip(QCoreApplication::translate(
-        "PhotoPrint", "The same photo many times, in a straight grid."));
+    m_batchButton->setToolTip(
+        QCoreApplication::translate("Printypo", "The same photo many times, in a straight grid."));
     photoLayout->addWidget(m_batchButton);
     connect(m_batchButton, &QPushButton::clicked, this, &MainWindow::openBatchCopies);
     photoLayout->addStretch(1);
@@ -3432,13 +3426,13 @@ void MainWindow::buildUi()
     noticeLayout->addStretch(1);
     m_overflowLabel = new NoticeLabel(m_noticeBar);
     m_overflowLabel->setText(
-        QCoreApplication::translate("PhotoPrint", "Part of the photo will be cut off."));
+        QCoreApplication::translate("Printypo", "Part of the photo will be cut off."));
     m_overflowLabel->setObjectName(QStringLiteral("overflowLabel"));
     m_overflowLabel->setWordWrap(true);
     m_overflowLabel->setVisible(false);
     noticeLayout->addWidget(m_overflowLabel);
     m_fitPageButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Fit to page"), m_noticeBar);
+        new QPushButton(QCoreApplication::translate("Printypo", "Fit to page"), m_noticeBar);
     m_fitPageButton->setObjectName(QStringLiteral("fitPageButton"));
     m_fitPageButton->setVisible(false);
     noticeLayout->addWidget(m_fitPageButton);
@@ -3457,9 +3451,9 @@ void MainWindow::buildUi()
     m_noticeBar->setVisible(false);
 
     m_pageView = new PageView(central);
-    m_pageView->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Paper sheet"));
+    m_pageView->setAccessibleName(QCoreApplication::translate("Printypo", "Paper sheet"));
     m_pageView->setAccessibleDescription(QCoreApplication::translate(
-        "PhotoPrint", "When zoomed in, drag the sheet with the middle mouse button."));
+        "Printypo", "When zoomed in, drag the sheet with the middle mouse button."));
     m_pageView->onFilesDroppedAt = [this](const QStringList &paths, const QString &slotId) {
         addFilesAt(paths, slotId);
     };
@@ -3494,7 +3488,7 @@ void MainWindow::buildUi()
             m_cropButton->blockSignals(false);
         }
         m_pageView->setCropMode(false);
-        m_cropButton->setText(QCoreApplication::translate("PhotoPrint", "Adjust crop"));
+        m_cropButton->setText(QCoreApplication::translate("Printypo", "Adjust crop"));
     };
     m_pageView->onCropModeChanged = [this](bool enabled) {
         if (m_cropButton->isChecked() != enabled) {
@@ -3503,8 +3497,8 @@ void MainWindow::buildUi()
             m_cropButton->blockSignals(false);
         }
         m_pageView->setCropMode(enabled);
-        m_cropButton->setText(enabled ? QCoreApplication::translate("PhotoPrint", "Done")
-                                      : QCoreApplication::translate("PhotoPrint", "Adjust crop"));
+        m_cropButton->setText(enabled ? QCoreApplication::translate("Printypo", "Done")
+                                      : QCoreApplication::translate("Printypo", "Adjust crop"));
         if (enabled)
             m_pageView->setFocus();
     };
@@ -3543,10 +3537,10 @@ void MainWindow::buildUi()
     m_pagesPanel->setObjectName(QStringLiteral("pagesPanel"));
     printLayout->addWidget(m_pagesPanel, 0);
     auto *pageTemplatesButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Templates…"), printBar);
+        new QPushButton(QCoreApplication::translate("Printypo", "Templates…"), printBar);
     pageTemplatesButton->setObjectName(QStringLiteral("pageStripTemplatesButton"));
     pageTemplatesButton->setToolTip(
-        QCoreApplication::translate("PhotoPrint", "Templates for this page"));
+        QCoreApplication::translate("Printypo", "Templates for this page"));
     printLayout->addWidget(pageTemplatesButton);
     connect(pageTemplatesButton, &QPushButton::clicked, this, &MainWindow::openTemplateBrowser);
     m_pagesPanel->onSelect = [this](int index) { pageSelected(index); };
@@ -3556,23 +3550,23 @@ void MainWindow::buildUi()
     m_pagesPanel->onMove = [this](int delta) { movePage(delta); };
 
     printLayout->addStretch(1);
-    auto *copiesLabel = new QLabel(QCoreApplication::translate("PhotoPrint", "Copies"), printBar);
+    auto *copiesLabel = new QLabel(QCoreApplication::translate("Printypo", "Copies"), printBar);
     printLayout->addWidget(copiesLabel);
     m_copiesSpin = new QSpinBox(printBar);
     m_copiesSpin->setRange(1, 99);
     m_copiesSpin->setValue(1);
-    m_copiesSpin->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Number of copies"));
+    m_copiesSpin->setAccessibleName(QCoreApplication::translate("Printypo", "Number of copies"));
     copiesLabel->setBuddy(m_copiesSpin);
     printLayout->addWidget(m_copiesSpin);
     auto *savePdfButton =
-        new QPushButton(QCoreApplication::translate("PhotoPrint", "Save PDF…"), printBar);
+        new QPushButton(QCoreApplication::translate("Printypo", "Save PDF…"), printBar);
     savePdfButton->setObjectName(QStringLiteral("savePdfButton"));
     setButtonIcon(savePdfButton, QStringLiteral("sheet"));
     printLayout->addWidget(savePdfButton);
     connect(savePdfButton, &QPushButton::clicked, this, &MainWindow::savePdfAll);
 
-    m_printButton = new QPushButton(QCoreApplication::translate("PhotoPrint", "Print"), printBar);
-    m_printButton->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Print"));
+    m_printButton = new QPushButton(QCoreApplication::translate("Printypo", "Print"), printBar);
+    m_printButton->setAccessibleName(QCoreApplication::translate("Printypo", "Print"));
     m_printButton->setObjectName(QStringLiteral("printButton"));
     printLayout->addWidget(m_printButton);
     connect(m_printButton, &QPushButton::clicked, this, &MainWindow::printNow);
@@ -3618,112 +3612,111 @@ void MainWindow::buildMenus()
         setMenuIcon(action, QString::fromLatin1(icon), iconColor);
         return action;
     };
-    QMenu *fileMenu = menuBar()->addMenu(QCoreApplication::translate("PhotoPrint", "&File"));
+    QMenu *fileMenu = menuBar()->addMenu(QCoreApplication::translate("Printypo", "&File"));
     fileMenu->setObjectName(QStringLiteral("fileMenu"));
 
-    QAction *open = addAction(fileMenu, QCoreApplication::translate("PhotoPrint", "Open project"),
+    QAction *open = addAction(fileMenu, QCoreApplication::translate("Printypo", "Open project"),
                               "open_directory");
     open->setShortcut(QKeySequence::Open);
     connect(open, &QAction::triggered, this, &MainWindow::openProject);
 
     QAction *saveProjectAction =
-        addAction(fileMenu, QCoreApplication::translate("PhotoPrint", "Save project"), "save");
+        addAction(fileMenu, QCoreApplication::translate("Printypo", "Save project"), "save");
     saveProjectAction->setShortcut(QKeySequence::Save);
     connect(saveProjectAction, &QAction::triggered, this, &MainWindow::saveProject);
 
     QAction *saveAs =
-        addAction(fileMenu, QCoreApplication::translate("PhotoPrint", "Save project as"), "rename");
+        addAction(fileMenu, QCoreApplication::translate("Printypo", "Save project as"), "rename");
     saveAs->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+S")));
     connect(saveAs, &QAction::triggered, this, &MainWindow::saveProjectAs);
 
-    QAction *portable = addAction(
-        fileMenu, QCoreApplication::translate("PhotoPrint", "Save portable copy"), "copy");
+    QAction *portable =
+        addAction(fileMenu, QCoreApplication::translate("Printypo", "Save portable copy"), "copy");
     connect(portable, &QAction::triggered, this, &MainWindow::savePortableCopy);
 
     fileMenu->addSeparator();
-    QAction *add = addAction(fileMenu, QCoreApplication::translate("PhotoPrint", "Add photos"),
+    QAction *add = addAction(fileMenu, QCoreApplication::translate("Printypo", "Add photos"),
                              "insert_reference");
     add->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+A")));
     connect(add, &QAction::triggered, this, &MainWindow::addPhotos);
 
     QAction *save =
-        addAction(fileMenu, QCoreApplication::translate("PhotoPrint", "Save as PDF"), "sheet");
+        addAction(fileMenu, QCoreApplication::translate("Printypo", "Save as PDF"), "sheet");
     save->setShortcut(QKeySequence(QStringLiteral("Ctrl+E")));
     connect(save, &QAction::triggered, this, &MainWindow::savePdfAll);
 
     QAction *saveCurrent = addAction(
-        fileMenu, QCoreApplication::translate("PhotoPrint", "Save current page as PDF"), "sheet");
+        fileMenu, QCoreApplication::translate("Printypo", "Save current page as PDF"), "sheet");
     saveCurrent->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+E")));
     connect(saveCurrent, &QAction::triggered, this, &MainWindow::savePdfCurrent);
 
     fileMenu->addSeparator();
     QAction *queue =
-        addAction(fileMenu, QCoreApplication::translate("PhotoPrint", "Print queue"), "search");
+        addAction(fileMenu, QCoreApplication::translate("Printypo", "Print queue"), "search");
     connect(fileMenu, &QMenu::aboutToShow, queue, [this, queue] {
-        queue->setEnabled(!qEnvironmentVariableIsSet("PHOTOPRINT_NO_CUPS") &&
+        queue->setEnabled(!qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS") &&
                           printerByQueue(m_queue));
     });
     connect(queue, &QAction::triggered, this, [this] {
-        if (!qEnvironmentVariableIsSet("PHOTOPRINT_NO_CUPS") && printerByQueue(m_queue))
+        if (!qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS") && printerByQueue(m_queue))
             showPrintQueue(m_queue, this);
     });
     QAction *presets =
-        addAction(fileMenu, QCoreApplication::translate("PhotoPrint", "Printer presets"), "save");
+        addAction(fileMenu, QCoreApplication::translate("Printypo", "Printer presets"), "save");
     connect(presets, &QAction::triggered, this, &MainWindow::managePrinterPresets);
     buildLanguageMenu(fileMenu);
     fileMenu->addSeparator();
-    QAction *quit = addAction(fileMenu, QCoreApplication::translate("PhotoPrint", "Quit"), "quit");
+    QAction *quit = addAction(fileMenu, QCoreApplication::translate("Printypo", "Quit"), "quit");
     quit->setShortcut(QKeySequence::Quit);
     connect(quit, &QAction::triggered, this, &QWidget::close);
 
-    QMenu *editMenu = menuBar()->addMenu(QCoreApplication::translate("PhotoPrint", "&Edit"));
+    QMenu *editMenu = menuBar()->addMenu(QCoreApplication::translate("Printypo", "&Edit"));
     m_undoAction = m_controller.undoStack()->createUndoAction(
-        this, QCoreApplication::translate("PhotoPrint", "Undo"));
+        this, QCoreApplication::translate("Printypo", "Undo"));
     m_undoAction->setShortcut(QKeySequence::Undo);
     setMenuIcon(m_undoAction, QStringLiteral("undo"), iconColor);
     m_redoAction = m_controller.undoStack()->createRedoAction(
-        this, QCoreApplication::translate("PhotoPrint", "Redo"));
+        this, QCoreApplication::translate("Printypo", "Redo"));
     m_redoAction->setShortcut(QKeySequence::Redo);
     setMenuIcon(m_redoAction, QStringLiteral("redo"), iconColor);
     editMenu->addAction(m_undoAction);
     editMenu->addAction(m_redoAction);
     editMenu->addSeparator();
     QAction *remove = addAction(
-        editMenu, QCoreApplication::translate("PhotoPrint", "Remove selected element"), "trash");
+        editMenu, QCoreApplication::translate("Printypo", "Remove selected element"), "trash");
     remove->setShortcut(QKeySequence::Delete);
     connect(remove, &QAction::triggered, this, &MainWindow::deleteSelected);
 
-    QMenu *insertMenu = menuBar()->addMenu(QCoreApplication::translate("PhotoPrint", "&Insert"));
+    QMenu *insertMenu = menuBar()->addMenu(QCoreApplication::translate("Printypo", "&Insert"));
     QAction *textAction =
-        addAction(insertMenu, QCoreApplication::translate("PhotoPrint", "Add text"), "type");
+        addAction(insertMenu, QCoreApplication::translate("Printypo", "Add text"), "type");
     textAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+T")));
     connect(textAction, &QAction::triggered, this, &MainWindow::addText);
 
     editMenu->addSeparator();
-    m_editTextAction = addAction(
-        editMenu, QCoreApplication::translate("PhotoPrint", "Edit selected text"), "type");
+    m_editTextAction =
+        addAction(editMenu, QCoreApplication::translate("Printypo", "Edit selected text"), "type");
     connect(m_editTextAction, &QAction::triggered, this, &MainWindow::editSelectedText);
     m_deleteTextAction =
-        addAction(editMenu, QCoreApplication::translate("PhotoPrint", "Delete text"), "trash");
+        addAction(editMenu, QCoreApplication::translate("Printypo", "Delete text"), "trash");
     connect(m_deleteTextAction, &QAction::triggered, this, &MainWindow::deleteSelectedText);
     syncTextActions();
 
-    QMenu *helpMenu = menuBar()->addMenu(QCoreApplication::translate("PhotoPrint", "&Help"));
+    QMenu *helpMenu = menuBar()->addMenu(QCoreApplication::translate("Printypo", "&Help"));
     helpMenu->setObjectName(QStringLiteral("helpMenu"));
     QAction *diagnostics =
-        addAction(helpMenu, QCoreApplication::translate("PhotoPrint", "Diagnostics"), "search");
+        addAction(helpMenu, QCoreApplication::translate("Printypo", "Diagnostics"), "search");
     connect(diagnostics, &QAction::triggered, this, &MainWindow::showDiagnostics);
 
     helpMenu->addSeparator();
 
-    QAction *about =
-        addAction(helpMenu, QCoreApplication::translate("PhotoPrint", "About"), "about");
+    QAction *about = addAction(helpMenu, QCoreApplication::translate("Printypo", "About"), "about");
     connect(about, &QAction::triggered, this, &MainWindow::showAbout);
 }
 
 void MainWindow::buildLanguageMenu(QMenu *parent)
 {
-    QMenu *languageMenu = parent->addMenu(QCoreApplication::translate("PhotoPrint", "Language"));
+    QMenu *languageMenu = parent->addMenu(QCoreApplication::translate("Printypo", "Language"));
     languageMenu->setObjectName(QStringLiteral("languageMenu"));
 
     // The language names stay in their own script; the current one is checked.
@@ -3894,7 +3887,7 @@ void MainWindow::addText()
         return;
     Page page = document.pages.at(document.currentPage);
     if (page.texts.size() >= kMaxTextsPerPage) {
-        showProblem(QCoreApplication::translate("PhotoPrint", "A page can hold at most %1 texts.")
+        showProblem(QCoreApplication::translate("Printypo", "A page can hold at most %1 texts.")
                         .arg(kMaxTextsPerPage));
         return;
     }
@@ -3911,7 +3904,7 @@ void MainWindow::addText()
         return;
     page.texts.append(dialog.item());
     const auto published =
-        m_controller.publishPage(page, QCoreApplication::translate("PhotoPrint", "Add text"));
+        m_controller.publishPage(page, QCoreApplication::translate("Printypo", "Add text"));
     if (!published) {
         showProblem(published.error().message);
         return;
@@ -3940,7 +3933,7 @@ void MainWindow::moveSelectedText(const TextItem &item)
         if (stored.id == item.id) {
             stored = item;
             const auto published =
-                m_controller.publishPage(page, QCoreApplication::translate("PhotoPrint", "Text"));
+                m_controller.publishPage(page, QCoreApplication::translate("Printypo", "Text"));
             if (!published)
                 showProblem(published.error().message);
             return;
@@ -3957,7 +3950,7 @@ void MainWindow::deleteSelectedText()
     Page page = document.pages.at(document.currentPage);
     page.texts.removeIf([&](const TextItem &stored) { return stored.id == item->id; });
     const auto published =
-        m_controller.publishPage(page, QCoreApplication::translate("PhotoPrint", "Delete text"));
+        m_controller.publishPage(page, QCoreApplication::translate("Printypo", "Delete text"));
     if (!published)
         showProblem(published.error().message);
 }
@@ -3979,7 +3972,7 @@ PaperSpec MainWindow::currentPaper() const
 QList<PaperSpec> MainWindow::papersForQueue(const QString &queue) const
 {
     QList<PaperSpec> papers = defaultPapers();
-    if (!qEnvironmentVariableIsSet("PHOTOPRINT_NO_SETTINGS"))
+    if (!qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS"))
         papers.append(m_customPaperStore.all());
     const PrinterCapabilities *printer = printerByQueue(queue);
     if (!printer)
@@ -4081,9 +4074,8 @@ Frame MainWindow::makeInitialFrame(const SourceImage &source, const Page &page) 
 void MainWindow::addPhotos()
 {
     const QStringList paths = QFileDialog::getOpenFileNames(
-        this, QCoreApplication::translate("PhotoPrint", "Add photos"), QString(),
-        QCoreApplication::translate("PhotoPrint",
-                                    "Photos (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)"));
+        this, QCoreApplication::translate("Printypo", "Add photos"), QString(),
+        QCoreApplication::translate("Printypo", "Photos (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)"));
     if (!paths.isEmpty())
         addFilesAt(paths, QString());
 }
@@ -4093,9 +4085,8 @@ void MainWindow::addPhotosToSelectedSlot()
     if (m_selectedSlotId.isEmpty())
         return;
     const QStringList paths = QFileDialog::getOpenFileNames(
-        this, QCoreApplication::translate("PhotoPrint", "Add photos"), QString(),
-        QCoreApplication::translate("PhotoPrint",
-                                    "Photos (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)"));
+        this, QCoreApplication::translate("Printypo", "Add photos"), QString(),
+        QCoreApplication::translate("Printypo", "Photos (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)"));
     if (!paths.isEmpty())
         addFilesToSelectedSlot(paths);
 }
@@ -4187,8 +4178,8 @@ void MainWindow::addFilesAt(const QStringList &paths, const QString &slotId)
         }
         if (lastId.isEmpty() || built == page)
             return;
-        const auto published = m_controller.publishPage(
-            built, QCoreApplication::translate("PhotoPrint", "Add photos"));
+        const auto published =
+            m_controller.publishPage(built, QCoreApplication::translate("Printypo", "Add photos"));
         if (!published) {
             showProblem(published.error().message);
             return;
@@ -4221,7 +4212,7 @@ void MainWindow::addFilesAt(const QStringList &paths, const QString &slotId)
         if (const Frame *occupant = SlotGeometry::frameInSlot(page, target)) {
             if (!canRetainSource(page, *occupant, occupant->id)) {
                 showProblem(QCoreApplication::translate(
-                    "PhotoPrint", "The library is full. Remove a photo from the list first."));
+                    "Printypo", "The library is full. Remove a photo from the list first."));
                 return;
             }
         }
@@ -4295,17 +4286,16 @@ void MainWindow::addFilesAt(const QStringList &paths, const QString &slotId)
     edit.newPages = extraPages;
     edit.insertIndex = document.currentPage + 1;
     edit.selectPage = document.currentPage;
-    edit.actionText = QCoreApplication::translate("PhotoPrint", "Insert photo");
+    edit.actionText = QCoreApplication::translate("Printypo", "Insert photo");
     const auto published = m_controller.apply(edit);
     if (!published) {
         showProblem(published.error().message);
         return;
     }
     if (!extraPages.isEmpty()) {
-        statusBar()->showMessage(
-            QCoreApplication::translate("PhotoPrint",
-                                        "The remaining photos were placed on a new page."),
-            6000);
+        statusBar()->showMessage(QCoreApplication::translate(
+                                     "Printypo", "The remaining photos were placed on a new page."),
+                                 6000);
     }
 
     // The dropped photograph (or the first file of a multi-drop) is selected, so
@@ -4369,7 +4359,7 @@ void MainWindow::dropFrameAt(const QString &frameId, const QString &slotId,
             selectFrame(frameId, false);
             return;
         }
-        m_controller.publishPage(placed, QCoreApplication::translate("PhotoPrint", "Move photo"));
+        m_controller.publishPage(placed, QCoreApplication::translate("Printypo", "Move photo"));
         selectFrame(frameId, false);
         return;
     }
@@ -4387,8 +4377,7 @@ void MainWindow::dropFrameAt(const QString &frameId, const QString &slotId,
             frame.autoPlaced = false;
             break;
         }
-        m_controller.publishPage(detached,
-                                 QCoreApplication::translate("PhotoPrint", "Detach photo"));
+        m_controller.publishPage(detached, QCoreApplication::translate("Printypo", "Detach photo"));
         selectFrame(frameId, false);
         selectSlot(QString());
         return;
@@ -4407,8 +4396,8 @@ void MainWindow::dropFrameAt(const QString &frameId, const QString &slotId,
         showProblem(moved.error().message);
         return;
     }
-    const QString action = occupant ? QCoreApplication::translate("PhotoPrint", "Swap photos")
-                                    : QCoreApplication::translate("PhotoPrint", "Move photo");
+    const QString action = occupant ? QCoreApplication::translate("Printypo", "Swap photos")
+                                    : QCoreApplication::translate("Printypo", "Move photo");
     m_controller.publishPage(moved.value(), action);
     selectFrame(frameId, false);
 }
@@ -4474,7 +4463,7 @@ void MainWindow::dropSourceAt(const PhotoSource &source, const QString &slotId,
     }
 
     const auto published = m_controller.publishPage(
-        result, QCoreApplication::translate("PhotoPrint", "Return photo to its cell"));
+        result, QCoreApplication::translate("Printypo", "Return photo to its cell"));
     if (!published) {
         showProblem(published.error().message);
         return;
@@ -4534,15 +4523,15 @@ void MainWindow::removeFrameFromPage(const QString &frameId, PhotoRemoval remova
         const bool keepInLibrary = removal == PhotoRemoval::KeepInLibrary;
         if (keepInLibrary && !canRetainSource(page, removed, removed.id)) {
             showProblem(QCoreApplication::translate(
-                "PhotoPrint", "The library is full. Remove a photo from the list first."));
+                "Printypo", "The library is full. Remove a photo from the list first."));
             return;
         }
         page.frames.removeAt(i);
         if (keepInLibrary)
             appendUnusedSource(page, removed);
         const QString actionText =
-            keepInLibrary ? QCoreApplication::translate("PhotoPrint", "Take the photo off the page")
-                          : QCoreApplication::translate("PhotoPrint", "Remove photo from library");
+            keepInLibrary ? QCoreApplication::translate("Printypo", "Take the photo off the page")
+                          : QCoreApplication::translate("Printypo", "Remove photo from library");
         const auto published = m_controller.publishPage(page, actionText);
         if (!published)
             showProblem(published.error().message);
@@ -4566,7 +4555,7 @@ void MainWindow::clearSlot(const QString &slotId)
     const Frame *removed = SlotGeometry::frameInSlot(page, slotId);
     if (removed && !canRetainSource(page, *removed, removed->id)) {
         showProblem(QCoreApplication::translate(
-            "PhotoPrint", "The library is full. Remove a photo from the list first."));
+            "Printypo", "The library is full. Remove a photo from the list first."));
         return;
     }
     auto emptied = SlotLayoutEngine::emptySlot(page, slotId);
@@ -4578,7 +4567,7 @@ void MainWindow::clearSlot(const QString &slotId)
     if (removed)
         appendUnusedSource(result, *removed);
     const auto published =
-        m_controller.publishPage(result, QCoreApplication::translate("PhotoPrint", "Clear cell"));
+        m_controller.publishPage(result, QCoreApplication::translate("Printypo", "Clear cell"));
     if (!published)
         showProblem(published.error().message);
     // The cell stays selected; its photograph is gone, not the cell.
@@ -4648,12 +4637,12 @@ void MainWindow::onDocumentChanged()
 
     // A laid-out page carries its own drop hints on the cells; the page-wide
     // line would draw a second instruction over them.
-    m_pageView->setEmptyHint(
-        !page || hasLayout ? QString()
-                           : (page->frames.isEmpty() && page->texts.isEmpty()
-                                  ? QCoreApplication::translate(
-                                        "PhotoPrint", "Drop photos here, or choose Add photos.")
-                                  : QString()));
+    m_pageView->setEmptyHint(!page || hasLayout
+                                 ? QString()
+                                 : (page->frames.isEmpty() && page->texts.isEmpty()
+                                        ? QCoreApplication::translate(
+                                              "Printypo", "Drop photos here, or choose Add photos.")
+                                        : QString()));
     const bool overflows = pageOverflows();
     m_overflowLabel->setVisible(overflows);
     // "Fit to page" scales free photographs so they land on the paper. On
@@ -4913,7 +4902,7 @@ void MainWindow::updateResolutionHint()
     if (image != m_previewImages.constEnd() &&
         LayoutEngine::resolutionHint(*frame, image->size()) == LayoutEngine::ResolutionHint::Low) {
         m_resolutionHint->setText(
-            QCoreApplication::translate("PhotoPrint", "At this size the photo may look soft."));
+            QCoreApplication::translate("Printypo", "At this size the photo may look soft."));
     }
 }
 
@@ -5022,7 +5011,7 @@ bool MainWindow::applyTemplate(const QString &templateId)
     // edit, so one undo restores the previous arrangement. Frame ids survive,
     // so the selection and the cached previews stay valid.
     const auto published = m_controller.publishPage(
-        applied.value(), QCoreApplication::translate("PhotoPrint", "Apply template"));
+        applied.value(), QCoreApplication::translate("Printypo", "Apply template"));
     if (!published) {
         showProblem(published.error().message);
         return false;
@@ -5085,7 +5074,7 @@ void MainWindow::refreshPhotoList()
             // The position of the frame is an index, not a quantity: it has no
             // plural forms, so it stays a plain %1 placeholder.
             item->setData(Qt::AccessibleTextRole,
-                          QCoreApplication::translate("PhotoPrint", "Photo %1").arg(position + 1));
+                          QCoreApplication::translate("Printypo", "Photo %1").arg(position + 1));
             item->setData(FrameIdRole, frame.id);
             if (const std::optional<SourceImage> source = m_store.cached(frame.sourcePath)) {
                 const Result<QImage> thumb =
@@ -5105,16 +5094,16 @@ void MainWindow::refreshPhotoList()
             auto *item = new QListWidgetItem;
             // Every row needs its own name: a screen reader that hears the same
             // string N times cannot choose one.
-            QString accessible = QCoreApplication::translate("PhotoPrint", "Unused photo %1: %2")
+            QString accessible = QCoreApplication::translate("Printypo", "Unused photo %1: %2")
                                      .arg(index + 1)
                                      .arg(fileName);
             const bool missing = !QFileInfo::exists(source.path);
             if (missing) {
                 item->setToolTip(QStringLiteral("%1 · %2").arg(
                     fileName,
-                    QCoreApplication::translate("PhotoPrint", "We cannot find this photo.")));
-                accessible += QLatin1Char(' ') + QCoreApplication::translate(
-                                                     "PhotoPrint", "We cannot find this photo.");
+                    QCoreApplication::translate("Printypo", "We cannot find this photo.")));
+                accessible += QLatin1Char(' ') +
+                              QCoreApplication::translate("Printypo", "We cannot find this photo.");
             } else {
                 item->setToolTip(fileName);
             }
@@ -5146,14 +5135,14 @@ void MainWindow::refreshPhotoList()
     if (!document.pages.isEmpty() && printerByQueue(m_queue)) {
         const Page &page = document.pages.at(document.currentPage);
         if (page.paper.type == PaperType::Matte) {
-            hint = QCoreApplication::translate("PhotoPrint",
+            hint = QCoreApplication::translate("Printypo",
                                                "The printer treats matte paper as inkjet paper.");
         }
         if (page.paper.isPhotoPaper() && !wantBorderless(page)) {
             if (!hint.isEmpty())
                 hint += QLatin1Char(' ');
             hint += QCoreApplication::translate(
-                "PhotoPrint", "With this paper a narrow white border may remain.");
+                "Printypo", "With this paper a narrow white border may remain.");
         }
     }
     m_paperHint->setText(hint);
@@ -5258,7 +5247,7 @@ QMenu *MainWindow::buildPhotoListMenu(const PhotoSource &source)
 {
     auto *menu = new QMenu(m_photoList);
     QAction *remove =
-        menu->addAction(QCoreApplication::translate("PhotoPrint", "Remove from library"));
+        menu->addAction(QCoreApplication::translate("Printypo", "Remove from library"));
     remove->setObjectName(QStringLiteral("removeFromLibraryAction"));
     connect(remove, &QAction::triggered, this,
             [this, source] { removeUnusedPhotoFromLibrary(source); });
@@ -5301,8 +5290,8 @@ void MainWindow::removeUnusedPhotoFromLibrary(const PhotoSource &source)
     page.unusedPhotos.removeAt(index);
     // The file itself is not touched: the library lists photographs, it does
     // not own them. One undo puts the entry back.
-    m_controller.publishPage(
-        page, QCoreApplication::translate("PhotoPrint", "Remove photo from library"));
+    m_controller.publishPage(page,
+                             QCoreApplication::translate("Printypo", "Remove photo from library"));
 }
 
 void MainWindow::removeUnusedPhotoForTest(const QString &path)
@@ -5390,7 +5379,7 @@ void MainWindow::selectSlot(const QString &slotId)
         m_cropButton->setChecked(false);
         m_cropButton->blockSignals(false);
         m_pageView->setCropMode(false);
-        m_cropButton->setText(QCoreApplication::translate("PhotoPrint", "Adjust crop"));
+        m_cropButton->setText(QCoreApplication::translate("Printypo", "Adjust crop"));
     }
     syncListSelection();
     syncFrameControls();
@@ -5435,10 +5424,10 @@ void MainWindow::syncFrameControls()
         m_slotRemoveButton->setEnabled(!selectedSlotId.isEmpty());
     const bool inCell = frame && !frame->slotId.isEmpty();
     const bool canPlace = currentPage && frame && !frame->sourcePath.isEmpty();
-    m_fitButton->setText(inCell ? QCoreApplication::translate("PhotoPrint", "Fit in cell")
-                                : QCoreApplication::translate("PhotoPrint", "Fit to page"));
-    m_fillButton->setText(inCell ? QCoreApplication::translate("PhotoPrint", "Fill cell")
-                                 : QCoreApplication::translate("PhotoPrint", "Fill page"));
+    m_fitButton->setText(inCell ? QCoreApplication::translate("Printypo", "Fit in cell")
+                                : QCoreApplication::translate("Printypo", "Fit to page"));
+    m_fillButton->setText(inCell ? QCoreApplication::translate("Printypo", "Fill cell")
+                                 : QCoreApplication::translate("Printypo", "Fill page"));
     m_fitButton->setEnabled(canPlace);
     m_fillButton->setEnabled(canPlace);
     m_photoPageMarginLabel->setVisible(canPlace && !inCell);
@@ -5489,13 +5478,13 @@ void MainWindow::syncFrameControls()
         m_autoCheck->setChecked(frame->autoTone);
         if (m_autoHint) {
             if (!frame->autoTone)
-                m_autoHint->setText(QCoreApplication::translate("PhotoPrint", "Off"));
+                m_autoHint->setText(QCoreApplication::translate("Printypo", "Off"));
             else if (frame->tone == PhotoTone{})
                 m_autoHint->setText(
-                    QCoreApplication::translate("PhotoPrint", "This photo needs no correction."));
+                    QCoreApplication::translate("Printypo", "This photo needs no correction."));
             else
-                m_autoHint->setText(QCoreApplication::translate(
-                    "PhotoPrint", "Gentle light and colour correction"));
+                m_autoHint->setText(
+                    QCoreApplication::translate("Printypo", "Gentle light and colour correction"));
         }
         m_brightnessSlider->setValue(brightnessEvToSlider(frame->brightness));
         const auto image = m_previewImages.constFind(frame->id);
@@ -5503,7 +5492,7 @@ void MainWindow::syncFrameControls()
             LayoutEngine::resolutionHint(*frame, image->size()) ==
                 LayoutEngine::ResolutionHint::Low) {
             m_resolutionHint->setText(
-                QCoreApplication::translate("PhotoPrint", "At this size the photo may look soft."));
+                QCoreApplication::translate("Printypo", "At this size the photo may look soft."));
         }
     } else {
         if (m_replaceInSlotButton)
@@ -5549,17 +5538,17 @@ void MainWindow::syncSlotFacts(const Page &page, const QString &slotId)
     }
     m_slotPositionValue->setText(QStringLiteral("%1 / %2").arg(position).arg(page.slotList.size()));
     const Frame *occupant = SlotGeometry::frameInSlot(page, slotId);
-    m_slotStateValue->setText(occupant ? QCoreApplication::translate("PhotoPrint", "Occupied")
-                                       : QCoreApplication::translate("PhotoPrint", "Empty"));
+    m_slotStateValue->setText(occupant ? QCoreApplication::translate("Printypo", "Occupied")
+                                       : QCoreApplication::translate("Printypo", "Empty"));
     const bool clipped = occupant && SlotGeometry::frameIsClipped(page, *occupant);
     if (!occupant) {
         m_slotClipValue->setText(
-            QCoreApplication::translate("PhotoPrint", "There is no photo in the section."));
+            QCoreApplication::translate("Printypo", "There is no photo in the section."));
     } else {
         m_slotClipValue->setText(
-            clipped ? QCoreApplication::translate("PhotoPrint",
+            clipped ? QCoreApplication::translate("Printypo",
                                                   "Part of the photo is outside the section.")
-                    : QCoreApplication::translate("PhotoPrint",
+                    : QCoreApplication::translate("Printypo",
                                                   "The whole photo is inside the section."));
     }
     // Replacing a filled cell's picture is the canvas drop or the Photo tab, not a
@@ -5609,7 +5598,7 @@ void MainWindow::updateInspectorTabs(const QString &frameId, const QString &slot
 QString MainWindow::layoutDisplayName(const Page &page) const
 {
     if (page.layoutId.isEmpty())
-        return QCoreApplication::translate("PhotoPrint", "Custom layout");
+        return QCoreApplication::translate("Printypo", "Custom layout");
     if (const CollageTemplate *chosen = CollageTemplates::instance().find(page.layoutId))
         return collageLabel(*chosen);
     // The label is kept verbatim: an unknown id is still what the page was saved
@@ -5650,9 +5639,9 @@ void MainWindow::syncLayoutPanel()
     // The catalogue name is English by design, the frame around it is the
     // interface language: "Layout: Four equal photos in a 2x2 grid".
     m_layoutNameLabel->setText(
-        QCoreApplication::translate("PhotoPrint", "Layout: %1").arg(layoutDisplayName(*page)));
+        QCoreApplication::translate("Printypo", "Layout: %1").arg(layoutDisplayName(*page)));
     m_layoutCountLabel->setText(
-        QCoreApplication::translate("PhotoPrint", "%n cell", nullptr, page->slotList.size()));
+        QCoreApplication::translate("Printypo", "%n cell", nullptr, page->slotList.size()));
 
     const bool automaticMargin = !style.marginMm.has_value();
     m_marginAutoCheck->setChecked(automaticMargin);
@@ -5690,14 +5679,14 @@ void MainWindow::syncPageTools()
         m_guidesHint->setText(
             index == 2
                 ? QCoreApplication::translate(
-                      "PhotoPrint", "It also appears on the print; the cut runs along the line's "
-                                    "centre, and printing asks for confirmation.")
+                      "Printypo", "It also appears on the print; the cut runs along the line's "
+                                  "centre, and printing asks for confirmation.")
                 : (index == 1
                        ? QCoreApplication::translate(
-                             "PhotoPrint",
+                             "Printypo",
                              "It is visible on screen only and does not reach the print.")
                        : QCoreApplication::translate(
-                             "PhotoPrint", "There is no cut guide on screen or on the print.")));
+                             "Printypo", "There is no cut guide on screen or on the print.")));
     }
 
     int borderlessIndex = 0;
@@ -5790,8 +5779,8 @@ void MainWindow::applySlotStyleField(SlotStyleField field)
         return;
     }
     const QString label = field == SlotStyleField::Margin
-                              ? QCoreApplication::translate("PhotoPrint", "Set margin")
-                              : QCoreApplication::translate("PhotoPrint", "Set gap");
+                              ? QCoreApplication::translate("Printypo", "Set margin")
+                              : QCoreApplication::translate("Printypo", "Set gap");
     const auto published = m_controller.publishPage(restyled.value(), label);
     if (!published) {
         showProblem(published.error().message);
@@ -5816,7 +5805,7 @@ void MainWindow::addSlotToPage()
         return;
     }
     const auto published = m_controller.publishPage(
-        added.value(), QCoreApplication::translate("PhotoPrint", "Add cell"));
+        added.value(), QCoreApplication::translate("Printypo", "Add cell"));
     if (!published)
         showProblem(published.error().message);
 }
@@ -5852,7 +5841,7 @@ void MainWindow::removeSlotFromPage()
         return;
     }
     const auto published = m_controller.publishPage(
-        removed.value(), QCoreApplication::translate("PhotoPrint", "Delete cell"));
+        removed.value(), QCoreApplication::translate("Printypo", "Delete cell"));
     if (!published) {
         showProblem(published.error().message);
         return;
@@ -5863,16 +5852,15 @@ void MainWindow::removeSlotFromPage()
     const bool dissolved = removed.value().slotList.isEmpty();
     QString message;
     if (dissolved) {
-        message = detached
-                      ? QCoreApplication::translate(
-                            "PhotoPrint", "The layout is gone and the photo stays on the page.")
-                      : QCoreApplication::translate("PhotoPrint", "The layout is gone.");
+        message = detached ? QCoreApplication::translate(
+                                 "Printypo", "The layout is gone and the photo stays on the page.")
+                           : QCoreApplication::translate("Printypo", "The layout is gone.");
     } else if (detached) {
         message = QCoreApplication::translate(
-            "PhotoPrint",
+            "Printypo",
             "The photo stays on the page as a free photo. The other cells stay where they are.");
     } else {
-        message = QCoreApplication::translate("PhotoPrint", "The other cells stay where they are.");
+        message = QCoreApplication::translate("Printypo", "The other cells stay where they are.");
     }
     statusBar()->showMessage(message, 6000);
 }
@@ -5885,18 +5873,17 @@ void MainWindow::dissolvePageLayout()
     const Page &page = document.pages.at(document.currentPage);
     if (!page.hasLayout())
         return;
-    const auto answer =
-        askQuestion(this, QCoreApplication::translate("PhotoPrint", "Dissolve layout"),
-                    QCoreApplication::translate(
-                        "PhotoPrint",
-                        "The layout goes away and the photos stay where they are as free photos."),
-                    QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    const auto answer = askQuestion(
+        this, QCoreApplication::translate("Printypo", "Dissolve layout"),
+        QCoreApplication::translate(
+            "Printypo", "The layout goes away and the photos stay where they are as free photos."),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes)
         return;
     // The photographs stay exactly where they are and become free frames again.
     const auto published =
         m_controller.publishPage(SlotLayoutEngine::dissolve(page),
-                                 QCoreApplication::translate("PhotoPrint", "Dissolve layout"));
+                                 QCoreApplication::translate("Printypo", "Dissolve layout"));
     if (!published)
         showProblem(published.error().message);
 }
@@ -5911,8 +5898,8 @@ void MainWindow::toggleCrop(bool enabled)
     }
     m_pageView->setCropMode(enabled);
     m_cropButton->setText(m_pageView->cropMode()
-                              ? QCoreApplication::translate("PhotoPrint", "Done")
-                              : QCoreApplication::translate("PhotoPrint", "Adjust crop"));
+                              ? QCoreApplication::translate("Printypo", "Done")
+                              : QCoreApplication::translate("Printypo", "Adjust crop"));
     if (m_pageView->cropMode())
         m_pageView->setFocus();
 }
@@ -5998,7 +5985,7 @@ void MainWindow::placePhoto(FitMode mode)
         fitted.zoom = scale / LayoutEngine::baseScale(fitted, pixels);
         if (fitted.zoom > kMaxFrameZoom) {
             showProblem(QCoreApplication::translate(
-                "PhotoPrint", "Straighten the photo a little before filling."));
+                "Printypo", "Straighten the photo a little before filling."));
             return;
         }
     }
@@ -6183,11 +6170,11 @@ bool MainWindow::wantBorderless(const Page &page) const
 
 void MainWindow::managePrinterPresets()
 {
-    const bool persist = !qEnvironmentVariableIsSet("PHOTOPRINT_NO_SETTINGS");
+    const bool persist = !qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS");
     const QString key = QStringLiteral("printer/presets");
     QVariantMap presets = persist ? QSettings().value(key).toMap() : QVariantMap{};
     QDialog dialog(this);
-    dialog.setWindowTitle(QCoreApplication::translate("PhotoPrint", "Printer presets"));
+    dialog.setWindowTitle(QCoreApplication::translate("Printypo", "Printer presets"));
     auto *layout = new QVBoxLayout(&dialog);
     auto *list = new QListWidget(&dialog);
     list->setAccessibleName(dialog.windowTitle());
@@ -6195,12 +6182,12 @@ void MainWindow::managePrinterPresets()
     list->setMinimumSize(380, 160);
     layout->addWidget(list);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
-    auto *apply = buttons->addButton(QCoreApplication::translate("PhotoPrint", "Apply"),
+    auto *apply = buttons->addButton(QCoreApplication::translate("Printypo", "Apply"),
                                      QDialogButtonBox::ActionRole);
     auto *save =
-        buttons->addButton(QCoreApplication::translate("PhotoPrint", "Save current settings…"),
+        buttons->addButton(QCoreApplication::translate("Printypo", "Save current settings…"),
                            QDialogButtonBox::ActionRole);
-    auto *remove = buttons->addButton(QCoreApplication::translate("PhotoPrint", "Delete"),
+    auto *remove = buttons->addButton(QCoreApplication::translate("Printypo", "Delete"),
                                       QDialogButtonBox::ActionRole);
     layout->addWidget(buttons);
     save->setEnabled(printerByQueue(m_queue));
@@ -6216,18 +6203,16 @@ void MainWindow::managePrinterPresets()
         if (document.pages.isEmpty())
             return;
         bool accepted = false;
-        const QString name =
-            QInputDialog::getText(&dialog, dialog.windowTitle(),
-                                  QCoreApplication::translate("PhotoPrint", "Name"),
-                                  QLineEdit::Normal, QString(), &accepted)
-                .trimmed();
+        const QString name = QInputDialog::getText(&dialog, dialog.windowTitle(),
+                                                   QCoreApplication::translate("Printypo", "Name"),
+                                                   QLineEdit::Normal, QString(), &accepted)
+                                 .trimmed();
         if (!accepted || name.isEmpty())
             return;
         if (presets.contains(name) &&
-            askQuestion(
-                &dialog, dialog.windowTitle(),
-                QCoreApplication::translate("PhotoPrint", "Replace the printer preset “%1”?")
-                    .arg(name)) != QMessageBox::Yes)
+            askQuestion(&dialog, dialog.windowTitle(),
+                        QCoreApplication::translate("Printypo", "Replace the printer preset “%1”?")
+                            .arg(name)) != QMessageBox::Yes)
             return;
         const Page &page = document.pages.at(document.currentPage);
         presets.insert(name, QVariantMap{
@@ -6277,7 +6262,7 @@ void MainWindow::managePrinterPresets()
         if (!printer || paper == papers.cend()) {
             showWarning(&dialog, dialog.windowTitle(),
                         QCoreApplication::translate(
-                            "PhotoPrint", "The printer or paper for this preset is unavailable."));
+                            "Printypo", "The printer or paper for this preset is unavailable."));
             return;
         }
         const int quality = std::clamp(preset.value(QStringLiteral("quality")).toInt(), 0, 2);
@@ -6321,21 +6306,21 @@ void MainWindow::managePrinterPresets()
 
 void MainWindow::manageCustomPapers()
 {
-    const bool persisted = !qEnvironmentVariableIsSet("PHOTOPRINT_NO_SETTINGS");
+    const bool persisted = !qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS");
     QDialog dialog(this);
-    dialog.setWindowTitle(QCoreApplication::translate("PhotoPrint", "Custom paper"));
+    dialog.setWindowTitle(QCoreApplication::translate("Printypo", "Custom paper"));
     auto *layout = new QVBoxLayout(&dialog);
 
     auto *list = new QListWidget(&dialog);
     list->setMinimumHeight(110);
     layout->addWidget(
-        new QLabel(QCoreApplication::translate("PhotoPrint", "Saved custom papers:"), &dialog));
+        new QLabel(QCoreApplication::translate("Printypo", "Saved custom papers:"), &dialog));
     layout->addWidget(list);
 
     auto *form = new QGridLayout;
     auto *nameEdit = new QLineEdit(&dialog);
     nameEdit->setPlaceholderText(
-        QCoreApplication::translate("PhotoPrint", "For example: Square 12 × 12"));
+        QCoreApplication::translate("Printypo", "For example: Square 12 × 12"));
     auto *widthSpin = new QDoubleSpinBox(&dialog);
     auto *heightSpin = new QDoubleSpinBox(&dialog);
     for (QDoubleSpinBox *spin : {widthSpin, heightSpin}) {
@@ -6347,37 +6332,36 @@ void MainWindow::manageCustomPapers()
     widthSpin->setValue(12.0);
     heightSpin->setValue(18.0);
     nameEdit->setText(
-        QCoreApplication::translate("PhotoPrint", "%1 (custom)").arg(sizeLabelCm(120.0, 180.0)));
+        QCoreApplication::translate("Printypo", "%1 (custom)").arg(sizeLabelCm(120.0, 180.0)));
     auto *typeCombo = new QComboBox(&dialog);
     typeCombo->addItem(paperTypeLabel(PaperType::Glossy), int(PaperType::Glossy));
     typeCombo->addItem(paperTypeLabel(PaperType::Matte), int(PaperType::Matte));
     typeCombo->addItem(paperTypeLabel(PaperType::Plain), int(PaperType::Plain));
     auto *borderlessCheck =
-        new QCheckBox(QCoreApplication::translate("PhotoPrint", "Borderless"), &dialog);
-    auto *matteNote =
-        new QLabel(QCoreApplication::translate("PhotoPrint",
-                                               "The printer treats matte paper as inkjet paper."),
-                   &dialog);
+        new QCheckBox(QCoreApplication::translate("Printypo", "Borderless"), &dialog);
+    auto *matteNote = new QLabel(
+        QCoreApplication::translate("Printypo", "The printer treats matte paper as inkjet paper."),
+        &dialog);
     matteNote->setWordWrap(true);
     matteNote->setVisible(false);
 
-    form->addWidget(new QLabel(QCoreApplication::translate("PhotoPrint", "Name")), 0, 0);
+    form->addWidget(new QLabel(QCoreApplication::translate("Printypo", "Name")), 0, 0);
     form->addWidget(nameEdit, 0, 1);
-    form->addWidget(new QLabel(QCoreApplication::translate("PhotoPrint", "Width")), 1, 0);
+    form->addWidget(new QLabel(QCoreApplication::translate("Printypo", "Width")), 1, 0);
     form->addWidget(widthSpin, 1, 1);
-    form->addWidget(new QLabel(QCoreApplication::translate("PhotoPrint", "Height")), 2, 0);
+    form->addWidget(new QLabel(QCoreApplication::translate("Printypo", "Height")), 2, 0);
     form->addWidget(heightSpin, 2, 1);
-    form->addWidget(new QLabel(QCoreApplication::translate("PhotoPrint", "Paper")), 3, 0);
+    form->addWidget(new QLabel(QCoreApplication::translate("Printypo", "Paper")), 3, 0);
     form->addWidget(typeCombo, 3, 1);
     layout->addLayout(form);
     layout->addWidget(matteNote);
     layout->addWidget(borderlessCheck);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
-    QPushButton *addButton = buttons->addButton(QCoreApplication::translate("PhotoPrint", "Add"),
+    QPushButton *addButton = buttons->addButton(QCoreApplication::translate("Printypo", "Add"),
                                                 QDialogButtonBox::ActionRole);
     QPushButton *removeButton = buttons->addButton(
-        QCoreApplication::translate("PhotoPrint", "Delete"), QDialogButtonBox::ActionRole);
+        QCoreApplication::translate("Printypo", "Delete"), QDialogButtonBox::ActionRole);
     layout->addWidget(buttons);
 
     QList<PaperSpec> savedPapers = persisted ? m_customPaperStore.all() : QList<PaperSpec>{};
@@ -6443,16 +6427,15 @@ void MainWindow::manageCustomPapers()
                 showWarning(
                     &dialog, QStringLiteral("Printypo"),
                     QCoreApplication::translate(
-                        "PhotoPrint",
+                        "Printypo",
                         "That name is already used by a built-in paper. Choose another name."));
                 return;
             }
         }
         if (!PrinterAdapter::customSizeInRange(paper.physicalWidthMm, paper.physicalHeightMm)) {
-            showWarning(
-                &dialog, QStringLiteral("Printypo"),
-                QCoreApplication::translate(
-                    "PhotoPrint", "Use paper 8.9 to 21.6 cm wide and 12.7 to 35.6 cm long."));
+            showWarning(&dialog, QStringLiteral("Printypo"),
+                        QCoreApplication::translate(
+                            "Printypo", "Use paper 8.9 to 21.6 cm wide and 12.7 to 35.6 cm long."));
             return;
         }
         if (persisted) {
@@ -6526,7 +6509,7 @@ void MainWindow::syncMediaTypes()
 {
     const QSignalBlocker blocker(m_mediaTypeCombo);
     m_mediaTypeCombo->clear();
-    m_mediaTypeCombo->addItem(QCoreApplication::translate("PhotoPrint", "Automatic"), QString());
+    m_mediaTypeCombo->addItem(QCoreApplication::translate("Printypo", "Automatic"), QString());
     const PrinterCapabilities *printer = printerByQueue(m_queue);
     if (printer) {
         for (const MediaTypeCapability &media : printer->mediaTypes)
@@ -6564,9 +6547,8 @@ void MainWindow::printerChanged(int index)
     saveSettings();
     const PrinterCapabilities *capabilities = printerByQueue(m_queue);
     const bool unavailable = !m_queue.isEmpty() && (!capabilities || !capabilities->online);
-    showPrinterAvailability(unavailable
-                                ? QCoreApplication::translate("PhotoPrint", "Printer unavailable.")
-                                : QString());
+    showPrinterAvailability(
+        unavailable ? QCoreApplication::translate("Printypo", "Printer unavailable.") : QString());
     refreshPhotoList();
     updateNoticeBar();
 }
@@ -6574,10 +6556,10 @@ void MainWindow::printerChanged(int index)
 void MainWindow::refreshPrinters()
 {
     m_recheckButton->setEnabled(false);
-    if (qEnvironmentVariableIsSet("PHOTOPRINT_NO_CUPS")) {
+    if (qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS")) {
         m_printerCombo->blockSignals(true);
         m_printerCombo->clear();
-        m_printerCombo->addItem(QCoreApplication::translate("PhotoPrint", "No printer"));
+        m_printerCombo->addItem(QCoreApplication::translate("Printypo", "No printer"));
         m_printerCombo->setEnabled(false);
         m_printerCombo->blockSignals(false);
         syncMediaTypes();
@@ -6590,7 +6572,7 @@ void MainWindow::refreshPrinters()
         m_printers.clear();
         m_printerCombo->blockSignals(true);
         m_printerCombo->clear();
-        m_printerCombo->addItem(QCoreApplication::translate("PhotoPrint", "No printer"));
+        m_printerCombo->addItem(QCoreApplication::translate("Printypo", "No printer"));
         m_printerCombo->setEnabled(false);
         m_printerCombo->blockSignals(false);
         syncMediaTypes();
@@ -6633,13 +6615,13 @@ void MainWindow::refreshPrinters()
     if (selected >= 0) {
         printerChanged(selected);
     } else {
-        showPrinterAvailability(QCoreApplication::translate("PhotoPrint", "Printer unavailable."));
+        showPrinterAvailability(QCoreApplication::translate("Printypo", "Printer unavailable."));
     }
 }
 
 void MainWindow::saveSettings()
 {
-    if (qEnvironmentVariableIsSet("PHOTOPRINT_NO_SETTINGS"))
+    if (qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS"))
         return;
     QSettings settings;
     settings.setValue(QStringLiteral("printer/queue"), m_queue);
@@ -6653,7 +6635,7 @@ void MainWindow::saveSettings()
 void MainWindow::restoreSettings()
 {
     m_restoring = true;
-    if (qEnvironmentVariableIsSet("PHOTOPRINT_NO_SETTINGS")) {
+    if (qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS")) {
         m_restoring = false;
         return;
     }
@@ -6729,12 +6711,12 @@ void MainWindow::exportPdf(bool allPages)
         return;
     if (allPages && !projectPrintGeometryConsistent(document)) {
         showProblem(QCoreApplication::translate(
-            "PhotoPrint", "The pages use different paper or orientation. Make them the same."));
+            "Printypo", "The pages use different paper or orientation. Make them the same."));
         return;
     }
     if (allPages && !projectBorderlessConsistent(document)) {
         showProblem(QCoreApplication::translate(
-            "PhotoPrint", "The pages differ in borderless printing. Make them the same."));
+            "Printypo", "The pages differ in borderless printing. Make them the same."));
         return;
     }
     // The exported page numbers are the document's own, also for a single-page
@@ -6761,7 +6743,7 @@ void MainWindow::exportPdf(bool allPages)
         document = single;
     }
     const QString path =
-        QFileDialog::getSaveFileName(this, QCoreApplication::translate("PhotoPrint", "Save as PDF"),
+        QFileDialog::getSaveFileName(this, QCoreApplication::translate("Printypo", "Save as PDF"),
                                      QStringLiteral("printypo.pdf"), QStringLiteral("PDF (*.pdf)"));
     if (path.isEmpty())
         return;
@@ -6796,7 +6778,7 @@ void MainWindow::exportPdf(bool allPages)
             document.recipe.paperStrength = m_presets.paperCorrection(ticket.value());
         }
     }
-    statusBar()->showMessage(QCoreApplication::translate("PhotoPrint", "Processing…"));
+    statusBar()->showMessage(QCoreApplication::translate("Printypo", "Processing…"));
     auto *watcher = new QFutureWatcher<Result<ExportArtifact>>(this);
     m_pdfWatcher = watcher;
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, path] {
@@ -6807,7 +6789,7 @@ void MainWindow::exportPdf(bool allPages)
             showProblem(artifact.error().message);
             return;
         }
-        statusBar()->showMessage(QCoreApplication::translate("PhotoPrint", "The PDF is ready: %1")
+        statusBar()->showMessage(QCoreApplication::translate("Printypo", "The PDF is ready: %1")
                                      .arg(QFileInfo(path).fileName()),
                                  6000);
     });
@@ -6875,7 +6857,7 @@ void MainWindow::showDiagnostics()
 
     QDialog dialog(this);
     dialog.setObjectName(QStringLiteral("diagnosticsDialog"));
-    dialog.setWindowTitle(QCoreApplication::translate("PhotoPrint", "Diagnostics"));
+    dialog.setWindowTitle(QCoreApplication::translate("Printypo", "Diagnostics"));
     dialog.resize(680, 430);
     auto *layout = new QVBoxLayout(&dialog);
     auto *edit = new QPlainTextEdit(&dialog);
@@ -6888,10 +6870,10 @@ void MainWindow::showDiagnostics()
     layout->addWidget(edit);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
-    auto *copy = buttons->addButton(QCoreApplication::translate("PhotoPrint", "Copy"),
+    auto *copy = buttons->addButton(QCoreApplication::translate("Printypo", "Copy"),
                                     QDialogButtonBox::ActionRole);
     auto *close = buttons->button(QDialogButtonBox::Close);
-    close->setText(QCoreApplication::translate("PhotoPrint", "Close"));
+    close->setText(QCoreApplication::translate("Printypo", "Close"));
     connect(copy, &QPushButton::clicked, edit,
             [edit] { QApplication::clipboard()->setText(edit->toPlainText()); });
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -7067,16 +7049,16 @@ void MainWindow::printNow()
         return;
     if (!projectPrintGeometryConsistent(m_controller.document())) {
         showProblem(QCoreApplication::translate(
-            "PhotoPrint", "The pages use different paper or orientation. Make them the same."));
+            "Printypo", "The pages use different paper or orientation. Make them the same."));
         return;
     }
     if (!projectBorderlessConsistent(m_controller.document())) {
         showProblem(QCoreApplication::translate(
-            "PhotoPrint", "The pages differ in borderless printing. Make them the same."));
+            "Printypo", "The pages differ in borderless printing. Make them the same."));
         return;
     }
     if (m_queue.isEmpty()) {
-        showProblem(QCoreApplication::translate("PhotoPrint", "Choose a printer."));
+        showProblem(QCoreApplication::translate("Printypo", "Choose a printer."));
         return;
     }
     DocumentSnapshot document = m_controller.document();
@@ -7084,7 +7066,7 @@ void MainWindow::printNow()
         return;
     const PrinterCapabilities *capabilities = printerByQueue(m_queue);
     if (!capabilities) {
-        showProblem(QCoreApplication::translate("PhotoPrint", "Printer unavailable."));
+        showProblem(QCoreApplication::translate("Printypo", "Printer unavailable."));
         return;
     }
     const Page &page = document.pages.at(document.currentPage);
@@ -7117,12 +7099,12 @@ void MainWindow::printNow()
 void MainWindow::submitPrint(const DocumentSnapshot &document, const PrintTicket &ticket)
 {
     if (m_printInProgress) {
-        showProblem(QCoreApplication::translate("PhotoPrint", "A print is already in progress."));
+        showProblem(QCoreApplication::translate("Printypo", "A print is already in progress."));
         return;
     }
     m_printInProgress = true;
     m_printButton->setEnabled(false);
-    statusBar()->showMessage(QCoreApplication::translate("PhotoPrint", "Waiting to print."));
+    statusBar()->showMessage(QCoreApplication::translate("Printypo", "Waiting to print."));
 
     m_printWatcher = new QFutureWatcher<Result<JobResult>>(this);
     auto *watcher = m_printWatcher;
@@ -7147,27 +7129,26 @@ void MainWindow::showTrialSheet()
 {
     if (!projectPrintGeometryConsistent(m_controller.document())) {
         showProblem(QCoreApplication::translate(
-            "PhotoPrint", "The pages use different paper or orientation. Make them the same."));
+            "Printypo", "The pages use different paper or orientation. Make them the same."));
         return;
     }
     if (!projectBorderlessConsistent(m_controller.document())) {
         showProblem(QCoreApplication::translate(
-            "PhotoPrint", "The pages differ in borderless printing. Make them the same."));
+            "Printypo", "The pages differ in borderless printing. Make them the same."));
         return;
     }
     const std::optional<Frame> frame = selectedFrame();
     if (!frame) {
-        showProblem(
-            QCoreApplication::translate("PhotoPrint", "Choose a photo for the test sheet."));
+        showProblem(QCoreApplication::translate("Printypo", "Choose a photo for the test sheet."));
         return;
     }
     if (m_queue.isEmpty()) {
-        showProblem(QCoreApplication::translate("PhotoPrint", "Choose a printer."));
+        showProblem(QCoreApplication::translate("Printypo", "Choose a printer."));
         return;
     }
     const PrinterCapabilities *capabilities = printerByQueue(m_queue);
     if (!capabilities) {
-        showProblem(QCoreApplication::translate("PhotoPrint", "Printer unavailable."));
+        showProblem(QCoreApplication::translate("Printypo", "Printer unavailable."));
         return;
     }
     const DocumentSnapshot document = m_controller.document();
@@ -7205,17 +7186,17 @@ void MainWindow::showTrialSheet()
     }
 
     QDialog dialog(this);
-    dialog.setWindowTitle(QCoreApplication::translate("PhotoPrint", "Test print"));
+    dialog.setWindowTitle(QCoreApplication::translate("Printypo", "Test print"));
     auto *layout = new QVBoxLayout(&dialog);
     layout->addWidget(new QLabel(
-        QCoreApplication::translate("PhotoPrint", "Pick the one you like best."), &dialog));
+        QCoreApplication::translate("Printypo", "Pick the one you like best."), &dialog));
     auto *image = new QLabel(&dialog);
     image->setPixmap(
         QPixmap::fromImage(rendered.value().scaledToWidth(640, Qt::SmoothTransformation)));
     layout->addWidget(image);
     auto *choice = new QComboBox(&dialog);
     for (const TrialVariant &variant : sheet.variants)
-        choice->addItem(QCoreApplication::translate("PhotoPrint", "Variant %1").arg(variant.number),
+        choice->addItem(QCoreApplication::translate("Printypo", "Variant %1").arg(variant.number),
                         variant.paperEv);
     layout->addWidget(choice);
 
@@ -7226,10 +7207,10 @@ void MainWindow::showTrialSheet()
     auto *buttons =
         new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     QPushButton *printTrial =
-        buttons->addButton(QCoreApplication::translate("PhotoPrint", "Print the test sheet"),
+        buttons->addButton(QCoreApplication::translate("Printypo", "Print the test sheet"),
                            QDialogButtonBox::ActionRole);
     QPushButton *otherInk =
-        buttons->addButton(QCoreApplication::translate("PhotoPrint", "I use different ink"),
+        buttons->addButton(QCoreApplication::translate("Printypo", "I use different ink"),
                            QDialogButtonBox::ActionRole);
     connect(printTrial, &QPushButton::clicked, &dialog,
             [this, &dialog, &feedback, &sheet, &ticket] {
@@ -7239,8 +7220,8 @@ void MainWindow::showTrialSheet()
                 trialTicket.lastPage = 1;
                 submitPrint(sheet.document, trialTicket);
                 feedback->setText(QCoreApplication::translate(
-                    "PhotoPrint", "The test sheet has been sent. Look at the printout, then choose "
-                                  "the one you like."));
+                    "Printypo", "The test sheet has been sent. Look at the printout, then choose "
+                                "the one you like."));
             });
     bool differentInk = false;
     connect(otherInk, &QPushButton::clicked, &dialog, [&differentInk, otherInk] {
@@ -7265,8 +7246,8 @@ void MainWindow::showTrialSheet()
         showProblem(saved.error().message);
         return;
     }
-    statusBar()->showMessage(
-        QCoreApplication::translate("PhotoPrint", "The paper setting is saved."), 5000);
+    statusBar()->showMessage(QCoreApplication::translate("Printypo", "The paper setting is saved."),
+                             5000);
 }
 
 void MainWindow::updatePrintButton()
@@ -7275,8 +7256,8 @@ void MainWindow::updatePrintButton()
         return;
     const int pages = m_controller.pageCount();
     m_printButton->setText(
-        pages > 1 ? QCoreApplication::translate("PhotoPrint", "Print %n page", nullptr, pages)
-                  : QCoreApplication::translate("PhotoPrint", "Print"));
+        pages > 1 ? QCoreApplication::translate("Printypo", "Print %n page", nullptr, pages)
+                  : QCoreApplication::translate("Printypo", "Print"));
 }
 
 Result<void> MainWindow::applySheetEdit(const ApplyLayoutEdit &edit)
@@ -7291,7 +7272,7 @@ void MainWindow::openBatchCopies()
         return;
     const std::optional<Frame> source = selectedFrame();
     if (!source) {
-        showProblem(QCoreApplication::translate("PhotoPrint", "Select a photo to duplicate."));
+        showProblem(QCoreApplication::translate("Printypo", "Select a photo to duplicate."));
         return;
     }
 
@@ -7310,8 +7291,8 @@ void MainWindow::openBatchCopies()
         const int frames = document.pages.at(document.currentPage).frames.size();
         if (frames > 0) {
             const auto answer =
-                askQuestion(this, QCoreApplication::translate("PhotoPrint", "Replace photos"),
-                            QCoreApplication::translate("PhotoPrint",
+                askQuestion(this, QCoreApplication::translate("Printypo", "Replace photos"),
+                            QCoreApplication::translate("Printypo",
                                                         "There is %n photo on the page. The copies "
                                                         "will take its place. One step, undoable.",
                                                         nullptr, frames),
@@ -7367,7 +7348,7 @@ void MainWindow::guidesChanged(int index)
     change.cutGuides = guides;
     edit.pages.append(change);
     edit.selectPage = document.currentPage;
-    edit.actionText = QCoreApplication::translate("PhotoPrint", "Cut guides");
+    edit.actionText = QCoreApplication::translate("Printypo", "Cut guides");
     const auto applied = applySheetEdit(edit);
     if (!applied) {
         showProblem(applied.error().message);
@@ -7394,7 +7375,7 @@ void MainWindow::borderlessChanged(int index)
     change.borderlessOverride = choice;
     edit.pages.append(change);
     edit.selectPage = document.currentPage;
-    edit.actionText = QCoreApplication::translate("PhotoPrint", "Borderless printing");
+    edit.actionText = QCoreApplication::translate("Printypo", "Borderless printing");
     const auto applied = applySheetEdit(edit);
     if (!applied) {
         showProblem(applied.error().message);
@@ -7416,9 +7397,9 @@ bool MainWindow::confirmCutGuides(const DocumentSnapshot &document, const QList<
     for (const int page : pageNumbers)
         numbers << QString::number(page);
     const auto answer =
-        askQuestion(this, QCoreApplication::translate("PhotoPrint", "Cut guides on the print"),
+        askQuestion(this, QCoreApplication::translate("Printypo", "Cut guides on the print"),
                     QCoreApplication::translate(
-                        "PhotoPrint", "Cut guides will be printed on these pages: %1. Continue?")
+                        "Printypo", "Cut guides will be printed on these pages: %1. Continue?")
                         .arg(numbers.join(QStringLiteral(", "))),
                     QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     return answer == QMessageBox::Yes;
@@ -7440,7 +7421,7 @@ bool MainWindow::event(QEvent *event)
     const bool handled = QMainWindow::event(event);
 #if QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
     if (event->type() == QEvent::ApplicationPaletteChange &&
-        qEnvironmentVariableIsEmpty("PHOTOPRINT_THEME")) {
+        qEnvironmentVariableIsEmpty("PRINTYPO_THEME")) {
         applyTheme();
     }
 #endif
@@ -7452,7 +7433,7 @@ void MainWindow::applyTheme()
     const ThemeColors colors = themeColors();
 #if QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
     // Leave the application palette available for updates from the system.
-    if (qEnvironmentVariableIsEmpty("PHOTOPRINT_THEME"))
+    if (qEnvironmentVariableIsEmpty("PRINTYPO_THEME"))
         setPalette(themePalette(colors));
     else if (qApp)
         qApp->setPalette(themePalette(colors));
@@ -7511,16 +7492,16 @@ void MainWindow::saveProject()
         return;
     }
     updateTitle();
-    statusBar()->showMessage(QCoreApplication::translate("PhotoPrint", "The project is saved."),
+    statusBar()->showMessage(QCoreApplication::translate("Printypo", "The project is saved."),
                              4000);
 }
 
 void MainWindow::saveProjectAs()
 {
     QString path = QFileDialog::getSaveFileName(
-        this, QCoreApplication::translate("PhotoPrint", "Save project"),
+        this, QCoreApplication::translate("Printypo", "Save project"),
         QStringLiteral("printypo.ppj"),
-        QCoreApplication::translate("PhotoPrint", "Printypo project (*.ppj)"));
+        QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
     if (path.isEmpty())
         return;
     if (!path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive))
@@ -7532,9 +7513,9 @@ void MainWindow::saveProjectAs()
 void MainWindow::savePortableCopy()
 {
     QString path = QFileDialog::getSaveFileName(
-        this, QCoreApplication::translate("PhotoPrint", "Portable copy"),
+        this, QCoreApplication::translate("Printypo", "Portable copy"),
         QStringLiteral("printypo.ppj"),
-        QCoreApplication::translate("PhotoPrint", "Printypo project (*.ppj)"));
+        QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
     if (path.isEmpty())
         return;
     if (!path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive))
@@ -7545,8 +7526,8 @@ void MainWindow::savePortableCopy()
         showProblem(saved.error().message);
         return;
     }
-    statusBar()->showMessage(
-        QCoreApplication::translate("PhotoPrint", "The portable copy is ready."), 5000);
+    statusBar()->showMessage(QCoreApplication::translate("Printypo", "The portable copy is ready."),
+                             5000);
 }
 
 void MainWindow::openProject()
@@ -7554,7 +7535,7 @@ void MainWindow::openProject()
     if (m_dirty) {
         const auto answer = askQuestion(
             this, QStringLiteral("Printypo"),
-            QCoreApplication::translate("PhotoPrint",
+            QCoreApplication::translate("Printypo",
                                         "The current work is not saved. Open the other one?"),
             QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel);
         if (answer == QMessageBox::Cancel)
@@ -7566,8 +7547,8 @@ void MainWindow::openProject()
         }
     }
     const QString path = QFileDialog::getOpenFileName(
-        this, QCoreApplication::translate("PhotoPrint", "Open project"), QString(),
-        QCoreApplication::translate("PhotoPrint", "Printypo project (*.ppj)"));
+        this, QCoreApplication::translate("Printypo", "Open project"), QString(),
+        QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
     if (path.isEmpty())
         return;
     ProjectStore store;
@@ -7599,7 +7580,7 @@ void MainWindow::applyLoadedProject(const LoadedProject &loaded, bool recovery)
         m_orientationCombo->setCurrentIndex(m_autoOrientation ? 2 : m_landscape ? 1 : 0);
         m_restoring = false;
     }
-    m_recoveryEnabled = !qEnvironmentVariableIsSet("PHOTOPRINT_NO_RECOVERY");
+    m_recoveryEnabled = !qEnvironmentVariableIsSet("PRINTYPO_NO_RECOVERY");
     if (recovery) {
         m_projectPath.clear();
         m_dirty = true;
@@ -7634,22 +7615,20 @@ void MainWindow::promptMissingSources()
             box.setWindowTitle(QStringLiteral("Printypo"));
             box.setText(
                 exists ? QCoreApplication::translate(
-                             "PhotoPrint",
+                             "Printypo",
                              "This photo has changed. Add it again if you want to print it.")
-                       : QCoreApplication::translate("PhotoPrint", "We cannot find this photo."));
-            QPushButton *find =
-                box.addButton(QCoreApplication::translate("PhotoPrint", "Find the photo"),
-                              QMessageBox::ActionRole);
-            box.addButton(QCoreApplication::translate("PhotoPrint", "Skip"),
-                          QMessageBox::RejectRole);
+                       : QCoreApplication::translate("Printypo", "We cannot find this photo."));
+            QPushButton *find = box.addButton(
+                QCoreApplication::translate("Printypo", "Find the photo"), QMessageBox::ActionRole);
+            box.addButton(QCoreApplication::translate("Printypo", "Skip"), QMessageBox::RejectRole);
             box.exec();
             if (box.clickedButton() != find)
                 continue;
 
             const QString replacement = QFileDialog::getOpenFileName(
-                this, QCoreApplication::translate("PhotoPrint", "Find the photo"),
+                this, QCoreApplication::translate("Printypo", "Find the photo"),
                 QFileInfo(frame.sourcePath).absolutePath(),
-                QCoreApplication::translate("PhotoPrint",
+                QCoreApplication::translate("Printypo",
                                             "Photos (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)"));
             if (replacement.isEmpty())
                 continue;
@@ -7680,18 +7659,18 @@ void MainWindow::promptMissingSources()
 
         QMessageBox box(this);
         box.setWindowTitle(QStringLiteral("Printypo"));
-        box.setText(QCoreApplication::translate("PhotoPrint", "We cannot find this photo."));
-        QPushButton *find = box.addButton(
-            QCoreApplication::translate("PhotoPrint", "Find the photo"), QMessageBox::ActionRole);
-        box.addButton(QCoreApplication::translate("PhotoPrint", "Skip"), QMessageBox::RejectRole);
+        box.setText(QCoreApplication::translate("Printypo", "We cannot find this photo."));
+        QPushButton *find = box.addButton(QCoreApplication::translate("Printypo", "Find the photo"),
+                                          QMessageBox::ActionRole);
+        box.addButton(QCoreApplication::translate("Printypo", "Skip"), QMessageBox::RejectRole);
         box.exec();
         if (box.clickedButton() != find)
             continue;
 
         const QString replacement = QFileDialog::getOpenFileName(
-            this, QCoreApplication::translate("PhotoPrint", "Find the photo"),
+            this, QCoreApplication::translate("Printypo", "Find the photo"),
             QFileInfo(issue.refusedPath).absolutePath(),
-            QCoreApplication::translate("PhotoPrint",
+            QCoreApplication::translate("Printypo",
                                         "Photos (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)"));
         if (replacement.isEmpty())
             continue;
@@ -7737,7 +7716,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     }
     const auto answer = askQuestion(
         this, QStringLiteral("Printypo"),
-        QCoreApplication::translate("PhotoPrint", "Save the work before quitting?"),
+        QCoreApplication::translate("Printypo", "Save the work before quitting?"),
         QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
     if (answer == QMessageBox::Cancel) {
         event->ignore();

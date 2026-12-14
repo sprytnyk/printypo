@@ -10,8 +10,8 @@ namespace {
 
 QString evidenceDir()
 {
-#ifdef PHOTOPRINT_EVIDENCE_DIR
-    return QStringLiteral(PHOTOPRINT_EVIDENCE_DIR);
+#ifdef PRINTYPO_EVIDENCE_DIR
+    return QStringLiteral(PRINTYPO_EVIDENCE_DIR);
 #else
     return QDir::currentPath() + QStringLiteral("/build/evidence");
 #endif
@@ -23,7 +23,7 @@ QJsonObject runJson(const QString &program, const QStringList &arguments, qint64
     QProcess process;
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
     if (noCups)
-        environment.insert(QStringLiteral("PHOTOPRINT_NO_CUPS"), QStringLiteral("1"));
+        environment.insert(QStringLiteral("PRINTYPO_NO_CUPS"), QStringLiteral("1"));
     process.setProcessEnvironment(environment);
     QElapsedTimer timer;
     timer.start();
@@ -52,10 +52,10 @@ private slots:
 
 void TestRuntimeTargets::measuredTargets()
 {
-    if (!qEnvironmentVariableIsSet("PHOTOPRINT_RUNTIME_TARGETS"))
-        QSKIP("Set PHOTOPRINT_RUNTIME_TARGETS=1 to run the measured targets.");
-#ifdef PHOTOPRINT_BINARY
-    const QString binary = QStringLiteral(PHOTOPRINT_BINARY);
+    if (!qEnvironmentVariableIsSet("PRINTYPO_RUNTIME_TARGETS"))
+        QSKIP("Set PRINTYPO_RUNTIME_TARGETS=1 to run the measured targets.");
+#ifdef PRINTYPO_BINARY
+    const QString binary = QStringLiteral(PRINTYPO_BINARY);
 #else
     const QString binary = QStringLiteral("printypo");
 #endif
@@ -71,8 +71,8 @@ void TestRuntimeTargets::measuredTargets()
     const QJsonObject benchmark =
         runJson(binary,
                 {QStringLiteral("--benchmark"),
-                 qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO",
-                                      QStringLiteral("/tmp/photoprint-test-photo.jpg"))},
+                 qEnvironmentVariable("PRINTYPO_TEST_PHOTO",
+                                      QStringLiteral("/tmp/printypo-test-photo.jpg"))},
                 &benchmarkMs, true);
     QVERIFY2(!benchmark.isEmpty(), "benchmark produced no JSON");
 

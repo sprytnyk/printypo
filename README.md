@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="resources/photoprint.svg" width="96" height="96" alt="">
+  <img src="resources/printypo.svg" width="96" height="96" alt="">
 </p>
 
 <h1 align="center">Printypo</h1>
@@ -74,7 +74,7 @@ cmake --build --preset dev-app
 The `dev-app` build preset compiles only the app and shares `build/dev` with
 the full development build. The `release` preset builds the app with tests
 disabled. The scripts in `packaging/` build the DEB and AppImage.
-`packaging/photoprint.spec` builds the Fedora RPM.
+`packaging/printypo.spec` builds the Fedora RPM.
 
 Run `make clean` from the checkout to remove `build/`, `Testing/`, and
 `debian/.debhelper/`. `make -n clean` prints the command.
@@ -84,8 +84,8 @@ Run `make clean` from the checkout to remove `build/`, `Testing/`, and
 ```sh
 cmake --preset dev
 cmake --build --preset dev
-python3 tests/fixtures/make_print_sample.py /tmp/photoprint-test-photo.png
-PHOTOPRINT_TEST_PHOTO=/tmp/photoprint-test-photo.png ctest --preset dev
+python3 tests/fixtures/make_print_sample.py /tmp/printypo-test-photo.png
+PRINTYPO_TEST_PHOTO=/tmp/printypo-test-photo.png ctest --preset dev
 ```
 
 The test suite covers layout, projects, rendering, PDF export, translations

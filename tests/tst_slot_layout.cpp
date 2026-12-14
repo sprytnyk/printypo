@@ -218,7 +218,7 @@ QJsonObject minimalPageJson(const QString &id, const QJsonArray &frames)
 QJsonObject minimalProjectJson(const QJsonObject &page)
 {
     QJsonObject root;
-    root.insert(QStringLiteral("format"), QStringLiteral("photoprint-project"));
+    root.insert(QStringLiteral("format"), QStringLiteral("printypo-project"));
     root.insert(QStringLiteral("version"), ProjectStore::kFormatVersion);
     root.insert(QStringLiteral("recipe"), QJsonObject{});
     root.insert(QStringLiteral("currentPage"), 0);

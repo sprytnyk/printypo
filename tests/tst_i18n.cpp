@@ -47,10 +47,7 @@ QString translatedWithCount(const char *context, const QString &source, int coun
     return QCoreApplication::translate(context, source.toUtf8().constData(), nullptr, count);
 }
 
-QString cataloguePath(const QString &code)
-{
-    return QStringLiteral(":/i18n/photoprint_%1.qm").arg(code);
-}
+QString cataloguePath(const QString &code) { return QStringLiteral(":/l10n/%1.qm").arg(code); }
 
 /// Installs one catalogue into the application for the lifetime of the object,
 /// which is the path the interface itself takes. QTranslator::translate picks
@@ -79,7 +76,7 @@ public:
     bool loaded() const { return m_loaded; }
     bool contains(const QString &source, int count = -1) const
     {
-        return !m_translator.translate("PhotoPrint", source.toUtf8().constData(), nullptr, count)
+        return !m_translator.translate("Printypo", source.toUtf8().constData(), nullptr, count)
                     .isEmpty();
     }
 
@@ -139,8 +136,8 @@ void TestI18n::initTestCase()
     QVERIFY(m_settingsDir.isValid());
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
-    QCoreApplication::setOrganizationName(QStringLiteral("PhotoPrintTest"));
-    QCoreApplication::setApplicationName(QStringLiteral("PhotoPrintTest"));
+    QCoreApplication::setOrganizationName(QStringLiteral("PrintypoTest"));
+    QCoreApplication::setApplicationName(QStringLiteral("PrintypoTest"));
     QSettings().clear();
 }
 
@@ -156,12 +153,12 @@ void TestI18n::translationFileLoads()
     QFETCH(QString, code);
 
     QTranslator translator;
-    const QString path = QStringLiteral(":/i18n/photoprint_%1.qm").arg(code);
+    const QString path = cataloguePath(code);
     QVERIFY2(translator.load(path), qPrintable(QStringLiteral("cannot load %1").arg(path)));
 
     // The print button and the About title are the first things a user reads.
     for (const QString &source : {kPrint, kAbout}) {
-        const QString text = translator.translate("PhotoPrint", source.toUtf8().constData());
+        const QString text = translator.translate("Printypo", source.toUtf8().constData());
         QVERIFY2(!text.isEmpty(),
                  qPrintable(QStringLiteral("%1: empty translation of %2").arg(code, source)));
         QVERIFY2(text != source,
@@ -169,14 +166,14 @@ void TestI18n::translationFileLoads()
     }
 
     // Every shipped file carries the whole context, not a handful of strings.
-    QVERIFY2(translator.translate("PhotoPrint", "Language") != QStringLiteral("Language"),
+    QVERIFY2(translator.translate("Printypo", "Language") != QStringLiteral("Language"),
              qPrintable(QStringLiteral("%1: language menu title missing").arg(code)));
-    QVERIFY(translator.translate("PhotoPrint", "&Help") != QStringLiteral("&Help"));
+    QVERIFY(translator.translate("Printypo", "&Help") != QStringLiteral("&Help"));
 }
 
 void TestI18n::everyEnglishKeyExistsInEveryCatalogue()
 {
-    QFile source(QStringLiteral(PHOTOPRINT_SOURCE_DIR "/resources/i18n/photoprint_en.ts"));
+    QFile source(QStringLiteral(PRINTYPO_SOURCE_DIR "/resources/l10n/en.ts"));
     QVERIFY(source.open(QIODevice::ReadOnly));
     QXmlStreamReader xml(&source);
     QList<QPair<QString, bool>> keys;
@@ -208,7 +205,7 @@ void TestI18n::everyEnglishKeyExistsInEveryCatalogue()
             const QList<int> counts = counted ? QList<int>{1, 2, 5, 21} : QList<int>{-1};
             for (int count : counts) {
                 const QString translated =
-                    translator.translate("PhotoPrint", key.toUtf8().constData(), nullptr, count);
+                    translator.translate("Printypo", key.toUtf8().constData(), nullptr, count);
                 const QString where = QStringLiteral("%1: %2 (count %3)").arg(code, key).arg(count);
                 QVERIFY2(!translated.isEmpty(), qPrintable(where));
                 QVERIFY2(placeholderSet(translated) == placeholderSet(key), qPrintable(where));
@@ -286,28 +283,28 @@ void TestI18n::unsupportedLocaleFallsBackToEnglish()
     QVERIFY(i18n::installLanguage(locale));
     QCOMPARE(i18n::activeLanguage(), expected);
     if (expected == QStringLiteral("en"))
-        QCOMPARE(translated("PhotoPrint", kPrint), kPrint);
+        QCOMPARE(translated("Printypo", kPrint), kPrint);
     i18n::installLanguage(QString());
     QCOMPARE(i18n::activeLanguage(), QStringLiteral("en"));
-    QCOMPARE(translated("PhotoPrint", kPrint), kPrint);
+    QCOMPARE(translated("Printypo", kPrint), kPrint);
 }
 
 void TestI18n::installedTranslatorChangesTheInterface()
 {
     QVERIFY(i18n::installLanguage(QStringLiteral("de")));
     QCOMPARE(i18n::activeLanguage(), QStringLiteral("de"));
-    QCOMPARE(translated("PhotoPrint", kPrint), QStringLiteral("Drucken"));
-    QCOMPARE(translated("PhotoPrint", kAbout), QStringLiteral("Über"));
+    QCOMPARE(translated("Printypo", kPrint), QStringLiteral("Drucken"));
+    QCOMPARE(translated("Printypo", kAbout), QStringLiteral("Über"));
 
     QVERIFY(i18n::installLanguage(QStringLiteral("ja")));
     QCOMPARE(i18n::activeLanguage(), QStringLiteral("ja"));
-    QVERIFY(translated("PhotoPrint", kPrint) != kPrint);
-    QVERIFY(translated("PhotoPrint", kAbout) != kAbout);
+    QVERIFY(translated("Printypo", kPrint) != kPrint);
+    QVERIFY(translated("Printypo", kAbout) != kAbout);
 
     // Returning to English also loads its plural forms.
     QVERIFY(i18n::installLanguage(QString()));
     QCOMPARE(i18n::activeLanguage(), QStringLiteral("en"));
-    QCOMPARE(translated("PhotoPrint", kPrint), kPrint);
+    QCOMPARE(translated("Printypo", kPrint), kPrint);
 }
 
 void TestI18n::languageMenuIsInFile()
@@ -425,10 +422,10 @@ void TestI18n::singularFormIsUsedForOne()
     InstalledCatalogue catalogue(code);
     QVERIFY2(catalogue.loaded(), qPrintable(code));
 
-    QCOMPARE(translatedWithCount("PhotoPrint", kPages, 1), singular);
-    QCOMPARE(translatedWithCount("PhotoPrint", kPages, 2), plural);
+    QCOMPARE(translatedWithCount("Printypo", kPages, 1), singular);
+    QCOMPARE(translatedWithCount("Printypo", kPages, 2), plural);
     // Eleven is plural in both languages, so the singular must not come back.
-    QVERIFY(translatedWithCount("PhotoPrint", kPages, 11) != singular);
+    QVERIFY(translatedWithCount("Printypo", kPages, 11) != singular);
 }
 
 void TestI18n::pageTooltipKeepsThePaperAndPluralises()
@@ -444,10 +441,10 @@ void TestI18n::pageTooltipKeepsThePaperAndPluralises()
         InstalledCatalogue catalogue(code);
         QVERIFY2(catalogue.loaded(), qPrintable(code));
         const QString singular =
-            QCoreApplication::translate("PhotoPrint", kPageTooltip.toUtf8().constData(), nullptr, 1)
+            QCoreApplication::translate("Printypo", kPageTooltip.toUtf8().constData(), nullptr, 1)
                 .arg(QStringLiteral("A4"));
         const QString plural =
-            QCoreApplication::translate("PhotoPrint", kPageTooltip.toUtf8().constData(), nullptr, 2)
+            QCoreApplication::translate("Printypo", kPageTooltip.toUtf8().constData(), nullptr, 2)
                 .arg(QStringLiteral("A4"));
         QCOMPARE(singular, one);
         QCOMPARE(plural, two);
@@ -475,7 +472,7 @@ void TestI18n::everyCatalogueTranslatesCountedMessages()
     // QCoreApplication::translate substitutes it before the text comes back.
     for (const QString &source : {kPages, kPageTooltip}) {
         for (const int count : {1, 2, 5, 22}) {
-            const QString text = translatedWithCount("PhotoPrint", source, count);
+            const QString text = translatedWithCount("Printypo", source, count);
             const QString where =
                 QStringLiteral("%1, count %2, %3").arg(code).arg(count).arg(source);
             QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(": empty")));
@@ -510,7 +507,7 @@ void TestI18n::everyCatalogueTranslatesThePhotoIndex()
 
     // The photo index is an ordinal, not a quantity, so it is translated as a
     // plain %1 message with no numerus entry.
-    const QString text = translated("PhotoPrint", kPhotoIndex).arg(4);
+    const QString text = translated("Printypo", kPhotoIndex).arg(4);
     const QString where = QStringLiteral("%1: %2").arg(code, kPhotoIndex);
     QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(" is empty")));
     QVERIFY2(catalogue.contains(kPhotoIndex),
@@ -554,7 +551,7 @@ void TestI18n::everyCatalogueTranslatesTheLayoutMessages()
              QStringLiteral("Two photos cannot occupy the same slot."),
              QStringLiteral("The margin, gap or corner radius value is invalid."),
          }) {
-        const QString text = translated("PhotoPrint", source);
+        const QString text = translated("Printypo", source);
         const QString where = QStringLiteral("%1: %2").arg(code, source);
         QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(" is empty")));
         QVERIFY2(catalogue.contains(source),
@@ -649,7 +646,7 @@ void TestI18n::everyCatalogueTranslatesTheSlotUiMessages()
              QStringLiteral("Reset"),
              QStringLiteral("Restores the photo's zoom, position and rotation."),
          }) {
-        const QString text = translated("PhotoPrint", source);
+        const QString text = translated("Printypo", source);
         const QString where = QStringLiteral("%1: %2").arg(code, source);
         QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(" is empty")));
         QVERIFY2(catalogue.contains(source),
@@ -677,7 +674,7 @@ void TestI18n::everyCataloguePluralisesTheSlotCounts()
          {QStringLiteral("%n empty cell remains."), QStringLiteral("%n photo stays free."),
           QStringLiteral("%n cell")}) {
         for (const int count : {1, 2, 5}) {
-            const QString text = translatedWithCount("PhotoPrint", source, count);
+            const QString text = translatedWithCount("Printypo", source, count);
             const QString where =
                 QStringLiteral("%1, count %2, %3").arg(code).arg(count).arg(source);
             QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(": empty")));
@@ -692,8 +689,8 @@ void TestI18n::everyCataloguePluralisesTheSlotCounts()
                                     code != QStringLiteral("zh_CN") && code != QStringLiteral("hu");
         if (hasPluralForms) {
             QVERIFY2(
-                translatedWithCount("PhotoPrint", source, 1) !=
-                    translatedWithCount("PhotoPrint", source, 2),
+                translatedWithCount("Printypo", source, 1) !=
+                    translatedWithCount("Printypo", source, 2),
                 qPrintable(QStringLiteral("%1: %2 has no numerus difference").arg(code, source)));
         }
     }
@@ -778,7 +775,7 @@ void TestI18n::everyCatalogueTranslatesTheSheetToolMessages()
              QStringLiteral("On"),
              QStringLiteral("The pages differ in borderless printing. Make them the same."),
          }) {
-        const QString text = translated("PhotoPrint", source);
+        const QString text = translated("Printypo", source);
         const QString where = QStringLiteral("%1: %2").arg(code, source);
         QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(" is empty")));
         QVERIFY2(catalogue.contains(source),
@@ -813,7 +810,7 @@ void TestI18n::everyCataloguePluralisesTheSheetToolCounts()
              QStringLiteral("Create (%n sheet)"),
          }) {
         for (const int count : {1, 2, 5}) {
-            const QString text = translatedWithCount("PhotoPrint", source, count);
+            const QString text = translatedWithCount("Printypo", source, count);
             const QString where =
                 QStringLiteral("%1, count %2, %3").arg(code).arg(count).arg(source);
             QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(": empty")));
@@ -830,8 +827,8 @@ void TestI18n::everyCataloguePluralisesTheSheetToolCounts()
                                     code != QStringLiteral("zh_CN") && code != QStringLiteral("hu");
         if (hasPluralForms) {
             QVERIFY2(
-                translatedWithCount("PhotoPrint", source, 1) !=
-                    translatedWithCount("PhotoPrint", source, 2),
+                translatedWithCount("Printypo", source, 1) !=
+                    translatedWithCount("Printypo", source, 2),
                 qPrintable(QStringLiteral("%1: %2 has no numerus difference").arg(code, source)));
         }
     }
@@ -853,8 +850,8 @@ void TestI18n::everyCatalogueDroppedTheClippedBadge()
 
     // The canvas badge is gone, so no catalogue may still carry its text. The
     // inspector's full sentence stays: it is the hint that replaced the badge.
-    QCOMPARE(translated("PhotoPrint", QStringLiteral("Levágva")), QStringLiteral("Levágva"));
-    QVERIFY(translated("PhotoPrint", QStringLiteral("Part of the photo is clipped.")) !=
+    QCOMPARE(translated("Printypo", QStringLiteral("Levágva")), QStringLiteral("Levágva"));
+    QVERIFY(translated("Printypo", QStringLiteral("Part of the photo is clipped.")) !=
             QStringLiteral("Part of the photo is clipped."));
 }
 
@@ -886,9 +883,9 @@ void TestI18n::hungarianInstallsTheQtCatalogue()
 void TestI18n::hungarianCatalogueSubstitutesTheCount()
 {
     QVERIFY(i18n::installLanguage(QStringLiteral("hu")));
-    QCOMPARE(translatedWithCount("PhotoPrint", kPages, 1), QStringLiteral("1 oldal nyomtatása"));
-    QCOMPARE(translatedWithCount("PhotoPrint", kPages, 2), QStringLiteral("2 oldal nyomtatása"));
-    QCOMPARE(translated("PhotoPrint", kPhotoIndex).arg(3), QStringLiteral("3. fotó"));
+    QCOMPARE(translatedWithCount("Printypo", kPages, 1), QStringLiteral("1 oldal nyomtatása"));
+    QCOMPARE(translatedWithCount("Printypo", kPages, 2), QStringLiteral("2 oldal nyomtatása"));
+    QCOMPARE(translated("Printypo", kPhotoIndex).arg(3), QStringLiteral("3. fotó"));
     QVERIFY(i18n::installLanguage(QStringLiteral("en")));
 }
 
@@ -916,13 +913,13 @@ void TestI18n::repeatedLanguageSwitchingLeavesTranslatorsUnparented()
     };
     for (int round = 0; round < 3; ++round) {
         QVERIFY(i18n::installLanguage(QStringLiteral("de")));
-        QCOMPARE(translated("PhotoPrint", kPrint), QStringLiteral("Drucken"));
+        QCOMPARE(translated("Printypo", kPrint), QStringLiteral("Drucken"));
         QVERIFY2(!parented(), "a translator is parented to the application");
         QVERIFY(i18n::installLanguage(QStringLiteral("zh_CN")));
-        QVERIFY(translated("PhotoPrint", kPrint) != kPrint);
+        QVERIFY(translated("Printypo", kPrint) != kPrint);
         QVERIFY2(!parented(), "a translator is parented to the application");
         QVERIFY(i18n::installLanguage(QString()));
-        QCOMPARE(translated("PhotoPrint", kPrint), kPrint);
+        QCOMPARE(translated("Printypo", kPrint), kPrint);
         QVERIFY2(!parented(), "a translator is parented to the application");
     }
 }

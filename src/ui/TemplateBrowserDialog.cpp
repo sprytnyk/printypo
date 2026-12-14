@@ -65,7 +65,7 @@ public:
         setFocusPolicy(Qt::StrongFocus);
         setCursor(Qt::PointingHandCursor);
         setFixedSize(38, 32);
-        setAccessibleName(QCoreApplication::translate("PhotoPrint", "%n photo", nullptr, count));
+        setAccessibleName(QCoreApplication::translate("Printypo", "%n photo", nullptr, count));
     }
 
     int count() const { return m_count; }
@@ -99,7 +99,7 @@ TemplateBrowserDialog::TemplateBrowserDialog(const TemplateBrowserRequest &reque
     : QDialog(parent), m_request(request)
 {
     setObjectName(QStringLiteral("templateBrowserDialog"));
-    const QString title = QCoreApplication::translate("PhotoPrint", "Templates for this page");
+    const QString title = QCoreApplication::translate("Printypo", "Templates for this page");
     setWindowTitle(title);
     setAccessibleName(title);
     setModal(false);
@@ -124,7 +124,7 @@ TemplateBrowserDialog::TemplateBrowserDialog(const TemplateBrowserRequest &reque
 
 QString TemplateBrowserDialog::countLabel(int count) const
 {
-    return QCoreApplication::translate("PhotoPrint", "%n photo", nullptr, count);
+    return QCoreApplication::translate("Printypo", "%n photo", nullptr, count);
 }
 
 void TemplateBrowserDialog::buildUi()
@@ -151,7 +151,7 @@ void TemplateBrowserDialog::buildUi()
     outer->addWidget(m_currentLabel);
 
     auto *chipHeader =
-        new QLabel(QCoreApplication::translate("PhotoPrint", "How many photos?"), this);
+        new QLabel(QCoreApplication::translate("Printypo", "How many photos?"), this);
     chipHeader->setObjectName(QStringLiteral("templateChipHeader"));
     QFont headerFont = chipHeader->font();
     headerFont.setBold(true);
@@ -162,7 +162,7 @@ void TemplateBrowserDialog::buildUi()
     // filter, never a gate. An empty page can pick a layout and fill it later.
     m_chipRow = new QWidget(this);
     m_chipRow->setObjectName(QStringLiteral("templateCountChips"));
-    m_chipRow->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Photo count"));
+    m_chipRow->setAccessibleName(QCoreApplication::translate("Printypo", "Photo count"));
     m_chipLayout = new QHBoxLayout(m_chipRow);
     m_chipLayout->setContentsMargins(0, 0, 0, 0);
     m_chipLayout->setSpacing(6);
@@ -203,10 +203,10 @@ void TemplateBrowserDialog::buildUi()
 
     auto *buttonRow = new QHBoxLayout;
     buttonRow->addStretch(1);
-    m_applyButton = new QPushButton(QCoreApplication::translate("PhotoPrint", "Apply"), this);
+    m_applyButton = new QPushButton(QCoreApplication::translate("Printypo", "Apply"), this);
     m_applyButton->setObjectName(QStringLiteral("templateApplyButton"));
     m_applyButton->setAutoDefault(false);
-    m_cancelButton = new QPushButton(QCoreApplication::translate("PhotoPrint", "Cancel"), this);
+    m_cancelButton = new QPushButton(QCoreApplication::translate("Printypo", "Cancel"), this);
     m_cancelButton->setObjectName(QStringLiteral("templateCancelButton"));
     m_cancelButton->setAutoDefault(false);
     buttonRow->addWidget(m_applyButton);
@@ -673,8 +673,8 @@ QPixmap TemplateBrowserDialog::renderPreview(const QList<QRectF> &slotRects, boo
 
 void TemplateBrowserDialog::refreshSelection()
 {
-    const QString chosenLabel = QCoreApplication::translate("PhotoPrint", "Selected");
-    const QString currentLabel = QCoreApplication::translate("PhotoPrint", "Current layout");
+    const QString chosenLabel = QCoreApplication::translate("Printypo", "Selected");
+    const QString currentLabel = QCoreApplication::translate("Printypo", "Current layout");
     const QString currentId = effectiveLayoutId();
     for (int i = 0; i < m_tiles.size() && i < m_grid->count(); ++i) {
         TemplateTileState &tile = m_tiles[i];
@@ -853,7 +853,7 @@ QString TemplateBrowserDialog::positionNotice(const TemplateTileState &tile) con
     if (!applied)
         return QString();
     if (applied.value() == page) {
-        return QCoreApplication::translate("PhotoPrint", "This layout is already on the page.");
+        return QCoreApplication::translate("Printypo", "This layout is already on the page.");
     }
 
     QString notice;
@@ -861,30 +861,30 @@ QString TemplateBrowserDialog::positionNotice(const TemplateTileState &tile) con
     const bool rotations = !report.rotationResetIds.isEmpty();
     if (crops && rotations) {
         notice = QCoreApplication::translate(
-            "PhotoPrint", "The new layout puts every photo in its own place, and both the crops "
-                          "and the rotation are adjusted to it.");
+            "Printypo", "The new layout puts every photo in its own place, and both the crops "
+                        "and the rotation are adjusted to it.");
     } else if (crops) {
         notice = QCoreApplication::translate(
-            "PhotoPrint",
+            "Printypo",
             "The new layout puts every photo in its own place, and the crops are adjusted to it.");
     } else if (rotations) {
         notice = QCoreApplication::translate(
-            "PhotoPrint",
+            "Printypo",
             "The new layout puts every photo in its own place, and the rotation is set to zero.");
     } else {
-        notice = QCoreApplication::translate("PhotoPrint",
+        notice = QCoreApplication::translate("Printypo",
                                              "The new layout puts every photo in its own place.");
     }
     // What the layout cannot hold is named here, once, before Apply: fewer
     // photos than cells leave empty cells, more photos stay free.
     if (report.emptySlotsAfter > 0) {
         notice +=
-            QLatin1Char(' ') + QCoreApplication::translate("PhotoPrint", "%n empty cell remains.",
+            QLatin1Char(' ') + QCoreApplication::translate("Printypo", "%n empty cell remains.",
                                                            nullptr, report.emptySlotsAfter);
     }
     if (!report.leftFreeIds.isEmpty()) {
         notice +=
-            QLatin1Char(' ') + QCoreApplication::translate("PhotoPrint", "%n photo stays free.",
+            QLatin1Char(' ') + QCoreApplication::translate("Printypo", "%n photo stays free.",
                                                            nullptr, int(report.leftFreeIds.size()));
     }
     return notice;
@@ -897,14 +897,14 @@ void TemplateBrowserDialog::refreshStatus()
 
     m_subtitle->setText(QStringLiteral("%1 · %2").arg(
         paperLabel(m_request.paper), m_request.landscape
-                                         ? QCoreApplication::translate("PhotoPrint", "Landscape")
-                                         : QCoreApplication::translate("PhotoPrint", "Portrait")));
+                                         ? QCoreApplication::translate("Printypo", "Landscape")
+                                         : QCoreApplication::translate("Printypo", "Portrait")));
 
     // The page's own layout, named from the catalogue. A label only: an unknown
     // id names nothing rather than showing an internal key.
     QString currentLine;
     if (const CollageTemplate *current = templateFor(effectiveLayoutId())) {
-        currentLine = QCoreApplication::translate("PhotoPrint", "Current layout: %1")
+        currentLine = QCoreApplication::translate("Printypo", "Current layout: %1")
                           .arg(collageLabel(*current));
     }
     m_currentLabel->setText(currentLine);

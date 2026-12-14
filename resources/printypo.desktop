@@ -2,6 +2,7 @@
 Type=Application
 Name=Printypo
 Comment=Arrange, crop and print photos on paper
+Comment[uk]=Розміщуйте, обрізайте й друкуйте фотографії на папері
 Comment[hu]=Fotók rendezése, vágása és nyomtatása papírra
 Comment[de]=Fotos anordnen, zuschneiden und auf Papier drucken
 Comment[es]=Ordena, recorta e imprime fotos en papel
@@ -10,7 +11,6 @@ Comment[hi]=फ़ोटो को कागज़ पर सजाएँ, क�
 Comment[it]=Disponi, ritaglia e stampa le foto su carta
 Comment[ja]=写真を並べて切り抜き、紙に印刷します
 Comment[pt]=Organize, recorte e imprima fotos em papel
-Comment[uk]=Розміщуйте, обрізайте й друкуйте фотографії на папері
 Comment[zh_CN]=把照片排版、裁剪并打印到纸上
 Exec=printypo
 Icon=printypo

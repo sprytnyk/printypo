@@ -30,13 +30,13 @@ bool usableSheet(double value) { return std::isfinite(value) && value > 0.0; }
 Error invalidSheet()
 {
     return error(QStringLiteral("invalid-sheet"),
-                 QCoreApplication::translate("PhotoPrint", "Invalid paper size."));
+                 QCoreApplication::translate("Printypo", "Invalid paper size."));
 }
 
 Error noFrames()
 {
     return error(QStringLiteral("no-frames"),
-                 QCoreApplication::translate("PhotoPrint", "There is no photo on this page."));
+                 QCoreApplication::translate("Printypo", "There is no photo on this page."));
 }
 
 QString millimetres(double value) { return QString::number(value); }
@@ -165,18 +165,18 @@ const QList<CopyPreset> &copyPresets()
     // Plain data, not branches in the geometry: every preset is laid out by the
     // same formulas. A custom size needs no entry, it is whatever the width and
     // height fields hold. The labels are marked for translation here; the
-    // dialog translates them at display time through the PhotoPrint context.
+    // dialog translates them at display time through the Printypo context.
     static const QList<CopyPreset> presets = {
         {QStringLiteral("passport"),
-         QString::fromUtf8(QT_TRANSLATE_NOOP("PhotoPrint", "35 × 45 mm (passport photo)")), 35.0,
+         QString::fromUtf8(QT_TRANSLATE_NOOP("Printypo", "35 × 45 mm (passport photo)")), 35.0,
          45.0},
-        {QStringLiteral("id50x70"),
-         QString::fromUtf8(QT_TRANSLATE_NOOP("PhotoPrint", "50 × 70 mm")), 50.0, 70.0},
-        {QStringLiteral("sq40"), QString::fromUtf8(QT_TRANSLATE_NOOP("PhotoPrint", "40 × 40 mm")),
+        {QStringLiteral("id50x70"), QString::fromUtf8(QT_TRANSLATE_NOOP("Printypo", "50 × 70 mm")),
+         50.0, 70.0},
+        {QStringLiteral("sq40"), QString::fromUtf8(QT_TRANSLATE_NOOP("Printypo", "40 × 40 mm")),
          40.0, 40.0},
-        {QStringLiteral("s30x40"), QString::fromUtf8(QT_TRANSLATE_NOOP("PhotoPrint", "30 × 40 mm")),
+        {QStringLiteral("s30x40"), QString::fromUtf8(QT_TRANSLATE_NOOP("Printypo", "30 × 40 mm")),
          30.0, 40.0},
-        {QStringLiteral("s25x35"), QString::fromUtf8(QT_TRANSLATE_NOOP("PhotoPrint", "25 × 35 mm")),
+        {QStringLiteral("s25x35"), QString::fromUtf8(QT_TRANSLATE_NOOP("Printypo", "25 × 35 mm")),
          25.0, 35.0},
     };
     return presets;
@@ -208,10 +208,9 @@ Result<BatchGrid> batchGridFor(const Sheet &sheet, const BatchSpec &spec)
     const double availableWidth = sheet.width - 2.0 * grid.marginMm;
     const double availableHeight = sheet.height - 2.0 * grid.marginMm;
     if (!(availableWidth > 0.0) || !(availableHeight > 0.0)) {
-        return error(
-            QStringLiteral("batch-margin"),
-            QCoreApplication::translate(
-                "PhotoPrint", "There is no room left with this margin. Reduce the margin."));
+        return error(QStringLiteral("batch-margin"),
+                     QCoreApplication::translate(
+                         "Printypo", "There is no room left with this margin. Reduce the margin."));
     }
 
     const int capacityColumns = cellsAlong(availableWidth, grid.copyWidthMm, grid.gutterMm);
@@ -221,10 +220,10 @@ Result<BatchGrid> batchGridFor(const Sheet &sheet, const BatchSpec &spec)
     if (capacityCells <= 0) {
         const QString message =
             QCoreApplication::translate(
-                "PhotoPrint",
+                "Printypo",
                 "The copy is larger than the sheet. Choose a smaller size or a larger paper.") +
             QLatin1Char(' ') +
-            QCoreApplication::translate("PhotoPrint", "Largest: %1 × %2 mm.")
+            QCoreApplication::translate("Printypo", "Largest: %1 × %2 mm.")
                 .arg(millimetres(availableWidth), millimetres(availableHeight));
         return error(QStringLiteral("copy-too-large"), message);
     }
@@ -237,7 +236,7 @@ Result<BatchGrid> batchGridFor(const Sheet &sheet, const BatchSpec &spec)
     if (!spec.fillPage && spec.count > maxCount()) {
         return error(
             QStringLiteral("batch-too-many-copies"),
-            QCoreApplication::translate("PhotoPrint", "At most %1 copies can be made at once.")
+            QCoreApplication::translate("Printypo", "At most %1 copies can be made at once.")
                 .arg(maxCount()));
     }
 
@@ -247,7 +246,7 @@ Result<BatchGrid> batchGridFor(const Sheet &sheet, const BatchSpec &spec)
         return error(
             QStringLiteral("batch-too-many-pages"),
             QCoreApplication::translate(
-                "PhotoPrint",
+                "Printypo",
                 "This would be %1 pages. At most %2 pages can be made at once. Reduce the count.")
                 .arg(pages)
                 .arg(maxPages()));
@@ -414,17 +413,16 @@ Result<AlignPlan> alignGridFor(const QList<Frame> &frames, const Sheet &sheet,
     const double usableWidth = sheet.width - 2.0 * margin;
     const double usableHeight = sheet.height - 2.0 * margin;
     if (!(usableWidth > 0.0) || !(usableHeight > 0.0)) {
-        return error(
-            QStringLiteral("align-no-fit"),
-            QCoreApplication::translate(
-                "PhotoPrint", "There is no room left with this margin. Reduce the margin."));
+        return error(QStringLiteral("align-no-fit"),
+                     QCoreApplication::translate(
+                         "Printypo", "There is no room left with this margin. Reduce the margin."));
     }
 
     AlignPlan plan;
     plan.frameCount = count;
     if (spec.columns < 0 || spec.columns > count) {
         return error(QStringLiteral("align-columns"),
-                     QCoreApplication::translate("PhotoPrint", "Invalid column count."));
+                     QCoreApplication::translate("Printypo", "Invalid column count."));
     }
     if (count == 1) {
         // One photo is centred and nothing else happens. This is deliberately
@@ -493,7 +491,7 @@ Result<AlignPlan> alignGridFor(const QList<Frame> &frames, const Sheet &sheet,
         if (spec.columns > 0) {
             return error(QStringLiteral("align-no-fit"),
                          QCoreApplication::translate(
-                             "PhotoPrint",
+                             "Printypo",
                              "The photos do not fit at a readable size with this many columns."));
         }
         const double fitColumns =
@@ -506,7 +504,7 @@ Result<AlignPlan> alignGridFor(const QList<Frame> &frames, const Sheet &sheet,
                 : 0;
         return error(QStringLiteral("align-too-many"),
                      QCoreApplication::translate(
-                         "PhotoPrint",
+                         "Printypo",
                          "This page holds at most %1 photos at a readable size. There are %2 "
                          "now. Spread them over more pages, or choose a larger paper.")
                          .arg(maxFit)
@@ -548,7 +546,7 @@ Result<DistributePlan> distributeFor(const QList<Frame> &frames, const Sheet &sh
             return error(
                 QStringLiteral("distribute-rotated"),
                 QCoreApplication::translate(
-                    "PhotoPrint",
+                    "Printypo",
                     "Photo %1 is rotated, so the gaps cannot be equalised. Straighten it first.")
                     .arg(index + 1));
         }
@@ -578,7 +576,7 @@ Result<DistributePlan> distributeFor(const QList<Frame> &frames, const Sheet &sh
         const double crossSize = std::max(0.0, finiteOr(rawCross, 0.0));
         if (crossSize > crossDimension + kFitEpsilon) {
             return error(QStringLiteral("distribute-cross-overflow"),
-                         QCoreApplication::translate("PhotoPrint",
+                         QCoreApplication::translate("Printypo",
                                                      "Photo %1 does not fit in the other direction "
                                                      "either. Make it smaller, or use the grid.")
                              .arg(index + 1));
@@ -587,7 +585,7 @@ Result<DistributePlan> distributeFor(const QList<Frame> &frames, const Sheet &sh
 
     if (!(span > 0.0) || total > span + kFitEpsilon) {
         return error(QStringLiteral("distribute-overflow"),
-                     QCoreApplication::translate("PhotoPrint",
+                     QCoreApplication::translate("Printypo",
                                                  "The photos do not fit on the page like "
                                                  "this. Make them smaller, or use the grid."));
     }

@@ -1,5 +1,5 @@
 {
-  "format": "photoprint.collage/1",
+  "format": "printypo.collage/1",
   "lattice": 1000,
   "unit": "normalised to the content box, 1/1000 lattice",
   "origin": "top-left of the content box, x right, y down",

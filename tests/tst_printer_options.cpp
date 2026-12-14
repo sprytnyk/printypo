@@ -22,8 +22,8 @@ namespace {
 
 QString fixtureDir()
 {
-#ifdef PHOTOPRINT_SOURCE_DIR
-    return QStringLiteral(PHOTOPRINT_SOURCE_DIR) + QStringLiteral("/tests/fixtures/ppd");
+#ifdef PRINTYPO_SOURCE_DIR
+    return QStringLiteral(PRINTYPO_SOURCE_DIR) + QStringLiteral("/tests/fixtures/ppd");
 #else
     return QStringLiteral("tests/fixtures/ppd");
 #endif

@@ -450,16 +450,16 @@ Result<QImage> PageRenderer::renderPageUsing(const DocumentSnapshot &snapshot, i
 {
     if (pageIndex < 0 || pageIndex >= snapshot.pages.size())
         return error(QStringLiteral("page-index"),
-                     QCoreApplication::translate("PhotoPrint", "This page cannot be found."));
+                     QCoreApplication::translate("Printypo", "This page cannot be found."));
     if (!(ppi > 0.0) || !std::isfinite(ppi))
         return error(QStringLiteral("ppi"),
-                     QCoreApplication::translate("PhotoPrint", "The resolution is not valid."));
+                     QCoreApplication::translate("Printypo", "The resolution is not valid."));
 
     const Page &page = snapshot.pages.at(pageIndex);
     const QSizeF pageSize = pageSizeMm(page);
     if (!(pageSize.width() > 0.0) || !(pageSize.height() > 0.0))
         return error(QStringLiteral("page-size"),
-                     QCoreApplication::translate("PhotoPrint", "The paper size is not valid."));
+                     QCoreApplication::translate("Printypo", "The paper size is not valid."));
 
     QHash<QString, SourceImage> localVerified;
     QHash<QString, SourceImage> *alreadyVerified = verified ? verified : &localVerified;
@@ -473,7 +473,7 @@ Result<QImage> PageRenderer::renderPageUsing(const DocumentSnapshot &snapshot, i
     for (const Frame &frame : page.frames) {
         if (token.stop_requested())
             return error(QStringLiteral("cancelled"),
-                         QCoreApplication::translate("PhotoPrint", "The operation was cancelled."));
+                         QCoreApplication::translate("Printypo", "The operation was cancelled."));
         if (!LayoutEngine::validFrame(frame))
             continue;
         // The file is hashed once per identity per job, not once per copy: a
@@ -524,7 +524,7 @@ Result<QImage> PageRenderer::renderPageUsing(const DocumentSnapshot &snapshot, i
     QImage canvas(pixelWidth, pixelHeight, QImage::Format_RGBA64_Premultiplied);
     if (canvas.isNull())
         return error(QStringLiteral("render-size"),
-                     QCoreApplication::translate("PhotoPrint", "The page cannot be drawn."));
+                     QCoreApplication::translate("Printypo", "The page cannot be drawn."));
     canvas.fill(Qt::white);
 
     QPainter painter(&canvas);
@@ -540,7 +540,7 @@ Result<QImage> PageRenderer::renderPageUsing(const DocumentSnapshot &snapshot, i
     if (srgb.isNull())
         return error(QStringLiteral("colour-conversion"),
                      QCoreApplication::translate(
-                         "PhotoPrint", "We cannot prepare the page right now. Try again."));
+                         "Printypo", "We cannot prepare the page right now. Try again."));
     // The ink goes on after the conversion on purpose: writing #7F7F7F into the
     // linear working space would print it at about 188. A screen overlay never
     // reaches this function, so `Screen` leaves the raster untouched.
@@ -782,7 +782,7 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
 {
     if (snapshot.pages.isEmpty())
         return error(QStringLiteral("empty-document"),
-                     QCoreApplication::translate("PhotoPrint", "There is nothing to print."));
+                     QCoreApplication::translate("Printypo", "There is nothing to print."));
 
     const double ppi =
         options.printPpi > 0.0 && std::isfinite(options.printPpi) ? options.printPpi : 300.0;
@@ -794,7 +794,7 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
     StreamingPdfWriter writer;
     if (!writer.open(path, int(snapshot.pages.size()), &errorText))
         return error(QStringLiteral("pdf-write"),
-                     QCoreApplication::translate("PhotoPrint", "Saving the PDF did not work."));
+                     QCoreApplication::translate("Printypo", "Saving the PDF did not work."));
 
     // One job-wide identity cache: a four-page batch of one photograph verifies
     // the file on page one and reuses that verified snapshot on every later copy.
@@ -802,13 +802,13 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
     for (int i = 0; i < snapshot.pages.size(); ++i) {
         if (token.stop_requested())
             return error(QStringLiteral("cancelled"),
-                         QCoreApplication::translate("PhotoPrint", "The operation was cancelled."));
+                         QCoreApplication::translate("Printypo", "The operation was cancelled."));
 
         const Page &page = snapshot.pages.at(i);
         const QSizeF size = pageSizeMm(page);
         if (!(size.width() > 0.0) || !(size.height() > 0.0))
             return error(QStringLiteral("page-size"),
-                         QCoreApplication::translate("PhotoPrint", "The paper size is not valid."));
+                         QCoreApplication::translate("Printypo", "The paper size is not valid."));
         const QSizeF media = options.mediaSizeMm.width() > 0.0 && options.mediaSizeMm.height() > 0.0
                                  ? options.mediaSizeMm
                                  : size;
@@ -824,7 +824,7 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
         if (!writer.addPage(rendered.value(), size, media, options.contentOffsetMm, contentScale,
                             marks, &errorText)) {
             return error(QStringLiteral("pdf-write"),
-                         QCoreApplication::translate("PhotoPrint", "Saving the PDF did not work."));
+                         QCoreApplication::translate("Printypo", "Saving the PDF did not work."));
         }
         if (m_afterPage)
             m_afterPage(i);
@@ -832,7 +832,7 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
 
     if (!writer.finish(&errorText))
         return error(QStringLiteral("pdf-write"),
-                     QCoreApplication::translate("PhotoPrint", "Saving the PDF did not work."));
+                     QCoreApplication::translate("Printypo", "Saving the PDF did not work."));
 
     ExportArtifact artifact;
     artifact.path = path;
@@ -844,7 +844,7 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
             : pageSizeMm(snapshot.pages.first());
     if (artifact.sha256.isEmpty())
         return error(QStringLiteral("pdf-read-back"),
-                     QCoreApplication::translate("PhotoPrint", "Saving the PDF did not work."));
+                     QCoreApplication::translate("Printypo", "Saving the PDF did not work."));
     return artifact;
 }
 

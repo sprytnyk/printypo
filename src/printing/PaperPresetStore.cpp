@@ -85,7 +85,7 @@ bool isUsablePreset(const PaperPreset &preset)
 Result<QList<PaperPreset>> corruptPresetFile()
 {
     return error(QStringLiteral("preset-corrupt"),
-                 QCoreApplication::translate("PhotoPrint", "The paper settings file is damaged."));
+                 QCoreApplication::translate("Printypo", "The paper settings file is damaged."));
 }
 
 QString currentInk(const QList<PaperPreset> &presets, const QString &queue)
@@ -146,9 +146,8 @@ Result<QList<PaperPreset>> PaperPresetStore::readAll() const
     if (!file.exists())
         return presets;
     if (!file.open(QIODevice::ReadOnly))
-        return error(
-            QStringLiteral("preset-read"),
-            QCoreApplication::translate("PhotoPrint", "The paper settings cannot be read."));
+        return error(QStringLiteral("preset-read"),
+                     QCoreApplication::translate("Printypo", "The paper settings cannot be read."));
     const QByteArray data = file.readAll();
     if (data.trimmed().isEmpty())
         return presets;
@@ -207,24 +206,21 @@ Result<void> PaperPresetStore::save(PaperPreset preset, bool differentInk)
     // on disk would make the whole file unreadable on the next start, so the
     // store would poison itself.
     if (!isUsablePreset(preset))
-        return error(
-            QStringLiteral("preset-context"),
-            QCoreApplication::translate("PhotoPrint", "The paper setting cannot be saved."));
+        return error(QStringLiteral("preset-context"),
+                     QCoreApplication::translate("Printypo", "The paper setting cannot be saved."));
 
     const QString directory = QFileInfo(m_path).absolutePath();
     if (!QDir().mkpath(directory))
-        return error(
-            QStringLiteral("preset-write"),
-            QCoreApplication::translate("PhotoPrint", "The paper setting cannot be saved."));
+        return error(QStringLiteral("preset-write"),
+                     QCoreApplication::translate("Printypo", "The paper setting cannot be saved."));
 
     // The read-modify-write below must not interleave with another instance.
     QLockFile lock(QFileInfo(m_path).absoluteFilePath() + QStringLiteral(".lock"));
     // Called on the GUI thread: never freeze the window behind another
     // instance's lock. Failing fast with the real reason is better.
     if (!lock.tryLock(250))
-        return error(
-            QStringLiteral("preset-lock"),
-            QCoreApplication::translate("PhotoPrint", "The paper setting cannot be saved."));
+        return error(QStringLiteral("preset-lock"),
+                     QCoreApplication::translate("Printypo", "The paper setting cannot be saved."));
 
     const auto existing = readAll();
     if (!existing)
@@ -235,9 +231,8 @@ Result<void> PaperPresetStore::save(PaperPreset preset, bool differentInk)
     } else if (preset.context.inkIdentity != currentInk(presets, preset.context.queueName)) {
         // Another window may have saved a new ink calibration while this test
         // sheet was open. An older sheet must not reactivate the previous ink.
-        return error(
-            QStringLiteral("preset-ink-changed"),
-            QCoreApplication::translate("PhotoPrint", "The paper setting cannot be saved."));
+        return error(QStringLiteral("preset-ink-changed"),
+                     QCoreApplication::translate("Printypo", "The paper setting cannot be saved."));
     }
     for (int i = presets.size() - 1; i >= 0; --i) {
         if (samePrintContext(presets.at(i).context, preset.context))
@@ -258,14 +253,12 @@ Result<void> PaperPresetStore::save(PaperPreset preset, bool differentInk)
 
     QSaveFile file(m_path);
     if (!file.open(QIODevice::WriteOnly))
-        return error(
-            QStringLiteral("preset-write"),
-            QCoreApplication::translate("PhotoPrint", "The paper setting cannot be saved."));
+        return error(QStringLiteral("preset-write"),
+                     QCoreApplication::translate("Printypo", "The paper setting cannot be saved."));
     const QByteArray data = QJsonDocument(array).toJson(QJsonDocument::Indented);
     if (file.write(data) != data.size() || !file.commit())
-        return error(
-            QStringLiteral("preset-write"),
-            QCoreApplication::translate("PhotoPrint", "The paper setting cannot be saved."));
+        return error(QStringLiteral("preset-write"),
+                     QCoreApplication::translate("Printypo", "The paper setting cannot be saved."));
     return Result<void>();
 }
 

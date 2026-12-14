@@ -37,15 +37,15 @@ QString messageFor(SubmitStatus status)
 {
     switch (status) {
     case SubmitStatus::KnownJob:
-        return QCoreApplication::translate("PhotoPrint", "Sent to the printer.");
+        return QCoreApplication::translate("Printypo", "Sent to the printer.");
     case SubmitStatus::Rejected:
-        return QCoreApplication::translate("PhotoPrint", "The printer did not accept the job.");
+        return QCoreApplication::translate("Printypo", "The printer did not accept the job.");
     case SubmitStatus::Uncertain:
-        return QCoreApplication::translate("PhotoPrint",
+        return QCoreApplication::translate("Printypo",
                                            "We do not know whether printing started. Check the "
                                            "printer before you start it again.");
     }
-    return QCoreApplication::translate("PhotoPrint", "We do not know whether printing started.");
+    return QCoreApplication::translate("Printypo", "We do not know whether printing started.");
 }
 
 /// Releases the single-flight gate on every exit path, including the early
@@ -150,10 +150,10 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
 {
     if (!ticket.valid || ticket.queueName.isEmpty())
         return error(QStringLiteral("job-ticket"),
-                     QCoreApplication::translate("PhotoPrint", "Choose a printer and paper."));
+                     QCoreApplication::translate("Printypo", "Choose a printer and paper."));
     if (document.pages.isEmpty())
         return error(QStringLiteral("job-empty"),
-                     QCoreApplication::translate("PhotoPrint", "There is nothing to print."));
+                     QCoreApplication::translate("Printypo", "There is nothing to print."));
 
     // The gate is a compare-exchange, not a read followed by a write: two
     // concurrent calls can both see an idle controller, but only one can take
@@ -161,14 +161,14 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
     bool idle = false;
     if (!m_busy.compare_exchange_strong(idle, true))
         return error(QStringLiteral("job-busy"),
-                     QCoreApplication::translate("PhotoPrint", "A print is already in progress."));
+                     QCoreApplication::translate("Printypo", "A print is already in progress."));
     BusyGuard gate(m_busy);
 
     const qint64 lastStart = m_lastStartMsecs.load(std::memory_order_acquire);
     if (lastStart > 0 && QDateTime::currentMSecsSinceEpoch() - lastStart < 1200) {
         return error(QStringLiteral("job-double"),
                      QCoreApplication::translate(
-                         "PhotoPrint", "The print has already started. Wait for the result."));
+                         "Printypo", "The print has already started. Wait for the result."));
     }
 
     // This call now owns the artifact pair: the previous job's paths describe
@@ -177,9 +177,8 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
 
     const QUuid id = QUuid::createUuid();
     if (!QDir().mkpath(m_config.workDir))
-        return error(
-            QStringLiteral("job-dir"),
-            QCoreApplication::translate("PhotoPrint", "Preparing the print did not work."));
+        return error(QStringLiteral("job-dir"),
+                     QCoreApplication::translate("Printypo", "Preparing the print did not work."));
     const QString base = QDir(m_config.workDir).filePath(id.toString(QUuid::WithoutBraces));
     const QString pdfPath = base + QStringLiteral(".pdf");
     const QString manifestPath = base + QStringLiteral(".json");
@@ -220,7 +219,7 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
     if (token.stop_requested()) {
         removeFile(pdfPath);
         return error(QStringLiteral("cancelled"),
-                     QCoreApplication::translate("PhotoPrint", "The operation was cancelled."));
+                     QCoreApplication::translate("Printypo", "The operation was cancelled."));
     }
 
     const auto manifest =
@@ -240,7 +239,7 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
         removeFile(manifestPath);
         clearArtifacts();
         return error(QStringLiteral("cancelled"),
-                     QCoreApplication::translate("PhotoPrint", "The operation was cancelled."));
+                     QCoreApplication::translate("Printypo", "The operation was cancelled."));
     }
 
     const auto intent = m_journal->appendIntent(
@@ -259,7 +258,7 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
             return error(
                 QStringLiteral("journal-uncertain"),
                 QCoreApplication::translate(
-                    "PhotoPrint",
+                    "Printypo",
                     "The journal entry could not be removed. Printing did not start, but the "
                     "journal may report an uncertain job, so the print file is kept."));
         }
@@ -297,7 +296,7 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
             // log that does not exist.
             message += QStringLiteral(" ") +
                        QCoreApplication::translate(
-                           "PhotoPrint", "The result could not be written to the print log.");
+                           "Printypo", "The result could not be written to the print log.");
         }
     }
 
@@ -365,12 +364,12 @@ Result<void> JobController::writeManifest(const QString &path, const QUuid &id,
     if (!file.open(QIODevice::WriteOnly))
         return error(
             QStringLiteral("manifest-write"),
-            QCoreApplication::translate("PhotoPrint", "The print manifest cannot be written."));
+            QCoreApplication::translate("Printypo", "The print manifest cannot be written."));
     const QByteArray data = QJsonDocument(manifest).toJson(QJsonDocument::Indented);
     if (file.write(data) != data.size() || !file.commit())
         return error(
             QStringLiteral("manifest-write"),
-            QCoreApplication::translate("PhotoPrint", "The print manifest cannot be written."));
+            QCoreApplication::translate("Printypo", "The print manifest cannot be written."));
     return Result<void>();
 }
 

@@ -38,7 +38,7 @@ CupsCallResult RealCupsCall::printFile(const QString &queue, const QString &pdfP
     const QByteArray queueName = queue.toUtf8();
     const QByteArray path = pdfPath.toUtf8();
     const int jobId =
-        cupsPrintFile(queueName.constData(), path.constData(), "PhotoPrint", count, cupsOptions);
+        cupsPrintFile(queueName.constData(), path.constData(), "Printypo", count, cupsOptions);
     cupsFreeOptions(count, cupsOptions);
 
     CupsCallResult result;
@@ -149,9 +149,8 @@ Result<QList<QueuedPrintJob>> RealCupsBackend::activeJobs(const QString &queue)
     if (jobs)
         cupsFreeJobs(count, jobs);
     if (count < 0 || (count == 0 && status >= IPP_STATUS_ERROR_BAD_REQUEST))
-        return error(
-            QStringLiteral("queue-read"),
-            QCoreApplication::translate("PhotoPrint", "The print queue could not be read."));
+        return error(QStringLiteral("queue-read"),
+                     QCoreApplication::translate("Printypo", "The print queue could not be read."));
     return result;
 }
 
@@ -164,9 +163,8 @@ Result<void> RealCupsBackend::cancelJob(const QString &queue, int jobId)
         if (status < IPP_STATUS_ERROR_BAD_REQUEST)
             return {};
     }
-    return error(
-        QStringLiteral("queue-cancel"),
-        QCoreApplication::translate("PhotoPrint", "The print job could not be cancelled."));
+    return error(QStringLiteral("queue-cancel"),
+                 QCoreApplication::translate("Printypo", "The print job could not be cancelled."));
 }
 
 } // namespace pp

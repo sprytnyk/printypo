@@ -1961,8 +1961,7 @@ void TestSheetLayout::sheetLayoutStringsAreTranslated()
     QFETCH(QString, code);
 
     QTranslator translator;
-    QVERIFY2(translator.load(QStringLiteral(":/i18n/photoprint_%1.qm").arg(code)),
-             qPrintable(code));
+    QVERIFY2(translator.load(QStringLiteral(":/l10n/%1.qm").arg(code)), qPrintable(code));
 
     // Every sentence the engine can show has a real translation, not the
     // Hungarian source. The size-only preset labels are allowed to read the
@@ -1995,7 +1994,7 @@ void TestSheetLayout::sheetLayoutStringsAreTranslated()
              QStringLiteral("Invalid insertion position."),
              QStringLiteral("Invalid selected page."),
          }) {
-        const QString text = translator.translate("PhotoPrint", source.toUtf8().constData());
+        const QString text = translator.translate("Printypo", source.toUtf8().constData());
         const QString where = QStringLiteral("%1: %2").arg(code, source);
         QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(" is empty")));
         QVERIFY2(text != source,
@@ -2009,10 +2008,10 @@ void TestSheetLayout::sheetLayoutStringsAreTranslated()
              QStringLiteral("30 × 40 mm"),
              QStringLiteral("25 × 35 mm"),
          }) {
-        const QString text = translator.translate("PhotoPrint", source.toUtf8().constData());
+        const QString text = translator.translate("Printypo", source.toUtf8().constData());
         QVERIFY2(!text.isEmpty(), qPrintable(QStringLiteral("%1: %2 is empty").arg(code, source)));
     }
-    const QString passport = translator.translate("PhotoPrint", "35 × 45 mm (passport photo)");
+    const QString passport = translator.translate("Printypo", "35 × 45 mm (passport photo)");
     QVERIFY2(passport != QStringLiteral("35 × 45 mm (passport photo)"),
              qPrintable(code + QStringLiteral(": the passport label is still Hungarian")));
 }

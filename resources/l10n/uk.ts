@@ -2,7 +2,7 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="uk" sourcelanguage="en">
 <context>
-    <name>PhotoPrint</name>
+    <name>Printypo</name>
 
     <message>
         <source>Draft</source>
@@ -569,12 +569,12 @@
         <translation>Цей проєкт створено в новішій версії програми.</translation>
     </message>
     <message>
-        <source>The folder cannot be created.</source>
-        <translation>Не вдалося створити папку.</translation>
+        <source>The directory cannot be created.</source>
+        <translation>Не вдалося створити каталог.</translation>
     </message>
     <message>
-        <source>The folder for the portable copy cannot be created.</source>
-        <translation>Не вдалося створити папку для переносної копії.</translation>
+        <source>The directory for the portable copy cannot be created.</source>
+        <translation>Не вдалося створити каталог для переносної копії.</translation>
     </message>
     <message>
         <source>The photo could not be put into the copy.</source>

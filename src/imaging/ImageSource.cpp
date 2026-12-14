@@ -79,17 +79,17 @@ Result<SourceImage> ImageStore::load(const QString &path, const ImportPolicy &po
     }
     if (token.stop_requested())
         return error(QStringLiteral("cancelled"),
-                     QCoreApplication::translate("PhotoPrint", "The operation was cancelled."));
+                     QCoreApplication::translate("Printypo", "The operation was cancelled."));
 
     QFile file(canonical);
     if (!file.exists())
         return error(QStringLiteral("source-missing"),
-                     QCoreApplication::translate("PhotoPrint", "We cannot find this photo."));
+                     QCoreApplication::translate("Printypo", "We cannot find this photo."));
 
     const QByteArray sha = fileSha256(canonical);
     if (sha.isEmpty())
         return error(QStringLiteral("source-unreadable"),
-                     QCoreApplication::translate("PhotoPrint", "We cannot find this photo."));
+                     QCoreApplication::translate("Printypo", "We cannot find this photo."));
 
     const QByteArray head = markerScan(canonical);
     const bool claimsProfile = head.contains("ICC_PROFILE") || head.contains("iCCP");
@@ -101,7 +101,7 @@ Result<SourceImage> ImageStore::load(const QString &path, const ImportPolicy &po
         return error(
             QStringLiteral("unsupported-image"),
             QCoreApplication::translate(
-                "PhotoPrint", "We cannot open this image right now. Try a JPG or PNG copy."));
+                "Printypo", "We cannot open this image right now. Try a JPG or PNG copy."));
     }
 
     SourceImage source;
@@ -120,7 +120,7 @@ Result<SourceImage> ImageStore::load(const QString &path, const ImportPolicy &po
             return error(
                 QStringLiteral("profile-unreadable"),
                 QCoreApplication::translate(
-                    "PhotoPrint", "We cannot open this image right now. Try a JPG or PNG copy."));
+                    "Printypo", "We cannot open this image right now. Try a JPG or PNG copy."));
         }
     }
     if (!policy.allowEmbeddedProfile && source.hasEmbeddedProfile) {
@@ -162,16 +162,16 @@ Result<SourceImage> ImageStore::reloadVerified(const QString &path, const QByteA
         info.canonicalFilePath().isEmpty() ? info.absoluteFilePath() : info.canonicalFilePath();
     if (!QFileInfo::exists(canonical))
         return error(QStringLiteral("source-missing"),
-                     QCoreApplication::translate("PhotoPrint", "We cannot find this photo."));
+                     QCoreApplication::translate("Printypo", "We cannot find this photo."));
     const QByteArray current = fileSha256(canonical);
     if (current.isEmpty())
         return error(QStringLiteral("source-unreadable"),
-                     QCoreApplication::translate("PhotoPrint", "We cannot find this photo."));
+                     QCoreApplication::translate("Printypo", "We cannot find this photo."));
     if (current != sha256) {
         return error(
             QStringLiteral("source-changed"),
             QCoreApplication::translate(
-                "PhotoPrint", "This photo has changed. Add it again if you want to print it."));
+                "Printypo", "This photo has changed. Add it again if you want to print it."));
     }
     ImportPolicy policy;
     return load(canonical, policy, token);
@@ -193,7 +193,7 @@ Result<QImage> ImageStore::srgb(const SourceImage &source, const ColorRecipe &re
     if (converted.isNull())
         return error(QStringLiteral("colour-conversion"),
                      QCoreApplication::translate(
-                         "PhotoPrint", "We cannot process this image right now. Try again."));
+                         "Printypo", "We cannot process this image right now. Try again."));
     {
         QMutexLocker locker(&d->mutex);
         d->previews.insert(key, new QImage(converted),
@@ -218,7 +218,7 @@ Result<QImage> ImageStore::linear(const SourceImage &source, const ColorRecipe &
     if (converted.isNull())
         return error(QStringLiteral("colour-conversion"),
                      QCoreApplication::translate(
-                         "PhotoPrint", "We cannot process this image right now. Try again."));
+                         "Printypo", "We cannot process this image right now. Try again."));
     {
         QMutexLocker locker(&d->mutex);
         d->previews.insert(key, new QImage(converted),

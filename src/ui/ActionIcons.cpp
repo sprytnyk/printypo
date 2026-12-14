@@ -88,11 +88,11 @@ QMessageBox::StandardButton askQuestion(QWidget *parent, const QString &title, c
     if (defaultButton != QMessageBox::NoButton)
         box.setDefaultButton(defaultButton);
     if (auto *save = box.button(QMessageBox::Save))
-        save->setText(QCoreApplication::translate("PhotoPrint", "Save"));
+        save->setText(QCoreApplication::translate("Printypo", "Save"));
     if (auto *discard = box.button(QMessageBox::Discard))
-        discard->setText(QCoreApplication::translate("PhotoPrint", "Close without saving"));
+        discard->setText(QCoreApplication::translate("Printypo", "Close without saving"));
     if (auto *cancel = box.button(QMessageBox::Cancel))
-        cancel->setText(QCoreApplication::translate("PhotoPrint", "Cancel"));
+        cancel->setText(QCoreApplication::translate("Printypo", "Cancel"));
     return static_cast<QMessageBox::StandardButton>(box.exec());
 }
 

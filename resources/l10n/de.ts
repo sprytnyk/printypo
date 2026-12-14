@@ -2,7 +2,7 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="de" sourcelanguage="en">
 <context>
-    <name>PhotoPrint</name>
+    <name>Printypo</name>
 
     <message>
         <source>Draft</source>
@@ -567,12 +567,12 @@
         <translation>Dieses Projekt stammt aus einer neueren Version der App.</translation>
     </message>
     <message>
-        <source>The folder cannot be created.</source>
-        <translation>Der Ordner kann nicht erstellt werden.</translation>
+        <source>The directory cannot be created.</source>
+        <translation>Das Verzeichnis kann nicht erstellt werden.</translation>
     </message>
     <message>
-        <source>The folder for the portable copy cannot be created.</source>
-        <translation>Der Ordner für die tragbare Kopie kann nicht erstellt werden.</translation>
+        <source>The directory for the portable copy cannot be created.</source>
+        <translation>Das Verzeichnis für die tragbare Kopie kann nicht erstellt werden.</translation>
     </message>
     <message>
         <source>The photo could not be put into the copy.</source>

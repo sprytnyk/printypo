@@ -53,15 +53,15 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
         layout->addWidget(button);
         return button;
     };
-    m_add = makeButton(QCoreApplication::translate("PhotoPrint", "New page"));
-    m_add->setToolTip(QCoreApplication::translate("PhotoPrint", "New page"));
-    m_duplicate = makeButton(QCoreApplication::translate("PhotoPrint", "Copy"));
-    m_duplicate->setToolTip(QCoreApplication::translate("PhotoPrint", "Copy the page"));
-    m_remove = makeButton(QCoreApplication::translate("PhotoPrint", "Delete"));
+    m_add = makeButton(QCoreApplication::translate("Printypo", "New page"));
+    m_add->setToolTip(QCoreApplication::translate("Printypo", "New page"));
+    m_duplicate = makeButton(QCoreApplication::translate("Printypo", "Copy"));
+    m_duplicate->setToolTip(QCoreApplication::translate("Printypo", "Copy the page"));
+    m_remove = makeButton(QCoreApplication::translate("Printypo", "Delete"));
     m_left = makeButton(QStringLiteral("‹"));
-    m_left->setToolTip(QCoreApplication::translate("PhotoPrint", "Move the page earlier"));
+    m_left->setToolTip(QCoreApplication::translate("Printypo", "Move the page earlier"));
     m_right = makeButton(QStringLiteral("›"));
-    m_right->setToolTip(QCoreApplication::translate("PhotoPrint", "Move the page later"));
+    m_right->setToolTip(QCoreApplication::translate("Printypo", "Move the page later"));
 
     connect(m_add, &QPushButton::clicked, this, [this] {
         if (onAdd)
@@ -95,7 +95,7 @@ void PagesPanel::setPages(const QList<Page> &pages, int current)
         item->setTextAlignment(Qt::AlignCenter);
         item->setSizeHint(QSize(34, 30));
         item->setToolTip(
-            QCoreApplication::translate("PhotoPrint", "%1 · %n photo", nullptr, page.frames.size())
+            QCoreApplication::translate("Printypo", "%1 · %n photo", nullptr, page.frames.size())
                 .arg(page.paper.name));
         m_list->addItem(item);
     }

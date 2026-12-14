@@ -1,913 +1,910 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.1" language="en" sourcelanguage="en">
+<TS version="2.1" language="zh_CN" sourcelanguage="en">
 <context>
-    <name>PhotoPrint</name>
+    <name>Printypo</name>
 
     <message>
         <source>Draft</source>
-        <translation>Draft</translation>
+        <translation>草稿</translation>
     </message>
     <message>
         <source>Main</source>
-        <translation>Main</translation>
+        <translation>主工具栏</translation>
     </message>
     <message>
         <source>Printer:</source>
-        <translation>Printer:</translation>
+        <translation>打印机：</translation>
     </message>
     <message>
         <source>Printer</source>
-        <translation>Printer</translation>
+        <translation>打印机</translation>
     </message>
     <message>
         <source>Paper size:</source>
-        <translation>Paper size:</translation>
+        <translation>纸张尺寸：</translation>
     </message>
     <message>
         <source>Print settings</source>
-        <translation>Print settings</translation>
+        <translation>打印设置</translation>
     </message>
     <message>
         <source>Paper</source>
-        <translation>Paper</translation>
+        <translation>纸张</translation>
     </message>
     <message>
         <source>Add or remove a custom paper size.</source>
-        <translation>Add or remove a custom paper size.</translation>
+        <translation>添加或删除自定义纸张尺寸。</translation>
     </message>
     <message>
         <source>Processing…</source>
-        <translation>Processing…</translation>
+        <translation>正在处理…</translation>
     </message>
     <message>
         <source>Close without saving</source>
-        <translation>Close without saving</translation>
+        <translation>关闭而不保存</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation>Cancel</translation>
+        <translation>取消</translation>
     </message>
     <message>
         <source>Orientation:</source>
-        <translation>Orientation:</translation>
+        <translation>方向：</translation>
     </message>
     <message>
         <source>Orientation</source>
-        <translation>Orientation</translation>
+        <translation>方向</translation>
     </message>
     <message>
         <source>Portrait</source>
-        <translation>Portrait</translation>
+        <translation>纵向</translation>
     </message>
     <message>
         <source>Landscape</source>
-        <translation>Landscape</translation>
+        <translation>横向</translation>
     </message>
     <message>
         <source>View:</source>
-        <translation>View:</translation>
+        <translation>视图：</translation>
     </message>
     <message>
         <source>View zoom</source>
-        <translation>View zoom</translation>
+        <translation>视图缩放</translation>
     </message>
     <message>
         <source>Photos</source>
-        <translation>Photos</translation>
+        <translation>照片</translation>
     </message>
     <message>
         <source>Add photos</source>
-        <translation>Add photos</translation>
+        <translation>添加照片</translation>
     </message>
     <message>
         <source>Fit in cell</source>
-        <translation>Fit in cell</translation>
+        <translation>适合单元格</translation>
     </message>
     <message>
         <source>Fill cell</source>
-        <translation>Fill cell</translation>
+        <translation>填满单元格</translation>
     </message>
     <message>
         <source>Adjust crop</source>
-        <translation>Adjust crop</translation>
+        <translation>调整裁剪</translation>
     </message>
     <message>
         <source>Drag to reposition the photo inside the crop. Scroll to zoom the photo.</source>
-        <translation>Drag to reposition the photo inside the crop. Scroll to zoom the photo.</translation>
+        <translation>拖动可在裁剪框内移动照片。滚动可缩放照片。</translation>
     </message>
     <message>
         <source>Done</source>
-        <translation>Done</translation>
+        <translation>完成</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation>Remove</translation>
+        <translation>移除</translation>
     </message>
     <message>
         <source>Bring forward</source>
-        <translation>Bring forward</translation>
+        <translation>移到上层</translation>
     </message>
     <message>
         <source>Send backward</source>
-        <translation>Send backward</translation>
+        <translation>移到下层</translation>
     </message>
     <message>
         <source>Automatic fix</source>
-        <translation>Automatic fix</translation>
+        <translation>自动修正</translation>
     </message>
     <message>
         <source>Gently adjusts light and colour for printing.</source>
-        <translation>Gently adjusts light and colour for printing.</translation>
+        <translation>为打印轻微调整光线和色彩。</translation>
     </message>
     <message>
         <source>Gentle light and colour correction</source>
-        <translation>Gentle light and colour correction</translation>
+        <translation>轻微的光线和色彩修正</translation>
     </message>
     <message>
         <source>Hold to see the original.</source>
-        <translation>Hold to see the original.</translation>
+        <translation>按住可查看原图。</translation>
     </message>
     <message>
         <source>Brightness</source>
-        <translation>Brightness</translation>
+        <translation>亮度</translation>
     </message>
     <message>
         <source>Test print</source>
-        <translation>Test print</translation>
+        <translation>试印</translation>
     </message>
     <message>
         <source>Width</source>
-        <translation>Width</translation>
+        <translation>宽度</translation>
     </message>
     <message>
         <source>Height</source>
-        <translation>Height</translation>
+        <translation>高度</translation>
     </message>
     <message>
         <source>Angle</source>
-        <translation>Angle</translation>
+        <translation>角度</translation>
     </message>
     <message>
         <source>Refresh printers</source>
-        <translation>Refresh printers</translation>
+        <translation>刷新打印机列表</translation>
     </message>
     <message>
         <source>Part of the photo will be cut off.</source>
-        <translation>Part of the photo will be cut off.</translation>
+        <translation>照片的一部分会被裁掉。</translation>
     </message>
     <message>
         <source>Fit to page</source>
-        <translation>Fit to page</translation>
+        <translation>适合页面</translation>
     </message>
     <message>
         <source>Paper sheet</source>
-        <translation>Paper sheet</translation>
+        <translation>纸张页面</translation>
     </message>
     <message>
         <source>When zoomed in, drag the sheet with the middle mouse button.</source>
-        <translation>When zoomed in, drag the sheet with the middle mouse button.</translation>
+        <translation>放大后可用鼠标中键移动纸张。</translation>
     </message>
     <message>
         <source>Quality</source>
-        <translation>Quality</translation>
+        <translation>质量</translation>
     </message>
     <message>
         <source>Best</source>
-        <translation>Best</translation>
+        <translation>最佳</translation>
     </message>
     <message>
         <source>Normal</source>
-        <translation>Normal</translation>
+        <translation>普通</translation>
     </message>
     <message>
         <source>Print quality</source>
-        <translation>Print quality</translation>
+        <translation>打印质量</translation>
     </message>
     <message>
         <source>Colour</source>
-        <translation>Colour</translation>
+        <translation>颜色</translation>
     </message>
     <message>
         <source>In colour</source>
-        <translation>In colour</translation>
+        <translation>彩色</translation>
     </message>
     <message>
         <source>Greyscale</source>
-        <translation>Greyscale</translation>
+        <translation>灰度</translation>
     </message>
     <message>
         <source>Copies</source>
-        <translation>Copies</translation>
+        <translation>份数</translation>
     </message>
     <message>
         <source>Number of copies</source>
-        <translation>Number of copies</translation>
+        <translation>打印份数</translation>
     </message>
     <message>
         <source>Print</source>
-        <translation>Print</translation>
+        <translation>打印</translation>
     </message>
     <message>
         <source>&amp;File</source>
-        <translation>&amp;File</translation>
+        <translation>文件(&amp;F)</translation>
     </message>
     <message>
         <source>&amp;Edit</source>
-        <translation>&amp;Edit</translation>
+        <translation>编辑(&amp;E)</translation>
     </message>
     <message>
         <source>&amp;Help</source>
-        <translation>&amp;Help</translation>
+        <translation>帮助(&amp;H)</translation>
     </message>
     <message>
         <source>Language</source>
-        <translation>Language</translation>
+        <translation>语言</translation>
     </message>
     <message>
         <source>Open project</source>
-        <translation>Open project</translation>
+        <translation>打开项目</translation>
     </message>
     <message>
         <source>Save</source>
-        <translation>Save</translation>
+        <translation>保存</translation>
     </message>
     <message>
         <source>Save project as</source>
-        <translation>Save project as</translation>
+        <translation>项目另存为</translation>
     </message>
     <message>
         <source>Save portable copy</source>
-        <translation>Save portable copy</translation>
+        <translation>保存便携副本</translation>
     </message>
     <message>
         <source>Portable copy</source>
-        <translation>Portable copy</translation>
+        <translation>可移植副本</translation>
     </message>
     <message>
         <source>The portable copy is ready.</source>
-        <translation>The portable copy is ready.</translation>
+        <translation>可移植副本已生成。</translation>
     </message>
     <message>
         <source>Save PDF…</source>
-        <translation>Save PDF…</translation>
+        <translation>保存 PDF…</translation>
     </message>
     <message>
         <source>Save as PDF</source>
-        <translation>Save as PDF</translation>
+        <translation>保存为 PDF</translation>
     </message>
     <message>
         <source>Save current page as PDF</source>
-        <translation>Save current page as PDF</translation>
+        <translation>将当前页面保存为 PDF</translation>
     </message>
     <message>
         <source>The PDF is ready: %1</source>
-        <translation>The PDF is ready: %1</translation>
+        <translation>PDF 已生成：%1</translation>
     </message>
     <message>
         <source>Quit</source>
-        <translation>Quit</translation>
+        <translation>退出</translation>
     </message>
     <message>
         <source>Undo</source>
-        <translation>Undo</translation>
+        <translation>撤销</translation>
     </message>
     <message>
         <source>Redo</source>
-        <translation>Redo</translation>
+        <translation>重做</translation>
     </message>
     <message>
         <source>Diagnostics</source>
-        <translation>Diagnostics</translation>
+        <translation>诊断信息</translation>
     </message>
     <message>
         <source>About</source>
-        <translation>About</translation>
+        <translation>关于</translation>
     </message>
     <message>
         <source>Drop photos here, or choose Add photos.</source>
-        <translation>Drop photos here, or choose Add photos.</translation>
+        <translation>将照片拖到这里，或选择“添加照片”。</translation>
     </message>
     <message>
         <source>Photo %1</source>
-        <translation>Photo %1</translation>
+        <translation>第 %1 张照片</translation>
     </message>
     <message numerus="yes">
         <source>%1 · %n photo</source>
         <translation>
-            <numerusform>%1 · %n photo</numerusform>
-            <numerusform>%1 · %n photos</numerusform>
+            <numerusform>%1 · %n 张照片</numerusform>
         </translation>
     </message>
     <message>
         <source>The printer treats matte paper as inkjet paper.</source>
-        <translation>The printer treats matte paper as inkjet paper.</translation>
+        <translation>打印机会将哑光纸当作喷墨纸处理。</translation>
     </message>
     <message>
         <source>With this paper a narrow white border may remain.</source>
-        <translation>With this paper a narrow white border may remain.</translation>
+        <translation>使用这种纸张时可能留下细白边。</translation>
     </message>
     <message>
         <source>Off</source>
-        <translation>Off</translation>
+        <translation>已关闭</translation>
     </message>
     <message>
         <source>This photo needs no correction.</source>
-        <translation>This photo needs no correction.</translation>
+        <translation>这张照片现在不需要修正。</translation>
     </message>
     <message>
         <source>At this size the photo may look soft.</source>
-        <translation>At this size the photo may look soft.</translation>
+        <translation>这个尺寸下照片可能不够清晰。</translation>
     </message>
     <message>
         <source>The preview is approximate</source>
-        <translation>The preview is approximate</translation>
+        <translation>预览为近似效果</translation>
     </message>
     <message>
         <source>Apply</source>
-        <translation>Apply</translation>
+        <translation>应用</translation>
     </message>
     <message>
         <source>Custom paper</source>
-        <translation>Custom paper</translation>
+        <translation>自定义纸张</translation>
     </message>
     <message>
         <source>Saved custom papers:</source>
-        <translation>Saved custom papers:</translation>
+        <translation>已保存的自定义纸张：</translation>
     </message>
     <message>
         <source>For example: Square 12 × 12</source>
-        <translation>For example: Square 12 × 12</translation>
+        <translation>例如：方形 12 × 12</translation>
     </message>
     <message>
         <source>%1 (custom)</source>
-        <translation>%1 (custom)</translation>
+        <translation>%1（自定义）</translation>
     </message>
     <message>
         <source>Borderless</source>
-        <translation>Borderless</translation>
+        <translation>无边距</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation>Name</translation>
+        <translation>名称</translation>
     </message>
     <message>
         <source>Add</source>
-        <translation>Add</translation>
+        <translation>添加</translation>
     </message>
     <message>
         <source>Delete</source>
-        <translation>Delete</translation>
+        <translation>删除</translation>
     </message>
     <message>
         <source>That name is already used by a built-in paper. Choose another name.</source>
-        <translation>That name is already used by a built-in paper. Choose another name.</translation>
+        <translation>该名称已被内置纸张使用，请换一个名称。</translation>
     </message>
     <message>
         <source>No printer</source>
-        <translation>No printer</translation>
+        <translation>无打印机</translation>
     </message>
     <message>
         <source>Printer unavailable.</source>
-        <translation>Printer unavailable.</translation>
+        <translation>打印机不可用。</translation>
     </message>
     <message>
         <source>The pages use different paper or orientation. Make them the same.</source>
-        <translation>The pages use different paper or orientation. Make them the same.</translation>
+        <translation>各页的纸张或方向不一致，请设为相同。</translation>
     </message>
     <message>
         <source>Choose a printer.</source>
-        <translation>Choose a printer.</translation>
+        <translation>请选择打印机。</translation>
     </message>
     <message>
         <source>Choose a printer and paper.</source>
-        <translation>Choose a printer and paper.</translation>
+        <translation>请选择打印机和纸张。</translation>
     </message>
     <message>
         <source>A print is already in progress.</source>
-        <translation>A print is already in progress.</translation>
+        <translation>打印已在进行中。</translation>
     </message>
     <message>
         <source>The print has already started. Wait for the result.</source>
-        <translation>The print has already started. Wait for the result.</translation>
+        <translation>打印已经开始，请等待结果。</translation>
     </message>
     <message>
         <source>Waiting to print.</source>
-        <translation>Waiting to print.</translation>
+        <translation>等待打印。</translation>
     </message>
     <message>
         <source>Choose a photo for the test sheet.</source>
-        <translation>Choose a photo for the test sheet.</translation>
+        <translation>请为试印选择一个照片。</translation>
     </message>
     <message>
         <source>Pick the one you like best.</source>
-        <translation>Pick the one you like best.</translation>
+        <translation>选择你最喜欢的一个。</translation>
     </message>
     <message>
         <source>Variant %1</source>
-        <translation>Variant %1</translation>
+        <translation>第 %1 种</translation>
     </message>
     <message>
         <source>Print the test sheet</source>
-        <translation>Print the test sheet</translation>
+        <translation>打印试印页</translation>
     </message>
     <message>
         <source>I use different ink</source>
-        <translation>I use different ink</translation>
+        <translation>我换了墨水</translation>
     </message>
     <message>
         <source>The test sheet has been sent. Look at the printout, then choose the one you like.</source>
-        <translation>The test sheet has been sent. Look at the printout, then choose the one you like.</translation>
+        <translation>试印页已发送。查看打印结果后选择你喜欢的。</translation>
     </message>
     <message>
         <source>The paper setting is saved.</source>
-        <translation>The paper setting is saved.</translation>
+        <translation>纸张设置已保存。</translation>
     </message>
     <message numerus="yes">
         <source>Print %n page</source>
         <translation>
-            <numerusform>Print %n page</numerusform>
-            <numerusform>Print %n pages</numerusform>
+            <numerusform>打印 %n 页</numerusform>
         </translation>
     </message>
     <message>
         <source>The project is saved.</source>
-        <translation>The project is saved.</translation>
+        <translation>项目已保存。</translation>
     </message>
     <message>
         <source>There is nothing to save.</source>
-        <translation>There is nothing to save.</translation>
+        <translation>没有可保存的内容。</translation>
     </message>
     <message>
         <source>Save project</source>
-        <translation>Save project</translation>
+        <translation>保存项目</translation>
     </message>
     <message>
         <source>Printypo project (*.ppj)</source>
-        <translation>Printypo project (*.ppj)</translation>
+        <translation>Printypo 项目 (*.ppj)</translation>
     </message>
     <message>
         <source>The current work is not saved. Open the other one?</source>
-        <translation>The current work is not saved. Open the other one?</translation>
+        <translation>当前工作尚未保存。要打开另一个吗？</translation>
     </message>
     <message>
         <source>Find the photo</source>
-        <translation>Find the photo</translation>
+        <translation>查找照片</translation>
     </message>
     <message>
         <source>Skip</source>
-        <translation>Skip</translation>
+        <translation>跳过</translation>
     </message>
     <message>
         <source>Photos (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)</source>
-        <translation>Photos (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)</translation>
+        <translation>照片 (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)</translation>
     </message>
     <message>
         <source>Save the work before quitting?</source>
-        <translation>Save the work before quitting?</translation>
+        <translation>退出前要保存工作吗？</translation>
     </message>
     <message>
         <source>The result of an earlier print is uncertain. Check the printer.</source>
-        <translation>The result of an earlier print is uncertain. Check the printer.</translation>
+        <translation>上次打印的结果不确定。请检查打印机。</translation>
     </message>
     <message>
         <source>An earlier job that was not saved is available. Continue it?</source>
-        <translation>An earlier job that was not saved is available. Continue it?</translation>
+        <translation>找到了之前未保存的工作。要继续吗？</translation>
     </message>
     <message>
         <source>Use paper 8.9 to 21.6 cm wide and 12.7 to 35.6 cm long.</source>
-        <translation>Use paper 8.9 to 21.6 cm wide and 12.7 to 35.6 cm long.</translation>
+        <translation>无法打印这个纸张尺寸。打印机支持 8.9-21.6 × 12.7-35.6 厘米的自定义尺寸。</translation>
     </message>
     <message>
         <source>This photo has changed. Add it again if you want to print it.</source>
-        <translation>This photo has changed. Add it again if you want to print it.</translation>
+        <translation>这张照片已经改变。如果要打印，请重新添加。</translation>
     </message>
     <message>
         <source>We cannot find this photo.</source>
-        <translation>We cannot find this photo.</translation>
+        <translation>找不到这张照片。</translation>
     </message>
     <message>
         <source>We cannot open this image right now. Try a JPG or PNG copy.</source>
-        <translation>We cannot open this image right now. Try a JPG or PNG copy.</translation>
+        <translation>现在无法打开这张图片。请尝试 JPG 或 PNG 副本。</translation>
     </message>
     <message>
         <source>We cannot process this image right now. Try again.</source>
-        <translation>We cannot process this image right now. Try again.</translation>
+        <translation>现在无法处理这张图片，请重试。</translation>
     </message>
     <message>
         <source>The operation was cancelled.</source>
-        <translation>The operation was cancelled.</translation>
+        <translation>操作已取消。</translation>
     </message>
     <message>
         <source>Sent to the printer.</source>
-        <translation>Sent to the printer.</translation>
+        <translation>已发送到打印机。</translation>
     </message>
     <message>
         <source>The printer did not accept the job.</source>
-        <translation>The printer did not accept the job.</translation>
+        <translation>打印机未接受该任务。</translation>
     </message>
     <message>
         <source>We do not know whether printing started. Check the printer before you start it again.</source>
-        <translation>We do not know whether printing started. Check the printer before you start it again.</translation>
+        <translation>无法确定打印是否已经开始。再次开始前请检查打印机。</translation>
     </message>
     <message>
         <source>We do not know whether printing started.</source>
-        <translation>We do not know whether printing started.</translation>
+        <translation>无法确定打印是否已经开始。</translation>
     </message>
     <message>
         <source>There is nothing to print.</source>
-        <translation>There is nothing to print.</translation>
+        <translation>没有可打印的内容。</translation>
     </message>
     <message>
         <source>Preparing the print did not work.</source>
-        <translation>Preparing the print did not work.</translation>
+        <translation>无法准备打印。</translation>
     </message>
     <message>
         <source>The print manifest cannot be written.</source>
-        <translation>The print manifest cannot be written.</translation>
+        <translation>无法写入打印记录。</translation>
     </message>
     <message>
         <source>The print log cannot be written.</source>
-        <translation>The print log cannot be written.</translation>
+        <translation>无法写入打印日志。</translation>
     </message>
     <message>
         <source>The print log cannot be read.</source>
-        <translation>The print log cannot be read.</translation>
+        <translation>无法读取打印日志。</translation>
     </message>
     <message>
         <source>This page cannot be found.</source>
-        <translation>This page cannot be found.</translation>
+        <translation>找不到这个页面。</translation>
     </message>
     <message>
         <source>The resolution is not valid.</source>
-        <translation>The resolution is not valid.</translation>
+        <translation>分辨率无效。</translation>
     </message>
     <message>
         <source>The paper size is not valid.</source>
-        <translation>The paper size is not valid.</translation>
+        <translation>纸张尺寸无效。</translation>
     </message>
     <message>
         <source>The page cannot be drawn.</source>
-        <translation>The page cannot be drawn.</translation>
+        <translation>无法绘制页面。</translation>
     </message>
     <message>
         <source>We cannot prepare the page right now. Try again.</source>
-        <translation>We cannot prepare the page right now. Try again.</translation>
+        <translation>现在无法生成页面，请重试。</translation>
     </message>
     <message>
         <source>Saving the PDF did not work.</source>
-        <translation>Saving the PDF did not work.</translation>
+        <translation>PDF 保存失败。</translation>
     </message>
     <message>
         <source>We cannot open this project right now.</source>
-        <translation>We cannot open this project right now.</translation>
+        <translation>现在无法打开这个项目。</translation>
     </message>
     <message>
         <source>A newer version of the app made this project.</source>
-        <translation>A newer version of the app made this project.</translation>
+        <translation>该项目由更新版本的应用创建。</translation>
     </message>
     <message>
-        <source>The folder cannot be created.</source>
-        <translation>The folder cannot be created.</translation>
+        <source>The directory cannot be created.</source>
+        <translation>无法创建目录。</translation>
     </message>
     <message>
-        <source>The folder for the portable copy cannot be created.</source>
-        <translation>The folder for the portable copy cannot be created.</translation>
+        <source>The directory for the portable copy cannot be created.</source>
+        <translation>无法创建可移植副本的目录。</translation>
     </message>
     <message>
         <source>The photo could not be put into the copy.</source>
-        <translation>The photo could not be put into the copy.</translation>
+        <translation>无法将照片放入副本。</translation>
     </message>
     <message>
         <source>The project file cannot be copied in with the photos.</source>
-        <translation>The project file cannot be copied in with the photos.</translation>
+        <translation>无法将项目文件复制到照片旁边。</translation>
     </message>
     <message>
         <source>The photo copy does not match the original.</source>
-        <translation>The photo copy does not match the original.</translation>
+        <translation>照片副本与原文件不一致。</translation>
     </message>
     <message>
         <source>The project could not be saved.</source>
-        <translation>The project could not be saved.</translation>
+        <translation>项目保存失败。</translation>
     </message>
     <message>
         <source>The session could not be saved.</source>
-        <translation>The session could not be saved.</translation>
+        <translation>会话保存失败。</translation>
     </message>
     <message>
         <source>The saved session could not be deleted.</source>
-        <translation>The saved session could not be deleted.</translation>
+        <translation>无法删除已保存的会话。</translation>
     </message>
     <message>
         <source>There is no work to continue.</source>
-        <translation>There is no work to continue.</translation>
+        <translation>没有可继续的工作。</translation>
     </message>
     <message>
         <source>The earlier work cannot be opened.</source>
-        <translation>The earlier work cannot be opened.</translation>
+        <translation>无法打开之前的工作。</translation>
     </message>
     <message>
         <source>The number of copies must be between 1 and 99.</source>
-        <translation>The number of copies must be between 1 and 99.</translation>
+        <translation>份数必须在 1 到 99 之间。</translation>
     </message>
     <message>
         <source>This paper cannot be printed without a border.</source>
-        <translation>This paper cannot be printed without a border.</translation>
+        <translation>这种纸张不支持无边距打印。</translation>
     </message>
     <message>
         <source>We cannot print on this paper. Choose another paper.</source>
-        <translation>We cannot print on this paper. Choose another paper.</translation>
+        <translation>无法用这种纸打印，请选择其他纸张。</translation>
     </message>
     <message>
         <source>The printer description is empty.</source>
-        <translation>The printer description is empty.</translation>
+        <translation>打印机描述为空。</translation>
     </message>
     <message>
         <source>We cannot read the printer settings.</source>
-        <translation>We cannot read the printer settings.</translation>
+        <translation>无法读取打印机设置。</translation>
     </message>
     <message>
         <source>The paper setting cannot be saved.</source>
-        <translation>The paper setting cannot be saved.</translation>
+        <translation>无法保存纸张设置。</translation>
     </message>
     <message>
         <source>The paper settings cannot be read.</source>
-        <translation>The paper settings cannot be read.</translation>
+        <translation>无法读取纸张设置。</translation>
     </message>
     <message>
         <source>The paper settings file is damaged.</source>
-        <translation>The paper settings file is damaged.</translation>
+        <translation>纸张设置文件已损坏。</translation>
     </message>
     <message>
         <source>Give the paper a name.</source>
-        <translation>Give the paper a name.</translation>
+        <translation>请为纸张命名。</translation>
     </message>
     <message>
         <source>The paper could not be saved.</source>
-        <translation>The paper could not be saved.</translation>
+        <translation>纸张保存失败。</translation>
     </message>
     <message>
         <source>We cannot find this paper.</source>
-        <translation>We cannot find this paper.</translation>
+        <translation>找不到这种纸张。</translation>
     </message>
     <message>
         <source>The paper could not be deleted.</source>
-        <translation>The paper could not be deleted.</translation>
+        <translation>纸张删除失败。</translation>
     </message>
     <message>
         <source>There is nothing to try.</source>
-        <translation>There is nothing to try.</translation>
+        <translation>没有可试印的内容。</translation>
     </message>
     <message>
         <source>This paper is too small for the test sheet.</source>
-        <translation>This paper is too small for the test sheet.</translation>
+        <translation>这种纸张对于试印页来说太小。</translation>
     </message>
     <message>
         <source>New page</source>
-        <translation>New page</translation>
+        <translation>新页面</translation>
     </message>
     <message>
         <source>Copy</source>
-        <translation>Copy</translation>
+        <translation>复制</translation>
     </message>
     <message>
         <source>Copy the page</source>
-        <translation>Copy the page</translation>
+        <translation>复制页面</translation>
     </message>
     <message>
         <source>Move the page earlier</source>
-        <translation>Move the page earlier</translation>
+        <translation>将页面前移</translation>
     </message>
     <message>
         <source>Move the page later</source>
-        <translation>Move the page later</translation>
+        <translation>将页面后移</translation>
     </message>
     <message>
         <source>Original</source>
-        <translation>Original</translation>
+        <translation>原图</translation>
     </message>
     <message>
         <source>Glossy</source>
-        <translation>Glossy</translation>
+        <translation>光面</translation>
     </message>
     <message>
         <source>Matte</source>
-        <translation>Matte</translation>
+        <translation>哑光</translation>
     </message>
     <message>
         <source>Add page</source>
-        <translation>Add page</translation>
+        <translation>添加页面</translation>
     </message>
     <message>
         <source>Delete page</source>
-        <translation>Delete page</translation>
+        <translation>删除页面</translation>
     </message>
     <message>
         <source>Reorder pages</source>
-        <translation>Reorder pages</translation>
+        <translation>调整页面顺序</translation>
     </message>
     <message>
         <source>Layer order</source>
-        <translation>Layer order</translation>
+        <translation>图层顺序</translation>
     </message>
     <message>
         <source>Paper on every page</source>
-        <translation>Paper on every page</translation>
+        <translation>所有页面的纸张</translation>
     </message>
     <message>
         <source>Orientation on every page</source>
-        <translation>Orientation on every page</translation>
+        <translation>所有页面的方向</translation>
     </message>
     <message>
         <source>Colour setting</source>
-        <translation>Colour setting</translation>
+        <translation>颜色设置</translation>
     </message>
     <message>
         <source>Layout</source>
-        <translation>Layout</translation>
+        <translation>布局</translation>
     </message>
     <message>
         <source>Checking for updates…</source>
-        <translation>Checking for updates…</translation>
+        <translation>正在检查更新…</translation>
     </message>
     <message>
         <source>Could not check for updates.</source>
-        <translation>Could not check for updates.</translation>
+        <translation>无法检查更新。</translation>
     </message>
     <message>
         <source>Printypo %1 is available on GitHub.</source>
-        <translation>Printypo %1 is available on GitHub.</translation>
+        <translation>Printypo %1 已在 GitHub 上发布。</translation>
     </message>
     <message>
         <source>Printypo is up to date.</source>
-        <translation>Printypo is up to date.</translation>
+        <translation>Printypo 已是最新版本。</translation>
     </message>
     <message>
         <source>Arrange, crop and print photos on paper.</source>
-        <translation>Arrange, crop and print photos on paper.</translation>
+        <translation>把照片排版、裁剪并打印到纸上。</translation>
     </message>
     <message>
         <source>Close</source>
-        <translation>Close</translation>
+        <translation>关闭</translation>
     </message>
     <message>
         <source>The print log is currently in use.</source>
-        <translation>The print log is currently in use.</translation>
+        <translation>打印日志正在使用中。</translation>
     </message>
     <message>
         <source>The result could not be written to the print log.</source>
-        <translation>The result could not be written to the print log.</translation>
+        <translation>无法将结果写入打印日志。</translation>
     </message>
     <message>
         <source>The journal could not be written, and the half-written entry could not be removed.</source>
-        <translation>The journal could not be written, and the half-written entry could not be removed.</translation>
+        <translation>无法写入打印日志，也无法删除写了一半的记录。</translation>
     </message>
     <message>
         <source>The journal entry could not be removed. Printing did not start, but the journal may report an uncertain job, so the print file is kept.</source>
-        <translation>The journal entry could not be removed. Printing did not start, but the journal may report an uncertain job, so the print file is kept.</translation>
+        <translation>无法删除打印日志记录。打印未开始，但日志可能显示为不确定的任务，因此保留打印文件。</translation>
     </message>
     <message>
         <source>This layout would be too small on this paper (%1). Choose a larger paper.</source>
-        <translation>This layout would be too small on this paper (%1). Choose a larger paper.</translation>
+        <translation>此纸张（%1）上的这个布局会太小。请选择更大的纸张。</translation>
     </message>
     <message>
         <source>This template needs %1 photos, the page currently has %2.</source>
-        <translation>This template needs %1 photos, the page currently has %2.</translation>
+        <translation>此模板需要 %1 张照片，页面上目前有 %2 张。</translation>
     </message>
     <message>
         <source>A photo has no source file, so the template cannot be applied.</source>
-        <translation>A photo has no source file, so the template cannot be applied.</translation>
+        <translation>有一张照片没有源文件，因此无法应用模板。</translation>
     </message>
     <message>
         <source>Templates…</source>
-        <translation>Templates…</translation>
+        <translation>模板…</translation>
     </message>
     <message>
         <source>Templates for this page</source>
-        <translation>Templates for this page</translation>
+        <translation>此页面的模板</translation>
     </message>
     <message>
         <source>How many photos?</source>
-        <translation>How many photos?</translation>
+        <translation>用于几张照片？</translation>
     </message>
     <message>
         <source>Photo count</source>
-        <translation>Photo count</translation>
+        <translation>照片数量</translation>
     </message>
     <message>
         <source>Apply template</source>
-        <translation>Apply template</translation>
+        <translation>应用模板</translation>
     </message>
     <message numerus="yes">
         <source>%n photo</source>
         <translation>
-            <numerusform>%n photo</numerusform>
-            <numerusform>%n photos</numerusform>
+            <numerusform>%n 张照片</numerusform>
         </translation>
     </message>
     <message>
         <source>The new layout puts every photo in its own place.</source>
-        <translation>The new layout puts every photo in its own place.</translation>
+        <translation>新布局会把每张照片放到各自的位置。</translation>
     </message>
     <message>
         <source>The new layout puts every photo in its own place, and the crops are adjusted to it.</source>
-        <translation>The new layout puts every photo in its own place, and the crops are adjusted to it.</translation>
+        <translation>新布局会把每张照片放到各自的位置，裁剪也会随之调整。</translation>
     </message>
     <message>
         <source>The new layout puts every photo in its own place, and the rotation is set to zero.</source>
-        <translation>The new layout puts every photo in its own place, and the rotation is set to zero.</translation>
+        <translation>新布局会把每张照片放到各自的位置，旋转会归零。</translation>
     </message>
     <message>
         <source>The new layout puts every photo in its own place, and both the crops and the rotation are adjusted to it.</source>
-        <translation>The new layout puts every photo in its own place, and both the crops and the rotation are adjusted to it.</translation>
+        <translation>新布局会把每张照片放到各自的位置，裁剪和旋转也会随之调整。</translation>
     </message>
     <message>
         <source>Selected</source>
-        <translation>Selected</translation>
+        <translation>已选择</translation>
     </message>
     <message>
         <source>Invalid paper size.</source>
-        <translation>Invalid paper size.</translation>
+        <translation>纸张尺寸无效。</translation>
     </message>
     <message>
         <source>There is no photo on this page.</source>
-        <translation>There is no photo on this page.</translation>
+        <translation>此页面上没有照片。</translation>
     </message>
     <message>
         <source>There is no room left with this margin. Reduce the margin.</source>
-        <translation>There is no room left with this margin. Reduce the margin.</translation>
+        <translation>这样的边距没有剩余空间。请减小边距。</translation>
     </message>
     <message>
         <source>The copy is larger than the sheet. Choose a smaller size or a larger paper.</source>
-        <translation>The copy is larger than the sheet. Choose a smaller size or a larger paper.</translation>
+        <translation>副本比纸张大。请选择较小的尺寸或较大的纸张。</translation>
     </message>
     <message>
         <source>Largest: %1 × %2 mm.</source>
-        <translation>Largest: %1 × %2 mm.</translation>
+        <translation>最大：%1 × %2 毫米。</translation>
     </message>
     <message>
         <source>At most %1 copies can be made at once.</source>
-        <translation>At most %1 copies can be made at once.</translation>
+        <translation>一次最多可创建 %1 个副本。</translation>
     </message>
     <message>
         <source>This would be %1 pages. At most %2 pages can be made at once. Reduce the count.</source>
-        <translation>This would be %1 pages. At most %2 pages can be made at once. Reduce the count.</translation>
+        <translation>这将需要 %1 页。一次最多可创建 %2 页。请减少数量。</translation>
     </message>
     <message>
         <source>Invalid column count.</source>
-        <translation>Invalid column count.</translation>
+        <translation>列数无效。</translation>
     </message>
     <message>
         <source>The photos do not fit at a readable size with this many columns.</source>
-        <translation>The photos do not fit at a readable size with this many columns.</translation>
+        <translation>使用这么多列时，照片无法以可读尺寸放下。</translation>
     </message>
     <message>
         <source>This page holds at most %1 photos at a readable size. There are %2 now. Spread them over more pages, or choose a larger paper.</source>
-        <translation>This page holds at most %1 photos at a readable size. There are %2 now. Spread them over more pages, or choose a larger paper.</translation>
+        <translation>此页面最多可放下 %1 张可读尺寸的照片。现在有 %2 张。请分摊到更多页面，或选择更大的纸张。</translation>
     </message>
     <message>
         <source>Photo %1 is rotated, so the gaps cannot be equalised. Straighten it first.</source>
-        <translation>Photo %1 is rotated, so the gaps cannot be equalised. Straighten it first.</translation>
+        <translation>第 %1 张照片已旋转，因此无法均衡间距。请先将其摆正。</translation>
     </message>
     <message>
         <source>Photo %1 does not fit in the other direction either. Make it smaller, or use the grid.</source>
-        <translation>Photo %1 does not fit in the other direction either. Make it smaller, or use the grid.</translation>
+        <translation>第 %1 张照片在另一个方向也放不下。请将其缩小，或使用网格。</translation>
     </message>
     <message>
         <source>The photos do not fit on the page like this. Make them smaller, or use the grid.</source>
-        <translation>The photos do not fit on the page like this. Make them smaller, or use the grid.</translation>
+        <translation>照片这样无法放在页面上。请将其缩小，或使用网格。</translation>
     </message>
     <message>
         <source>Invalid page number.</source>
-        <translation>Invalid page number.</translation>
+        <translation>页码无效。</translation>
     </message>
     <message>
         <source>A page can appear only once in the change.</source>
-        <translation>A page can appear only once in the change.</translation>
+        <translation>同一页面在修改中只能出现一次。</translation>
     </message>
     <message>
         <source>The page id cannot be empty.</source>
-        <translation>The page id cannot be empty.</translation>
+        <translation>页面 ID 不能为空。</translation>
     </message>
     <message>
         <source>A new page id already exists.</source>
-        <translation>A new page id already exists.</translation>
+        <translation>新的页面 ID 已存在。</translation>
     </message>
     <message>
         <source>Two new pages have the same id.</source>
-        <translation>Two new pages have the same id.</translation>
+        <translation>两个新页面的 ID 相同。</translation>
     </message>
     <message>
         <source>Invalid insertion position.</source>
-        <translation>Invalid insertion position.</translation>
+        <translation>插入位置无效。</translation>
     </message>
     <message>
         <source>Invalid selected page.</source>
-        <translation>Invalid selected page.</translation>
+        <translation>所选页面无效。</translation>
     </message>
     <message>
         <source>35 × 45 mm (passport photo)</source>
-        <translation>35 × 45 mm (passport photo)</translation>
+        <translation>35 × 45 mm（证件照）</translation>
     </message>
     <message>
         <source>50 × 70 mm</source>
@@ -927,817 +924,807 @@
     </message>
     <message>
         <source>A page can hold at most 12 slots.</source>
-        <translation>A page can hold at most 12 slots.</translation>
+        <translation>一页最多只能有 12 个位置。</translation>
     </message>
     <message>
         <source>A slot identifier is empty or repeated.</source>
-        <translation>A slot identifier is empty or repeated.</translation>
+        <translation>位置标识为空或重复。</translation>
     </message>
     <message>
         <source>A slot falls outside the page.</source>
-        <translation>A slot falls outside the page.</translation>
+        <translation>位置超出页面范围。</translation>
     </message>
     <message>
         <source>A photo refers to a slot that does not exist.</source>
-        <translation>A photo refers to a slot that does not exist.</translation>
+        <translation>照片指向的位置不存在。</translation>
     </message>
     <message>
         <source>Two photos cannot occupy the same slot.</source>
-        <translation>Two photos cannot occupy the same slot.</translation>
+        <translation>两张照片不能占用同一个位置。</translation>
     </message>
     <message>
         <source>The margin, gap or corner radius value is invalid.</source>
-        <translation>The margin, gap or corner radius value is invalid.</translation>
+        <translation>边距、间距或圆角半径的值无效。</translation>
     </message>
     <message>
         <source>Drag a photo here</source>
-        <translation>Drag a photo here</translation>
+        <translation>将照片拖到此处</translation>
     </message>
     <message>
         <source>Insert photo</source>
-        <translation>Insert photo</translation>
+        <translation>插入照片</translation>
     </message>
     <message>
         <source>Move photo</source>
-        <translation>Move photo</translation>
+        <translation>移动照片</translation>
     </message>
     <message>
         <source>Swap photos</source>
-        <translation>Swap photos</translation>
+        <translation>交换照片</translation>
     </message>
     <message>
         <source>Detach photo</source>
-        <translation>Detach photo</translation>
+        <translation>分离照片</translation>
     </message>
     <message>
         <source>Clear cell</source>
-        <translation>Clear cell</translation>
+        <translation>清空单元格</translation>
     </message>
     <message>
         <source>Current layout: %1</source>
-        <translation>Current layout: %1</translation>
+        <translation>当前版式：%1</translation>
     </message>
     <message>
         <source>Current layout</source>
-        <translation>Current layout</translation>
+        <translation>当前版式</translation>
     </message>
     <message>
         <source>This layout is already on the page.</source>
-        <translation>This layout is already on the page.</translation>
+        <translation>此版式已在页面上。</translation>
     </message>
     <message>
         <source>The remaining photos were placed on a new page.</source>
-        <translation>The remaining photos were placed on a new page.</translation>
+        <translation>其余照片已放在新页面上。</translation>
     </message>
     <message>
         <source>Replace</source>
-        <translation>Replace</translation>
+        <translation>替换</translation>
     </message>
     <message numerus="yes">
         <source>%n empty cell remains.</source>
         <translation>
-            <numerusform>%n empty cell remains.</numerusform>
-            <numerusform>%n empty cells remain.</numerusform>
+            <numerusform>剩余 %n 个空单元格。</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%n photo stays free.</source>
         <translation>
-            <numerusform>%n photo stays free.</numerusform>
-            <numerusform>%n photos stay free.</numerusform>
+            <numerusform>剩余 %n 张照片未放置。</numerusform>
         </translation>
     </message>
     <message>
         <source>Custom layout</source>
-        <translation>Custom layout</translation>
+        <translation>自定义布局</translation>
     </message>
     <message>
         <source>Outer margin</source>
-        <translation>Outer margin</translation>
+        <translation>外边距</translation>
     </message>
     <message>
         <source>Gap between photos</source>
-        <translation>Gap between photos</translation>
+        <translation>间距</translation>
     </message>
     <message>
         <source>Add cell</source>
-        <translation>Add cell</translation>
+        <translation>添加单元格</translation>
     </message>
     <message>
         <source>Dissolve layout</source>
-        <translation>Dissolve layout</translation>
+        <translation>清除布局</translation>
     </message>
     <message>
         <source>The photos stay where they are.</source>
-        <translation>The photos stay where they are.</translation>
+        <translation>照片会留在原位。</translation>
     </message>
     <message>
         <source>The other cells stay where they are.</source>
-        <translation>The other cells stay where they are.</translation>
+        <translation>其余单元格会留在原位。</translation>
     </message>
     <message>
         <source>The layout goes away and the photos stay where they are as free photos.</source>
-        <translation>The layout goes away and the photos stay where they are as free photos.</translation>
+        <translation>布局将被清除，照片会作为自由照片留在原位。</translation>
     </message>
     <message>
         <source>Set margin</source>
-        <translation>Set margin</translation>
+        <translation>设置边距</translation>
     </message>
     <message>
         <source>Set gap</source>
-        <translation>Set gap</translation>
+        <translation>设置间距</translation>
     </message>
     <message numerus="yes">
         <source>%n cell</source>
         <translation>
-            <numerusform>%n cell</numerusform>
-            <numerusform>%n cells</numerusform>
+            <numerusform>%n 个单元格</numerusform>
         </translation>
     </message>
     <message>
         <source>Delete cell</source>
-        <translation>Delete cell</translation>
+        <translation>删除单元格</translation>
     </message>
     <message>
         <source>The photo stays on the page as a free photo. The other cells stay where they are.</source>
-        <translation>The photo stays on the page as a free photo. The other cells stay where they are.</translation>
+        <translation>照片会作为自由照片留在页面上。其余单元格会留在原位。</translation>
     </message>
     <message>
         <source>The layout is gone.</source>
-        <translation>The layout is gone.</translation>
+        <translation>布局已清除。</translation>
     </message>
     <message>
         <source>The layout is gone and the photo stays on the page.</source>
-        <translation>The layout is gone and the photo stays on the page.</translation>
+        <translation>布局已清除，照片留在页面上。</translation>
     </message>
     <message>
         <source>The same photo many times, in a straight grid.</source>
-        <translation>The same photo many times, in a straight grid.</translation>
+        <translation>同一张照片多份，排成整齐的网格。</translation>
     </message>
     <message>
         <source>Select a photo to duplicate.</source>
-        <translation>Select a photo to duplicate.</translation>
+        <translation>请选择要复制的照片。</translation>
     </message>
     <message>
         <source>Cut guides</source>
-        <translation>Cut guides</translation>
+        <translation>裁切标记</translation>
     </message>
     <message>
         <source>None</source>
-        <translation>None</translation>
+        <translation>无</translation>
     </message>
     <message>
         <source>On screen</source>
-        <translation>On screen</translation>
+        <translation>仅屏幕</translation>
     </message>
     <message>
         <source>Photos stay in their current order.</source>
-        <translation>Photos stay in their current order.</translation>
+        <translation>照片保留原有顺序。</translation>
     </message>
     <message>
         <source>Automatic</source>
-        <translation>Automatic</translation>
+        <translation>自动</translation>
     </message>
     <message>
         <source>The outer margin is the space between the paper edge and the photos. The gap is between photos. Auto matches the outer margin, and 0 mm makes the photos touch.</source>
-        <translation>The outer margin is the space between the paper edge and the photos. The gap is between photos. Auto matches the outer margin, and 0 mm makes the photos touch.</translation>
+        <translation>外边距是纸张边缘与照片之间的留白，间距是照片之间的空隙。自动模式下，间距等于外边距。设为 0 毫米时，照片彼此相接。</translation>
     </message>
     <message>
         <source>This page has a layout. Remove the layout to arrange the photos.</source>
-        <translation>This page has a layout. Remove the layout to arrange the photos.</translation>
+        <translation>此页面有版式。请先取消版式再排列照片。</translation>
     </message>
     <message>
         <source>Duplicate…</source>
-        <translation>Duplicate…</translation>
+        <translation>复制多份…</translation>
     </message>
     <message>
         <source>Page</source>
-        <translation>Page</translation>
+        <translation>页面</translation>
     </message>
     <message>
         <source>Arrange photos…</source>
-        <translation>Arrange photos…</translation>
+        <translation>排列照片…</translation>
     </message>
     <message>
         <source>Replace photos</source>
-        <translation>Replace photos</translation>
+        <translation>替换照片</translation>
     </message>
     <message numerus="yes">
         <source>There is %n photo on the page. The copies will take its place. One step, undoable.</source>
         <translation>
-            <numerusform>There is %n photo on the page. The copies will take its place. One step, undoable.</numerusform>
-            <numerusform>There are %n photos on the page. The copies will take their place. One step, undoable.</numerusform>
+            <numerusform>页面上有 %n 张照片。副本会取代它们。一步即可撤销。</numerusform>
         </translation>
     </message>
     <message>
         <source>Cut guides on the print</source>
-        <translation>Cut guides on the print</translation>
+        <translation>打印上的裁切标记</translation>
     </message>
     <message>
         <source>Cut guides will be printed on these pages: %1. Continue?</source>
-        <translation>Cut guides will be printed on these pages: %1. Continue?</translation>
+        <translation>以下页面将打印裁切标记：%1。要继续吗？</translation>
     </message>
     <message>
         <source>It also appears on the print; the cut runs along the line's centre, and printing asks for confirmation.</source>
-        <translation>It also appears on the print; the cut runs along the line&apos;s centre, and printing asks for confirmation.</translation>
+        <translation>打印时也会出现；裁切沿线条中心进行，打印前会再次确认。</translation>
     </message>
     <message>
         <source>It is visible on screen only and does not reach the print.</source>
-        <translation>It is visible on screen only and does not reach the print.</translation>
+        <translation>仅在屏幕上显示，不会打印出来。</translation>
     </message>
     <message>
         <source>There is no cut guide on screen or on the print.</source>
-        <translation>There is no cut guide on screen or on the print.</translation>
+        <translation>屏幕和打印上都没有裁切标记。</translation>
     </message>
     <message>
         <source>The copies print at exactly the chosen size, with no enlargement.</source>
-        <translation>The copies print at exactly the chosen size, with no enlargement.</translation>
+        <translation>副本会按所选尺寸精确打印，不会放大。</translation>
     </message>
     <message>
         <source>Borderless printing</source>
-        <translation>Borderless printing</translation>
+        <translation>无边距打印</translation>
     </message>
     <message>
         <source>On</source>
-        <translation>On</translation>
+        <translation>开启</translation>
     </message>
     <message>
         <source>The pages differ in borderless printing. Make them the same.</source>
-        <translation>The pages differ in borderless printing. Make them the same.</translation>
+        <translation>各页的无边距打印设置不同。请统一设置。</translation>
     </message>
     <message>
         <source>Preview</source>
-        <translation>Preview</translation>
+        <translation>预览</translation>
     </message>
     <message>
         <source>Print multiple copies</source>
-        <translation>Print multiple copies</translation>
+        <translation>复制多份照片</translation>
     </message>
     <message>
         <source>Arrange photos</source>
-        <translation>Arrange photos</translation>
+        <translation>排列照片</translation>
     </message>
     <message>
         <source>Photo: %1</source>
-        <translation>Photo: %1</translation>
+        <translation>照片：%1</translation>
     </message>
     <message>
         <source>Placement</source>
-        <translation>Placement</translation>
+        <translation>位置</translation>
     </message>
     <message>
         <source>On the current page</source>
-        <translation>On the current page</translation>
+        <translation>当前页</translation>
     </message>
     <message>
         <source>On new pages</source>
-        <translation>On new pages</translation>
+        <translation>新页面</translation>
     </message>
     <message>
         <source>Size</source>
-        <translation>Size</translation>
+        <translation>尺寸</translation>
     </message>
     <message>
         <source>Custom size</source>
-        <translation>Custom size</translation>
+        <translation>自定义尺寸</translation>
     </message>
     <message>
         <source>Swap size</source>
-        <translation>Swap size</translation>
+        <translation>交换尺寸</translation>
     </message>
     <message>
         <source>Swap width and height</source>
-        <translation>Swap width and height</translation>
+        <translation>交换宽度和高度</translation>
     </message>
     <message>
         <source>35 × 45 mm is the usual passport photo size. This tool only positions the copies; it does not check whether the photo meets the rules.</source>
-        <translation>35 × 45 mm is the usual passport photo size. This tool only positions the copies; it does not check whether the photo meets the rules.</translation>
+        <translation>35 × 45 毫米是证件照的常见尺寸。此工具只负责摆放位置，不检查照片是否符合规定。</translation>
     </message>
     <message>
         <source>Gap</source>
-        <translation>Gap</translation>
+        <translation>间距</translation>
     </message>
     <message>
         <source>Minimum margin</source>
-        <translation>Minimum margin</translation>
+        <translation>最小边距</translation>
     </message>
     <message>
         <source>The printer does not print within 3 mm of the paper edge, so the margin is at least 3.5 mm.</source>
-        <translation>The printer does not print within 3 mm of the paper edge, so the margin is at least 3.5 mm.</translation>
+        <translation>打印机不会打印纸张边缘 3 毫米以内的区域，因此边距至少为 3.5 毫米。</translation>
     </message>
     <message>
         <source>Count</source>
-        <translation>Count</translation>
+        <translation>份数</translation>
     </message>
     <message>
         <source>pcs</source>
-        <translation>pcs</translation>
+        <translation>个</translation>
     </message>
     <message>
         <source>As many as fit</source>
-        <translation>As many as fit</translation>
+        <translation>尽量多放</translation>
     </message>
     <message>
         <source>Into a grid</source>
-        <translation>Into a grid</translation>
+        <translation>排成网格</translation>
     </message>
     <message>
         <source>Equalise gaps</source>
-        <translation>Equalise gaps</translation>
+        <translation>均分间距</translation>
     </message>
     <message>
         <source>The photos go into equal cells. Each photo fills its cell and the overflow is cropped.</source>
-        <translation>The photos go into equal cells. Each photo fills its cell and the overflow is cropped.</translation>
+        <translation>照片放入相同的格子。照片填满格子，超出的部分被裁掉。</translation>
     </message>
     <message>
         <source>Columns</source>
-        <translation>Columns</translation>
+        <translation>列</translation>
     </message>
     <message>
         <source>Show the whole photo</source>
-        <translation>Show the whole photo</translation>
+        <translation>显示完整照片</translation>
     </message>
     <message>
         <source>Any space around the photo stays white.</source>
-        <translation>Any space around the photo stays white.</translation>
+        <translation>照片周围的空白处保持白色。</translation>
     </message>
     <message>
         <source>The photos keep their size. The space between them becomes equal.</source>
-        <translation>The photos keep their size. The space between them becomes equal.</translation>
+        <translation>照片保持原尺寸，之间的间距变得相等。</translation>
     </message>
     <message>
         <source>Direction</source>
-        <translation>Direction</translation>
+        <translation>方向</translation>
     </message>
     <message>
         <source>Side by side</source>
-        <translation>Side by side</translation>
+        <translation>并排</translation>
     </message>
     <message>
         <source>One below the other</source>
-        <translation>One below the other</translation>
+        <translation>上下排列</translation>
     </message>
     <message>
         <source>If it does not fit, the program shrinks the gap.</source>
-        <translation>If it does not fit, the program shrinks the gap.</translation>
+        <translation>如果放不下，程序会缩小间距。</translation>
     </message>
     <message>
         <source>Summary</source>
-        <translation>Summary</translation>
+        <translation>摘要</translation>
     </message>
     <message>
         <source>Previous sheet</source>
-        <translation>Previous sheet</translation>
+        <translation>上一张</translation>
     </message>
     <message>
         <source>Next sheet</source>
-        <translation>Next sheet</translation>
+        <translation>下一张</translation>
     </message>
     <message>
         <source>Warning</source>
-        <translation>Warning</translation>
+        <translation>警告</translation>
     </message>
     <message>
         <source>%1/%2 sheet</source>
-        <translation>%1/%2 sheet</translation>
+        <translation>第 %1/%2 张</translation>
     </message>
     <message>
         <source>The selected photo cannot be read.</source>
-        <translation>The selected photo cannot be read.</translation>
+        <translation>无法读取所选照片。</translation>
     </message>
     <message numerus="yes">
         <source>%n copy fits on one sheet.</source>
         <translation>
-            <numerusform>%n copy fits on one sheet.</numerusform>
-            <numerusform>%n copies fit on one sheet.</numerusform>
+            <numerusform>一张纸可放 %n 份。</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Goes on %n sheet.</source>
         <translation>
-            <numerusform>Goes on %n sheet.</numerusform>
-            <numerusform>Goes on %n sheets.</numerusform>
+            <numerusform>共 %n 张。</numerusform>
         </translation>
     </message>
     <message>
         <source>At most %1 copies go on one sheet.</source>
-        <translation>At most %1 copies go on one sheet.</translation>
+        <translation>一张纸最多放 %1 份。</translation>
     </message>
     <message>
         <source>The selected photo is rotated. The copies are placed upright in the grid.</source>
-        <translation>The selected photo is rotated. The copies are placed upright in the grid.</translation>
+        <translation>所选照片已旋转。副本会正向放入网格。</translation>
     </message>
     <message>
         <source>The edges of the selected photo will be cropped.</source>
-        <translation>The edges of the selected photo will be cropped.</translation>
+        <translation>所选照片的边缘会被裁掉。</translation>
     </message>
     <message>
         <source>With a margin this tight the printer may cut off the outer cut guide.</source>
-        <translation>With a margin this tight the printer may cut off the outer cut guide.</translation>
+        <translation>边距这么窄时，打印机可能会裁掉最外侧的裁切标记。</translation>
     </message>
     <message>
         <source>The page's layout is removed and the copies are placed freely on the page.</source>
-        <translation>The page's layout is removed and the copies are placed freely on the page.</translation>
+        <translation>页面版式会被取消，副本将自由放置。</translation>
     </message>
     <message>
         <source>The page's cut guide setting changes too: %1.</source>
-        <translation>The page's cut guide setting changes too: %1.</translation>
+        <translation>页面的裁切标记设置也会改变：%1。</translation>
     </message>
     <message numerus="yes">
         <source>Replaces %n photo</source>
         <translation>
-            <numerusform>Replaces %n photo</numerusform>
-            <numerusform>Replaces %n photos</numerusform>
+            <numerusform>替换 %n 张照片</numerusform>
         </translation>
     </message>
     <message>
         <source>The remainder fills from the first cells, so the sheets can be cut together.</source>
-        <translation>The remainder fills from the first cells, so the sheets can be cut together.</translation>
+        <translation>剩余部分从最前面的格子开始填，以便多张纸一起裁切。</translation>
     </message>
     <message>
         <source>There is one photo on the page. It is only centred; its size does not change.</source>
-        <translation>There is one photo on the page. It is only centred; its size does not change.</translation>
+        <translation>页面上只有一张照片。只做居中，尺寸不变。</translation>
     </message>
     <message numerus="yes">
         <source>%n photo in a %1 × %2 grid. Each cell is %3 × %4 mm.</source>
         <translation>
-            <numerusform>%n photo in a %1 × %2 grid. Each cell is %3 × %4 mm.</numerusform>
-            <numerusform>%n photos in a %1 × %2 grid. Each cell is %3 × %4 mm.</numerusform>
+            <numerusform>%n 张照片排入 %1 × %2 的网格。每格 %3 × %4 毫米。</numerusform>
         </translation>
     </message>
     <message>
         <source>The grid crops more than half of some photos. Select "Show the whole photo" or "Equalise gaps".</source>
-        <translation>The grid crops more than half of some photos. Select "Show the whole photo" or "Equalise gaps".</translation>
+        <translation>网格会裁掉部分照片的一半以上。请选择"显示完整照片"或"均分间距"。</translation>
     </message>
     <message numerus="yes">
         <source>%n photo, %1 mm gap. The margin is %2 mm.</source>
         <translation>
-            <numerusform>%n photo, %1 mm gap. The margin is %2 mm.</numerusform>
-            <numerusform>%n photos, %1 mm gap. The margin is %2 mm.</numerusform>
+            <numerusform>%n 张，间距 %1 毫米。边距 %2 毫米。</numerusform>
         </translation>
     </message>
     <message>
         <source>The gap became %1 mm so the photos fit.</source>
-        <translation>The gap became %1 mm so the photos fit.</translation>
+        <translation>为了让照片放得下，间距变为 %1 毫米。</translation>
     </message>
     <message>
         <source>Margins: %1 mm at the sides, %2 mm top and bottom.</source>
-        <translation>Margins: %1 mm at the sides, %2 mm top and bottom.</translation>
+        <translation>边距：两侧 %1 毫米，上下 %2 毫米。</translation>
     </message>
     <message>
         <source>Arrange</source>
-        <translation>Arrange</translation>
+        <translation>排列</translation>
     </message>
     <message numerus="yes">
         <source>Create (%n sheet)</source>
         <translation>
-            <numerusform>Create (%n sheet)</numerusform>
-            <numerusform>Create (%n sheets)</numerusform>
+            <numerusform>创建（%n 张）</numerusform>
         </translation>
     </message>
     <message>
         <source>Create</source>
-        <translation>Create</translation>
+        <translation>创建</translation>
     </message>
     <message>
         <source>That slot no longer exists.</source>
-        <translation>That slot no longer exists.</translation>
+        <translation>该位置已不存在。</translation>
     </message>
     <message>
         <source>A photo on this page cannot be found.</source>
-        <translation>A photo on this page cannot be found.</translation>
+        <translation>找不到此页面上的一张照片。</translation>
     </message>
     <message>
         <source>The layout cannot be built on this page.</source>
-        <translation>The layout cannot be built on this page.</translation>
+        <translation>无法在此页面上创建布局。</translation>
     </message>
     <message>
         <source>The photo has no source file.</source>
-        <translation>The photo has no source file.</translation>
+        <translation>照片没有源文件。</translation>
     </message>
     <message>
         <source>A template must have exactly one slot for every photo.</source>
-        <translation>A template must have exactly one slot for every photo.</translation>
+        <translation>模板中每张照片必须正好对应一个位置。</translation>
     </message>
     <message>
         <source>One of the template's slots is invalid.</source>
-        <translation>One of the template's slots is invalid.</translation>
+        <translation>模板中有一个位置无效。</translation>
     </message>
     <message>
         <source>This page already uses a different layout.</source>
-        <translation>This page already uses a different layout.</translation>
+        <translation>此页面已使用其他布局。</translation>
     </message>
     <message>
         <source>This page does not have a layout yet.</source>
-        <translation>This page does not have a layout yet.</translation>
+        <translation>此页面还没有布局。</translation>
     </message>
     <message>
         <source>90° left</source>
-        <translation>90° left</translation>
+        <translation>向左 90°</translation>
     </message>
     <message>
         <source>90° right</source>
-        <translation>90° right</translation>
+        <translation>向右 90°</translation>
     </message>
     <message>
         <source>Reset</source>
-        <translation>Reset</translation>
+        <translation>重置</translation>
     </message>
     <message>
         <source>Restores the photo's zoom, position and rotation.</source>
-        <translation>Restores the photo's zoom, position and rotation.</translation>
+        <translation>恢复照片的缩放、位置和旋转。</translation>
     </message>
     <message>
         <source>Photo rotation</source>
-        <translation>Photo rotation</translation>
+        <translation>照片旋转</translation>
     </message>
     <message>
         <source>Put the photo back</source>
-        <translation>Put the photo back</translation>
+        <translation>将照片放回原位</translation>
     </message>
     <message>
         <source>Fits the photo back onto its place.</source>
-        <translation>Fits the photo back onto its place.</translation>
+        <translation>将照片重新放回原位。</translation>
     </message>
     <message>
         <source>Part of the photo is clipped.</source>
-        <translation>Part of the photo is clipped.</translation>
+        <translation>照片的一部分被裁切。</translation>
     </message>
     <message>
         <source>There is no photo in the section.</source>
-        <translation>There is no photo in the section.</translation>
+        <translation>区域内没有照片。</translation>
     </message>
     <message>
         <source>Unused photo %1: %2</source>
-        <translation>Unused photo %1: %2</translation>
+        <translation>未使用的照片 %1：%2</translation>
     </message>
     <message>
         <source>The library is full. Remove a photo from the list first.</source>
-        <translation>The library is full. Remove a photo from the list first.</translation>
+        <translation>图库已满。请先从列表中移除一张照片。</translation>
     </message>
     <message>
         <source>Part of the photo is outside the section.</source>
-        <translation>Part of the photo is outside the section.</translation>
+        <translation>照片的一部分超出了区域。</translation>
     </message>
     <message>
         <source>The whole photo is inside the section.</source>
-        <translation>The whole photo is inside the section.</translation>
+        <translation>整张照片都在区域内。</translation>
     </message>
     <message>
         <source>Take the photo off the page</source>
-        <translation>Take the photo off the page</translation>
+        <translation>从页面取下照片</translation>
     </message>
     <message>
         <source>Cropping moves the photo inside the section. Wheel: zoom. Done: exit.</source>
-        <translation>Cropping moves the photo inside the section. Wheel: zoom. Done: exit.</translation>
+        <translation>裁剪会在区域内移动照片。滚轮：缩放。完成：退出。</translation>
     </message>
     <message>
         <source>Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit.</source>
-        <translation>Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit.</translation>
+        <translation>拖动角进行裁剪，手柄可旋转照片。滚轮：缩放。完成：退出。</translation>
     </message>
     <message>
         <source>Remove from library</source>
-        <translation>Remove from library</translation>
+        <translation>从图库中移除</translation>
     </message>
     <message>
         <source>Return photo to its cell</source>
-        <translation>Return photo to its cell</translation>
+        <translation>放回照片</translation>
     </message>
     <message>
         <source>Remove photo from library</source>
-        <translation>Remove photo from library</translation>
+        <translation>从图库中移除照片</translation>
     </message>
     <message>
         <source>Photo</source>
-        <translation>Photo</translation>
+        <translation>照片</translation>
     </message>
     <message>
         <source>Settings</source>
-        <translation>Settings</translation>
+        <translation>设置</translation>
     </message>
     <message>
         <source>An empty section is a cut-out on the page; a photo goes here.</source>
-        <translation>An empty section is a cut-out on the page; a photo goes here.</translation>
+        <translation>空位置是页面上的裁切区域，照片会放在这里。</translation>
     </message>
     <message>
         <source>Status</source>
-        <translation>Status</translation>
+        <translation>状态</translation>
     </message>
     <message>
         <source>Empty</source>
-        <translation>Empty</translation>
+        <translation>空</translation>
     </message>
     <message>
         <source>Occupied</source>
-        <translation>Occupied</translation>
+        <translation>已占用</translation>
     </message>
     <message>
         <source>Clipping</source>
-        <translation>Clipping</translation>
+        <translation>裁切</translation>
     </message>
     <message>
         <source>Layout: %1</source>
-        <translation>Layout: %1</translation>
+        <translation>布局：%1</translation>
     </message>
     <message>
         <source>Remove selected element</source>
-        <translation>Remove selected element</translation>
+        <translation>移除所选元素</translation>
     </message>
     <message>
         <source>Auto follows the printer and paper. Off may leave white margins. On may enlarge the page slightly and crop its edges.</source>
-        <translation>Auto follows the printer and paper. Off may leave white margins. On may enlarge the page slightly and crop its edges.</translation>
+        <translation>自动设置取决于打印机和纸张。关闭时可能留下白边。开启时页面可能稍微放大，边缘可能被裁掉。</translation>
     </message>
     <message>
         <source>Fill page</source>
-        <translation>Fill page</translation>
+        <translation>填满页面</translation>
     </message>
     <message>
         <source>Page margin</source>
-        <translation>Page margin</translation>
+        <translation>页边距</translation>
     </message>
     <message>
         <source>Straighten the photo a little before filling.</source>
-        <translation>Straighten the photo a little before filling.</translation>
+        <translation>填满之前，请稍微调直照片。</translation>
     </message>
     <message>
         <source>A page can hold at most %1 texts.</source>
-        <translation>A page can hold at most %1 texts.</translation>
+        <translation>一页最多可以有 %1 个文字。</translation>
     </message>
     <message>
         <source>Add text</source>
-        <translation>Add text</translation>
+        <translation>添加文字</translation>
     </message>
     <message>
         <source>Alignment</source>
-        <translation>Alignment</translation>
+        <translation>对齐</translation>
     </message>
     <message>
         <source>Bold</source>
-        <translation>Bold</translation>
+        <translation>粗体</translation>
     </message>
     <message>
         <source>Centre</source>
-        <translation>Centre</translation>
+        <translation>居中</translation>
     </message>
     <message>
         <source>Choose a colour for the text.</source>
-        <translation>Choose a colour for the text.</translation>
+        <translation>为文字选择颜色。</translation>
     </message>
     <message>
         <source>Delete text</source>
-        <translation>Delete text</translation>
+        <translation>删除文字</translation>
     </message>
     <message>
         <source>Edit selected text</source>
-        <translation>Edit selected text</translation>
+        <translation>编辑文字</translation>
     </message>
     <message>
         <source>Edit text</source>
-        <translation>Edit text</translation>
+        <translation>编辑文字</translation>
     </message>
     <message>
         <source>Font</source>
-        <translation>Font</translation>
+        <translation>字体</translation>
     </message>
     <message>
         <source>Text outline</source>
-        <translation>Text outline</translation>
+        <translation>文字描边</translation>
     </message>
     <message>
         <source>Font size</source>
-        <translation>Font size</translation>
+        <translation>字号</translation>
     </message>
     <message>
         <source>&amp;Insert</source>
-        <translation>&amp;Insert</translation>
+        <translation>插入(&amp;I)</translation>
     </message>
     <message>
         <source>Italic</source>
-        <translation>Italic</translation>
+        <translation>斜体</translation>
     </message>
     <message>
         <source>Left</source>
-        <translation>Left</translation>
+        <translation>左</translation>
     </message>
     <message>
         <source>Line spacing</source>
-        <translation>Line spacing</translation>
+        <translation>行距</translation>
     </message>
     <message>
         <source>Right</source>
-        <translation>Right</translation>
+        <translation>右</translation>
     </message>
     <message>
         <source>Text</source>
-        <translation>Text</translation>
+        <translation>文字</translation>
     </message>
     <message>
         <source>Text on the page</source>
-        <translation>Text on the page</translation>
+        <translation>页面上的文字</translation>
     </message>
     <message>
         <source>The text</source>
-        <translation>The text</translation>
+        <translation>文字</translation>
     </message>
     <message>
         <source>This font is not installed on this computer. The system font is shown instead.</source>
-        <translation>This font is not installed on this computer. The system font is shown instead.</translation>
+        <translation>这台电脑上没有这个字体，改用系统字体显示。</translation>
     </message>
     <message>
         <source>Type at least one visible character.</source>
-        <translation>Type at least one visible character.</translation>
+        <translation>请至少输入一个可见字符。</translation>
     </message>
     <message>
         <source>Type the text. Press Enter for a new line.</source>
-        <translation>Type the text. Press Enter for a new line.</translation>
+        <translation>输入文字。按 Enter 换行。</translation>
     </message>
     <message>
         <source>Underlined</source>
-        <translation>Underlined</translation>
+        <translation>下划线</translation>
     </message>
     <message>
         <source>Opacity</source>
-        <translation>Opacity</translation>
+        <translation>不透明度</translation>
     </message>
     <message>
         <source>Rotation</source>
-        <translation>Rotation</translation>
+        <translation>旋转</translation>
     </message>
     <message>
         <source>Paper type</source>
-        <translation>Paper type</translation>
+        <translation>纸张类型</translation>
     </message>
     <message>
         <source>Printer presets</source>
-        <translation>Printer presets</translation>
+        <translation>打印机预设</translation>
     </message>
     <message>
         <source>Replace the printer preset “%1”?</source>
-        <translation>Replace the printer preset “%1”?</translation>
+        <translation>替换打印机预设“%1”？</translation>
     </message>
     <message>
         <source>Save current settings…</source>
-        <translation>Save current settings…</translation>
+        <translation>保存当前设置…</translation>
     </message>
     <message>
         <source>The printer or paper for this preset is unavailable.</source>
-        <translation>The printer or paper for this preset is unavailable.</translation>
+        <translation>此预设的打印机或纸张不可用。</translation>
     </message>
     <message>
         <source>Apply printer preset</source>
-        <translation>Apply printer preset</translation>
+        <translation>应用打印机预设</translation>
     </message>
     <message>
         <source>Cancel print job</source>
-        <translation>Cancel print job</translation>
+        <translation>取消打印任务</translation>
     </message>
     <message>
         <source>Cancel print job %1?</source>
-        <translation>Cancel print job %1?</translation>
+        <translation>取消打印任务 %1？</translation>
     </message>
     <message>
         <source>Held</source>
-        <translation>Held</translation>
+        <translation>已保留</translation>
     </message>
     <message>
         <source>No active print jobs.</source>
-        <translation>No active print jobs.</translation>
+        <translation>没有活动的打印任务。</translation>
     </message>
     <message>
         <source>Print queue</source>
-        <translation>Print queue</translation>
+        <translation>打印队列</translation>
     </message>
     <message>
         <source>Printing</source>
-        <translation>Printing</translation>
+        <translation>正在打印</translation>
     </message>
     <message>
         <source>Stopped</source>
-        <translation>Stopped</translation>
+        <translation>已停止</translation>
     </message>
     <message>
         <source>The print job could not be cancelled.</source>
-        <translation>The print job could not be cancelled.</translation>
+        <translation>无法取消打印任务。</translation>
     </message>
     <message>
         <source>The print queue could not be read.</source>
-        <translation>The print queue could not be read.</translation>
+        <translation>无法读取打印队列。</translation>
     </message>
     <message>
         <source>This printer does not support the selected paper type.</source>
-        <translation>This printer does not support the selected paper type.</translation>
+        <translation>此打印机不支持选定的纸张类型。</translation>
     </message>
     <message>
         <source>Unknown</source>
-        <translation>Unknown</translation>
+        <translation>未知</translation>
     </message>
     <message>
         <source>Waiting</source>
-        <translation>Waiting</translation>
+        <translation>等待中</translation>
     </message>
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>
-        <translation>Automatic uses the first photo to orient a blank page.</translation>
+        <translation>自动模式根据第一张照片确定空白页面的方向。</translation>
     </message>
 </context>
 </TS>

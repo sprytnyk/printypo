@@ -15,12 +15,11 @@ Result<TrialSheet> TrialSheetBuilder::build(const DocumentSnapshot &document,
 {
     const Frame *source = findFrame(document, frameId);
     if (!source)
-        return error(
-            QStringLiteral("trial-frame"),
-            QCoreApplication::translate("PhotoPrint", "Choose a photo for the test sheet."));
+        return error(QStringLiteral("trial-frame"),
+                     QCoreApplication::translate("Printypo", "Choose a photo for the test sheet."));
     if (document.pages.isEmpty())
         return error(QStringLiteral("trial-page"),
-                     QCoreApplication::translate("PhotoPrint", "There is nothing to try."));
+                     QCoreApplication::translate("Printypo", "There is nothing to try."));
 
     const Page &originalPage = document.pages.at(document.currentPage);
     TrialSheet sheet;
@@ -47,7 +46,7 @@ Result<TrialSheet> TrialSheetBuilder::build(const DocumentSnapshot &document,
     // zero" and turn every cell size below into infinity.
     if (!(shortSide > 0.0) || !std::isfinite(size.width()) || !std::isfinite(size.height()))
         return error(QStringLiteral("trial-paper"),
-                     QCoreApplication::translate("PhotoPrint", "The paper size is not valid."));
+                     QCoreApplication::translate("Printypo", "The paper size is not valid."));
     const double margin = std::min(10.0, shortSide * 0.1);
     const double gutter = std::min(8.0, shortSide * 0.08);
     const double cellWidth = (size.width() - 2.0 * margin - gutter) / 2.0;
@@ -57,9 +56,9 @@ Result<TrialSheet> TrialSheetBuilder::build(const DocumentSnapshot &document,
     // The guard stays anyway, as defence against a future margin change, and it
     // is what keeps the translated message in the catalogue.
     if (!(cellWidth > 0.0) || !(cellHeight > 0.0))
-        return error(QStringLiteral("trial-paper"),
-                     QCoreApplication::translate("PhotoPrint",
-                                                 "This paper is too small for the test sheet."));
+        return error(
+            QStringLiteral("trial-paper"),
+            QCoreApplication::translate("Printypo", "This paper is too small for the test sheet."));
     const double padding = std::min(4.0, std::min(cellWidth, cellHeight) * 0.15);
 
     for (int i = 0; i < unique.size(); ++i) {

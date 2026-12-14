@@ -33,7 +33,7 @@ namespace {
 
 QString uiText(const char *text, int count = -1)
 {
-    return QCoreApplication::translate("PhotoPrint", text, nullptr, count < 0 ? -1 : count);
+    return QCoreApplication::translate("Printypo", text, nullptr, count < 0 ? -1 : count);
 }
 
 constexpr int kBatchTab = 0;
@@ -59,7 +59,7 @@ double clampSetting(double value, double fallback, double low, double high)
     return std::clamp(value, low, high);
 }
 
-bool settingsEnabled() { return !qEnvironmentVariableIsSet("PHOTOPRINT_NO_SETTINGS"); }
+bool settingsEnabled() { return !qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS"); }
 
 /// The default align margin is the collage rule: 5 % of the short side, kept
 /// between 4 and 10 mm, so "auto align" and a template agree about a sane
@@ -152,7 +152,7 @@ void SheetPreview::setGuideState(CutGuides guides)
 
 QString SheetPreview::description() const
 {
-    return uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Preview")) + QStringLiteral(" · ") +
+    return uiText(QT_TRANSLATE_NOOP("Printypo", "Preview")) + QStringLiteral(" · ") +
            QString::number(m_rects.size());
 }
 
@@ -220,8 +220,8 @@ SheetToolsDialog::SheetToolsDialog(Mode mode, DocumentSnapshot document, int pag
     setAttribute(Qt::WA_WindowPropagation);
     setObjectName(QStringLiteral("sheetToolsDialog"));
     setWindowTitle(mode == Mode::Batch
-                       ? uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Print multiple copies"))
-                       : uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Arrange photos")));
+                       ? uiText(QT_TRANSLATE_NOOP("Printypo", "Print multiple copies"))
+                       : uiText(QT_TRANSLATE_NOOP("Printypo", "Arrange photos")));
     // The feedback panel below the tabs keeps Create, the warnings and the sheet
     // count in view at every system font size; the settings scroll on their own.
     setMinimumSize(760, 560);
@@ -234,13 +234,13 @@ SheetToolsDialog::SheetToolsDialog(Mode mode, DocumentSnapshot document, int pag
     m_tabs = new QTabWidget(this);
     m_tabs->setObjectName(QStringLiteral("sheetToolsTabs"));
     auto *previewColumn = new QVBoxLayout;
-    auto *previewTitle = new QLabel(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Preview")), this);
+    auto *previewTitle = new QLabel(uiText(QT_TRANSLATE_NOOP("Printypo", "Preview")), this);
     QFont titleFont = previewTitle->font();
     titleFont.setWeight(QFont::DemiBold);
     previewTitle->setFont(titleFont);
     previewColumn->addWidget(previewTitle);
     m_preview = new SheetPreview(this);
-    m_preview->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Preview")));
+    m_preview->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Preview")));
     previewColumn->addWidget(m_preview, 1);
     m_caption = new QLabel(this);
     m_caption->setObjectName(QStringLiteral("previewCaption"));
@@ -260,14 +260,14 @@ SheetToolsDialog::SheetToolsDialog(Mode mode, DocumentSnapshot document, int pag
     m_createButton->setObjectName(QStringLiteral("sheetCreateButton"));
     m_createButton->setDefault(true);
     buttons->button(QDialogButtonBox::Cancel)
-        ->setText(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Cancel")));
+        ->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "Cancel")));
     outer->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(m_createButton, &QPushButton::clicked, this, &SheetToolsDialog::accept);
     connect(m_tabs, &QTabWidget::currentChanged, this, [this](int index) {
         setWindowTitle(index == kBatchTab
-                           ? uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Print multiple copies"))
-                           : uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Arrange photos")));
+                           ? uiText(QT_TRANSLATE_NOOP("Printypo", "Print multiple copies"))
+                           : uiText(QT_TRANSLATE_NOOP("Printypo", "Arrange photos")));
         setCreateText();
         // The create state belongs to the active tab: switching must re-evaluate
         // that tab's inputs, not leave the other tab's answer in place.
@@ -301,7 +301,7 @@ void SheetToolsDialog::buildBatchTab()
     scroll->setWidget(page);
 
     auto *intro = new QLabel(
-        uiText(QT_TRANSLATE_NOOP("PhotoPrint", "The same photo many times, in a straight grid.")),
+        uiText(QT_TRANSLATE_NOOP("Printypo", "The same photo many times, in a straight grid.")),
         page);
     intro->setWordWrap(true);
     v->addWidget(intro);
@@ -312,21 +312,20 @@ void SheetToolsDialog::buildBatchTab()
     if (m_source) {
         const QString name = QFileInfo(m_source->sourcePath).fileName();
         const QFontMetrics metrics(sourceLabel->font());
-        sourceLabel->setText(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Photo: %1"))
+        sourceLabel->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "Photo: %1"))
                                  .arg(metrics.elidedText(name, Qt::ElideMiddle, 360)));
     } else {
-        sourceLabel->setText(
-            uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Select a photo to duplicate.")));
+        sourceLabel->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "Select a photo to duplicate.")));
     }
     v->addWidget(sourceLabel);
 
-    auto *placeGroup = new QGroupBox(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Placement")), page);
+    auto *placeGroup = new QGroupBox(uiText(QT_TRANSLATE_NOOP("Printypo", "Placement")), page);
     auto *placeLayout = new QVBoxLayout(placeGroup);
-    m_batchCurrent = new QRadioButton(
-        uiText(QT_TRANSLATE_NOOP("PhotoPrint", "On the current page")), placeGroup);
+    m_batchCurrent =
+        new QRadioButton(uiText(QT_TRANSLATE_NOOP("Printypo", "On the current page")), placeGroup);
     m_batchCurrent->setObjectName(QStringLiteral("batchPlaceCurrent"));
     m_batchNew =
-        new QRadioButton(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "On new pages")), placeGroup);
+        new QRadioButton(uiText(QT_TRANSLATE_NOOP("Printypo", "On new pages")), placeGroup);
     m_batchNew->setObjectName(QStringLiteral("batchPlaceNew"));
     m_batchPlaceNote = new QLabel(placeGroup);
     m_batchPlaceNote->setObjectName(QStringLiteral("batchPlaceNote"));
@@ -337,72 +336,70 @@ void SheetToolsDialog::buildBatchTab()
     placeLayout->addWidget(m_batchNew);
     v->addWidget(placeGroup);
 
-    auto *sizeGroup = new QGroupBox(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Size")), page);
+    auto *sizeGroup = new QGroupBox(uiText(QT_TRANSLATE_NOOP("Printypo", "Size")), page);
     auto *sizeForm = new QFormLayout(sizeGroup);
     m_batchPreset = new QComboBox(sizeGroup);
     m_batchPreset->setObjectName(QStringLiteral("batchPreset"));
-    m_batchPreset->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Size")));
+    m_batchPreset->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Size")));
     for (const SheetLayout::CopyPreset &preset : SheetLayout::copyPresets()) {
         m_batchPreset->addItem(
-            QCoreApplication::translate("PhotoPrint", preset.label.toUtf8().constData()),
-            preset.id);
+            QCoreApplication::translate("Printypo", preset.label.toUtf8().constData()), preset.id);
     }
-    m_batchPreset->addItem(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Custom size")), QString());
-    sizeForm->addRow(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Size")), m_batchPreset);
+    m_batchPreset->addItem(uiText(QT_TRANSLATE_NOOP("Printypo", "Custom size")), QString());
+    sizeForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Size")), m_batchPreset);
 
     m_batchWidthCm = new QDoubleSpinBox(sizeGroup);
     m_batchWidthCm->setObjectName(QStringLiteral("batchWidthCm"));
-    m_batchWidthCm->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Width")));
+    m_batchWidthCm->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Width")));
     m_batchHeightCm = new QDoubleSpinBox(sizeGroup);
     m_batchHeightCm->setObjectName(QStringLiteral("batchHeightCm"));
-    m_batchHeightCm->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Height")));
+    m_batchHeightCm->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Height")));
     for (QDoubleSpinBox *spin : {m_batchWidthCm, m_batchHeightCm}) {
         spin->setRange(SheetLayout::kMinCopyMm / 10.0, SheetLayout::kMaxCopyMm / 10.0);
         spin->setDecimals(1);
         spin->setSingleStep(0.1);
         spin->setSuffix(QStringLiteral(" cm"));
     }
-    sizeForm->addRow(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Width")), m_batchWidthCm);
-    sizeForm->addRow(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Height")), m_batchHeightCm);
-    m_batchSwap = new QPushButton(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Swap size")), sizeGroup);
+    sizeForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Width")), m_batchWidthCm);
+    sizeForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Height")), m_batchHeightCm);
+    m_batchSwap = new QPushButton(uiText(QT_TRANSLATE_NOOP("Printypo", "Swap size")), sizeGroup);
     m_batchSwap->setObjectName(QStringLiteral("batchSwap"));
-    m_batchSwap->setAccessibleName(
-        uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Swap width and height")));
+    m_batchSwap->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Swap width and height")));
     sizeForm->addRow(QString(), m_batchSwap);
 
     auto *sizeNote = new QLabel(
         uiText(QT_TRANSLATE_NOOP(
-            "PhotoPrint", "35 × 45 mm is the usual passport photo size. This tool only positions "
-                          "the copies; it does not check whether the photo meets the rules.")),
+            "Printypo", "35 × 45 mm is the usual passport photo size. This tool only positions "
+                        "the copies; it does not check whether the photo meets the rules.")),
         sizeGroup);
     sizeNote->setWordWrap(true);
     sizeNote->setProperty("secondary", true);
     sizeForm->addRow(sizeNote);
     v->addWidget(sizeGroup);
 
-    auto *layoutGroup = new QGroupBox(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Layout")), page);
+    auto *layoutGroup = new QGroupBox(uiText(QT_TRANSLATE_NOOP("Printypo", "Layout")), page);
     auto *layoutForm = new QFormLayout(layoutGroup);
     m_batchGutter = new QDoubleSpinBox(layoutGroup);
     m_batchGutter->setObjectName(QStringLiteral("batchGutter"));
-    m_batchGutter->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Gap")));
+    m_batchGutter->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Gap")));
     m_batchGutter->setRange(0.0, SheetLayout::kMaxGutterMm);
     m_batchGutter->setDecimals(1);
     m_batchGutter->setSingleStep(0.5);
     m_batchGutter->setSuffix(QStringLiteral(" mm"));
-    layoutForm->addRow(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Gap")), m_batchGutter);
+    layoutForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Gap")), m_batchGutter);
 
     m_batchMargin = new QDoubleSpinBox(layoutGroup);
     m_batchMargin->setObjectName(QStringLiteral("batchMargin"));
-    m_batchMargin->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Minimum margin")));
+    m_batchMargin->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Minimum margin")));
     m_batchMargin->setRange(SheetLayout::kMinMarginMm, SheetLayout::kMaxMarginMm);
     m_batchMargin->setDecimals(1);
     m_batchMargin->setSingleStep(0.5);
     m_batchMargin->setSuffix(QStringLiteral(" mm"));
-    layoutForm->addRow(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Minimum margin")), m_batchMargin);
+    layoutForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Minimum margin")), m_batchMargin);
 
     auto *marginHint = new QLabel(
-        uiText(QT_TRANSLATE_NOOP("PhotoPrint", "The printer does not print within 3 mm of the "
-                                               "paper edge, so the margin is at least 3.5 mm.")),
+        uiText(QT_TRANSLATE_NOOP("Printypo", "The printer does not print within 3 mm of the "
+                                             "paper edge, so the margin is at least 3.5 mm.")),
         layoutGroup);
     marginHint->setWordWrap(true);
     marginHint->setProperty("secondary", true);
@@ -413,28 +410,27 @@ void SheetToolsDialog::buildBatchTab()
     countLayout->setContentsMargins(0, 0, 0, 0);
     m_batchCount = new QSpinBox(countRow);
     m_batchCount->setObjectName(QStringLiteral("batchCount"));
-    m_batchCount->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Count")));
+    m_batchCount->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Count")));
     m_batchCount->setRange(1, SheetLayout::maxCount());
-    m_batchCount->setSuffix(QStringLiteral(" ") + uiText(QT_TRANSLATE_NOOP("PhotoPrint", "pcs")));
-    m_batchFill =
-        new QCheckBox(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "As many as fit")), countRow);
+    m_batchCount->setSuffix(QStringLiteral(" ") + uiText(QT_TRANSLATE_NOOP("Printypo", "pcs")));
+    m_batchFill = new QCheckBox(uiText(QT_TRANSLATE_NOOP("Printypo", "As many as fit")), countRow);
     m_batchFill->setObjectName(QStringLiteral("batchFill"));
     countLayout->addWidget(m_batchCount);
     countLayout->addWidget(m_batchFill);
     countLayout->addStretch(1);
-    layoutForm->addRow(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Count")), countRow);
+    layoutForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Count")), countRow);
     v->addWidget(layoutGroup);
 
-    auto *guideGroup = new QGroupBox(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Cut guides")), page);
+    auto *guideGroup = new QGroupBox(uiText(QT_TRANSLATE_NOOP("Printypo", "Cut guides")), page);
     auto *guideForm = new QFormLayout(guideGroup);
     m_batchGuides = new QComboBox(guideGroup);
     m_batchGuides->setObjectName(QStringLiteral("batchGuides"));
-    m_batchGuides->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Cut guides")));
-    m_batchGuides->addItem(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "None")), int(CutGuides::None));
-    m_batchGuides->addItem(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "On screen")),
+    m_batchGuides->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Cut guides")));
+    m_batchGuides->addItem(uiText(QT_TRANSLATE_NOOP("Printypo", "None")), int(CutGuides::None));
+    m_batchGuides->addItem(uiText(QT_TRANSLATE_NOOP("Printypo", "On screen")),
                            int(CutGuides::Screen));
-    m_batchGuides->addItem(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Print")), int(CutGuides::Print));
-    guideForm->addRow(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Cut guides")), m_batchGuides);
+    m_batchGuides->addItem(uiText(QT_TRANSLATE_NOOP("Printypo", "Print")), int(CutGuides::Print));
+    guideForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Cut guides")), m_batchGuides);
     m_batchGuideHint = new QLabel(guideGroup);
     m_batchGuideHint->setObjectName(QStringLiteral("batchGuideHint"));
     m_batchGuideHint->setWordWrap(true);
@@ -547,7 +543,7 @@ void SheetToolsDialog::buildBatchTab()
     connect(m_batchGuides, &QComboBox::currentIndexChanged, this, [this](int) { updateBatch(); });
     connect(m_batchCurrent, &QRadioButton::toggled, this, [this](bool) { updateBatch(); });
 
-    m_tabs->addTab(scroll, uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Print multiple copies")));
+    m_tabs->addTab(scroll, uiText(QT_TRANSLATE_NOOP("Printypo", "Print multiple copies")));
 }
 
 void SheetToolsDialog::buildAlignTab()
@@ -562,16 +558,14 @@ void SheetToolsDialog::buildAlignTab()
     scroll->setWidget(page);
 
     auto *intro = new QLabel(
-        uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Photos stay in their current order.")), page);
+        uiText(QT_TRANSLATE_NOOP("Printypo", "Photos stay in their current order.")), page);
     intro->setWordWrap(true);
     v->addWidget(intro);
 
     auto *modeRow = new QHBoxLayout;
-    m_alignGridMode =
-        new QRadioButton(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Into a grid")), page);
+    m_alignGridMode = new QRadioButton(uiText(QT_TRANSLATE_NOOP("Printypo", "Into a grid")), page);
     m_alignGridMode->setObjectName(QStringLiteral("alignGridMode"));
-    m_alignGapMode =
-        new QRadioButton(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Equalise gaps")), page);
+    m_alignGapMode = new QRadioButton(uiText(QT_TRANSLATE_NOOP("Printypo", "Equalise gaps")), page);
     m_alignGapMode->setObjectName(QStringLiteral("alignGapMode"));
     m_alignGridMode->setChecked(true);
     modeRow->addWidget(m_alignGridMode);
@@ -587,8 +581,8 @@ void SheetToolsDialog::buildAlignTab()
     auto *gridLayout = new QVBoxLayout(gridPage);
     gridLayout->setContentsMargins(0, 0, 0, 0);
     auto *gridHint = new QLabel(
-        uiText(QT_TRANSLATE_NOOP("PhotoPrint", "The photos go into equal cells. Each photo fills "
-                                               "its cell and the overflow is cropped.")),
+        uiText(QT_TRANSLATE_NOOP("Printypo", "The photos go into equal cells. Each photo fills "
+                                             "its cell and the overflow is cropped.")),
         gridPage);
     gridHint->setWordWrap(true);
     gridHint->setProperty("secondary", true);
@@ -597,35 +591,34 @@ void SheetToolsDialog::buildAlignTab()
     auto *gridForm = new QFormLayout;
     m_alignMargin = new QDoubleSpinBox(gridPage);
     m_alignMargin->setObjectName(QStringLiteral("alignMargin"));
-    m_alignMargin->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Outer margin")));
+    m_alignMargin->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Outer margin")));
     m_alignMargin->setRange(SheetLayout::kMinMarginMm, SheetLayout::kMaxMarginMm);
     m_alignMargin->setDecimals(1);
     m_alignMargin->setSingleStep(0.5);
     m_alignMargin->setSuffix(QStringLiteral(" mm"));
-    gridForm->addRow(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Outer margin")), m_alignMargin);
+    gridForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Outer margin")), m_alignMargin);
 
     m_alignGutter = new QDoubleSpinBox(gridPage);
     m_alignGutter->setObjectName(QStringLiteral("alignGutter"));
-    m_alignGutter->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Gap")));
+    m_alignGutter->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Gap")));
     m_alignGutter->setRange(0.0, SheetLayout::kMaxGutterMm);
     m_alignGutter->setDecimals(1);
     m_alignGutter->setSingleStep(0.5);
     m_alignGutter->setSuffix(QStringLiteral(" mm"));
-    gridForm->addRow(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Gap")), m_alignGutter);
+    gridForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Gap")), m_alignGutter);
 
     m_alignColumns = new QComboBox(gridPage);
     m_alignColumns->setObjectName(QStringLiteral("alignColumns"));
-    m_alignColumns->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Columns")));
-    gridForm->addRow(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Columns")), m_alignColumns);
+    m_alignColumns->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Columns")));
+    gridForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Columns")), m_alignColumns);
     gridLayout->addLayout(gridForm);
 
     m_alignFill =
-        new QCheckBox(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Show the whole photo")), gridPage);
+        new QCheckBox(uiText(QT_TRANSLATE_NOOP("Printypo", "Show the whole photo")), gridPage);
     m_alignFill->setObjectName(QStringLiteral("alignFill"));
     gridLayout->addWidget(m_alignFill);
     auto *fillHint = new QLabel(
-        uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Any space around the photo stays white.")),
-        gridPage);
+        uiText(QT_TRANSLATE_NOOP("Printypo", "Any space around the photo stays white.")), gridPage);
     fillHint->setWordWrap(true);
     fillHint->setProperty("secondary", true);
     gridLayout->addWidget(fillHint);
@@ -637,7 +630,7 @@ void SheetToolsDialog::buildAlignTab()
     gapLayout->setContentsMargins(0, 0, 0, 0);
     auto *gapHint = new QLabel(
         uiText(QT_TRANSLATE_NOOP(
-            "PhotoPrint", "The photos keep their size. The space between them becomes equal.")),
+            "Printypo", "The photos keep their size. The space between them becomes equal.")),
         gapPage);
     gapHint->setWordWrap(true);
     gapHint->setProperty("secondary", true);
@@ -646,23 +639,23 @@ void SheetToolsDialog::buildAlignTab()
     auto *gapForm = new QFormLayout;
     m_alignAxis = new QComboBox(gapPage);
     m_alignAxis->setObjectName(QStringLiteral("alignAxis"));
-    m_alignAxis->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Direction")));
-    m_alignAxis->addItem(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Side by side")),
+    m_alignAxis->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Direction")));
+    m_alignAxis->addItem(uiText(QT_TRANSLATE_NOOP("Printypo", "Side by side")),
                          int(SheetLayout::DistributeAxis::Horizontal));
-    m_alignAxis->addItem(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "One below the other")),
+    m_alignAxis->addItem(uiText(QT_TRANSLATE_NOOP("Printypo", "One below the other")),
                          int(SheetLayout::DistributeAxis::Vertical));
-    gapForm->addRow(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Direction")), m_alignAxis);
+    gapForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Direction")), m_alignAxis);
     m_alignGap = new QDoubleSpinBox(gapPage);
     m_alignGap->setObjectName(QStringLiteral("alignGap"));
-    m_alignGap->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Gap")));
+    m_alignGap->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Gap")));
     m_alignGap->setRange(0.0, SheetLayout::kMaxGutterMm);
     m_alignGap->setDecimals(1);
     m_alignGap->setSingleStep(0.5);
     m_alignGap->setSuffix(QStringLiteral(" mm"));
-    gapForm->addRow(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Gap")), m_alignGap);
+    gapForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Gap")), m_alignGap);
     gapLayout->addLayout(gapForm);
     auto *gapNote = new QLabel(
-        uiText(QT_TRANSLATE_NOOP("PhotoPrint", "If it does not fit, the program shrinks the gap.")),
+        uiText(QT_TRANSLATE_NOOP("Printypo", "If it does not fit, the program shrinks the gap.")),
         gapPage);
     gapNote->setWordWrap(true);
     gapNote->setProperty("secondary", true);
@@ -722,7 +715,7 @@ void SheetToolsDialog::buildAlignTab()
     connect(m_alignAxis, &QComboBox::currentIndexChanged, this, [this](int) { updateAlign(); });
     connect(m_alignGap, &QDoubleSpinBox::valueChanged, this, [this](double) { updateAlign(); });
 
-    m_tabs->addTab(scroll, uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Arrange photos")));
+    m_tabs->addTab(scroll, uiText(QT_TRANSLATE_NOOP("Printypo", "Arrange photos")));
 }
 
 SheetLayout::BatchSpec SheetToolsDialog::batchSpec() const
@@ -799,7 +792,7 @@ void SheetToolsDialog::buildFeedback()
     auto *summaryRow = new QHBoxLayout;
     m_summary = new QLabel(m_feedback);
     m_summary->setObjectName(QStringLiteral("sheetSummary"));
-    m_summary->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Summary")));
+    m_summary->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Summary")));
     m_summary->setWordWrap(true);
     QFont summaryFont = m_summary->font();
     summaryFont.setWeight(QFont::DemiBold);
@@ -808,7 +801,7 @@ void SheetToolsDialog::buildFeedback()
 
     m_prevPage = new QPushButton(QStringLiteral("‹"), m_feedback);
     m_prevPage->setObjectName(QStringLiteral("sheetPrevPage"));
-    m_prevPage->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Previous sheet")));
+    m_prevPage->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Previous sheet")));
     m_prevPage->setFixedWidth(30);
     summaryRow->addWidget(m_prevPage);
     m_pageLabel = new QLabel(m_feedback);
@@ -816,14 +809,14 @@ void SheetToolsDialog::buildFeedback()
     summaryRow->addWidget(m_pageLabel);
     m_nextPage = new QPushButton(QStringLiteral("›"), m_feedback);
     m_nextPage->setObjectName(QStringLiteral("sheetNextPage"));
-    m_nextPage->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Next sheet")));
+    m_nextPage->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Next sheet")));
     m_nextPage->setFixedWidth(30);
     summaryRow->addWidget(m_nextPage);
     feedbackLayout->addLayout(summaryRow);
 
     m_warning = new QLabel(m_feedback);
     m_warning->setObjectName(QStringLiteral("sheetWarning"));
-    m_warning->setAccessibleName(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Warning")));
+    m_warning->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Warning")));
     m_warning->setWordWrap(true);
     m_warning->setProperty("warning", true);
     m_warning->setVisible(false);
@@ -838,7 +831,7 @@ void SheetToolsDialog::buildFeedback()
 
     m_exactNote = new QLabel(
         uiText(QT_TRANSLATE_NOOP(
-            "PhotoPrint", "The copies print at exactly the chosen size, with no enlargement.")),
+            "Printypo", "The copies print at exactly the chosen size, with no enlargement.")),
         m_feedback);
     m_exactNote->setObjectName(QStringLiteral("sheetExactSizeNote"));
     m_exactNote->setWordWrap(true);
@@ -886,7 +879,7 @@ void SheetToolsDialog::updatePageNavigation()
     if (!multiple)
         return;
     m_previewPage = std::clamp(m_previewPage, 0, m_batchGrid->pageCount() - 1);
-    m_pageLabel->setText(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "%1/%2 sheet"))
+    m_pageLabel->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "%1/%2 sheet"))
                              .arg(m_previewPage + 1)
                              .arg(m_batchGrid->pageCount()));
     m_prevPage->setEnabled(m_previewPage > 0);
@@ -940,24 +933,24 @@ void SheetToolsDialog::updateBatch()
     if (m_batchGuideHint) {
         m_batchGuideHint->setText(
             guideValue == int(CutGuides::Print)
-                ? uiText(QT_TRANSLATE_NOOP("PhotoPrint",
+                ? uiText(QT_TRANSLATE_NOOP("Printypo",
                                            "It also appears on the print; the cut runs along the "
                                            "line's centre, and printing asks for confirmation."))
                 : (guideValue == int(CutGuides::Screen)
                        ? uiText(QT_TRANSLATE_NOOP(
-                             "PhotoPrint",
+                             "Printypo",
                              "It is visible on screen only and does not reach the print."))
                        : uiText(QT_TRANSLATE_NOOP(
-                             "PhotoPrint", "There is no cut guide on screen or on the print."))));
+                             "Printypo", "There is no cut guide on screen or on the print."))));
     }
 
     if (m_pageIndex < 0 || m_pageIndex >= m_document.pages.size() || !m_source) {
-        refuse(m_source ? uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Invalid paper size."))
-                        : uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Select a photo to duplicate.")));
+        refuse(m_source ? uiText(QT_TRANSLATE_NOOP("Printypo", "Invalid paper size."))
+                        : uiText(QT_TRANSLATE_NOOP("Printypo", "Select a photo to duplicate.")));
         return;
     }
     if (!m_sourceReadable) {
-        refuse(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "The selected photo cannot be read.")));
+        refuse(uiText(QT_TRANSLATE_NOOP("Printypo", "The selected photo cannot be read.")));
         return;
     }
 
@@ -977,10 +970,10 @@ void SheetToolsDialog::updateBatch()
     }
 
     QString summary =
-        uiText(QT_TRANSLATE_NOOP("PhotoPrint", "%n copy fits on one sheet."), chosen.perPage);
+        uiText(QT_TRANSLATE_NOOP("Printypo", "%n copy fits on one sheet."), chosen.perPage);
     if (chosen.pageCount() > 1)
         summary += QLatin1Char(' ') +
-                   uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Goes on %n sheet."), chosen.pageCount());
+                   uiText(QT_TRANSLATE_NOOP("Printypo", "Goes on %n sheet."), chosen.pageCount());
     // A full sheet of very small copies hits the per-page cap: "as many as fit"
     // then means the cap, and the summary has to say which number stopped it.
     // The shaped block of a single sheet is not the raw capacity, so count the
@@ -995,12 +988,12 @@ void SheetToolsDialog::updateBatch()
                                    : 0;
     if (spec.fillPage && rawCapacity > chosen.perPage) {
         summary += QLatin1Char(' ') +
-                   uiText(QT_TRANSLATE_NOOP("PhotoPrint", "At most %1 copies go on one sheet."))
+                   uiText(QT_TRANSLATE_NOOP("Printypo", "At most %1 copies go on one sheet."))
                        .arg(chosen.perPage);
     }
     if (!spec.fillPage && spec.count >= SheetLayout::maxCount()) {
         summary += QLatin1Char(' ') +
-                   uiText(QT_TRANSLATE_NOOP("PhotoPrint", "At most %1 copies can be made at once."))
+                   uiText(QT_TRANSLATE_NOOP("Printypo", "At most %1 copies can be made at once."))
                        .arg(SheetLayout::maxCount());
     }
     m_summaryText = summary;
@@ -1008,26 +1001,26 @@ void SheetToolsDialog::updateBatch()
     QStringList warnings;
     if (m_source && std::abs(m_source->angleDeg) > 1e-9) {
         warnings << uiText(QT_TRANSLATE_NOOP(
-            "PhotoPrint",
+            "Printypo",
             "The selected photo is rotated. The copies are placed upright in the grid."));
     }
     if (chosen.minVisible < 0.6)
         warnings << uiText(
-            QT_TRANSLATE_NOOP("PhotoPrint", "The edges of the selected photo will be cropped."));
+            QT_TRANSLATE_NOOP("Printypo", "The edges of the selected photo will be cropped."));
     if (guideValue == int(CutGuides::Print) && chosen.marginMm < 5.0) {
         warnings << uiText(QT_TRANSLATE_NOOP(
-            "PhotoPrint", "With a margin this tight the printer may cut off the outer cut guide."));
+            "Printypo", "With a margin this tight the printer may cut off the outer cut guide."));
     }
     if (!m_batchNew->isChecked() && page.hasLayout()) {
         warnings << uiText(QT_TRANSLATE_NOOP(
-            "PhotoPrint",
+            "Printypo",
             "The page's layout is removed and the copies are placed freely on the page."));
     }
     const CutGuides guideChoice = static_cast<CutGuides>(guideValue);
     if (!m_batchNew->isChecked() && page.cutGuides != guideChoice) {
         // The chosen guide state is written to the target page as part of the
         // same edit. Say so before the user presses Create.
-        warnings << uiText(QT_TRANSLATE_NOOP("PhotoPrint",
+        warnings << uiText(QT_TRANSLATE_NOOP("Printypo",
                                              "The page's cut guide setting changes too: %1."))
                         .arg(m_batchGuides->currentText());
     }
@@ -1037,14 +1030,14 @@ void SheetToolsDialog::updateBatch()
         m_batchPlaceNote->clear();
     else if (!page.frames.isEmpty())
         m_batchPlaceNote->setText(
-            uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Replaces %n photo"), page.frames.size()));
+            uiText(QT_TRANSLATE_NOOP("Printypo", "Replaces %n photo"), page.frames.size()));
     else
         m_batchPlaceNote->clear();
 
     m_note->setText(
         chosen.pageCount() > 1
             ? uiText(QT_TRANSLATE_NOOP(
-                  "PhotoPrint",
+                  "Printypo",
                   "The remainder fills from the first cells, so the sheets can be cut together."))
             : QString());
     m_note->setVisible(chosen.pageCount() > 1);
@@ -1087,7 +1080,7 @@ void SheetToolsDialog::updateAlign()
     };
 
     if (m_pageIndex < 0 || m_pageIndex >= m_document.pages.size()) {
-        refuse(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "There is no photo on this page.")));
+        refuse(uiText(QT_TRANSLATE_NOOP("Printypo", "There is no photo on this page.")));
         return;
     }
     const Page &page = m_document.pages.at(m_pageIndex);
@@ -1100,7 +1093,7 @@ void SheetToolsDialog::updateAlign()
         const int previous = m_alignColumns->currentData().toInt();
         const QSignalBlocker blocker(m_alignColumns);
         m_alignColumns->clear();
-        m_alignColumns->addItem(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Automatic")), 0);
+        m_alignColumns->addItem(uiText(QT_TRANSLATE_NOOP("Printypo", "Automatic")), 0);
         for (int columns = 1; columns <= count; ++columns)
             m_alignColumns->addItem(QString::number(columns), columns);
         const int index = m_alignColumns->findData(previous);
@@ -1109,11 +1102,11 @@ void SheetToolsDialog::updateAlign()
 
     if (page.hasLayout()) {
         refuse(uiText(QT_TRANSLATE_NOOP(
-            "PhotoPrint", "This page has a layout. Remove the layout to arrange the photos.")));
+            "Printypo", "This page has a layout. Remove the layout to arrange the photos.")));
         return;
     }
     if (count == 0) {
-        refuse(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "There is no photo on this page.")));
+        refuse(uiText(QT_TRANSLATE_NOOP("Printypo", "There is no photo on this page.")));
         return;
     }
 
@@ -1135,20 +1128,20 @@ void SheetToolsDialog::updateAlign()
         m_alignValid = true;
         if (count == 1) {
             m_summaryText = uiText(QT_TRANSLATE_NOOP(
-                "PhotoPrint",
+                "Printypo",
                 "There is one photo on the page. It is only centred; its size does not change."));
         } else {
             const auto &grid = *m_alignPlan;
-            m_summaryText = uiText(QT_TRANSLATE_NOOP("PhotoPrint", "%n photo in a %1 × %2 grid. "
-                                                                   "Each cell is %3 × %4 mm."),
+            m_summaryText = uiText(QT_TRANSLATE_NOOP("Printypo", "%n photo in a %1 × %2 grid. "
+                                                                 "Each cell is %3 × %4 mm."),
                                    count)
                                 .arg(grid.columns)
                                 .arg(grid.rows)
                                 .arg(mmText(grid.cellWidthMm), mmText(grid.cellHeightMm));
             if (spec.fill && grid.minVisible < 0.5) {
                 m_warningText = uiText(QT_TRANSLATE_NOOP(
-                    "PhotoPrint", "The grid crops more than half of some photos. "
-                                  "Select \"Show the whole photo\" or \"Equalise gaps\"."));
+                    "Printypo", "The grid crops more than half of some photos. "
+                                "Select \"Show the whole photo\" or \"Equalise gaps\"."));
             }
         }
     } else {
@@ -1168,17 +1161,17 @@ void SheetToolsDialog::updateAlign()
         m_alignValid = true;
         if (count == 1) {
             m_summaryText = uiText(QT_TRANSLATE_NOOP(
-                "PhotoPrint",
+                "Printypo",
                 "There is one photo on the page. It is only centred; its size does not change."));
         } else {
             m_summaryText =
-                uiText(QT_TRANSLATE_NOOP("PhotoPrint", "%n photo, %1 mm gap. The margin is %2 mm."),
+                uiText(QT_TRANSLATE_NOOP("Printypo", "%n photo, %1 mm gap. The margin is %2 mm."),
                        count)
                     .arg(mmText(m_distributePlan->gapMm), mmText(m_distributePlan->startMm));
             if (m_distributePlan->gapMm < m_distributePlan->requestedGapMm) {
-                m_warningText = uiText(QT_TRANSLATE_NOOP("PhotoPrint",
-                                                         "The gap became %1 mm so the photos fit."))
-                                    .arg(mmText(m_distributePlan->gapMm));
+                m_warningText =
+                    uiText(QT_TRANSLATE_NOOP("Printypo", "The gap became %1 mm so the photos fit."))
+                        .arg(mmText(m_distributePlan->gapMm));
             }
         }
     }
@@ -1222,11 +1215,11 @@ void SheetToolsDialog::updatePreview()
         m_preview->setRects(rects, images);
         m_preview->setGuideState(static_cast<CutGuides>(m_batchGuides->currentData().toInt()));
         const QString margins =
-            uiText(QT_TRANSLATE_NOOP("PhotoPrint",
-                                     "Margins: %1 mm at the sides, %2 mm top and bottom."))
+            uiText(
+                QT_TRANSLATE_NOOP("Printypo", "Margins: %1 mm at the sides, %2 mm top and bottom."))
                 .arg(mmText(grid.leftMarginMm), mmText(grid.topMarginMm));
         m_caption->setText(margins + QLatin1Char('\n') +
-                           uiText(QT_TRANSLATE_NOOP("PhotoPrint", "The preview is approximate")));
+                           uiText(QT_TRANSLATE_NOOP("Printypo", "The preview is approximate")));
         return;
     }
 
@@ -1248,7 +1241,7 @@ void SheetToolsDialog::updatePreview()
     m_preview->setSheetMm(SheetLayout::sheetOf(page));
     m_preview->setRects(rects, images);
     m_preview->setGuideState(page.cutGuides);
-    m_caption->setText(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "The preview is approximate")));
+    m_caption->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "The preview is approximate")));
 }
 
 void SheetToolsDialog::setCreateText()
@@ -1256,15 +1249,15 @@ void SheetToolsDialog::setCreateText()
     if (!m_createButton)
         return;
     if (m_tabs->currentIndex() != kBatchTab) {
-        m_createButton->setText(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Arrange")));
+        m_createButton->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "Arrange")));
         return;
     }
     if (m_batchGrid && m_batchGrid->pageCount() > 1) {
         // The action itself names how many sheets it will add or replace.
         m_createButton->setText(
-            uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Create (%n sheet)"), m_batchGrid->pageCount()));
+            uiText(QT_TRANSLATE_NOOP("Printypo", "Create (%n sheet)"), m_batchGrid->pageCount()));
     } else {
-        m_createButton->setText(uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Create")));
+        m_createButton->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "Create")));
     }
 }
 
@@ -1290,7 +1283,7 @@ bool SheetToolsDialog::buildBatchEdit(ApplyLayoutEdit *out)
     }
 
     ApplyLayoutEdit edit;
-    edit.actionText = uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Print multiple copies"));
+    edit.actionText = uiText(QT_TRANSLATE_NOOP("Printypo", "Print multiple copies"));
     edit.insertIndex = m_pageIndex + 1;
     if (m_batchNew->isChecked()) {
         for (const Page &page : generated)
@@ -1342,7 +1335,7 @@ bool SheetToolsDialog::buildAlignEdit(ApplyLayoutEdit *out)
     change.pageIndex = m_pageIndex;
     change.frames = frames;
     edit.pages.append(change);
-    edit.actionText = uiText(QT_TRANSLATE_NOOP("PhotoPrint", "Arrange photos"));
+    edit.actionText = uiText(QT_TRANSLATE_NOOP("Printypo", "Arrange photos"));
     edit.selectPage = m_pageIndex;
     *out = edit;
     return true;

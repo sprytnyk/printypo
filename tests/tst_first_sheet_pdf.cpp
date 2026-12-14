@@ -21,12 +21,12 @@ using namespace pp;
 namespace {
 
 const QString kRealPhoto =
-    qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO", QStringLiteral("/tmp/photoprint-test-photo.jpg"));
+    qEnvironmentVariable("PRINTYPO_TEST_PHOTO", QStringLiteral("/tmp/printypo-test-photo.jpg"));
 
 QString evidenceDir()
 {
-#ifdef PHOTOPRINT_EVIDENCE_DIR
-    const QString dir = QStringLiteral(PHOTOPRINT_EVIDENCE_DIR);
+#ifdef PRINTYPO_EVIDENCE_DIR
+    const QString dir = QStringLiteral(PRINTYPO_EVIDENCE_DIR);
 #else
     const QString dir = QDir::currentPath() + QStringLiteral("/build/evidence");
 #endif

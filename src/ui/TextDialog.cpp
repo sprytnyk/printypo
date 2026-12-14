@@ -52,8 +52,8 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
     : QDialog(parent), m_item(item)
 {
     setObjectName(QStringLiteral("textDialog"));
-    setWindowTitle(editing ? QCoreApplication::translate("PhotoPrint", "Edit text")
-                           : QCoreApplication::translate("PhotoPrint", "Text on the page"));
+    setWindowTitle(editing ? QCoreApplication::translate("Printypo", "Edit text")
+                           : QCoreApplication::translate("Printypo", "Text on the page"));
     setModal(true);
     // The height follows the content, so a 1.35x system font grows the dialog
     // instead of squeezing the preview.
@@ -61,7 +61,7 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
 
     auto *layout = new QVBoxLayout(this);
 
-    auto *textLabel = new QLabel(QCoreApplication::translate("PhotoPrint", "The text"), this);
+    auto *textLabel = new QLabel(QCoreApplication::translate("Printypo", "The text"), this);
     textLabel->setWordWrap(true);
     layout->addWidget(textLabel);
 
@@ -76,7 +76,7 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
     layout->addWidget(m_editor);
 
     auto *textHint = new QLabel(
-        QCoreApplication::translate("PhotoPrint", "Type the text. Press Enter for a new line."),
+        QCoreApplication::translate("Printypo", "Type the text. Press Enter for a new line."),
         this);
     textHint->setWordWrap(true);
     textHint->setObjectName(QStringLiteral("textDialogHint"));
@@ -91,7 +91,7 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
 
     m_fontCombo = new QFontComboBox(this);
     m_fontCombo->setObjectName(QStringLiteral("textDialogFontCombo"));
-    m_fontCombo->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Font"));
+    m_fontCombo->setAccessibleName(QCoreApplication::translate("Printypo", "Font"));
     // A font family is picked from the installed list, not typed.
     m_fontCombo->setEditable(false);
     m_fontCombo->setInsertPolicy(QComboBox::NoInsert);
@@ -106,27 +106,27 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
         m_requestedFamily = family;
     }
     m_fontCombo->setCurrentFont(QFont(family));
-    form->addRow(QCoreApplication::translate("PhotoPrint", "Font"), m_fontCombo);
+    form->addRow(QCoreApplication::translate("Printypo", "Font"), m_fontCombo);
 
     m_sizeSpin = new QDoubleSpinBox(this);
     m_sizeSpin->setObjectName(QStringLiteral("textDialogSizeSpin"));
-    m_sizeSpin->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Font size"));
+    m_sizeSpin->setAccessibleName(QCoreApplication::translate("Printypo", "Font size"));
     m_sizeSpin->setDecimals(1);
     m_sizeSpin->setRange(kMinFontPt, kMaxFontPt);
     m_sizeSpin->setSingleStep(1.0);
     m_sizeSpin->setSuffix(QStringLiteral(" pt"));
     m_sizeSpin->setValue(std::clamp(item.fontPt, kMinFontPt, kMaxFontPt));
-    form->addRow(QCoreApplication::translate("PhotoPrint", "Font size"), m_sizeSpin);
+    form->addRow(QCoreApplication::translate("Printypo", "Font size"), m_sizeSpin);
 
     m_spacingSpin = new QDoubleSpinBox(this);
     m_spacingSpin->setObjectName(QStringLiteral("textDialogSpacingSpin"));
-    m_spacingSpin->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Line spacing"));
+    m_spacingSpin->setAccessibleName(QCoreApplication::translate("Printypo", "Line spacing"));
     m_spacingSpin->setDecimals(0);
     m_spacingSpin->setRange(kMinLineSpacing * 100.0, kMaxLineSpacing * 100.0);
     m_spacingSpin->setSingleStep(5.0);
     m_spacingSpin->setSuffix(QStringLiteral(" %"));
     m_spacingSpin->setValue(std::clamp(item.lineSpacing, kMinLineSpacing, kMaxLineSpacing) * 100.0);
-    form->addRow(QCoreApplication::translate("PhotoPrint", "Line spacing"), m_spacingSpin);
+    form->addRow(QCoreApplication::translate("Printypo", "Line spacing"), m_spacingSpin);
 
     auto *angle = new QDoubleSpinBox(this);
     angle->setObjectName(QStringLiteral("textDialogAngleSpin"));
@@ -134,7 +134,7 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
     angle->setDecimals(1);
     angle->setSuffix(QStringLiteral("°"));
     angle->setValue(item.angleDeg);
-    form->addRow(QCoreApplication::translate("PhotoPrint", "Rotation"), angle);
+    form->addRow(QCoreApplication::translate("Printypo", "Rotation"), angle);
     connect(angle, &QDoubleSpinBox::valueChanged, this, [this](double degrees) {
         m_item.angleDeg = degrees;
         updatePreview();
@@ -145,21 +145,20 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
     opacity->setRange(0, 100);
     opacity->setSuffix(QStringLiteral(" %"));
     opacity->setValue(item.opacity);
-    form->addRow(QCoreApplication::translate("PhotoPrint", "Opacity"), opacity);
+    form->addRow(QCoreApplication::translate("Printypo", "Opacity"), opacity);
     connect(opacity, &QSpinBox::valueChanged, this, [this](int value) {
         m_item.opacity = value;
         updatePreview();
     });
 
-    const QString outlineLabel = QCoreApplication::translate("PhotoPrint", "Text outline");
+    const QString outlineLabel = QCoreApplication::translate("Printypo", "Text outline");
     m_outlineCombo = new QComboBox(this);
     m_outlineCombo->setObjectName(QStringLiteral("textDialogOutlineCombo"));
     m_outlineCombo->setAccessibleName(outlineLabel);
-    m_outlineCombo->addItem(QCoreApplication::translate("PhotoPrint", "Automatic"),
+    m_outlineCombo->addItem(QCoreApplication::translate("Printypo", "Automatic"),
                             int(TextOutline::Auto));
-    m_outlineCombo->addItem(QCoreApplication::translate("PhotoPrint", "Off"),
-                            int(TextOutline::Off));
-    m_outlineCombo->addItem(QCoreApplication::translate("PhotoPrint", "On"), int(TextOutline::On));
+    m_outlineCombo->addItem(QCoreApplication::translate("Printypo", "Off"), int(TextOutline::Off));
+    m_outlineCombo->addItem(QCoreApplication::translate("Printypo", "On"), int(TextOutline::On));
     m_outlineCombo->setCurrentIndex(std::max(0, m_outlineCombo->findData(int(item.outline))));
     form->addRow(outlineLabel, m_outlineCombo);
     layout->addLayout(form);
@@ -179,11 +178,11 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
         return button;
     };
     m_boldButton = makeToggle(QStringLiteral("B"), QStringLiteral("textDialogBoldButton"),
-                              QCoreApplication::translate("PhotoPrint", "Bold"));
+                              QCoreApplication::translate("Printypo", "Bold"));
     m_italicButton = makeToggle(QStringLiteral("I"), QStringLiteral("textDialogItalicButton"),
-                                QCoreApplication::translate("PhotoPrint", "Italic"));
+                                QCoreApplication::translate("Printypo", "Italic"));
     m_underlineButton = makeToggle(QStringLiteral("U"), QStringLiteral("textDialogUnderlineButton"),
-                                   QCoreApplication::translate("PhotoPrint", "Underlined"));
+                                   QCoreApplication::translate("Printypo", "Underlined"));
     m_boldButton->setChecked(item.bold);
     m_italicButton->setChecked(item.italic);
     m_underlineButton->setChecked(item.underline);
@@ -195,32 +194,31 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
     // A labelled combo, not three chevrons: the words say what the control does.
     m_alignCombo = new QComboBox(this);
     m_alignCombo->setObjectName(QStringLiteral("textDialogAlignCombo"));
-    m_alignCombo->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Alignment"));
-    m_alignCombo->addItem(QCoreApplication::translate("PhotoPrint", "Left"), int(TextAlign::Left));
-    m_alignCombo->addItem(QCoreApplication::translate("PhotoPrint", "Centre"),
+    m_alignCombo->setAccessibleName(QCoreApplication::translate("Printypo", "Alignment"));
+    m_alignCombo->addItem(QCoreApplication::translate("Printypo", "Left"), int(TextAlign::Left));
+    m_alignCombo->addItem(QCoreApplication::translate("Printypo", "Centre"),
                           int(TextAlign::Center));
-    m_alignCombo->addItem(QCoreApplication::translate("PhotoPrint", "Right"),
-                          int(TextAlign::Right));
+    m_alignCombo->addItem(QCoreApplication::translate("Printypo", "Right"), int(TextAlign::Right));
     m_alignCombo->setMinimumWidth(96);
     styleRow->addWidget(m_alignCombo);
     styleRow->addStretch(1);
 
     m_colorButton = new QPushButton(this);
     m_colorButton->setObjectName(QStringLiteral("textDialogColorButton"));
-    m_colorButton->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Colour"));
+    m_colorButton->setAccessibleName(QCoreApplication::translate("Printypo", "Colour"));
     m_colorButton->setToolTip(
-        QCoreApplication::translate("PhotoPrint", "Choose a colour for the text."));
+        QCoreApplication::translate("Printypo", "Choose a colour for the text."));
     m_colorButton->setIcon(colourSwatch(item.color));
     m_colorButton->setFixedSize(40, 30);
     styleRow->addWidget(m_colorButton);
     layout->addLayout(styleRow);
 
-    auto *previewLabel = new QLabel(QCoreApplication::translate("PhotoPrint", "Preview"), this);
+    auto *previewLabel = new QLabel(QCoreApplication::translate("Printypo", "Preview"), this);
     previewLabel->setWordWrap(true);
     layout->addWidget(previewLabel);
     m_preview = new QLabel(this);
     m_preview->setObjectName(QStringLiteral("textDialogPreview"));
-    m_preview->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Preview"));
+    m_preview->setAccessibleName(QCoreApplication::translate("Printypo", "Preview"));
     m_preview->setFixedSize(400, 120);
     m_preview->setAlignment(Qt::AlignCenter);
     m_preview->setFrameShape(QFrame::StyledPanel);
@@ -230,7 +228,7 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
     m_fontHint->setObjectName(QStringLiteral("textDialogFontHint"));
     m_fontHint->setWordWrap(true);
     m_fontHint->setText(QCoreApplication::translate(
-        "PhotoPrint",
+        "Printypo",
         "This font is not installed on this computer. The system font is shown instead."));
     layout->addWidget(m_fontHint);
 
@@ -238,14 +236,13 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
     m_emptyHint->setObjectName(QStringLiteral("textDialogEmptyHint"));
     m_emptyHint->setWordWrap(true);
     m_emptyHint->setText(
-        QCoreApplication::translate("PhotoPrint", "Type at least one visible character."));
+        QCoreApplication::translate("Printypo", "Type at least one visible character."));
     layout->addWidget(m_emptyHint);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-    buttons->button(QDialogButtonBox::Ok)
-        ->setText(QCoreApplication::translate("PhotoPrint", "Done"));
+    buttons->button(QDialogButtonBox::Ok)->setText(QCoreApplication::translate("Printypo", "Done"));
     buttons->button(QDialogButtonBox::Cancel)
-        ->setText(QCoreApplication::translate("PhotoPrint", "Cancel"));
+        ->setText(QCoreApplication::translate("Printypo", "Cancel"));
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::accepted, this, &TextDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &TextDialog::reject);
@@ -323,8 +320,8 @@ void TextDialog::syncStyleButtons()
 
 void TextDialog::chooseColor()
 {
-    const QColor picked = QColorDialog::getColor(
-        QColor::fromRgba(m_item.color), this, QCoreApplication::translate("PhotoPrint", "Colour"));
+    const QColor picked = QColorDialog::getColor(QColor::fromRgba(m_item.color), this,
+                                                 QCoreApplication::translate("Printypo", "Colour"));
     if (!picked.isValid())
         return;
     m_item.color = 0xff000000u | (picked.rgb() & 0x00ffffffu);

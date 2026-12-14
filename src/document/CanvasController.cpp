@@ -49,24 +49,22 @@ Result<void> validateSlotState(const QList<Slot> &slotValues, const QList<Frame>
     if (!(SlotGeometry::sanitiseStyle(style) == style)) {
         return error(QStringLiteral("layout-slot-style"),
                      QCoreApplication::translate(
-                         "PhotoPrint", "The margin, gap or corner radius value is invalid."));
+                         "Printypo", "The margin, gap or corner radius value is invalid."));
     }
     if (slotValues.size() > SlotGeometry::kMaxSlotsPerPage) {
-        return error(
-            QStringLiteral("layout-slot-cap"),
-            QCoreApplication::translate("PhotoPrint", "A page can hold at most 12 slots."));
+        return error(QStringLiteral("layout-slot-cap"),
+                     QCoreApplication::translate("Printypo", "A page can hold at most 12 slots."));
     }
     QSet<QString> slotIds;
     for (const Slot &slot : slotValues) {
         if (slot.id.isEmpty() || slotIds.contains(slot.id)) {
-            return error(QStringLiteral("layout-slot-id"),
-                         QCoreApplication::translate("PhotoPrint",
-                                                     "A slot identifier is empty or repeated."));
+            return error(
+                QStringLiteral("layout-slot-id"),
+                QCoreApplication::translate("Printypo", "A slot identifier is empty or repeated."));
         }
         if (!SlotGeometry::unitRectIsValid(slot.unitRect)) {
-            return error(
-                QStringLiteral("layout-slot-unit"),
-                QCoreApplication::translate("PhotoPrint", "A slot falls outside the page."));
+            return error(QStringLiteral("layout-slot-unit"),
+                         QCoreApplication::translate("Printypo", "A slot falls outside the page."));
         }
         slotIds.insert(slot.id);
     }
@@ -77,12 +75,12 @@ Result<void> validateSlotState(const QList<Slot> &slotValues, const QList<Frame>
         if (!slotIds.contains(frame.slotId)) {
             return error(QStringLiteral("layout-slot-dangling"),
                          QCoreApplication::translate(
-                             "PhotoPrint", "A photo refers to a slot that does not exist."));
+                             "Printypo", "A photo refers to a slot that does not exist."));
         }
         if (assigned.contains(frame.slotId)) {
-            return error(QStringLiteral("layout-slot-duplicate"),
-                         QCoreApplication::translate("PhotoPrint",
-                                                     "Two photos cannot occupy the same slot."));
+            return error(
+                QStringLiteral("layout-slot-duplicate"),
+                QCoreApplication::translate("Printypo", "Two photos cannot occupy the same slot."));
         }
         assigned.insert(frame.slotId);
     }
@@ -97,11 +95,11 @@ Result<void> validateLayoutEdit(const DocumentSnapshot &document, const ApplyLay
     for (const PageLayout &change : edit.pages) {
         if (change.pageIndex < 0 || change.pageIndex >= document.pages.size()) {
             return error(QStringLiteral("layout-page-index"),
-                         QCoreApplication::translate("PhotoPrint", "Invalid page number."));
+                         QCoreApplication::translate("Printypo", "Invalid page number."));
         }
         if (touched.contains(change.pageIndex)) {
             return error(QStringLiteral("layout-page-duplicate"),
-                         QCoreApplication::translate("PhotoPrint",
+                         QCoreApplication::translate("Printypo",
                                                      "A page can appear only once in the change."));
         }
         touched.insert(change.pageIndex);
@@ -125,30 +123,29 @@ Result<void> validateLayoutEdit(const DocumentSnapshot &document, const ApplyLay
     for (const Page &page : edit.newPages) {
         if (page.id.isEmpty()) {
             return error(QStringLiteral("layout-page-id"),
-                         QCoreApplication::translate("PhotoPrint", "The page id cannot be empty."));
+                         QCoreApplication::translate("Printypo", "The page id cannot be empty."));
         }
         if (pageIds.contains(page.id)) {
-            return error(
-                QStringLiteral("layout-page-id"),
-                QCoreApplication::translate("PhotoPrint", "A new page id already exists."));
+            return error(QStringLiteral("layout-page-id"),
+                         QCoreApplication::translate("Printypo", "A new page id already exists."));
         }
         if (newIds.contains(page.id)) {
             return error(
                 QStringLiteral("layout-page-id"),
-                QCoreApplication::translate("PhotoPrint", "Two new pages have the same id."));
+                QCoreApplication::translate("Printypo", "Two new pages have the same id."));
         }
         newIds.insert(page.id);
     }
 
     if (edit.insertIndex < -1 || edit.insertIndex > document.pages.size()) {
         return error(QStringLiteral("layout-insert-index"),
-                     QCoreApplication::translate("PhotoPrint", "Invalid insertion position."));
+                     QCoreApplication::translate("Printypo", "Invalid insertion position."));
     }
 
     const int finalPages = int(document.pages.size()) + int(edit.newPages.size());
     if (edit.selectPage < -1 || edit.selectPage >= finalPages) {
         return error(QStringLiteral("layout-select-page"),
-                     QCoreApplication::translate("PhotoPrint", "Invalid selected page."));
+                     QCoreApplication::translate("Printypo", "Invalid selected page."));
     }
     return Result<void>();
 }
@@ -475,9 +472,8 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                                 : after.pages.size();
                 after.pages.insert(index, page);
                 after.currentPage = index;
-                m_undo->push(
-                    new SnapshotCommand(this, m_document, after,
-                                        QCoreApplication::translate("PhotoPrint", "Add page")));
+                m_undo->push(new SnapshotCommand(
+                    this, m_document, after, QCoreApplication::translate("Printypo", "Add page")));
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, DuplicatePageEdit>) {
                 if (value.pageIndex < 0 || value.pageIndex >= m_document.pages.size())
@@ -491,9 +487,9 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                     text.id = makeId(QStringLiteral("text"));
                 after.pages.insert(value.pageIndex + 1, copy);
                 after.currentPage = value.pageIndex + 1;
-                m_undo->push(new SnapshotCommand(
-                    this, m_document, after,
-                    QCoreApplication::translate("PhotoPrint", "Copy the page")));
+                m_undo->push(
+                    new SnapshotCommand(this, m_document, after,
+                                        QCoreApplication::translate("Printypo", "Copy the page")));
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, RemovePageEdit>) {
                 if (m_document.pages.size() <= 1 || value.pageIndex < 0 ||
@@ -504,7 +500,7 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                 after.currentPage = std::clamp(value.pageIndex, 0, int(after.pages.size()) - 1);
                 m_undo->push(
                     new SnapshotCommand(this, m_document, after,
-                                        QCoreApplication::translate("PhotoPrint", "Delete page")));
+                                        QCoreApplication::translate("Printypo", "Delete page")));
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, MovePageEdit>) {
                 if (value.from < 0 || value.from >= m_document.pages.size() || value.to < 0 ||
@@ -513,9 +509,9 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                 DocumentSnapshot after = m_document;
                 after.pages.move(value.from, value.to);
                 after.currentPage = value.to;
-                m_undo->push(new SnapshotCommand(
-                    this, m_document, after,
-                    QCoreApplication::translate("PhotoPrint", "Reorder pages")));
+                m_undo->push(
+                    new SnapshotCommand(this, m_document, after,
+                                        QCoreApplication::translate("Printypo", "Reorder pages")));
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, ReorderFrameEdit>) {
                 const LocatedFrame located = locate(m_document, value.frameId);
@@ -530,7 +526,7 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                 after.pages[located.pageIndex].frames.move(located.frameIndex, target);
                 m_undo->push(
                     new SnapshotCommand(this, m_document, after,
-                                        QCoreApplication::translate("PhotoPrint", "Layer order")));
+                                        QCoreApplication::translate("Printypo", "Layer order")));
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, SetProjectPaperEdit>) {
                 bool differs = false;
@@ -552,7 +548,7 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                     return repaired.error();
                 m_undo->push(new SnapshotCommand(
                     this, m_document, repaired.value(),
-                    QCoreApplication::translate("PhotoPrint", "Paper on every page")));
+                    QCoreApplication::translate("Printypo", "Paper on every page")));
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, SetProjectLandscapeEdit>) {
                 DocumentSnapshot after = m_document;
@@ -562,7 +558,7 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                     return Result<void>();
                 m_undo->push(new SnapshotCommand(
                     this, m_document, after,
-                    QCoreApplication::translate("PhotoPrint", "Orientation on every page")));
+                    QCoreApplication::translate("Printypo", "Orientation on every page")));
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, SetPrintSetupEdit>) {
                 DocumentSnapshot after = m_document;
@@ -584,7 +580,7 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                 if (repaired.value() != m_document)
                     m_undo->push(new SnapshotCommand(
                         this, m_document, repaired.value(),
-                        QCoreApplication::translate("PhotoPrint", "Apply printer preset")));
+                        QCoreApplication::translate("Printypo", "Apply printer preset")));
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, SetPrintQualityEdit>) {
                 if (m_document.fineQuality == value.fineQuality &&
@@ -593,18 +589,18 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                 DocumentSnapshot after = m_document;
                 after.fineQuality = value.fineQuality;
                 after.draftQuality = value.draftQuality;
-                m_undo->push(new SnapshotCommand(
-                    this, m_document, after,
-                    QCoreApplication::translate("PhotoPrint", "Print quality")));
+                m_undo->push(
+                    new SnapshotCommand(this, m_document, after,
+                                        QCoreApplication::translate("Printypo", "Print quality")));
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, SetRecipeEdit>) {
                 if (m_document.recipe == value.recipe)
                     return Result<void>();
                 DocumentSnapshot after = m_document;
                 after.recipe = value.recipe;
-                m_undo->push(new SnapshotCommand(
-                    this, m_document, after,
-                    QCoreApplication::translate("PhotoPrint", "Colour setting")));
+                m_undo->push(
+                    new SnapshotCommand(this, m_document, after,
+                                        QCoreApplication::translate("Printypo", "Colour setting")));
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, SetFramesEdit>) {
                 if (value.pageIndex < 0 || value.pageIndex >= m_document.pages.size())
@@ -621,7 +617,7 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                 if (after == m_document)
                     return Result<void>();
                 m_undo->push(new SnapshotCommand(
-                    this, m_document, after, QCoreApplication::translate("PhotoPrint", "Layout")));
+                    this, m_document, after, QCoreApplication::translate("Printypo", "Layout")));
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, ApplyLayoutEdit>) {
                 auto valid = validateLayoutEdit(m_document, value);
@@ -690,7 +686,7 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                 after.currentPage = std::clamp(target, 0, int(after.pages.size()) - 1);
 
                 const QString text = value.actionText.isEmpty()
-                                         ? QCoreApplication::translate("PhotoPrint", "Layout")
+                                         ? QCoreApplication::translate("Printypo", "Layout")
                                          : value.actionText;
                 m_undo->push(new SnapshotCommand(this, m_document, after, text, value.coalesceKey));
                 return Result<void>();
@@ -710,12 +706,12 @@ Result<void> CanvasController::publishPage(const Page &page, const QString &acti
 {
     if (page.id.isEmpty()) {
         return error(QStringLiteral("page-missing"),
-                     QCoreApplication::translate("PhotoPrint", "Invalid page number."));
+                     QCoreApplication::translate("Printypo", "Invalid page number."));
     }
     const int index = pageIndexOf(m_document, page.id);
     if (index < 0) {
         return error(QStringLiteral("page-missing"),
-                     QCoreApplication::translate("PhotoPrint", "Invalid page number."));
+                     QCoreApplication::translate("Printypo", "Invalid page number."));
     }
     // Every field of the finished page is published, so a caller cannot forget
     // the slot list, the style or the label: the page it computed is the page

@@ -286,6 +286,8 @@ void TestProjectStore::roundTripKeepsEveryTransform()
     const auto saved = store.save(path, original, SaveMode::Normal);
     if (!saved)
         QFAIL(qPrintable(saved.error().message));
+    QCOMPARE(readJson(path).value(QStringLiteral("format")).toString(),
+             QStringLiteral("printypo-project"));
 
     const auto loaded = store.load(path);
     if (!loaded)
@@ -332,7 +334,7 @@ void TestProjectStore::zeroPageProjectIsRejected()
 {
     const QString path = m_dir.filePath(QStringLiteral("zero.ppj"));
     QJsonObject root;
-    root.insert(QStringLiteral("format"), QStringLiteral("photoprint-project"));
+    root.insert(QStringLiteral("format"), QStringLiteral("printypo-project"));
     root.insert(QStringLiteral("version"), ProjectStore::kFormatVersion);
     root.insert(QStringLiteral("pages"), QJsonArray());
     QVERIFY(writeJson(path, root));
@@ -345,8 +347,8 @@ void TestProjectStore::zeroPageProjectIsRejected()
 
 void TestProjectStore::escapingSourceIsNotRead()
 {
-    // A secret outside the project folder, with a perfectly valid image in the
-    // project so the document itself is not the reason for any failure.
+    // A secret outside the project directory, with a valid image inside it so
+    // the document itself is not the reason for any failure.
     const QString secret = m_dir.filePath(QStringLiteral("secret.txt"));
     QFile secretFile(secret);
     QVERIFY(secretFile.open(QIODevice::WriteOnly));
@@ -439,7 +441,7 @@ void TestProjectStore::absoluteSourceIsRefused()
         QCOMPARE(issue.refusedPath, QDir::cleanPath(absolute));
     }
 
-    // The legitimate way to reach a photo outside the folder is `original`,
+    // The legitimate way to reach a photo outside the directory is `original`,
     // and only that: the absolute `source` must not win even when it names an
     // existing, valid photo of its own.
     QVERIFY(store.save(path, sampleDocument(m_red, m_blue), SaveMode::Normal).ok());
@@ -459,7 +461,7 @@ void TestProjectStore::absoluteSourceIsRefused()
 void TestProjectStore::absoluteOriginalKeepsNormalProjectsWorking()
 {
     // 1.0.0 wrote the relative path even when the photo lived outside the
-    // project folder. That layout must keep opening on the author's machine.
+    // project directory. That layout must keep opening on the author's machine.
     const QString secret = m_dir.filePath(QStringLiteral("secret2.txt"));
     QFile secretFile(secret);
     QVERIFY(secretFile.open(QIODevice::WriteOnly));
@@ -485,7 +487,7 @@ void TestProjectStore::absoluteOriginalKeepsNormalProjectsWorking()
 
 void TestProjectStore::absoluteOriginalMustMatchTheRecordedPhoto()
 {
-    // `original` is the legacy way back to a photo outside the project folder,
+    // `original` is the legacy way back to a photo outside the project directory,
     // but it arrives from whoever wrote the file. Adopted verbatim, an
     // untrusted project could name any local file for this app to stat, hash
     // and render. It is followed only while the file is still the recorded
@@ -620,7 +622,7 @@ void TestProjectStore::portableBundleSymlinkIsRefused()
 
     ProjectStore store;
     const auto saved = store.save(path, sampleDocument(m_red, m_blue), SaveMode::Portable);
-    QVERIFY2(!saved.ok(), "a symlinked bundle folder would receive the photo copies");
+    QVERIFY2(!saved.ok(), "a symlinked bundle directory would receive the photo copies");
     QCOMPARE(saved.error().code, QStringLiteral("portable-dir"));
 
     // Nothing was copied through the link, the link is untouched and no
@@ -631,7 +633,7 @@ void TestProjectStore::portableBundleSymlinkIsRefused()
     QVERIFY(QFileInfo(bundle).isSymLink());
     QVERIFY(!QFileInfo::exists(path));
 
-    // A real bundle folder in the same place still works.
+    // A real bundle directory in the same place still works.
     QVERIFY(QFile::remove(bundle));
     QVERIFY(QDir().mkpath(bundle));
     const auto again = store.save(path, sampleDocument(m_red, m_blue), SaveMode::Portable);
@@ -1407,13 +1409,13 @@ void TestProjectStore::missingUnusedSourceSurvivesSave()
     QCOMPARE(reopened.value().document.pages.at(0).unusedPhotos.size(), 1);
     QCOMPARE(reopened.value().document.pages.at(0).unusedPhotos.first().sha256, spareSha);
 
-    // Put the file back so the shared temp folder is left as it was found.
+    // Put the file back so the shared temporary directory is left as it was found.
     QVERIFY(QFile::rename(away, sparePath));
 }
 
 void TestProjectStore::missingUnusedSourceOutsideTheProjectSurvivesSave()
 {
-    // A photograph kept outside the project folder is stored as a relative
+    // A photograph kept outside the project directory is stored as a relative
     // path that escapes it, with the absolute original beside it. When the
     // card is unplugged both are gone, and the entry must still survive: the
     // library is the project's memory of what was added, not a cache of what

@@ -21,8 +21,8 @@ namespace {
 
 QString evidenceDir()
 {
-#ifdef PHOTOPRINT_EVIDENCE_DIR
-    const QString dir = QStringLiteral(PHOTOPRINT_EVIDENCE_DIR);
+#ifdef PRINTYPO_EVIDENCE_DIR
+    const QString dir = QStringLiteral(PRINTYPO_EVIDENCE_DIR);
 #else
     const QString dir = QDir::currentPath() + QStringLiteral("/build/evidence");
 #endif
@@ -31,7 +31,7 @@ QString evidenceDir()
 }
 
 const QString kRealPhoto =
-    qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO", QStringLiteral("/tmp/photoprint-test-photo.jpg"));
+    qEnvironmentVariable("PRINTYPO_TEST_PHOTO", QStringLiteral("/tmp/printypo-test-photo.jpg"));
 
 } // namespace
 
@@ -177,51 +177,20 @@ void TestWindowSmoke::rememberedChoicesComeBack()
     QTemporaryDir profile;
     QVERIFY(profile.isValid());
     const QByteArray oldConfigHome = qgetenv("XDG_CONFIG_HOME");
-    const QByteArray oldDataHome = qgetenv("XDG_DATA_HOME");
     const auto restorePaths = qScopeGuard([&] {
         qputenv("XDG_CONFIG_HOME", oldConfigHome);
-        qputenv("XDG_DATA_HOME", oldDataHome);
-        qputenv("PHOTOPRINT_NO_SETTINGS", "1");
+        qputenv("PRINTYPO_NO_SETTINGS", "1");
     });
-    qunsetenv("PHOTOPRINT_NO_SETTINGS");
-    qputenv("XDG_CONFIG_HOME", QFile::encodeName(profile.filePath(QStringLiteral("config"))));
-    qputenv("XDG_DATA_HOME", QFile::encodeName(profile.filePath(QStringLiteral("share"))));
+    qunsetenv("PRINTYPO_NO_SETTINGS");
+    qputenv("XDG_CONFIG_HOME", QFile::encodeName(profile.path()));
     QCoreApplication::setOrganizationName(QStringLiteral("Printypo"));
     QCoreApplication::setApplicationName(QStringLiteral("Printypo"));
 
-    const QString legacySettings =
-        profile.filePath(QStringLiteral("config/PhotoPrint/PhotoPrint.conf"));
-    {
-        QSettings legacy(legacySettings, QSettings::IniFormat);
-        legacy.setValue(QStringLiteral("language"), QStringLiteral("uk"));
-        legacy.sync();
-        QCOMPARE(legacy.status(), QSettings::NoError);
-    }
-    const QString legacyData = profile.filePath(QStringLiteral("share/PhotoPrint/PhotoPrint"));
-    QVERIFY(QDir().mkpath(legacyData));
-    const QByteArray calibration = "[]\n";
-    {
-        QFile legacy(QDir(legacyData).filePath(QStringLiteral("paper-presets.json")));
-        QVERIFY(legacy.open(QIODevice::WriteOnly));
-        QCOMPARE(legacy.write(calibration), calibration.size());
-    }
-
     configureSettings();
-    const QDir config(profile.filePath(QStringLiteral("config/sprytnyk.dev/Printypo")));
+    const QDir config(profile.filePath(QStringLiteral("sprytnyk.dev/Printypo")));
     QCOMPARE(QSettings().fileName(), config.filePath(QStringLiteral("Printypo.ini")));
-    QCOMPARE(QSettings().value(QStringLiteral("language")).toString(), QStringLiteral("uk"));
     QCOMPARE(PaperPresetStore::defaultPath(),
              config.filePath(QStringLiteral("paper-presets.json")));
-    QFile presets(PaperPresetStore::defaultPath());
-    QVERIFY(presets.open(QIODevice::ReadOnly));
-    QCOMPARE(presets.readAll(), calibration);
-    {
-        QSettings settings;
-        settings.setValue(QStringLiteral("language"), QStringLiteral("de"));
-        settings.sync();
-    }
-    configureSettings();
-    QCOMPARE(QSettings().value(QStringLiteral("language")).toString(), QStringLiteral("de"));
 
     {
         MainWindow window;

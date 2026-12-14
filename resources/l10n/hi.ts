@@ -2,7 +2,7 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="hi" sourcelanguage="en">
 <context>
-    <name>PhotoPrint</name>
+    <name>Printypo</name>
 
     <message>
         <source>Draft</source>
@@ -567,12 +567,12 @@
         <translation>यह प्रोजेक्ट ऐप के नए संस्करण ने बनाया है।</translation>
     </message>
     <message>
-        <source>The folder cannot be created.</source>
-        <translation>फ़ोल्डर नहीं बनाया जा सकता।</translation>
+        <source>The directory cannot be created.</source>
+        <translation>निर्देशिका नहीं बनाई जा सकती।</translation>
     </message>
     <message>
-        <source>The folder for the portable copy cannot be created.</source>
-        <translation>पोर्टेबल प्रतिलिपि का फ़ोल्डर नहीं बनाया जा सकता।</translation>
+        <source>The directory for the portable copy cannot be created.</source>
+        <translation>पोर्टेबल प्रतिलिपि की निर्देशिका नहीं बनाई जा सकती।</translation>
     </message>
     <message>
         <source>The photo could not be put into the copy.</source>

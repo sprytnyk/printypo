@@ -93,7 +93,7 @@ bool isUsableStoredPaper(const PaperSpec &paper)
 Result<QList<PaperSpec>> corruptPaperFile()
 {
     return error(QStringLiteral("paper-corrupt"),
-                 QCoreApplication::translate("PhotoPrint", "The paper settings file is damaged."));
+                 QCoreApplication::translate("Printypo", "The paper settings file is damaged."));
 }
 
 /// Write lock for one store file, shared by every instance (and every copy of
@@ -167,13 +167,13 @@ QString paperTypeLabel(PaperType type)
 {
     switch (type) {
     case PaperType::Glossy:
-        return QCoreApplication::translate("PhotoPrint", "Glossy");
+        return QCoreApplication::translate("Printypo", "Glossy");
     case PaperType::Matte:
-        return QCoreApplication::translate("PhotoPrint", "Matte");
+        return QCoreApplication::translate("Printypo", "Matte");
     case PaperType::Plain:
         break;
     }
-    return QCoreApplication::translate("PhotoPrint", "Normal");
+    return QCoreApplication::translate("Printypo", "Normal");
 }
 
 QString paperTypeKey(PaperType type)
@@ -271,9 +271,8 @@ Result<QList<PaperSpec>> CustomPaperStore::readAll() const
     case QSettings::FormatError:
         return corruptPaperFile();
     case QSettings::AccessError:
-        return error(
-            QStringLiteral("paper-read"),
-            QCoreApplication::translate("PhotoPrint", "The paper settings cannot be read."));
+        return error(QStringLiteral("paper-read"),
+                     QCoreApplication::translate("Printypo", "The paper settings cannot be read."));
     }
 
     // QSettings reads an unparsable array count as "no entries" without any
@@ -322,12 +321,12 @@ Result<void> CustomPaperStore::save(const PaperSpec &paper)
     stored.name = stored.name.trimmed();
     if (stored.name.isEmpty())
         return error(QStringLiteral("paper-name"),
-                     QCoreApplication::translate("PhotoPrint", "Give the paper a name."));
+                     QCoreApplication::translate("Printypo", "Give the paper a name."));
     // A size that cannot describe a sheet (zero, negative, infinite, NaN) is
     // rejected here, so the file never holds a paper no geometry can draw.
     if (!isUsableStoredPaper(stored))
         return error(QStringLiteral("paper-size"),
-                     QCoreApplication::translate("PhotoPrint", "The paper size is not valid."));
+                     QCoreApplication::translate("Printypo", "The paper size is not valid."));
 
     // The lock comes first: the settings object below is created after it, so
     // the read-modify-write cannot be based on a snapshot taken before another
@@ -335,7 +334,7 @@ Result<void> CustomPaperStore::save(const PaperSpec &paper)
     const std::unique_ptr<QLockFile> lock = acquireWriteLock(writeLockPath());
     if (!lock)
         return error(QStringLiteral("paper-lock"),
-                     QCoreApplication::translate("PhotoPrint", "The paper could not be saved."));
+                     QCoreApplication::translate("Printypo", "The paper could not be saved."));
     const std::unique_ptr<QSettings> settings = openSettings();
 
     const auto existing = readAll();
@@ -351,7 +350,7 @@ Result<void> CustomPaperStore::save(const PaperSpec &paper)
     writeAll(*settings, papers);
     if (settings->status() != QSettings::NoError)
         return error(QStringLiteral("paper-write"),
-                     QCoreApplication::translate("PhotoPrint", "The paper could not be saved."));
+                     QCoreApplication::translate("Printypo", "The paper could not be saved."));
     return Result<void>();
 }
 
@@ -361,7 +360,7 @@ Result<void> CustomPaperStore::remove(const QString &name)
     const std::unique_ptr<QLockFile> lock = acquireWriteLock(writeLockPath());
     if (!lock)
         return error(QStringLiteral("paper-lock"),
-                     QCoreApplication::translate("PhotoPrint", "The paper could not be deleted."));
+                     QCoreApplication::translate("Printypo", "The paper could not be deleted."));
     const std::unique_ptr<QSettings> settings = openSettings();
 
     const auto existing = readAll();
@@ -377,12 +376,12 @@ Result<void> CustomPaperStore::remove(const QString &name)
     }
     if (!matched) {
         return error(QStringLiteral("paper-missing"),
-                     QCoreApplication::translate("PhotoPrint", "We cannot find this paper."));
+                     QCoreApplication::translate("Printypo", "We cannot find this paper."));
     }
     writeAll(*settings, papers);
     if (settings->status() != QSettings::NoError)
         return error(QStringLiteral("paper-write"),
-                     QCoreApplication::translate("PhotoPrint", "The paper could not be deleted."));
+                     QCoreApplication::translate("Printypo", "The paper could not be deleted."));
     return Result<void>();
 }
 

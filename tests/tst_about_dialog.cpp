@@ -117,7 +117,7 @@ private:
 /// that feeds the compile definition, so a stale binary is caught.
 QString cmakeProjectVersion()
 {
-    QFile file(QStringLiteral(PHOTOPRINT_SOURCE_DIR "/CMakeLists.txt"));
+    QFile file(QStringLiteral(PRINTYPO_SOURCE_DIR "/CMakeLists.txt"));
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
         return {};
     static const QRegularExpression pattern(
@@ -189,7 +189,7 @@ void TestAboutDialog::showsApplicationIdentity()
     QVERIFY(icon);
     const QPixmap displayed = icon->pixmap();
     QVERIFY(!displayed.isNull());
-    const QIcon source(QStringLiteral(PHOTOPRINT_SOURCE_DIR "/resources/photoprint-256.png"));
+    const QIcon source(QStringLiteral(PRINTYPO_SOURCE_DIR "/resources/printypo-256.png"));
     const QPixmap expected = source.pixmap(QSize(64, 64), dialog.devicePixelRatioF());
     QCOMPARE(displayed.toImage(), expected.toImage());
 
@@ -205,7 +205,7 @@ void TestAboutDialog::showsApplicationIdentity()
 
     // The dialog points at the shipped licence file, so the file has to be the
     // MIT licence it claims to be.
-    QFile license(QStringLiteral(PHOTOPRINT_SOURCE_DIR "/LICENSE"));
+    QFile license(QStringLiteral(PRINTYPO_SOURCE_DIR "/LICENSE"));
     QVERIFY2(license.open(QIODevice::ReadOnly | QIODevice::Text), "LICENSE is missing");
     const QString licenseText = QString::fromUtf8(license.readAll());
     QVERIFY2(licenseText.contains(QStringLiteral("MIT License")), "LICENSE is not MIT");

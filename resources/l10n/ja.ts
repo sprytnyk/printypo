@@ -1,913 +1,910 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.1" language="it" sourcelanguage="en">
+<TS version="2.1" language="ja" sourcelanguage="en">
 <context>
-    <name>PhotoPrint</name>
+    <name>Printypo</name>
 
     <message>
         <source>Draft</source>
-        <translation>Bozza</translation>
+        <translation>下書き</translation>
     </message>
     <message>
         <source>Main</source>
-        <translation>Principale</translation>
+        <translation>メイン</translation>
     </message>
     <message>
         <source>Printer:</source>
-        <translation>Stampante:</translation>
+        <translation>プリンター:</translation>
     </message>
     <message>
         <source>Printer</source>
-        <translation>Stampante</translation>
+        <translation>プリンター</translation>
     </message>
     <message>
         <source>Paper size:</source>
-        <translation>Formato carta:</translation>
+        <translation>用紙サイズ：</translation>
     </message>
     <message>
         <source>Print settings</source>
-        <translation>Impostazioni di stampa</translation>
+        <translation>印刷設定</translation>
     </message>
     <message>
         <source>Paper</source>
-        <translation>Carta</translation>
+        <translation>用紙</translation>
     </message>
     <message>
         <source>Add or remove a custom paper size.</source>
-        <translation>Aggiungi o rimuovi un formato carta personalizzato.</translation>
+        <translation>用紙サイズを追加または削除します。</translation>
     </message>
     <message>
         <source>Processing…</source>
-        <translation>Elaborazione…</translation>
+        <translation>処理中…</translation>
     </message>
     <message>
         <source>Close without saving</source>
-        <translation>Chiudi senza salvare</translation>
+        <translation>保存せずに閉じる</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation>Annulla</translation>
+        <translation>キャンセル</translation>
     </message>
     <message>
         <source>Orientation:</source>
-        <translation>Orientamento:</translation>
+        <translation>向き:</translation>
     </message>
     <message>
         <source>Orientation</source>
-        <translation>Orientamento</translation>
+        <translation>向き</translation>
     </message>
     <message>
         <source>Portrait</source>
-        <translation>Verticale</translation>
+        <translation>縦</translation>
     </message>
     <message>
         <source>Landscape</source>
-        <translation>Orizzontale</translation>
+        <translation>横</translation>
     </message>
     <message>
         <source>View:</source>
-        <translation>Vista:</translation>
+        <translation>表示:</translation>
     </message>
     <message>
         <source>View zoom</source>
-        <translation>Zoom della vista</translation>
+        <translation>表示の拡大率</translation>
     </message>
     <message>
         <source>Photos</source>
-        <translation>Foto</translation>
+        <translation>写真</translation>
     </message>
     <message>
         <source>Add photos</source>
-        <translation>Aggiungi foto</translation>
+        <translation>写真を追加</translation>
     </message>
     <message>
         <source>Fit in cell</source>
-        <translation>Adatta alla cella</translation>
+        <translation>セルに合わせる</translation>
     </message>
     <message>
         <source>Fill cell</source>
-        <translation>Riempi la cella</translation>
+        <translation>セルを埋める</translation>
     </message>
     <message>
         <source>Adjust crop</source>
-        <translation>Regola ritaglio</translation>
+        <translation>切り抜きを調整</translation>
     </message>
     <message>
         <source>Drag to reposition the photo inside the crop. Scroll to zoom the photo.</source>
-        <translation>Trascina per spostare la foto dentro il ritaglio. Scorri per ingrandirla o ridurla.</translation>
+        <translation>ドラッグして切り抜き内の写真を移動します。スクロールして写真を拡大・縮小します。</translation>
     </message>
     <message>
         <source>Done</source>
-        <translation>Fatto</translation>
+        <translation>完了</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation>Rimuovi</translation>
+        <translation>取り除く</translation>
     </message>
     <message>
         <source>Bring forward</source>
-        <translation>Porta avanti</translation>
+        <translation>前面へ</translation>
     </message>
     <message>
         <source>Send backward</source>
-        <translation>Porta indietro</translation>
+        <translation>後面へ</translation>
     </message>
     <message>
         <source>Automatic fix</source>
-        <translation>Correzione automatica</translation>
+        <translation>自動補正</translation>
     </message>
     <message>
         <source>Gently adjusts light and colour for printing.</source>
-        <translation>Regola con delicatezza luce e colore per la stampa.</translation>
+        <translation>印刷向けに明るさと色をやさしく整えます。</translation>
     </message>
     <message>
         <source>Gentle light and colour correction</source>
-        <translation>Correzione lieve di luce e colore</translation>
+        <translation>やさしい明るさと色の補正</translation>
     </message>
     <message>
         <source>Hold to see the original.</source>
-        <translation>Tieni premuto per vedere l&apos;originale.</translation>
+        <translation>押し続けると元の写真を表示します。</translation>
     </message>
     <message>
         <source>Brightness</source>
-        <translation>Luminosità</translation>
+        <translation>明るさ</translation>
     </message>
     <message>
         <source>Test print</source>
-        <translation>Stampa di prova</translation>
+        <translation>試し印刷</translation>
     </message>
     <message>
         <source>Width</source>
-        <translation>Larghezza</translation>
+        <translation>幅</translation>
     </message>
     <message>
         <source>Height</source>
-        <translation>Altezza</translation>
+        <translation>高さ</translation>
     </message>
     <message>
         <source>Angle</source>
-        <translation>Angolo</translation>
+        <translation>角度</translation>
     </message>
     <message>
         <source>Refresh printers</source>
-        <translation>Aggiorna stampanti</translation>
+        <translation>プリンターを更新</translation>
     </message>
     <message>
         <source>Part of the photo will be cut off.</source>
-        <translation>Parte della foto verrà tagliata.</translation>
+        <translation>写真の一部が切れます。</translation>
     </message>
     <message>
         <source>Fit to page</source>
-        <translation>Adatta alla pagina</translation>
+        <translation>ページに合わせる</translation>
     </message>
     <message>
         <source>Paper sheet</source>
-        <translation>Foglio di carta</translation>
+        <translation>用紙シート</translation>
     </message>
     <message>
         <source>When zoomed in, drag the sheet with the middle mouse button.</source>
-        <translation>Con lo zoom, sposta il foglio con il tasto centrale del mouse.</translation>
+        <translation>拡大時はマウスの中ボタンで用紙を動かせます。</translation>
     </message>
     <message>
         <source>Quality</source>
-        <translation>Qualità</translation>
+        <translation>品質</translation>
     </message>
     <message>
         <source>Best</source>
-        <translation>Ottima</translation>
+        <translation>最高</translation>
     </message>
     <message>
         <source>Normal</source>
-        <translation>Normale</translation>
+        <translation>標準</translation>
     </message>
     <message>
         <source>Print quality</source>
-        <translation>Qualità di stampa</translation>
+        <translation>印刷品質</translation>
     </message>
     <message>
         <source>Colour</source>
-        <translation>Colore</translation>
+        <translation>色</translation>
     </message>
     <message>
         <source>In colour</source>
-        <translation>A colori</translation>
+        <translation>カラー</translation>
     </message>
     <message>
         <source>Greyscale</source>
-        <translation>Scala di grigi</translation>
+        <translation>グレースケール</translation>
     </message>
     <message>
         <source>Copies</source>
-        <translation>Copie</translation>
+        <translation>部数</translation>
     </message>
     <message>
         <source>Number of copies</source>
-        <translation>Numero di copie</translation>
+        <translation>印刷部数</translation>
     </message>
     <message>
         <source>Print</source>
-        <translation>Stampa</translation>
+        <translation>印刷</translation>
     </message>
     <message>
         <source>&amp;File</source>
-        <translation>&amp;File</translation>
+        <translation>ファイル(&amp;F)</translation>
     </message>
     <message>
         <source>&amp;Edit</source>
-        <translation>&amp;Modifica</translation>
+        <translation>編集(&amp;E)</translation>
     </message>
     <message>
         <source>&amp;Help</source>
-        <translation>&amp;Aiuto</translation>
+        <translation>ヘルプ(&amp;H)</translation>
     </message>
     <message>
         <source>Language</source>
-        <translation>Lingua</translation>
+        <translation>言語</translation>
     </message>
     <message>
         <source>Open project</source>
-        <translation>Apri progetto</translation>
+        <translation>プロジェクトを開く</translation>
     </message>
     <message>
         <source>Save</source>
-        <translation>Salva</translation>
+        <translation>保存</translation>
     </message>
     <message>
         <source>Save project as</source>
-        <translation>Salva progetto come</translation>
+        <translation>名前を付けてプロジェクトを保存</translation>
     </message>
     <message>
         <source>Save portable copy</source>
-        <translation>Salva copia portatile</translation>
+        <translation>ポータブルコピーを保存</translation>
     </message>
     <message>
         <source>Portable copy</source>
-        <translation>Copia portatile</translation>
+        <translation>持ち運べるコピー</translation>
     </message>
     <message>
         <source>The portable copy is ready.</source>
-        <translation>La copia portatile è pronta.</translation>
+        <translation>持ち運べるコピーを作成しました。</translation>
     </message>
     <message>
         <source>Save PDF…</source>
-        <translation>Salva PDF…</translation>
+        <translation>PDF を保存…</translation>
     </message>
     <message>
         <source>Save as PDF</source>
-        <translation>Salva come PDF</translation>
+        <translation>PDFとして保存</translation>
     </message>
     <message>
         <source>Save current page as PDF</source>
-        <translation>Salva la pagina corrente come PDF</translation>
+        <translation>現在のページをPDFとして保存</translation>
     </message>
     <message>
         <source>The PDF is ready: %1</source>
-        <translation>Il PDF è pronto: %1</translation>
+        <translation>PDFを作成しました: %1</translation>
     </message>
     <message>
         <source>Quit</source>
-        <translation>Esci</translation>
+        <translation>終了</translation>
     </message>
     <message>
         <source>Undo</source>
-        <translation>Annulla</translation>
+        <translation>元に戻す</translation>
     </message>
     <message>
         <source>Redo</source>
-        <translation>Ripeti</translation>
+        <translation>やり直す</translation>
     </message>
     <message>
         <source>Diagnostics</source>
-        <translation>Dati di diagnostica</translation>
+        <translation>診断情報</translation>
     </message>
     <message>
         <source>About</source>
-        <translation>Informazioni</translation>
+        <translation>このアプリについて</translation>
     </message>
     <message>
         <source>Drop photos here, or choose Add photos.</source>
-        <translation>Trascina qui le foto oppure scegli Aggiungi foto.</translation>
+        <translation>ここに写真をドロップするか、写真を追加を選びます。</translation>
     </message>
     <message>
         <source>Photo %1</source>
-        <translation>Foto %1</translation>
+        <translation>%1枚目の写真</translation>
     </message>
     <message numerus="yes">
         <source>%1 · %n photo</source>
         <translation>
-            <numerusform>%1 · %n foto</numerusform>
-            <numerusform>%1 · %n foto</numerusform>
+            <numerusform>%1 · %n枚の写真</numerusform>
         </translation>
     </message>
     <message>
         <source>The printer treats matte paper as inkjet paper.</source>
-        <translation>La stampante tratta la carta opaca come carta a getto d&apos;inchiostro.</translation>
+        <translation>プリンターはマット紙をインクジェット紙として扱います。</translation>
     </message>
     <message>
         <source>With this paper a narrow white border may remain.</source>
-        <translation>Con questa carta può restare un sottile bordo bianco.</translation>
+        <translation>この用紙では細い白い余白が残ることがあります。</translation>
     </message>
     <message>
         <source>Off</source>
-        <translation>Disattivata</translation>
+        <translation>オフ</translation>
     </message>
     <message>
         <source>This photo needs no correction.</source>
-        <translation>Questa foto non ha bisogno di correzioni.</translation>
+        <translation>この写真には補正は不要です。</translation>
     </message>
     <message>
         <source>At this size the photo may look soft.</source>
-        <translation>A questa dimensione la foto può risultare sfocata.</translation>
+        <translation>このサイズでは写真がぼやけることがあります。</translation>
     </message>
     <message>
         <source>The preview is approximate</source>
-        <translation>L&apos;anteprima è approssimativa</translation>
+        <translation>プレビューは概算です</translation>
     </message>
     <message>
         <source>Apply</source>
-        <translation>Applica</translation>
+        <translation>適用</translation>
     </message>
     <message>
         <source>Custom paper</source>
-        <translation>Carta personalizzata</translation>
+        <translation>用紙の設定</translation>
     </message>
     <message>
         <source>Saved custom papers:</source>
-        <translation>Carte personalizzate salvate:</translation>
+        <translation>保存した用紙:</translation>
     </message>
     <message>
         <source>For example: Square 12 × 12</source>
-        <translation>Per esempio: Quadrato 12 × 12</translation>
+        <translation>例: 正方形 12 × 12</translation>
     </message>
     <message>
         <source>%1 (custom)</source>
-        <translation>%1 (personalizzato)</translation>
+        <translation>%1（カスタム）</translation>
     </message>
     <message>
         <source>Borderless</source>
-        <translation>Senza bordi</translation>
+        <translation>縁なし</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation>Nome</translation>
+        <translation>名前</translation>
     </message>
     <message>
         <source>Add</source>
-        <translation>Aggiungi</translation>
+        <translation>追加</translation>
     </message>
     <message>
         <source>Delete</source>
-        <translation>Elimina</translation>
+        <translation>削除</translation>
     </message>
     <message>
         <source>That name is already used by a built-in paper. Choose another name.</source>
-        <translation>Questo nome appartiene già a una carta predefinita. Scegline un altro.</translation>
+        <translation>その名前は既存の用紙で使われています。別の名前にしてください。</translation>
     </message>
     <message>
         <source>No printer</source>
-        <translation>Nessuna stampante</translation>
+        <translation>プリンターがありません</translation>
     </message>
     <message>
         <source>Printer unavailable.</source>
-        <translation>Stampante non disponibile.</translation>
+        <translation>プリンターを使用できません。</translation>
     </message>
     <message>
         <source>The pages use different paper or orientation. Make them the same.</source>
-        <translation>Le pagine usano carta o orientamento diversi. Rendili uguali.</translation>
+        <translation>ページごとに用紙や向きが違います。同じにしてください。</translation>
     </message>
     <message>
         <source>Choose a printer.</source>
-        <translation>Scegli una stampante.</translation>
+        <translation>プリンターを選んでください。</translation>
     </message>
     <message>
         <source>Choose a printer and paper.</source>
-        <translation>Scegli stampante e carta.</translation>
+        <translation>プリンターと用紙を選んでください。</translation>
     </message>
     <message>
         <source>A print is already in progress.</source>
-        <translation>Una stampa è già in corso.</translation>
+        <translation>印刷はすでに進行中です。</translation>
     </message>
     <message>
         <source>The print has already started. Wait for the result.</source>
-        <translation>La stampa è già iniziata. Attendi l&apos;esito.</translation>
+        <translation>印刷はすでに始まっています。結果を待ってください。</translation>
     </message>
     <message>
         <source>Waiting to print.</source>
-        <translation>In attesa di stampa.</translation>
+        <translation>印刷待ちです。</translation>
     </message>
     <message>
         <source>Choose a photo for the test sheet.</source>
-        <translation>Scegli una foto per il foglio di prova.</translation>
+        <translation>試し印刷用の写真を選んでください。</translation>
     </message>
     <message>
         <source>Pick the one you like best.</source>
-        <translation>Scegli quella che ti piace di più.</translation>
+        <translation>いちばん気に入ったものを選んでください。</translation>
     </message>
     <message>
         <source>Variant %1</source>
-        <translation>Variante %1</translation>
+        <translation>パターン %1</translation>
     </message>
     <message>
         <source>Print the test sheet</source>
-        <translation>Stampa il foglio di prova</translation>
+        <translation>試し印刷を印刷</translation>
     </message>
     <message>
         <source>I use different ink</source>
-        <translation>Uso un altro inchiostro</translation>
+        <translation>別のインクを使う</translation>
     </message>
     <message>
         <source>The test sheet has been sent. Look at the printout, then choose the one you like.</source>
-        <translation>Il foglio di prova è stato inviato. Guarda la stampa e scegli quella che preferisci.</translation>
+        <translation>試し印刷を送信しました。プリントを見て、気に入ったものを選んでください。</translation>
     </message>
     <message>
         <source>The paper setting is saved.</source>
-        <translation>L&apos;impostazione della carta è stata salvata.</translation>
+        <translation>用紙の設定を保存しました。</translation>
     </message>
     <message numerus="yes">
         <source>Print %n page</source>
         <translation>
-            <numerusform>Stampa %n pagina</numerusform>
-            <numerusform>Stampa %n pagine</numerusform>
+            <numerusform>%nページを印刷</numerusform>
         </translation>
     </message>
     <message>
         <source>The project is saved.</source>
-        <translation>Il progetto è stato salvato.</translation>
+        <translation>プロジェクトを保存しました。</translation>
     </message>
     <message>
         <source>There is nothing to save.</source>
-        <translation>Non c&apos;è niente da salvare.</translation>
+        <translation>保存するものがありません。</translation>
     </message>
     <message>
         <source>Save project</source>
-        <translation>Salva progetto</translation>
+        <translation>プロジェクトを保存</translation>
     </message>
     <message>
         <source>Printypo project (*.ppj)</source>
-        <translation>Progetto Printypo (*.ppj)</translation>
+        <translation>Printypoプロジェクト (*.ppj)</translation>
     </message>
     <message>
         <source>The current work is not saved. Open the other one?</source>
-        <translation>Il lavoro attuale non è salvato. Vuoi aprire l&apos;altro?</translation>
+        <translation>現在の作業は保存されていません。別のものを開きますか?</translation>
     </message>
     <message>
         <source>Find the photo</source>
-        <translation>Trova la foto</translation>
+        <translation>写真を探す</translation>
     </message>
     <message>
         <source>Skip</source>
-        <translation>Salta</translation>
+        <translation>スキップ</translation>
     </message>
     <message>
         <source>Photos (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)</source>
-        <translation>Foto (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)</translation>
+        <translation>写真 (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)</translation>
     </message>
     <message>
         <source>Save the work before quitting?</source>
-        <translation>Vuoi salvare il lavoro prima di uscire?</translation>
+        <translation>終了する前に作業を保存しますか?</translation>
     </message>
     <message>
         <source>The result of an earlier print is uncertain. Check the printer.</source>
-        <translation>L&apos;esito di una stampa precedente non è certo. Controlla la stampante.</translation>
+        <translation>前回の印刷の結果が不明です。プリンターを確認してください。</translation>
     </message>
     <message>
         <source>An earlier job that was not saved is available. Continue it?</source>
-        <translation>C&apos;è un lavoro precedente non salvato. Vuoi continuare?</translation>
+        <translation>以前の保存されていない作業があります。続けますか?</translation>
     </message>
     <message>
         <source>Use paper 8.9 to 21.6 cm wide and 12.7 to 35.6 cm long.</source>
-        <translation>Questo formato carta non è stampabile. La stampante accetta formati personalizzati da 8,9-21,6 × 12,7-35,6 cm.</translation>
+        <translation>この用紙サイズは印刷できません。プリンターは 8.9-21.6 × 12.7-35.6 cm の範囲のサイズに対応します。</translation>
     </message>
     <message>
         <source>This photo has changed. Add it again if you want to print it.</source>
-        <translation>Questa foto è cambiata. Aggiungila di nuovo se vuoi stamparla.</translation>
+        <translation>この写真は変更されています。印刷する場合は追加し直してください。</translation>
     </message>
     <message>
         <source>We cannot find this photo.</source>
-        <translation>Non troviamo questa foto.</translation>
+        <translation>この写真が見つかりません。</translation>
     </message>
     <message>
         <source>We cannot open this image right now. Try a JPG or PNG copy.</source>
-        <translation>Ora non riusciamo ad aprire questa immagine. Prova una copia JPG o PNG.</translation>
+        <translation>この画像を開けません。JPG か PNG のコピーをお試しください。</translation>
     </message>
     <message>
         <source>We cannot process this image right now. Try again.</source>
-        <translation>Ora non riusciamo a elaborare questa immagine. Riprova.</translation>
+        <translation>この画像を処理できません。もう一度お試しください。</translation>
     </message>
     <message>
         <source>The operation was cancelled.</source>
-        <translation>L&apos;operazione è stata annullata.</translation>
+        <translation>操作は中止されました。</translation>
     </message>
     <message>
         <source>Sent to the printer.</source>
-        <translation>Inviato alla stampante.</translation>
+        <translation>プリンターに送信しました。</translation>
     </message>
     <message>
         <source>The printer did not accept the job.</source>
-        <translation>La stampante non ha accettato il lavoro.</translation>
+        <translation>プリンターがジョブを受け付けませんでした。</translation>
     </message>
     <message>
         <source>We do not know whether printing started. Check the printer before you start it again.</source>
-        <translation>Non sappiamo se la stampa è partita. Controlla la stampante prima di ricominciare.</translation>
+        <translation>印刷が始まったか分かりません。再開する前にプリンターを確認してください。</translation>
     </message>
     <message>
         <source>We do not know whether printing started.</source>
-        <translation>Non sappiamo se la stampa è partita.</translation>
+        <translation>印刷が始まったか分かりません。</translation>
     </message>
     <message>
         <source>There is nothing to print.</source>
-        <translation>Non c&apos;è niente da stampare.</translation>
+        <translation>印刷するものがありません。</translation>
     </message>
     <message>
         <source>Preparing the print did not work.</source>
-        <translation>Non è stato possibile preparare la stampa.</translation>
+        <translation>印刷の準備ができませんでした。</translation>
     </message>
     <message>
         <source>The print manifest cannot be written.</source>
-        <translation>Non è possibile scrivere il registro di stampa.</translation>
+        <translation>印刷の記録を書き込めません。</translation>
     </message>
     <message>
         <source>The print log cannot be written.</source>
-        <translation>Non è possibile scrivere il log di stampa.</translation>
+        <translation>印刷ログを書き込めません。</translation>
     </message>
     <message>
         <source>The print log cannot be read.</source>
-        <translation>Non è possibile leggere il log di stampa.</translation>
+        <translation>印刷ログを読み取れません。</translation>
     </message>
     <message>
         <source>This page cannot be found.</source>
-        <translation>Questa pagina non si trova.</translation>
+        <translation>このページが見つかりません。</translation>
     </message>
     <message>
         <source>The resolution is not valid.</source>
-        <translation>La risoluzione non è valida.</translation>
+        <translation>解像度が正しくありません。</translation>
     </message>
     <message>
         <source>The paper size is not valid.</source>
-        <translation>Il formato carta non è valido.</translation>
+        <translation>用紙サイズが正しくありません。</translation>
     </message>
     <message>
         <source>The page cannot be drawn.</source>
-        <translation>Non è possibile disegnare la pagina.</translation>
+        <translation>ページを描画できません。</translation>
     </message>
     <message>
         <source>We cannot prepare the page right now. Try again.</source>
-        <translation>Ora non riusciamo a preparare la pagina. Riprova.</translation>
+        <translation>現在ページを用意できません。もう一度お試しください。</translation>
     </message>
     <message>
         <source>Saving the PDF did not work.</source>
-        <translation>Non è stato possibile salvare il PDF.</translation>
+        <translation>PDFを保存できませんでした。</translation>
     </message>
     <message>
         <source>We cannot open this project right now.</source>
-        <translation>Ora non riusciamo ad aprire questo progetto.</translation>
+        <translation>このプロジェクトを開けません。</translation>
     </message>
     <message>
         <source>A newer version of the app made this project.</source>
-        <translation>Questo progetto è stato creato da una versione più recente dell&apos;app.</translation>
+        <translation>このプロジェクトは新しいバージョンのアプリで作成されました。</translation>
     </message>
     <message>
-        <source>The folder cannot be created.</source>
-        <translation>Non è possibile creare la cartella.</translation>
+        <source>The directory cannot be created.</source>
+        <translation>ディレクトリを作成できません。</translation>
     </message>
     <message>
-        <source>The folder for the portable copy cannot be created.</source>
-        <translation>Non è possibile creare la cartella della copia portatile.</translation>
+        <source>The directory for the portable copy cannot be created.</source>
+        <translation>持ち運べるコピーのディレクトリを作成できません。</translation>
     </message>
     <message>
         <source>The photo could not be put into the copy.</source>
-        <translation>Non è stato possibile inserire la foto nella copia.</translation>
+        <translation>写真をコピーに入れられませんでした。</translation>
     </message>
     <message>
         <source>The project file cannot be copied in with the photos.</source>
-        <translation>Non è possibile copiare il file di progetto insieme alle foto.</translation>
+        <translation>プロジェクトファイルを写真と一緒にコピーできません。</translation>
     </message>
     <message>
         <source>The photo copy does not match the original.</source>
-        <translation>La copia della foto non corrisponde all&apos;originale.</translation>
+        <translation>写真のコピーが元のファイルと一致しません。</translation>
     </message>
     <message>
         <source>The project could not be saved.</source>
-        <translation>Non è stato possibile salvare il progetto.</translation>
+        <translation>プロジェクトを保存できませんでした。</translation>
     </message>
     <message>
         <source>The session could not be saved.</source>
-        <translation>Non è stato possibile salvare la sessione.</translation>
+        <translation>セッションを保存できませんでした。</translation>
     </message>
     <message>
         <source>The saved session could not be deleted.</source>
-        <translation>Non è stato possibile eliminare la sessione salvata.</translation>
+        <translation>保存したセッションを削除できませんでした。</translation>
     </message>
     <message>
         <source>There is no work to continue.</source>
-        <translation>Non c&apos;è lavoro da continuare.</translation>
+        <translation>続けられる作業がありません。</translation>
     </message>
     <message>
         <source>The earlier work cannot be opened.</source>
-        <translation>Non è possibile aprire il lavoro precedente.</translation>
+        <translation>以前の作業を開けません。</translation>
     </message>
     <message>
         <source>The number of copies must be between 1 and 99.</source>
-        <translation>Il numero di copie deve essere tra 1 e 99.</translation>
+        <translation>部数は1〜99の範囲で指定してください。</translation>
     </message>
     <message>
         <source>This paper cannot be printed without a border.</source>
-        <translation>Con questa carta non è possibile stampare senza bordi.</translation>
+        <translation>この用紙では縁なし印刷ができません。</translation>
     </message>
     <message>
         <source>We cannot print on this paper. Choose another paper.</source>
-        <translation>Non possiamo stampare su questa carta. Scegli un&apos;altra carta.</translation>
+        <translation>この用紙には印刷できません。別の用紙を選んでください。</translation>
     </message>
     <message>
         <source>The printer description is empty.</source>
-        <translation>La descrizione della stampante è vuota.</translation>
+        <translation>プリンターの情報が空です。</translation>
     </message>
     <message>
         <source>We cannot read the printer settings.</source>
-        <translation>Non riusciamo a leggere le impostazioni della stampante.</translation>
+        <translation>プリンターの設定を読み取れません。</translation>
     </message>
     <message>
         <source>The paper setting cannot be saved.</source>
-        <translation>Non è possibile salvare l&apos;impostazione della carta.</translation>
+        <translation>用紙の設定を保存できません。</translation>
     </message>
     <message>
         <source>The paper settings cannot be read.</source>
-        <translation>Non è possibile leggere le impostazioni della carta.</translation>
+        <translation>用紙設定を読み取れません。</translation>
     </message>
     <message>
         <source>The paper settings file is damaged.</source>
-        <translation>Il file delle impostazioni della carta è danneggiato.</translation>
+        <translation>用紙設定のファイルが壊れています。</translation>
     </message>
     <message>
         <source>Give the paper a name.</source>
-        <translation>Dai un nome alla carta.</translation>
+        <translation>用紙に名前を付けてください。</translation>
     </message>
     <message>
         <source>The paper could not be saved.</source>
-        <translation>Non è stato possibile salvare la carta.</translation>
+        <translation>用紙を保存できませんでした。</translation>
     </message>
     <message>
         <source>We cannot find this paper.</source>
-        <translation>Non troviamo questa carta.</translation>
+        <translation>この用紙が見つかりません。</translation>
     </message>
     <message>
         <source>The paper could not be deleted.</source>
-        <translation>Non è stato possibile eliminare la carta.</translation>
+        <translation>用紙を削除できませんでした。</translation>
     </message>
     <message>
         <source>There is nothing to try.</source>
-        <translation>Non c&apos;è niente da provare.</translation>
+        <translation>試せるものがありません。</translation>
     </message>
     <message>
         <source>This paper is too small for the test sheet.</source>
-        <translation>Questa carta è troppo piccola per il foglio di prova.</translation>
+        <translation>この用紙は試し印刷には小さすぎます。</translation>
     </message>
     <message>
         <source>New page</source>
-        <translation>Nuova pagina</translation>
+        <translation>新しいページ</translation>
     </message>
     <message>
         <source>Copy</source>
-        <translation>Copia</translation>
+        <translation>複製</translation>
     </message>
     <message>
         <source>Copy the page</source>
-        <translation>Copia la pagina</translation>
+        <translation>ページを複製</translation>
     </message>
     <message>
         <source>Move the page earlier</source>
-        <translation>Sposta la pagina prima</translation>
+        <translation>ページを前に移動</translation>
     </message>
     <message>
         <source>Move the page later</source>
-        <translation>Sposta la pagina dopo</translation>
+        <translation>ページを後ろに移動</translation>
     </message>
     <message>
         <source>Original</source>
-        <translation>Originale</translation>
+        <translation>オリジナル</translation>
     </message>
     <message>
         <source>Glossy</source>
-        <translation>Lucida</translation>
+        <translation>光沢</translation>
     </message>
     <message>
         <source>Matte</source>
-        <translation>Opaca</translation>
+        <translation>マット</translation>
     </message>
     <message>
         <source>Add page</source>
-        <translation>Aggiungi pagina</translation>
+        <translation>ページを追加</translation>
     </message>
     <message>
         <source>Delete page</source>
-        <translation>Elimina pagina</translation>
+        <translation>ページを削除</translation>
     </message>
     <message>
         <source>Reorder pages</source>
-        <translation>Riordina le pagine</translation>
+        <translation>ページを並べ替え</translation>
     </message>
     <message>
         <source>Layer order</source>
-        <translation>Ordine dei livelli</translation>
+        <translation>重ね順</translation>
     </message>
     <message>
         <source>Paper on every page</source>
-        <translation>Carta su tutte le pagine</translation>
+        <translation>すべてのページの用紙</translation>
     </message>
     <message>
         <source>Orientation on every page</source>
-        <translation>Orientamento su tutte le pagine</translation>
+        <translation>すべてのページの向き</translation>
     </message>
     <message>
         <source>Colour setting</source>
-        <translation>Impostazione colore</translation>
+        <translation>色の設定</translation>
     </message>
     <message>
         <source>Layout</source>
-        <translation>Disposizione</translation>
+        <translation>レイアウト</translation>
     </message>
     <message>
         <source>Checking for updates…</source>
-        <translation>Ricerca aggiornamenti…</translation>
+        <translation>更新を確認中…</translation>
     </message>
     <message>
         <source>Could not check for updates.</source>
-        <translation>Impossibile controllare gli aggiornamenti.</translation>
+        <translation>更新を確認できませんでした。</translation>
     </message>
     <message>
         <source>Printypo %1 is available on GitHub.</source>
-        <translation>Printypo %1 è disponibile su GitHub.</translation>
+        <translation>Printypo %1 が GitHub で利用できます。</translation>
     </message>
     <message>
         <source>Printypo is up to date.</source>
-        <translation>Printypo è aggiornato.</translation>
+        <translation>Printypo は最新版です。</translation>
     </message>
     <message>
         <source>Arrange, crop and print photos on paper.</source>
-        <translation>Disponi, ritaglia e stampa le foto su carta.</translation>
+        <translation>写真を並べて切り抜き、紙に印刷します。</translation>
     </message>
     <message>
         <source>Close</source>
-        <translation>Chiudi</translation>
+        <translation>閉じる</translation>
     </message>
     <message>
         <source>The print log is currently in use.</source>
-        <translation>Il log di stampa è attualmente in uso.</translation>
+        <translation>印刷ログは現在使用中です。</translation>
     </message>
     <message>
         <source>The result could not be written to the print log.</source>
-        <translation>Non è stato possibile scrivere il risultato nel log di stampa.</translation>
+        <translation>結果を印刷ログに書き込めませんでした。</translation>
     </message>
     <message>
         <source>The journal could not be written, and the half-written entry could not be removed.</source>
-        <translation>Non è stato possibile scrivere il log di stampa e non è stato possibile rimuovere la voce scritta a metà.</translation>
+        <translation>印刷ログを書き込めず、書きかけの記録も削除できませんでした。</translation>
     </message>
     <message>
         <source>The journal entry could not be removed. Printing did not start, but the journal may report an uncertain job, so the print file is kept.</source>
-        <translation>Non è stato possibile rimuovere la voce del log. La stampa non è iniziata, ma il log potrebbe indicare un lavoro incerto, quindi il file di stampa viene conservato.</translation>
+        <translation>印刷ログの記録を削除できませんでした。印刷は開始されていませんが、ログが不確定なジョブを示す可能性があるため、印刷ファイルは残されます。</translation>
     </message>
     <message>
         <source>This layout would be too small on this paper (%1). Choose a larger paper.</source>
-        <translation>Questo layout sarebbe troppo piccolo su questa carta (%1). Scegli una carta più grande.</translation>
+        <translation>この用紙（%1）ではこのレイアウトが小さすぎます。大きい用紙を選んでください。</translation>
     </message>
     <message>
         <source>This template needs %1 photos, the page currently has %2.</source>
-        <translation>Questo modello richiede %1 foto, la pagina ne ha %2.</translation>
+        <translation>このテンプレートには%1枚の写真が必要ですが、ページには%2枚あります。</translation>
     </message>
     <message>
         <source>A photo has no source file, so the template cannot be applied.</source>
-        <translation>Una foto non ha un file di origine, quindi il modello non può essere applicato.</translation>
+        <translation>写真の元ファイルがないため、テンプレートを適用できません。</translation>
     </message>
     <message>
         <source>Templates…</source>
-        <translation>Modelli…</translation>
+        <translation>テンプレート…</translation>
     </message>
     <message>
         <source>Templates for this page</source>
-        <translation>Modelli per questa pagina</translation>
+        <translation>このページのテンプレート</translation>
     </message>
     <message>
         <source>How many photos?</source>
-        <translation>Per quante foto?</translation>
+        <translation>何枚の写真用ですか？</translation>
     </message>
     <message>
         <source>Photo count</source>
-        <translation>Numero di foto</translation>
+        <translation>写真の枚数</translation>
     </message>
     <message>
         <source>Apply template</source>
-        <translation>Applica modello</translation>
+        <translation>テンプレートを適用</translation>
     </message>
     <message numerus="yes">
         <source>%n photo</source>
         <translation>
-            <numerusform>%n foto</numerusform>
-            <numerusform>%n foto</numerusform>
+            <numerusform>%n枚の写真</numerusform>
         </translation>
     </message>
     <message>
         <source>The new layout puts every photo in its own place.</source>
-        <translation>Il nuovo layout mette ogni foto al proprio posto.</translation>
+        <translation>新しいレイアウトはそれぞれの写真を所定の位置に置きます。</translation>
     </message>
     <message>
         <source>The new layout puts every photo in its own place, and the crops are adjusted to it.</source>
-        <translation>Il nuovo layout mette ogni foto al proprio posto e i ritagli vengono adattati.</translation>
+        <translation>新しいレイアウトはそれぞれの写真を所定の位置に置き、切り抜きもそれに合わせて調整されます。</translation>
     </message>
     <message>
         <source>The new layout puts every photo in its own place, and the rotation is set to zero.</source>
-        <translation>Il nuovo layout mette ogni foto al proprio posto e la rotazione viene azzerata.</translation>
+        <translation>新しいレイアウトはそれぞれの写真を所定の位置に置き、回転はゼロに戻ります。</translation>
     </message>
     <message>
         <source>The new layout puts every photo in its own place, and both the crops and the rotation are adjusted to it.</source>
-        <translation>Il nuovo layout mette ogni foto al proprio posto e sia i ritagli sia la rotazione vengono adattati.</translation>
+        <translation>新しいレイアウトはそれぞれの写真を所定の位置に置き、切り抜きと回転もそれに合わせて調整されます。</translation>
     </message>
     <message>
         <source>Selected</source>
-        <translation>Selezionato</translation>
+        <translation>選択中</translation>
     </message>
     <message>
         <source>Invalid paper size.</source>
-        <translation>Dimensione carta non valida.</translation>
+        <translation>用紙サイズが無効です。</translation>
     </message>
     <message>
         <source>There is no photo on this page.</source>
-        <translation>Non c&apos;è nessuna foto su questa pagina.</translation>
+        <translation>このページに写真がありません。</translation>
     </message>
     <message>
         <source>There is no room left with this margin. Reduce the margin.</source>
-        <translation>Con questo margine non resta spazio. Riduci il margine.</translation>
+        <translation>この余白では場所が残りません。余白を小さくしてください。</translation>
     </message>
     <message>
         <source>The copy is larger than the sheet. Choose a smaller size or a larger paper.</source>
-        <translation>La copia è più grande del foglio. Scegli una dimensione più piccola o una carta più grande.</translation>
+        <translation>コピーが用紙より大きいです。小さいサイズか大きい用紙を選んでください。</translation>
     </message>
     <message>
         <source>Largest: %1 × %2 mm.</source>
-        <translation>La più grande: %1 × %2 mm.</translation>
+        <translation>最大: %1 × %2 mm。</translation>
     </message>
     <message>
         <source>At most %1 copies can be made at once.</source>
-        <translation>Si possono creare al massimo %1 copie alla volta.</translation>
+        <translation>一度に作成できるコピーは最大 %1 枚です。</translation>
     </message>
     <message>
         <source>This would be %1 pages. At most %2 pages can be made at once. Reduce the count.</source>
-        <translation>Sarebbero %1 pagine. Si possono creare al massimo %2 pagine alla volta. Riduci la quantità.</translation>
+        <translation>%1 ページになります。一度に作成できるページは最大 %2 ページです。枚数を減らしてください。</translation>
     </message>
     <message>
         <source>Invalid column count.</source>
-        <translation>Numero di colonne non valido.</translation>
+        <translation>列数が無効です。</translation>
     </message>
     <message>
         <source>The photos do not fit at a readable size with this many columns.</source>
-        <translation>Le foto non entrano a una dimensione leggibile con così tante colonne.</translation>
+        <translation>この列数では写真が読み取れる大きさで収まりません。</translation>
     </message>
     <message>
         <source>This page holds at most %1 photos at a readable size. There are %2 now. Spread them over more pages, or choose a larger paper.</source>
-        <translation>Questa pagina contiene al massimo %1 foto a una dimensione leggibile. Ora ce ne sono %2. Distribuiscile su più pagine o scegli una carta più grande.</translation>
+        <translation>このページには読み取れる大きさで最大 %1 枚の写真が入ります。現在 %2 枚あります。より多くのページに分けるか、大きい用紙を選んでください。</translation>
     </message>
     <message>
         <source>Photo %1 is rotated, so the gaps cannot be equalised. Straighten it first.</source>
-        <translation>La foto %1 è ruotata, quindi gli spazi non possono essere equalizzati. Raddrizzala prima.</translation>
+        <translation>%1 枚目の写真が回転しているため、間隔を揃えられません。先にまっすぐにしてください。</translation>
     </message>
     <message>
         <source>Photo %1 does not fit in the other direction either. Make it smaller, or use the grid.</source>
-        <translation>La foto %1 non entra nemmeno nell&apos;altra direzione. Rimpiccioliscila o usa la griglia.</translation>
+        <translation>%1 枚目の写真はもう一方の方向にも収まりません。小さくするか、グリッドを使ってください。</translation>
     </message>
     <message>
         <source>The photos do not fit on the page like this. Make them smaller, or use the grid.</source>
-        <translation>Le foto non entrano così nella pagina. Rimpiccioliscile o usa la griglia.</translation>
+        <translation>このままでは写真がページに収まりません。小さくするか、グリッドを使ってください。</translation>
     </message>
     <message>
         <source>Invalid page number.</source>
-        <translation>Numero di pagina non valido.</translation>
+        <translation>ページ番号が無効です。</translation>
     </message>
     <message>
         <source>A page can appear only once in the change.</source>
-        <translation>Una pagina può comparire una sola volta nella modifica.</translation>
+        <translation>変更の中で同じページは一度だけ指定できます。</translation>
     </message>
     <message>
         <source>The page id cannot be empty.</source>
-        <translation>L&apos;identificatore della pagina non può essere vuoto.</translation>
+        <translation>ページ ID は空にできません。</translation>
     </message>
     <message>
         <source>A new page id already exists.</source>
-        <translation>Un identificatore di pagina nuova esiste già.</translation>
+        <translation>新しいページ ID は既に存在します。</translation>
     </message>
     <message>
         <source>Two new pages have the same id.</source>
-        <translation>Due pagine nuove hanno lo stesso identificatore.</translation>
+        <translation>2 つの新しいページの ID が同じです。</translation>
     </message>
     <message>
         <source>Invalid insertion position.</source>
-        <translation>Posizione di inserimento non valida.</translation>
+        <translation>挿入位置が無効です。</translation>
     </message>
     <message>
         <source>Invalid selected page.</source>
-        <translation>Pagina selezionata non valida.</translation>
+        <translation>選択したページが無効です。</translation>
     </message>
     <message>
         <source>35 × 45 mm (passport photo)</source>
-        <translation>35 × 45 mm (foto tessera)</translation>
+        <translation>35 × 45 mm (証明写真)</translation>
     </message>
     <message>
         <source>50 × 70 mm</source>
@@ -927,817 +924,807 @@
     </message>
     <message>
         <source>A page can hold at most 12 slots.</source>
-        <translation>Una pagina può contenere al massimo 12 posizioni.</translation>
+        <translation>1ページに配置できる枠は最大12個です。</translation>
     </message>
     <message>
         <source>A slot identifier is empty or repeated.</source>
-        <translation>Un identificatore di posizione è vuoto o ripetuto.</translation>
+        <translation>枠の識別子が空か重複しています。</translation>
     </message>
     <message>
         <source>A slot falls outside the page.</source>
-        <translation>Una posizione esce dalla pagina.</translation>
+        <translation>枠がページの外にはみ出しています。</translation>
     </message>
     <message>
         <source>A photo refers to a slot that does not exist.</source>
-        <translation>Una foto fa riferimento a una posizione inesistente.</translation>
+        <translation>写真が存在しない枠を参照しています。</translation>
     </message>
     <message>
         <source>Two photos cannot occupy the same slot.</source>
-        <translation>Due foto non possono occupare la stessa posizione.</translation>
+        <translation>2枚の写真を同じ枠に置くことはできません。</translation>
     </message>
     <message>
         <source>The margin, gap or corner radius value is invalid.</source>
-        <translation>Il valore di margine, spazio o raggio degli angoli non è valido.</translation>
+        <translation>余白、間隔、または角の丸みの値が無効です。</translation>
     </message>
     <message>
         <source>Drag a photo here</source>
-        <translation>Trascina qui una foto</translation>
+        <translation>ここに写真をドラッグ</translation>
     </message>
     <message>
         <source>Insert photo</source>
-        <translation>Inserisci foto</translation>
+        <translation>写真を挿入</translation>
     </message>
     <message>
         <source>Move photo</source>
-        <translation>Sposta foto</translation>
+        <translation>写真を移動</translation>
     </message>
     <message>
         <source>Swap photos</source>
-        <translation>Scambia foto</translation>
+        <translation>写真を入れ替え</translation>
     </message>
     <message>
         <source>Detach photo</source>
-        <translation>Stacca foto</translation>
+        <translation>写真を切り離す</translation>
     </message>
     <message>
         <source>Clear cell</source>
-        <translation>Svuota cella</translation>
+        <translation>セルを空にする</translation>
     </message>
     <message>
         <source>Current layout: %1</source>
-        <translation>Layout attuale: %1</translation>
+        <translation>現在のレイアウト: %1</translation>
     </message>
     <message>
         <source>Current layout</source>
-        <translation>Layout attuale</translation>
+        <translation>現在のレイアウト</translation>
     </message>
     <message>
         <source>This layout is already on the page.</source>
-        <translation>Questo layout è già nella pagina.</translation>
+        <translation>このレイアウトはすでにページにあります。</translation>
     </message>
     <message>
         <source>The remaining photos were placed on a new page.</source>
-        <translation>Le altre foto sono state messe in una nuova pagina.</translation>
+        <translation>残りの写真は新しいページに配置されました。</translation>
     </message>
     <message>
         <source>Replace</source>
-        <translation>Sostituisci</translation>
+        <translation>置き換え</translation>
     </message>
     <message numerus="yes">
         <source>%n empty cell remains.</source>
         <translation>
-            <numerusform>Resta %n cella vuota.</numerusform>
-            <numerusform>Restano %n celle vuote.</numerusform>
+            <numerusform>%n 個の空きセルが残ります。</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%n photo stays free.</source>
         <translation>
-            <numerusform>Resta %n foto libera.</numerusform>
-            <numerusform>Restano %n foto libere.</numerusform>
+            <numerusform>%n 枚の写真が空きのまま残ります。</numerusform>
         </translation>
     </message>
     <message>
         <source>Custom layout</source>
-        <translation>Layout personalizzato</translation>
+        <translation>自作レイアウト</translation>
     </message>
     <message>
         <source>Outer margin</source>
-        <translation>Margine esterno</translation>
+        <translation>外側の余白</translation>
     </message>
     <message>
         <source>Gap between photos</source>
-        <translation>Spazio</translation>
+        <translation>間隔</translation>
     </message>
     <message>
         <source>Add cell</source>
-        <translation>Aggiungi cella</translation>
+        <translation>セルを追加</translation>
     </message>
     <message>
         <source>Dissolve layout</source>
-        <translation>Rimuovi il layout</translation>
+        <translation>レイアウトを解除</translation>
     </message>
     <message>
         <source>The photos stay where they are.</source>
-        <translation>Le foto restano dove sono.</translation>
+        <translation>写真はそのままの位置に残ります。</translation>
     </message>
     <message>
         <source>The other cells stay where they are.</source>
-        <translation>Le altre celle restano dove sono.</translation>
+        <translation>ほかのセルはそのままの位置に残ります。</translation>
     </message>
     <message>
         <source>The layout goes away and the photos stay where they are as free photos.</source>
-        <translation>Il layout sparisce e le foto restano al loro posto come foto libere.</translation>
+        <translation>レイアウトを解除します。写真は自由な写真としてそのままの位置に残ります。</translation>
     </message>
     <message>
         <source>Set margin</source>
-        <translation>Imposta il margine</translation>
+        <translation>余白を設定</translation>
     </message>
     <message>
         <source>Set gap</source>
-        <translation>Imposta spazio</translation>
+        <translation>間隔を設定</translation>
     </message>
     <message numerus="yes">
         <source>%n cell</source>
         <translation>
-            <numerusform>%n cella</numerusform>
-            <numerusform>%n celle</numerusform>
+            <numerusform>%n 個のセル</numerusform>
         </translation>
     </message>
     <message>
         <source>Delete cell</source>
-        <translation>Elimina cella</translation>
+        <translation>セルを削除</translation>
     </message>
     <message>
         <source>The photo stays on the page as a free photo. The other cells stay where they are.</source>
-        <translation>La foto resta sulla pagina, libera. Le altre celle restano dove sono.</translation>
+        <translation>写真は自由な写真としてページに残ります。ほかのセルはそのままの位置に残ります。</translation>
     </message>
     <message>
         <source>The layout is gone.</source>
-        <translation>Il layout è sparito.</translation>
+        <translation>レイアウトを解除しました。</translation>
     </message>
     <message>
         <source>The layout is gone and the photo stays on the page.</source>
-        <translation>Il layout è sparito e la foto resta sulla pagina.</translation>
+        <translation>レイアウトを解除しました。写真はページに残ります。</translation>
     </message>
     <message>
         <source>The same photo many times, in a straight grid.</source>
-        <translation>La stessa foto più volte, in una griglia regolare.</translation>
+        <translation>同じ写真をまっすぐなグリッドで複数印刷します。</translation>
     </message>
     <message>
         <source>Select a photo to duplicate.</source>
-        <translation>Seleziona una foto da duplicare.</translation>
+        <translation>複数印刷する写真を選んでください。</translation>
     </message>
     <message>
         <source>Cut guides</source>
-        <translation>Segni di taglio</translation>
+        <translation>裁断マーク</translation>
     </message>
     <message>
         <source>None</source>
-        <translation>Nessuno</translation>
+        <translation>なし</translation>
     </message>
     <message>
         <source>On screen</source>
-        <translation>A schermo</translation>
+        <translation>画面のみ</translation>
     </message>
     <message>
         <source>Photos stay in their current order.</source>
-        <translation>Le foto mantengono il loro ordine.</translation>
+        <translation>写真の順序はそのままです。</translation>
     </message>
     <message>
         <source>Automatic</source>
-        <translation>Automatico</translation>
+        <translation>自動</translation>
     </message>
     <message>
         <source>The outer margin is the space between the paper edge and the photos. The gap is between photos. Auto matches the outer margin, and 0 mm makes the photos touch.</source>
-        <translation>Il margine esterno separa il bordo della carta dalle foto. Lo spazio separa le foto tra loro. In automatico è uguale al margine esterno. Con 0 mm le foto si toccano.</translation>
+        <translation>外側の余白は用紙の端と写真の間、間隔は写真どうしの間にある空間です。自動では外側の余白と同じ値になります。0 mm にすると写真が接します。</translation>
     </message>
     <message>
         <source>This page has a layout. Remove the layout to arrange the photos.</source>
-        <translation>Questa pagina ha un layout. Rimuovi il layout per disporre le foto.</translation>
+        <translation>このページにはレイアウトがあります。写真を整列するにはレイアウトを解除してください。</translation>
     </message>
     <message>
         <source>Duplicate…</source>
-        <translation>Duplica…</translation>
+        <translation>複数印刷…</translation>
     </message>
     <message>
         <source>Page</source>
-        <translation>Pagina</translation>
+        <translation>ページ</translation>
     </message>
     <message>
         <source>Arrange photos…</source>
-        <translation>Disponi le foto…</translation>
+        <translation>写真を整列…</translation>
     </message>
     <message>
         <source>Replace photos</source>
-        <translation>Sostituisci le foto</translation>
+        <translation>写真を置き換え</translation>
     </message>
     <message numerus="yes">
         <source>There is %n photo on the page. The copies will take its place. One step, undoable.</source>
         <translation>
-            <numerusform>C&apos;è %n foto sulla pagina. Le copie prenderanno il suo posto. Un solo passo, annullabile.</numerusform>
-            <numerusform>Ci sono %n foto sulla pagina. Le copie prenderanno il loro posto. Un solo passo, annullabile.</numerusform>
+            <numerusform>ページに %n 枚の写真があります。コピーがその場所に入ります。1 回で元に戻せます。</numerusform>
         </translation>
     </message>
     <message>
         <source>Cut guides on the print</source>
-        <translation>Segni di taglio sulla stampa</translation>
+        <translation>印刷の裁断マーク</translation>
     </message>
     <message>
         <source>Cut guides will be printed on these pages: %1. Continue?</source>
-        <translation>I segni di taglio verranno stampati su queste pagine: %1. Continuare?</translation>
+        <translation>次のページに裁断マークが印刷されます: %1。続行しますか？</translation>
     </message>
     <message>
         <source>It also appears on the print; the cut runs along the line's centre, and printing asks for confirmation.</source>
-        <translation>Compare anche sulla stampa; il taglio passa al centro della linea e prima di stampare viene chiesta conferma.</translation>
+        <translation>印刷にも表示されます。裁断は線の中心で行い、印刷前に確認します。</translation>
     </message>
     <message>
         <source>It is visible on screen only and does not reach the print.</source>
-        <translation>È visibile solo a schermo e non arriva alla stampa.</translation>
+        <translation>画面にだけ表示され、印刷には入りません。</translation>
     </message>
     <message>
         <source>There is no cut guide on screen or on the print.</source>
-        <translation>Non c’è alcun segno di taglio né a schermo né sulla stampa.</translation>
+        <translation>画面にも印刷にも裁断マークはありません。</translation>
     </message>
     <message>
         <source>The copies print at exactly the chosen size, with no enlargement.</source>
-        <translation>Le copie vengono stampate esattamente alla dimensione scelta, senza ingrandimento.</translation>
+        <translation>コピーは選んだサイズどおりに、拡大なしで印刷されます。</translation>
     </message>
     <message>
         <source>Borderless printing</source>
-        <translation>Stampa senza margini</translation>
+        <translation>縁なし印刷</translation>
     </message>
     <message>
         <source>On</source>
-        <translation>Attivato</translation>
+        <translation>オン</translation>
     </message>
     <message>
         <source>The pages differ in borderless printing. Make them the same.</source>
-        <translation>Le pagine differiscono per la stampa senza margini. Rendile uniformi.</translation>
+        <translation>ページによって縁なし印刷の設定が異なります。統一してください。</translation>
     </message>
     <message>
         <source>Preview</source>
-        <translation>Anteprima</translation>
+        <translation>プレビュー</translation>
     </message>
     <message>
         <source>Print multiple copies</source>
-        <translation>Duplica foto</translation>
+        <translation>写真を複数印刷</translation>
     </message>
     <message>
         <source>Arrange photos</source>
-        <translation>Disponi le foto</translation>
+        <translation>写真を整列</translation>
     </message>
     <message>
         <source>Photo: %1</source>
-        <translation>Foto: %1</translation>
+        <translation>写真: %1</translation>
     </message>
     <message>
         <source>Placement</source>
-        <translation>Posizione</translation>
+        <translation>配置</translation>
     </message>
     <message>
         <source>On the current page</source>
-        <translation>Sulla pagina corrente</translation>
+        <translation>現在のページ</translation>
     </message>
     <message>
         <source>On new pages</source>
-        <translation>Su nuove pagine</translation>
+        <translation>新しいページ</translation>
     </message>
     <message>
         <source>Size</source>
-        <translation>Dimensione</translation>
+        <translation>サイズ</translation>
     </message>
     <message>
         <source>Custom size</source>
-        <translation>Dimensione personalizzata</translation>
+        <translation>カスタムサイズ</translation>
     </message>
     <message>
         <source>Swap size</source>
-        <translation>Scambia dimensione</translation>
+        <translation>サイズを入れ替え</translation>
     </message>
     <message>
         <source>Swap width and height</source>
-        <translation>Scambia larghezza e altezza</translation>
+        <translation>幅と高さを入れ替える</translation>
     </message>
     <message>
         <source>35 × 45 mm is the usual passport photo size. This tool only positions the copies; it does not check whether the photo meets the rules.</source>
-        <translation>35 × 45 mm è la dimensione abituale per una foto tessera. Questo strumento posiziona solo le copie; non controlla se la foto rispetta le regole.</translation>
+        <translation>35 × 45 mm は証明写真の一般的なサイズです。この機能は位置を決めるだけで、写真が規定に合っているかは確認しません。</translation>
     </message>
     <message>
         <source>Gap</source>
-        <translation>Spazio</translation>
+        <translation>間隔</translation>
     </message>
     <message>
         <source>Minimum margin</source>
-        <translation>Margine minimo</translation>
+        <translation>最小余白</translation>
     </message>
     <message>
         <source>The printer does not print within 3 mm of the paper edge, so the margin is at least 3.5 mm.</source>
-        <translation>La stampante non stampa gli ultimi 3 mm dal bordo della carta, quindi il margine è di almeno 3,5 mm.</translation>
+        <translation>プリンターは用紙の端から 3 mm を印刷しないため、余白は最低 3.5 mm です。</translation>
     </message>
     <message>
         <source>Count</source>
-        <translation>Numero</translation>
+        <translation>枚数</translation>
     </message>
     <message>
         <source>pcs</source>
-        <translation>pz.</translation>
+        <translation>個</translation>
     </message>
     <message>
         <source>As many as fit</source>
-        <translation>Quante ne stanno</translation>
+        <translation>入るだけ</translation>
     </message>
     <message>
         <source>Into a grid</source>
-        <translation>In griglia</translation>
+        <translation>グリッドに</translation>
     </message>
     <message>
         <source>Equalise gaps</source>
-        <translation>Uniforma gli spazi</translation>
+        <translation>間隔を均等に</translation>
     </message>
     <message>
         <source>The photos go into equal cells. Each photo fills its cell and the overflow is cropped.</source>
-        <translation>Le foto vanno in celle uguali. Ogni foto riempie la cella, l'eccesso viene tagliato.</translation>
+        <translation>写真は同じ大きさのマスに入ります。写真はマスを埋め、はみ出た部分は切り取られます。</translation>
     </message>
     <message>
         <source>Columns</source>
-        <translation>Colonne</translation>
+        <translation>列</translation>
     </message>
     <message>
         <source>Show the whole photo</source>
-        <translation>Mostra tutta la foto</translation>
+        <translation>写真全体を表示</translation>
     </message>
     <message>
         <source>Any space around the photo stays white.</source>
-        <translation>Lo spazio intorno alla foto resta bianco.</translation>
+        <translation>写真の周囲の余白は白くなります。</translation>
     </message>
     <message>
         <source>The photos keep their size. The space between them becomes equal.</source>
-        <translation>Le foto mantengono la loro dimensione. Lo spazio tra loro diventa uguale.</translation>
+        <translation>写真は大きさを保ちます。写真の間隔が均等になります。</translation>
     </message>
     <message>
         <source>Direction</source>
-        <translation>Direzione</translation>
+        <translation>方向</translation>
     </message>
     <message>
         <source>Side by side</source>
-        <translation>Uno accanto all'altro</translation>
+        <translation>横並び</translation>
     </message>
     <message>
         <source>One below the other</source>
-        <translation>Uno sotto l'altro</translation>
+        <translation>縦並び</translation>
     </message>
     <message>
         <source>If it does not fit, the program shrinks the gap.</source>
-        <translation>Se non ci sta, il programma riduce lo spazio.</translation>
+        <translation>収まらない場合、プログラムが間隔を狭めます。</translation>
     </message>
     <message>
         <source>Summary</source>
-        <translation>Riepilogo</translation>
+        <translation>概要</translation>
     </message>
     <message>
         <source>Previous sheet</source>
-        <translation>Foglio precedente</translation>
+        <translation>前の用紙</translation>
     </message>
     <message>
         <source>Next sheet</source>
-        <translation>Foglio successivo</translation>
+        <translation>次の用紙</translation>
     </message>
     <message>
         <source>Warning</source>
-        <translation>Avviso</translation>
+        <translation>警告</translation>
     </message>
     <message>
         <source>%1/%2 sheet</source>
-        <translation>%1/%2 foglio</translation>
+        <translation>%1/%2 枚目</translation>
     </message>
     <message>
         <source>The selected photo cannot be read.</source>
-        <translation>Impossibile leggere la foto selezionata.</translation>
+        <translation>選んだ写真を読み込めません。</translation>
     </message>
     <message numerus="yes">
         <source>%n copy fits on one sheet.</source>
         <translation>
-            <numerusform>%n copia sta su un foglio.</numerusform>
-            <numerusform>%n copie stanno su un foglio.</numerusform>
+            <numerusform>1枚に %n 枚入ります。</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Goes on %n sheet.</source>
         <translation>
-            <numerusform>Occupa %n foglio.</numerusform>
-            <numerusform>Occupa %n fogli.</numerusform>
+            <numerusform>%n 枚になります。</numerusform>
         </translation>
     </message>
     <message>
         <source>At most %1 copies go on one sheet.</source>
-        <translation>Su un foglio vanno al massimo %1 copie.</translation>
+        <translation>1枚に最大 %1 枚までです。</translation>
     </message>
     <message>
         <source>The selected photo is rotated. The copies are placed upright in the grid.</source>
-        <translation>La foto selezionata è ruotata. Le copie vengono messe dritte nella griglia.</translation>
+        <translation>選んだ写真は回転しています。コピーはまっすぐグリッドに配置されます。</translation>
     </message>
     <message>
         <source>The edges of the selected photo will be cropped.</source>
-        <translation>I bordi della foto selezionata verranno tagliati.</translation>
+        <translation>選んだ写真の端は切り取られます。</translation>
     </message>
     <message>
         <source>With a margin this tight the printer may cut off the outer cut guide.</source>
-        <translation>Con un margine così stretto la stampante può tagliare il segno di taglio esterno.</translation>
+        <translation>余白がこれだけ狭いと、外側の裁断マークが印刷されないことがあります。</translation>
     </message>
     <message>
         <source>The page's layout is removed and the copies are placed freely on the page.</source>
-        <translation>Il layout della pagina viene rimosso e le copie sono libere sulla pagina.</translation>
+        <translation>ページのレイアウトを解除し、コピーを自由に配置します。</translation>
     </message>
     <message>
         <source>The page's cut guide setting changes too: %1.</source>
-        <translation>Cambia anche l'impostazione dei segni di taglio della pagina: %1.</translation>
+        <translation>ページの裁断マーク設定も変わります: %1。</translation>
     </message>
     <message numerus="yes">
         <source>Replaces %n photo</source>
         <translation>
-            <numerusform>Sostituisce %n immagine</numerusform>
-            <numerusform>Sostituisce %n immagini</numerusform>
+            <numerusform>%n 枚の写真を置き換えます</numerusform>
         </translation>
     </message>
     <message>
         <source>The remainder fills from the first cells, so the sheets can be cut together.</source>
-        <translation>Il resto riempie dalle prime caselle, così i fogli si possono tagliare insieme.</translation>
+        <translation>余りは先頭のマスから埋まるので、用紙をまとめて裁断できます。</translation>
     </message>
     <message>
         <source>There is one photo on the page. It is only centred; its size does not change.</source>
-        <translation>C'è una foto sulla pagina. Viene solo centrata, la dimensione non cambia.</translation>
+        <translation>ページに写真が 1 枚あります。中央に置くだけで、大きさは変わりません。</translation>
     </message>
     <message numerus="yes">
         <source>%n photo in a %1 × %2 grid. Each cell is %3 × %4 mm.</source>
         <translation>
-            <numerusform>%n immagine in una griglia di %1 × %2. Ogni cella misura %3 × %4 mm.</numerusform>
-            <numerusform>%n immagini in una griglia di %1 × %2. Ogni cella misura %3 × %4 mm.</numerusform>
+            <numerusform>%n 枚を %1 × %2 のグリッドに配置。各マスは %3 × %4 mm。</numerusform>
         </translation>
     </message>
     <message>
         <source>The grid crops more than half of some photos. Select "Show the whole photo" or "Equalise gaps".</source>
-        <translation>La griglia taglia più della metà di alcune foto. Scegli "Mostra tutta la foto" o "Uniforma gli spazi".</translation>
+        <translation>グリッドで一部の写真が半分以上切り取られます。"写真全体を表示" または "間隔を均等に" を選んでください。</translation>
     </message>
     <message numerus="yes">
         <source>%n photo, %1 mm gap. The margin is %2 mm.</source>
         <translation>
-            <numerusform>%n immagine, %1 mm di spazio. Il margine è %2 mm.</numerusform>
-            <numerusform>%n immagini, %1 mm di spazio. Il margine è %2 mm.</numerusform>
+            <numerusform>%n 枚、間隔 %1 mm。余白 %2 mm。</numerusform>
         </translation>
     </message>
     <message>
         <source>The gap became %1 mm so the photos fit.</source>
-        <translation>Lo spazio è diventato %1 mm perché le foto entrino.</translation>
+        <translation>写真が収まるよう、間隔は %1 mm になりました。</translation>
     </message>
     <message>
         <source>Margins: %1 mm at the sides, %2 mm top and bottom.</source>
-        <translation>Margini: %1 mm ai lati, %2 mm sopra e sotto.</translation>
+        <translation>余白: 左右 %1 mm、上下 %2 mm。</translation>
     </message>
     <message>
         <source>Arrange</source>
-        <translation>Disponi</translation>
+        <translation>整列</translation>
     </message>
     <message numerus="yes">
         <source>Create (%n sheet)</source>
         <translation>
-            <numerusform>Crea (%n foglio)</numerusform>
-            <numerusform>Crea (%n fogli)</numerusform>
+            <numerusform>作成 (%n 枚)</numerusform>
         </translation>
     </message>
     <message>
         <source>Create</source>
-        <translation>Crea</translation>
+        <translation>作成</translation>
     </message>
     <message>
         <source>That slot no longer exists.</source>
-        <translation>Questa posizione non esiste più.</translation>
+        <translation>その枠はもうありません。</translation>
     </message>
     <message>
         <source>A photo on this page cannot be found.</source>
-        <translation>Una foto di questa pagina non è stata trovata.</translation>
+        <translation>このページの写真が見つかりません。</translation>
     </message>
     <message>
         <source>The layout cannot be built on this page.</source>
-        <translation>Non è possibile creare il layout su questa pagina.</translation>
+        <translation>このページにレイアウトを構築できません。</translation>
     </message>
     <message>
         <source>The photo has no source file.</source>
-        <translation>La foto non ha un file di origine.</translation>
+        <translation>写真に元のファイルがありません。</translation>
     </message>
     <message>
         <source>A template must have exactly one slot for every photo.</source>
-        <translation>Un modello deve avere esattamente una posizione per ogni foto.</translation>
+        <translation>テンプレートには写真ごとにちょうど1つの枠が必要です。</translation>
     </message>
     <message>
         <source>One of the template's slots is invalid.</source>
-        <translation>Una delle posizioni del modello non è valida.</translation>
+        <translation>テンプレートの枠の1つが無効です。</translation>
     </message>
     <message>
         <source>This page already uses a different layout.</source>
-        <translation>Questa pagina usa già un altro layout.</translation>
+        <translation>このページには別のレイアウトが使われています。</translation>
     </message>
     <message>
         <source>This page does not have a layout yet.</source>
-        <translation>Questa pagina non ha ancora un layout.</translation>
+        <translation>このページにはまだレイアウトがありません。</translation>
     </message>
     <message>
         <source>90° left</source>
-        <translation>90° a sinistra</translation>
+        <translation>左へ90°</translation>
     </message>
     <message>
         <source>90° right</source>
-        <translation>90° a destra</translation>
+        <translation>右へ90°</translation>
     </message>
     <message>
         <source>Reset</source>
-        <translation>Reimposta</translation>
+        <translation>リセット</translation>
     </message>
     <message>
         <source>Restores the photo's zoom, position and rotation.</source>
-        <translation>Ripristina ingrandimento, posizione e rotazione della foto.</translation>
+        <translation>写真の拡大率、位置、回転を元に戻します。</translation>
     </message>
     <message>
         <source>Photo rotation</source>
-        <translation>Rotazione della foto</translation>
+        <translation>写真の回転</translation>
     </message>
     <message>
         <source>Put the photo back</source>
-        <translation>Rimetti la foto al suo posto</translation>
+        <translation>写真を元の位置に戻す</translation>
     </message>
     <message>
         <source>Fits the photo back onto its place.</source>
-        <translation>Rimette la foto al suo posto.</translation>
+        <translation>写真を元の位置に合わせます。</translation>
     </message>
     <message>
         <source>Part of the photo is clipped.</source>
-        <translation>Parte della foto è tagliata.</translation>
+        <translation>写真の一部が切り取られています。</translation>
     </message>
     <message>
         <source>There is no photo in the section.</source>
-        <translation>Non c'è nessuna foto nella sezione.</translation>
+        <translation>セクションに写真がありません。</translation>
     </message>
     <message>
         <source>Unused photo %1: %2</source>
-        <translation>Foto non utilizzata %1: %2</translation>
+        <translation>未使用の写真 %1: %2</translation>
     </message>
     <message>
         <source>The library is full. Remove a photo from the list first.</source>
-        <translation>La libreria è piena. Rimuovi prima una foto dall'elenco.</translation>
+        <translation>ライブラリがいっぱいです。先に一覧から写真を削除してください。</translation>
     </message>
     <message>
         <source>Part of the photo is outside the section.</source>
-        <translation>Parte della foto esce dalla sezione.</translation>
+        <translation>写真の一部がセクションからはみ出しています。</translation>
     </message>
     <message>
         <source>The whole photo is inside the section.</source>
-        <translation>L'intera foto è dentro la sezione.</translation>
+        <translation>写真全体がセクション内にあります。</translation>
     </message>
     <message>
         <source>Take the photo off the page</source>
-        <translation>Togli la foto dalla pagina</translation>
+        <translation>写真をページから外す</translation>
     </message>
     <message>
         <source>Cropping moves the photo inside the section. Wheel: zoom. Done: exit.</source>
-        <translation>Il ritaglio sposta la foto nella sezione. Rotella: zoom. Fatto: esci.</translation>
+        <translation>切り抜きはセクション内で写真を動かします。ホイール：ズーム。完了：終了。</translation>
     </message>
     <message>
         <source>Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit.</source>
-        <translation>Trascina un angolo per ritagliare; la maniglia ruota la foto. Rotella: zoom. Fatto: esci.</translation>
+        <translation>角をドラッグして切り抜き、ハンドルで写真を回転します。ホイール：ズーム。完了：終了。</translation>
     </message>
     <message>
         <source>Remove from library</source>
-        <translation>Rimuovi dalla libreria</translation>
+        <translation>ライブラリから削除</translation>
     </message>
     <message>
         <source>Return photo to its cell</source>
-        <translation>Rimetti la foto</translation>
+        <translation>写真を戻す</translation>
     </message>
     <message>
         <source>Remove photo from library</source>
-        <translation>Rimuovi la foto dalla libreria</translation>
+        <translation>写真をライブラリから削除</translation>
     </message>
     <message>
         <source>Photo</source>
-        <translation>Foto</translation>
+        <translation>写真</translation>
     </message>
     <message>
         <source>Settings</source>
-        <translation>Impostazioni</translation>
+        <translation>設定</translation>
     </message>
     <message>
         <source>An empty section is a cut-out on the page; a photo goes here.</source>
-        <translation>Una posizione vuota è un ritaglio della pagina; qui va una foto.</translation>
+        <translation>空の配置はページの切り抜きです。ここに写真が入ります。</translation>
     </message>
     <message>
         <source>Status</source>
-        <translation>Stato</translation>
+        <translation>状態</translation>
     </message>
     <message>
         <source>Empty</source>
-        <translation>Vuota</translation>
+        <translation>空き</translation>
     </message>
     <message>
         <source>Occupied</source>
-        <translation>Occupata</translation>
+        <translation>使用中</translation>
     </message>
     <message>
         <source>Clipping</source>
-        <translation>Ritaglio</translation>
+        <translation>切り取り</translation>
     </message>
     <message>
         <source>Layout: %1</source>
-        <translation>Disposizione: %1</translation>
+        <translation>レイアウト: %1</translation>
     </message>
     <message>
         <source>Remove selected element</source>
-        <translation>Rimuovi l'elemento selezionato</translation>
+        <translation>選択した要素を削除</translation>
     </message>
     <message>
         <source>Auto follows the printer and paper. Off may leave white margins. On may enlarge the page slightly and crop its edges.</source>
-        <translation>La modalità automatica segue la stampante e la carta. Se disattivata, può lasciare bordi bianchi. Se attivata, può ingrandire leggermente la pagina e tagliarne i bordi.</translation>
+        <translation>自動ではプリンターと用紙に合わせます。オフでは白い余白が残ることがあります。オンではページが少し拡大され、端が切れることがあります。</translation>
     </message>
     <message>
         <source>Fill page</source>
-        <translation>Riempi pagina</translation>
+        <translation>ページ全体に広げる</translation>
     </message>
     <message>
         <source>Page margin</source>
-        <translation>Margine della pagina</translation>
+        <translation>ページの余白</translation>
     </message>
     <message>
         <source>Straighten the photo a little before filling.</source>
-        <translation>Raddrizza un po’ la foto prima di riempire.</translation>
+        <translation>埋める前に写真の傾きを少し補正してください。</translation>
     </message>
     <message>
         <source>A page can hold at most %1 texts.</source>
-        <translation>Una pagina può contenere al massimo %1 testi.</translation>
+        <translation>1ページに置けるテキストは %1 個までです。</translation>
     </message>
     <message>
         <source>Add text</source>
-        <translation>Aggiungi testo</translation>
+        <translation>テキストを追加</translation>
     </message>
     <message>
         <source>Alignment</source>
-        <translation>Allineamento</translation>
+        <translation>配置</translation>
     </message>
     <message>
         <source>Bold</source>
-        <translation>Grassetto</translation>
+        <translation>太字</translation>
     </message>
     <message>
         <source>Centre</source>
-        <translation>Centro</translation>
+        <translation>中央</translation>
     </message>
     <message>
         <source>Choose a colour for the text.</source>
-        <translation>Scegli un colore per il testo.</translation>
+        <translation>テキストの色を選んでください。</translation>
     </message>
     <message>
         <source>Delete text</source>
-        <translation>Elimina testo</translation>
+        <translation>テキストを削除</translation>
     </message>
     <message>
         <source>Edit selected text</source>
-        <translation>Modifica testo</translation>
+        <translation>テキストを編集</translation>
     </message>
     <message>
         <source>Edit text</source>
-        <translation>Modifica testo</translation>
+        <translation>テキストを編集</translation>
     </message>
     <message>
         <source>Font</source>
-        <translation>Carattere</translation>
+        <translation>フォント</translation>
     </message>
     <message>
         <source>Text outline</source>
-        <translation>Contorno del testo</translation>
+        <translation>文字の縁取り</translation>
     </message>
     <message>
         <source>Font size</source>
-        <translation>Dimensione carattere</translation>
+        <translation>文字サイズ</translation>
     </message>
     <message>
         <source>&amp;Insert</source>
-        <translation>&amp;Inserisci</translation>
+        <translation>挿入(&amp;I)</translation>
     </message>
     <message>
         <source>Italic</source>
-        <translation>Corsivo</translation>
+        <translation>斜体</translation>
     </message>
     <message>
         <source>Left</source>
-        <translation>Sinistra</translation>
+        <translation>左</translation>
     </message>
     <message>
         <source>Line spacing</source>
-        <translation>Interlinea</translation>
+        <translation>行間</translation>
     </message>
     <message>
         <source>Right</source>
-        <translation>Destra</translation>
+        <translation>右</translation>
     </message>
     <message>
         <source>Text</source>
-        <translation>Testo</translation>
+        <translation>テキスト</translation>
     </message>
     <message>
         <source>Text on the page</source>
-        <translation>Testo sulla pagina</translation>
+        <translation>ページにテキスト</translation>
     </message>
     <message>
         <source>The text</source>
-        <translation>Il testo</translation>
+        <translation>テキスト</translation>
     </message>
     <message>
         <source>This font is not installed on this computer. The system font is shown instead.</source>
-        <translation>Questo carattere non è installato su questo computer. Al suo posto viene mostrato il carattere di sistema.</translation>
+        <translation>このフォントはこのコンピューターにありません。代わりにシステムのフォントで表示します。</translation>
     </message>
     <message>
         <source>Type at least one visible character.</source>
-        <translation>Scrivi almeno un carattere visibile.</translation>
+        <translation>見える文字を1文字以上入力してください。</translation>
     </message>
     <message>
         <source>Type the text. Press Enter for a new line.</source>
-        <translation>Scrivi il testo. Premi Invio per andare a capo.</translation>
+        <translation>テキストを入力します。改行は Enter です。</translation>
     </message>
     <message>
         <source>Underlined</source>
-        <translation>Sottolineato</translation>
+        <translation>下線</translation>
     </message>
     <message>
         <source>Opacity</source>
-        <translation>Opacità</translation>
+        <translation>不透明度</translation>
     </message>
     <message>
         <source>Rotation</source>
-        <translation>Rotazione</translation>
+        <translation>回転</translation>
     </message>
     <message>
         <source>Paper type</source>
-        <translation>Tipo di carta</translation>
+        <translation>用紙の種類</translation>
     </message>
     <message>
         <source>Printer presets</source>
-        <translation>Preimpostazioni stampante</translation>
+        <translation>プリンタープリセット</translation>
     </message>
     <message>
         <source>Replace the printer preset “%1”?</source>
-        <translation>Sostituire la preimpostazione «%1»?</translation>
+        <translation>プリンタープリセット「%1」を置き換えますか？</translation>
     </message>
     <message>
         <source>Save current settings…</source>
-        <translation>Salva impostazioni correnti…</translation>
+        <translation>現在の設定を保存…</translation>
     </message>
     <message>
         <source>The printer or paper for this preset is unavailable.</source>
-        <translation>La stampante o la carta di questa preimpostazione non è disponibile.</translation>
+        <translation>このプリセットのプリンターまたは用紙は利用できません。</translation>
     </message>
     <message>
         <source>Apply printer preset</source>
-        <translation>Applica preimpostazione stampante</translation>
+        <translation>プリンタープリセットを適用</translation>
     </message>
     <message>
         <source>Cancel print job</source>
-        <translation>Annulla processo di stampa</translation>
+        <translation>印刷ジョブを取り消す</translation>
     </message>
     <message>
         <source>Cancel print job %1?</source>
-        <translation>Annullare il processo di stampa %1?</translation>
+        <translation>印刷ジョブ %1 を取り消しますか？</translation>
     </message>
     <message>
         <source>Held</source>
-        <translation>Trattenuto</translation>
+        <translation>保留中</translation>
     </message>
     <message>
         <source>No active print jobs.</source>
-        <translation>Nessun processo di stampa attivo.</translation>
+        <translation>実行中の印刷ジョブはありません。</translation>
     </message>
     <message>
         <source>Print queue</source>
-        <translation>Coda di stampa</translation>
+        <translation>印刷キュー</translation>
     </message>
     <message>
         <source>Printing</source>
-        <translation>Stampa in corso</translation>
+        <translation>印刷中</translation>
     </message>
     <message>
         <source>Stopped</source>
-        <translation>Interrotto</translation>
+        <translation>停止中</translation>
     </message>
     <message>
         <source>The print job could not be cancelled.</source>
-        <translation>Impossibile annullare il processo di stampa.</translation>
+        <translation>印刷ジョブを取り消せませんでした。</translation>
     </message>
     <message>
         <source>The print queue could not be read.</source>
-        <translation>Impossibile leggere la coda di stampa.</translation>
+        <translation>印刷キューを読み込めませんでした。</translation>
     </message>
     <message>
         <source>This printer does not support the selected paper type.</source>
-        <translation>Questa stampante non supporta il tipo di carta selezionato.</translation>
+        <translation>このプリンターは選択した用紙の種類に対応していません。</translation>
     </message>
     <message>
         <source>Unknown</source>
-        <translation>Sconosciuto</translation>
+        <translation>不明</translation>
     </message>
     <message>
         <source>Waiting</source>
-        <translation>In attesa</translation>
+        <translation>待機中</translation>
     </message>
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>
-        <translation>In modalità automatica la prima foto determina l’orientamento della pagina vuota.</translation>
+        <translation>自動では、空白ページの向きを最初の写真に合わせます。</translation>
     </message>
 </context>
 </TS>

@@ -37,8 +37,8 @@ namespace {
 
 QString evidenceDir()
 {
-#ifdef PHOTOPRINT_EVIDENCE_DIR
-    const QString dir = QStringLiteral(PHOTOPRINT_EVIDENCE_DIR);
+#ifdef PRINTYPO_EVIDENCE_DIR
+    const QString dir = QStringLiteral(PRINTYPO_EVIDENCE_DIR);
 #else
     const QString dir = QDir::currentPath() + QStringLiteral("/build/evidence");
 #endif
@@ -157,18 +157,18 @@ void TestUiScreens::initTestCase()
     QVERIFY(m_settingsDir.isValid());
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
-    QCoreApplication::setOrganizationName(QStringLiteral("PhotoPrintTest"));
-    QCoreApplication::setApplicationName(QStringLiteral("PhotoPrintUiScreensTest"));
+    QCoreApplication::setOrganizationName(QStringLiteral("PrintypoTest"));
+    QCoreApplication::setApplicationName(QStringLiteral("PrintypoUiScreensTest"));
     QSettings().clear();
-    qputenv("PHOTOPRINT_NO_RECOVERY", "1");
-    qputenv("PHOTOPRINT_NO_SETTINGS", "1");
-    qputenv("PHOTOPRINT_NO_CUPS", "1");
+    qputenv("PRINTYPO_NO_RECOVERY", "1");
+    qputenv("PRINTYPO_NO_SETTINGS", "1");
+    qputenv("PRINTYPO_NO_CUPS", "1");
 }
 
 void TestUiScreens::captureReadme()
 {
-    const QString path = qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO",
-                                              QStringLiteral("/tmp/photoprint-test-photo.jpg"));
+    const QString path =
+        qEnvironmentVariable("PRINTYPO_TEST_PHOTO", QStringLiteral("/tmp/printypo-test-photo.jpg"));
     QVERIFY(QFileInfo::exists(path));
     MainWindow window;
     window.resize(1280, 800);
@@ -244,8 +244,7 @@ void TestUiScreens::captureStates()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QStringList photos = {
-        qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO",
-                             QStringLiteral("/tmp/photoprint-test-photo.jpg")),
+        qEnvironmentVariable("PRINTYPO_TEST_PHOTO", QStringLiteral("/tmp/printypo-test-photo.jpg")),
         makePhoto(dir.path(), QStringLiteral("landscape.png"), QColor(70, 130, 170),
                   QSize(900, 600)),
         makePhoto(dir.path(), QStringLiteral("square.png"), QColor(160, 110, 70), QSize(700, 700)),

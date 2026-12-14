@@ -70,7 +70,7 @@ Result<void> RecoveryStore::checkpoint(const DocumentSnapshot &document)
 {
     if (!QDir().mkpath(m_directory)) {
         return error(QStringLiteral("recovery-dir"),
-                     QCoreApplication::translate("PhotoPrint", "The session could not be saved."));
+                     QCoreApplication::translate("Printypo", "The session could not be saved."));
     }
 
     // nextSlotFromDisk(), checkpoint() and clear() keep m_nextSlot at 0 or 1.
@@ -88,17 +88,17 @@ Result<void> RecoveryStore::checkpoint(const DocumentSnapshot &document)
     QSaveFile manifest(QDir(m_directory).filePath(kManifest));
     if (!manifest.open(QIODevice::WriteOnly)) {
         return error(QStringLiteral("recovery-manifest"),
-                     QCoreApplication::translate("PhotoPrint", "The session could not be saved."));
+                     QCoreApplication::translate("Printypo", "The session could not be saved."));
     }
     const QByteArray name = slot.toLatin1();
     if (manifest.write(name) != name.size()) {
         manifest.cancelWriting();
         return error(QStringLiteral("recovery-manifest"),
-                     QCoreApplication::translate("PhotoPrint", "The session could not be saved."));
+                     QCoreApplication::translate("Printypo", "The session could not be saved."));
     }
     if (!manifest.commit()) {
         return error(QStringLiteral("recovery-manifest"),
-                     QCoreApplication::translate("PhotoPrint", "The session could not be saved."));
+                     QCoreApplication::translate("Printypo", "The session could not be saved."));
     }
 
     m_nextSlot = (index + 1) % 2;
@@ -121,7 +121,7 @@ Result<LoadedProject> RecoveryStore::loadLatest()
     }
     if (candidates.isEmpty()) {
         return error(QStringLiteral("recovery-empty"),
-                     QCoreApplication::translate("PhotoPrint", "There is no work to continue."));
+                     QCoreApplication::translate("Printypo", "There is no work to continue."));
     }
 
     // Newest first: a checkpoint that reached the slot but not the manifest is
@@ -143,7 +143,7 @@ Result<LoadedProject> RecoveryStore::loadLatest()
             return loaded;
     }
     return error(QStringLiteral("recovery-corrupt"),
-                 QCoreApplication::translate("PhotoPrint", "The earlier work cannot be opened."));
+                 QCoreApplication::translate("Printypo", "The earlier work cannot be opened."));
 }
 
 Result<void> RecoveryStore::clear()
@@ -153,9 +153,9 @@ Result<void> RecoveryStore::clear()
         if (!QFileInfo::exists(path))
             continue;
         if (!QFile::remove(path)) {
-            return error(QStringLiteral("recovery-clear"),
-                         QCoreApplication::translate("PhotoPrint",
-                                                     "The saved session could not be deleted."));
+            return error(
+                QStringLiteral("recovery-clear"),
+                QCoreApplication::translate("Printypo", "The saved session could not be deleted."));
         }
     }
     m_nextSlot = 0;

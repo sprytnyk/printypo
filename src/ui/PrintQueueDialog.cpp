@@ -24,15 +24,15 @@ QString stateLabel(QueuedPrintJob::State state)
     using State = QueuedPrintJob::State;
     switch (state) {
     case State::Waiting:
-        return QCoreApplication::translate("PhotoPrint", "Waiting");
+        return QCoreApplication::translate("Printypo", "Waiting");
     case State::Held:
-        return QCoreApplication::translate("PhotoPrint", "Held");
+        return QCoreApplication::translate("Printypo", "Held");
     case State::Printing:
-        return QCoreApplication::translate("PhotoPrint", "Printing");
+        return QCoreApplication::translate("Printypo", "Printing");
     case State::Stopped:
-        return QCoreApplication::translate("PhotoPrint", "Stopped");
+        return QCoreApplication::translate("Printypo", "Stopped");
     case State::Other:
-        return QCoreApplication::translate("PhotoPrint", "Unknown");
+        return QCoreApplication::translate("Printypo", "Unknown");
     }
     return {};
 }
@@ -42,20 +42,20 @@ QString stateLabel(QueuedPrintJob::State state)
 void showPrintQueue(const QString &queue, QWidget *parent)
 {
     QDialog dialog(parent);
-    dialog.setWindowTitle(QCoreApplication::translate("PhotoPrint", "Print queue"));
+    dialog.setWindowTitle(QCoreApplication::translate("Printypo", "Print queue"));
     dialog.resize(500, 300);
     auto *layout = new QVBoxLayout(&dialog);
     auto *label = new QLabel(queue, &dialog);
     label->setTextFormat(Qt::PlainText);
     layout->addWidget(label);
     auto *jobs = new QListWidget(&dialog);
-    jobs->setAccessibleName(QCoreApplication::translate("PhotoPrint", "Print queue"));
+    jobs->setAccessibleName(QCoreApplication::translate("Printypo", "Print queue"));
     layout->addWidget(jobs, 1);
-    auto *status = new QLabel(QCoreApplication::translate("PhotoPrint", "Processing…"), &dialog);
+    auto *status = new QLabel(QCoreApplication::translate("Printypo", "Processing…"), &dialog);
     status->setWordWrap(true);
     layout->addWidget(status);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
-    auto *cancel = buttons->addButton(QCoreApplication::translate("PhotoPrint", "Cancel print job"),
+    auto *cancel = buttons->addButton(QCoreApplication::translate("Printypo", "Cancel print job"),
                                       QDialogButtonBox::ActionRole);
     cancel->setEnabled(false);
     layout->addWidget(buttons);
@@ -90,7 +90,7 @@ void showPrintQueue(const QString &queue, QWidget *parent)
                     jobs->setCurrentItem(row);
             }
             status->setText(jobs->count() == 0
-                                ? QCoreApplication::translate("PhotoPrint", "No active print jobs.")
+                                ? QCoreApplication::translate("Printypo", "No active print jobs.")
                                 : QString());
         }
         syncCancel();
@@ -102,7 +102,7 @@ void showPrintQueue(const QString &queue, QWidget *parent)
         const int id = item->data(Qt::UserRole).toInt();
         const auto answer =
             askQuestion(&dialog, dialog.windowTitle(),
-                        QCoreApplication::translate("PhotoPrint", "Cancel print job %1?").arg(id));
+                        QCoreApplication::translate("Printypo", "Cancel print job %1?").arg(id));
         if (answer != QMessageBox::Yes)
             return;
         cancel->setEnabled(false);

@@ -109,8 +109,8 @@ QString makePhoto(const QString &directory, const QString &name, const QColor &c
 /// captures use.
 QString evidenceDir()
 {
-#ifdef PHOTOPRINT_EVIDENCE_DIR
-    const QString dir = QStringLiteral(PHOTOPRINT_EVIDENCE_DIR);
+#ifdef PRINTYPO_EVIDENCE_DIR
+    const QString dir = QStringLiteral(PRINTYPO_EVIDENCE_DIR);
 #else
     const QString dir = QDir::currentPath() + QStringLiteral("/build/evidence");
 #endif
@@ -675,16 +675,16 @@ void TestSlotUi::initTestCase()
     QVERIFY(m_settingsDir.isValid());
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
-    QCoreApplication::setOrganizationName(QStringLiteral("PhotoPrintTest"));
-    QCoreApplication::setApplicationName(QStringLiteral("PhotoPrintSlotUiTest"));
+    QCoreApplication::setOrganizationName(QStringLiteral("PrintypoTest"));
+    QCoreApplication::setApplicationName(QStringLiteral("PrintypoSlotUiTest"));
     QSettings().clear();
     QVERIFY(i18n::installLanguage(QStringLiteral("en")));
     // No recovery checkpoint, no settings file and no printer discovery: each of
     // them can raise a modal or wait on the machine, and a test binary must not
     // depend on the profile it happens to be run from.
-    qputenv("PHOTOPRINT_NO_RECOVERY", "1");
-    qputenv("PHOTOPRINT_NO_SETTINGS", "1");
-    qputenv("PHOTOPRINT_NO_CUPS", "1");
+    qputenv("PRINTYPO_NO_RECOVERY", "1");
+    qputenv("PRINTYPO_NO_SETTINGS", "1");
+    qputenv("PRINTYPO_NO_CUPS", "1");
 }
 
 void TestSlotUi::clickSelectsSlotAndEscapeClears()
@@ -2646,7 +2646,7 @@ void TestSlotUi::fullLibraryRefusesRemoval()
         makePhoto(dir.path(), QStringLiteral("full-used.png"), QColor(120, 80, 40));
     DocumentSnapshot document = documentWithLayout({photo}, 4);
     QVERIFY(!document.pages.isEmpty());
-    // Fill the library to its cap with paths inside the project folder whose
+    // Fill the library to its cap with paths inside the project directory whose
     // files are absent. Those entries are kept (the missing-file rule), and the
     // cap is what this test is about.
     for (int i = 0; i < kMaxUnusedPhotos; ++i) {
@@ -2693,8 +2693,8 @@ void TestSlotUi::fullLibraryRefusesRemoval()
 
 void TestSlotUi::libraryShowsARealPhotoAfterLoad()
 {
-    const QString sample = qEnvironmentVariable("PHOTOPRINT_TEST_PHOTO",
-                                                QStringLiteral("/tmp/photoprint-test-photo.jpg"));
+    const QString sample =
+        qEnvironmentVariable("PRINTYPO_TEST_PHOTO", QStringLiteral("/tmp/printypo-test-photo.jpg"));
     QVERIFY(QFileInfo::exists(sample));
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -5727,9 +5727,9 @@ void TestSlotUi::disabledTabsStayLegible()
     // clear the 3:1 floor on the panel in both themes.
     const auto checkTheme = [](const QString &theme) {
         if (theme.isEmpty())
-            qunsetenv("PHOTOPRINT_THEME");
+            qunsetenv("PRINTYPO_THEME");
         else
-            qputenv("PHOTOPRINT_THEME", theme.toUtf8());
+            qputenv("PRINTYPO_THEME", theme.toUtf8());
         MainWindow window;
         window.resize(1280, 800);
         window.show();
@@ -5740,7 +5740,7 @@ void TestSlotUi::disabledTabsStayLegible()
         const QColor disabled = colourFromStyleSheet(
             window.styleSheet(),
             QStringLiteral("QTabBar::tab:disabled\\s*\\{\\s*color:\\s*(#[0-9a-fA-F]+);"));
-        qunsetenv("PHOTOPRINT_THEME");
+        qunsetenv("PRINTYPO_THEME");
         QVERIFY2(panel.isValid(), "the inspector background is not in the theme");
         QVERIFY2(disabled.isValid(), "the disabled tab colour is not in the theme");
         const double ratio = contrastRatio(panel, disabled);

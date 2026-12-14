@@ -24,7 +24,7 @@ QString g_active;
 QString g_qtBase;
 
 /// Qt's own catalogue: standard buttons, the colour picker, its alpha controls.
-/// It is installed before the PhotoPrint catalogue, so the application wins
+/// It is installed before the Printypo catalogue, so the application wins
 /// wherever both have an entry. A missing file is not an error, it only leaves
 /// Qt's dialogs in English.
 void installQtBase(QCoreApplication *application, const QString &code)
@@ -161,7 +161,7 @@ bool installLanguage(const QString &code)
         return false;
 
     auto translator = std::make_unique<QTranslator>();
-    const QString path = QStringLiteral(":/i18n/photoprint_%1.qm").arg(resolved);
+    const QString path = QStringLiteral(":/l10n/%1.qm").arg(resolved);
     if (!translator->load(path))
         return false;
 

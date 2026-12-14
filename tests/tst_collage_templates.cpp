@@ -352,7 +352,7 @@ void TestCollageTemplates::rejectsMalformedCatalogue()
     rejects(QByteArrayLiteral("{}"), kInvalid);
 
     QJsonObject wrongFormat = root;
-    wrongFormat.insert(QStringLiteral("format"), QStringLiteral("photoprint.collage/2"));
+    wrongFormat.insert(QStringLiteral("format"), QStringLiteral("printypo.collage/2"));
     rejects(encoded(wrongFormat), kInvalid);
 
     QJsonObject wrongLattice = root;
@@ -1024,10 +1024,10 @@ void TestCollageTemplates::translationsCoverEveryLocale()
     QCOMPARE(i18n::targetCodes().size(), 10);
     for (const QString &code : i18n::targetCodes()) {
         QTranslator translator;
-        const QString path = QStringLiteral(":/i18n/photoprint_%1.qm").arg(code);
+        const QString path = QStringLiteral(":/l10n/%1.qm").arg(code);
         QVERIFY2(translator.load(path), qPrintable(path));
         for (const QString &source : messages) {
-            const QString text = translator.translate("PhotoPrint", source.toUtf8().constData());
+            const QString text = translator.translate("Printypo", source.toUtf8().constData());
             QVERIFY2(!text.isEmpty(), qPrintable(QStringLiteral("%1: %2").arg(code, source)));
             QVERIFY2(text != source,
                      qPrintable(QStringLiteral("%1: still source: %2").arg(code, source)));
@@ -1047,7 +1047,7 @@ void TestCollageTemplates::translationsCoverEveryLocale()
     tiny.physicalWidthMm = 60.0;
     tiny.physicalHeightMm = 80.0;
     QTranslator german;
-    QVERIFY(german.load(QStringLiteral(":/i18n/photoprint_de.qm")));
+    QVERIFY(german.load(QStringLiteral(":/l10n/de.qm")));
     QCoreApplication::installTranslator(&german);
     const auto refused = CollageTemplates::instance().slotsMm(*strip, tiny, false);
     QCoreApplication::removeTranslator(&german);

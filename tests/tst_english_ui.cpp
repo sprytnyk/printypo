@@ -585,9 +585,9 @@ void TestEnglishUi::initTestCase()
     QCoreApplication::setOrganizationName(QStringLiteral("PrintypoTest"));
     QCoreApplication::setApplicationName(QStringLiteral("PrintypoEnglishUiTest"));
     QSettings().clear();
-    qputenv("PHOTOPRINT_NO_RECOVERY", "1");
-    qputenv("PHOTOPRINT_NO_SETTINGS", "1");
-    qputenv("PHOTOPRINT_NO_CUPS", "1");
+    qputenv("PRINTYPO_NO_RECOVERY", "1");
+    qputenv("PRINTYPO_NO_SETTINGS", "1");
+    qputenv("PRINTYPO_NO_CUPS", "1");
 
     // English is the language under test; every surface below is built after
     // this, so the translated text is what the walk sees.
@@ -741,12 +741,7 @@ void TestEnglishUi::aboutDialog()
 void TestEnglishUi::everyTranslatedMessageHasAnEnglishText()
 {
     // Every English source key has an English catalogue entry.
-    QFile file(QStringLiteral(":/i18n/photoprint_en.ts"));
-    if (!file.exists()) {
-        // The .ts is not embedded; the compiled .qm is what ships. The source
-        // catalogue is read from the repository instead.
-        file.setFileName(QStringLiteral(PHOTOPRINT_SOURCE_DIR "/resources/i18n/photoprint_en.ts"));
-    }
+    QFile file(QStringLiteral(PRINTYPO_SOURCE_DIR "/resources/l10n/en.ts"));
     QVERIFY2(file.open(QIODevice::ReadOnly | QIODevice::Text), qPrintable(file.fileName()));
 
     const QString xml = QString::fromUtf8(file.readAll());
@@ -788,7 +783,7 @@ void TestEnglishUi::sourceHasNoUntranslatedHungarianText()
 {
     // Check source literals, including translation keys. Diagnostics may
     // contain arbitrary data and are excluded from this interface check.
-    const QString root = QStringLiteral(PHOTOPRINT_SOURCE_DIR "/src");
+    const QString root = QStringLiteral(PRINTYPO_SOURCE_DIR "/src");
     const QSet<QString> diagnosticCalls = {
         QStringLiteral("qWarning"),  QStringLiteral("qDebug"), QStringLiteral("qInfo"),
         QStringLiteral("qCritical"), QStringLiteral("qFatal"),

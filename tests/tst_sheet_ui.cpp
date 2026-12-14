@@ -48,8 +48,8 @@ namespace {
 
 QString evidenceDir()
 {
-#ifdef PHOTOPRINT_EVIDENCE_DIR
-    const QString dir = QStringLiteral(PHOTOPRINT_EVIDENCE_DIR);
+#ifdef PRINTYPO_EVIDENCE_DIR
+    const QString dir = QStringLiteral(PRINTYPO_EVIDENCE_DIR);
 #else
     const QString dir = QDir::currentPath() + QStringLiteral("/build/evidence");
 #endif
@@ -252,13 +252,13 @@ void TestSheetUi::initTestCase()
     QVERIFY(m_settingsDir.isValid());
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
-    QCoreApplication::setOrganizationName(QStringLiteral("PhotoPrintTest"));
-    QCoreApplication::setApplicationName(QStringLiteral("PhotoPrintSheetUiTest"));
+    QCoreApplication::setOrganizationName(QStringLiteral("PrintypoTest"));
+    QCoreApplication::setApplicationName(QStringLiteral("PrintypoSheetUiTest"));
     QSettings().clear();
     QVERIFY(i18n::installLanguage(QStringLiteral("en")));
-    qputenv("PHOTOPRINT_NO_RECOVERY", "1");
-    qputenv("PHOTOPRINT_NO_SETTINGS", "1");
-    qputenv("PHOTOPRINT_NO_CUPS", "1");
+    qputenv("PRINTYPO_NO_RECOVERY", "1");
+    qputenv("PRINTYPO_NO_SETTINGS", "1");
+    qputenv("PRINTYPO_NO_CUPS", "1");
 }
 
 void TestSheetUi::batchDefaultsShowFitAndMargins()
@@ -1558,13 +1558,13 @@ void TestSheetUi::arrangePhotosInheritsWindowPalette()
 
 void TestSheetUi::arrangePhotosRendersAppTheme()
 {
-    const QByteArray originalTheme = qgetenv("PHOTOPRINT_THEME");
+    const QByteArray originalTheme = qgetenv("PRINTYPO_THEME");
     const QPalette originalPalette = QApplication::palette();
     const auto restore = qScopeGuard([&] {
         if (originalTheme.isNull())
-            qunsetenv("PHOTOPRINT_THEME");
+            qunsetenv("PRINTYPO_THEME");
         else
-            qputenv("PHOTOPRINT_THEME", originalTheme);
+            qputenv("PRINTYPO_THEME", originalTheme);
         QApplication::setPalette(originalPalette);
     });
 
@@ -1577,12 +1577,12 @@ void TestSheetUi::arrangePhotosRendersAppTheme()
 
     for (const QByteArray &theme : {QByteArray(), QByteArray("light"), QByteArray("dark")}) {
         if (theme.isNull()) {
-            qunsetenv("PHOTOPRINT_THEME");
+            qunsetenv("PRINTYPO_THEME");
             QPalette desktopPalette = originalPalette;
             desktopPalette.setColor(QPalette::Window, QColor(18, 18, 18));
             QApplication::setPalette(desktopPalette);
         } else {
-            qputenv("PHOTOPRINT_THEME", theme);
+            qputenv("PRINTYPO_THEME", theme);
         }
         MainWindow window;
         window.show();

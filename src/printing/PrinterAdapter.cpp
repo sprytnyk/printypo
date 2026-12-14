@@ -297,10 +297,10 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
 {
     if (capabilities.queueName.isEmpty())
         return error(QStringLiteral("no-queue"),
-                     QCoreApplication::translate("PhotoPrint", "Choose a printer."));
+                     QCoreApplication::translate("Printypo", "Choose a printer."));
     if (selection.copies < 1 || selection.copies > 99)
         return error(QStringLiteral("copies"),
-                     QCoreApplication::translate("PhotoPrint",
+                     QCoreApplication::translate("Printypo",
                                                  "The number of copies must be between 1 and 99."));
 
     const PaperSpec &paper = selection.paper;
@@ -308,7 +308,7 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
     // checked against the printer's actual page capabilities below.
     if (selection.borderless && paper.custom && !photoMapping(paper)) {
         return error(QStringLiteral("borderless-unsupported"),
-                     QCoreApplication::translate("PhotoPrint",
+                     QCoreApplication::translate("Printypo",
                                                  "This paper cannot be printed without a border."));
     }
     // The sheet the driver is asked for is the logical one, so the custom range
@@ -319,7 +319,7 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
         !customSizeInRange(driverSheet.width(), driverSheet.height())) {
         return error(QStringLiteral("custom-size-range"),
                      QCoreApplication::translate(
-                         "PhotoPrint", "Use paper 8.9 to 21.6 cm wide and 12.7 to 35.6 cm long."));
+                         "Printypo", "Use paper 8.9 to 21.6 cm wide and 12.7 to 35.6 cm long."));
     }
 
     ChosenPage chosen = choosePage(capabilities, selection);
@@ -331,7 +331,7 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
     if (!chosen.found) {
         return error(QStringLiteral("paper-unsupported"),
                      QCoreApplication::translate(
-                         "PhotoPrint", "We cannot print on this paper. Choose another paper."));
+                         "Printypo", "We cannot print on this paper. Choose another paper."));
     }
     if (selection.borderless && !chosen.page.borderless) {
         const PageSizeCapability *borderlessPage =
@@ -339,7 +339,7 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
         if (!borderlessPage) {
             return error(QStringLiteral("borderless-unsupported"),
                          QCoreApplication::translate(
-                             "PhotoPrint", "This paper cannot be printed without a border."));
+                             "Printypo", "This paper cannot be printed without a border."));
         }
         chosen.page = *borderlessPage;
     }
@@ -358,10 +358,9 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
                                                return item.option == selection.mediaTypeOption;
                                            });
         if (selected == mediaTypes.cend()) {
-            return error(
-                QStringLiteral("media-unsupported"),
-                QCoreApplication::translate(
-                    "PhotoPrint", "This printer does not support the selected paper type."));
+            return error(QStringLiteral("media-unsupported"),
+                         QCoreApplication::translate(
+                             "Printypo", "This printer does not support the selected paper type."));
         }
         ticket.mediaTypeOption = selected->option;
     }

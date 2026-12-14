@@ -11,7 +11,7 @@ jobs:
     name: Test suite (Ubuntu 22.04)
     runs-on: ubuntu-22.04
     env:
-      PHOTOPRINT_TEST_PHOTO: /tmp/photoprint-test-photo.png
+      PRINTYPO_TEST_PHOTO: /tmp/printypo-test-photo.png
     steps:
       - uses: actions/checkout@v5
       - name: Install build dependencies
@@ -29,7 +29,7 @@ jobs:
           cache: true
       - name: Create the sample photo
         run: |
-          python3 tests/fixtures/make_print_sample.py /tmp/photoprint-test-photo.png
+          python3 tests/fixtures/make_print_sample.py /tmp/printypo-test-photo.png
       - name: Configure and build
         run: |
           cmake --preset dev

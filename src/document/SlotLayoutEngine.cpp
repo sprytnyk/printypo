@@ -16,25 +16,25 @@ namespace {
 
 Error translated(const QString &code, const char *source)
 {
-    return error(code, QCoreApplication::translate("PhotoPrint", source));
+    return error(code, QCoreApplication::translate("Printypo", source));
 }
 
 Error slotMissing()
 {
     return translated(QStringLiteral("slot-missing"),
-                      QT_TRANSLATE_NOOP("PhotoPrint", "That slot no longer exists."));
+                      QT_TRANSLATE_NOOP("Printypo", "That slot no longer exists."));
 }
 
 Error frameMissing()
 {
     return translated(QStringLiteral("frame-missing"),
-                      QT_TRANSLATE_NOOP("PhotoPrint", "A photo on this page cannot be found."));
+                      QT_TRANSLATE_NOOP("Printypo", "A photo on this page cannot be found."));
 }
 
 Error slotInvalid()
 {
     return translated(QStringLiteral("slot-invalid"),
-                      QT_TRANSLATE_NOOP("PhotoPrint", "The layout cannot be built on this page."));
+                      QT_TRANSLATE_NOOP("Printypo", "The layout cannot be built on this page."));
 }
 
 /// A photograph is a frame with a source. A source-less frame is a placeholder
@@ -123,7 +123,7 @@ Result<void> assignFrame(Page &page, const QString &slotId, Frame payload, bool 
     const bool existing = frameIndexById(page, payload.id) >= 0;
     if (!existing && payload.sourcePath.isEmpty()) {
         return translated(QStringLiteral("frame-source"),
-                          QT_TRANSLATE_NOOP("PhotoPrint", "The photo has no source file."));
+                          QT_TRANSLATE_NOOP("Printypo", "The photo has no source file."));
     }
 
     for (int i = page.frames.size() - 1; i >= 0; --i) {
@@ -250,11 +250,11 @@ Result<Page> applyTemplate(const Page &page, const CollageTemplate &t, Report *r
     if (t.slotList.isEmpty() || t.slotList.size() != t.photoCount)
         return translated(
             QStringLiteral("template-invalid"),
-            QT_TRANSLATE_NOOP("PhotoPrint",
+            QT_TRANSLATE_NOOP("Printypo",
                               "A template must have exactly one slot for every photo."));
     if (t.slotList.size() > SlotGeometry::kMaxSlotsPerPage)
         return translated(QStringLiteral("slot-cap"),
-                          QT_TRANSLATE_NOOP("PhotoPrint", "A page can hold at most 12 slots."));
+                          QT_TRANSLATE_NOOP("Printypo", "A page can hold at most 12 slots."));
 
     Page result = page;
     result.slotList.clear();
@@ -267,7 +267,7 @@ Result<Page> applyTemplate(const Page &page, const CollageTemplate &t, Report *r
         if (!SlotGeometry::sanitiseUnitRect(&unit))
             return translated(
                 QStringLiteral("template-invalid"),
-                QT_TRANSLATE_NOOP("PhotoPrint", "One of the template's slots is invalid."));
+                QT_TRANSLATE_NOOP("Printypo", "One of the template's slots is invalid."));
         slot.unitRect = unit;
         result.slotList.append(slot);
     }
@@ -317,7 +317,7 @@ Result<Page> applyTemplateKeeping(const Page &page, const CollageTemplate &t, Re
     if (!page.layoutId.isEmpty() && page.layoutId != t.id) {
         return translated(
             QStringLiteral("layout-mismatch"),
-            QT_TRANSLATE_NOOP("PhotoPrint", "This page already uses a different layout."));
+            QT_TRANSLATE_NOOP("Printypo", "This page already uses a different layout."));
     }
     return fillEmptySlots(page, report);
 }
@@ -517,17 +517,17 @@ Result<Page> addSlot(Page page, const QString &afterSlotId)
 {
     if (page.slotList.isEmpty())
         return translated(QStringLiteral("no-layout"),
-                          QT_TRANSLATE_NOOP("PhotoPrint", "This page does not have a layout yet."));
+                          QT_TRANSLATE_NOOP("Printypo", "This page does not have a layout yet."));
     if (page.slotList.size() >= SlotGeometry::kMaxSlotsPerPage)
         return translated(QStringLiteral("slot-cap"),
-                          QT_TRANSLATE_NOOP("PhotoPrint", "A page can hold at most 12 slots."));
+                          QT_TRANSLATE_NOOP("Printypo", "A page can hold at most 12 slots."));
 
     int index = SlotGeometry::slotIndexOf(page, afterSlotId);
     if (index < 0)
         index = largestSlotIndex(page);
     if (index < 0)
         return translated(QStringLiteral("no-layout"),
-                          QT_TRANSLATE_NOOP("PhotoPrint", "This page does not have a layout yet."));
+                          QT_TRANSLATE_NOOP("Printypo", "This page does not have a layout yet."));
 
     const Slot target = page.slotList.at(index);
     const QRectF cell = SlotGeometry::slotCellMm(page, target);
@@ -566,7 +566,7 @@ Result<Page> addSlot(Page page, const QString &afterSlotId)
         return error(
             QStringLiteral("slot-too-small"),
             QCoreApplication::translate(
-                "PhotoPrint",
+                "Printypo",
                 "This layout would be too small on this paper (%1). Choose a larger paper.")
                 .arg(paperReference(page)));
     }
