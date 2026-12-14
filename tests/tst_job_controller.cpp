@@ -98,7 +98,7 @@ PaperSpec a4()
     return paper;
 }
 
-PrintTicket ticketFor(const PaperSpec &paper)
+PrintTicket ticketFor(const PaperSpec &paper, int resolutionDpi = 150)
 {
     PrintTicket ticket;
     ticket.valid = true;
@@ -109,6 +109,8 @@ PrintTicket ticketFor(const PaperSpec &paper)
     ticket.pageSizeOption = QStringLiteral("A4");
     ticket.mediaTypeOption = QStringLiteral("Glossy");
     ticket.qualityOption = QStringLiteral("Fine");
+    // Most cases exercise job handling and only need a small spool raster.
+    ticket.printResolutionDpi = resolutionDpi;
     ticket.colorOption = QStringLiteral("FullColor");
     ticket.duplexOption = QStringLiteral("None");
     ticket.copies = 1;
@@ -766,7 +768,8 @@ void TestJobController::borderlessTicketProducesFullBleedPdf()
     frame.height = 150.0;
     frame.fit = FitMode::Fill;
 
-    PrintTicket ticket = ticketFor(photo);
+    // Leave the resolution unadvertised to exercise the 600 dpi Fine fallback.
+    PrintTicket ticket = ticketFor(photo, 0);
     ticket.geometry = PaperGeometry::forPaper(photo, false);
     ticket.geometry.borderless = true;
     ticket.pageSizeOption = QStringLiteral("BrPostC4x6_B");

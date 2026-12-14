@@ -855,7 +855,7 @@ void TestSlotUi::fileDropOnSlotIsOneUndo()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({}, 4), QStringLiteral("empty.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -903,8 +903,7 @@ void TestSlotUi::fileDropOnSlotIsOneUndo()
     QVERIFY(undo);
     QVERIFY(undo->isEnabled());
     undo->trigger();
-    QTest::qWait(50);
-    QVERIFY(window.document() == before);
+    QTRY_VERIFY(window.document() == before);
 }
 
 void TestSlotUi::backgroundDropFillsFirstEmptySlot()
@@ -916,7 +915,7 @@ void TestSlotUi::backgroundDropFillsFirstEmptySlot()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({}, 4), QStringLiteral("empty.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -938,8 +937,7 @@ void TestSlotUi::backgroundDropFillsFirstEmptySlot()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
-    QVERIFY(window.document() == before);
+    QTRY_VERIFY(window.document() == before);
 }
 
 void TestSlotUi::multiFileDropIsOneUndo()
@@ -957,7 +955,7 @@ void TestSlotUi::multiFileDropIsOneUndo()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({}, 4), QStringLiteral("empty.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -982,8 +980,7 @@ void TestSlotUi::multiFileDropIsOneUndo()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
-    QVERIFY(window.document() == before);
+    QTRY_VERIFY(window.document() == before);
 }
 
 void TestSlotUi::libraryDragMovesSwapsAndDetaches()
@@ -996,7 +993,7 @@ void TestSlotUi::libraryDragMovesSwapsAndDetaches()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photoA, photoB}, 4),
                          QStringLiteral("two.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -1072,7 +1069,7 @@ void TestSlotUi::dragMovesTheFrameInsideItsSlot()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("pan.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -1172,7 +1169,7 @@ void TestSlotUi::cropModeHandlesResizeRotateAndPan()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithFreeFrames({photo}),
                          QStringLiteral("crop-handles.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -1388,7 +1385,7 @@ void TestSlotUi::wheelOverASlotFrameZoomsThePage()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("wheel.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -1444,7 +1441,7 @@ void TestSlotUi::widthHeightAndAngleSpinsEditASlottedFrame()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
                          QStringLiteral("spins-edit.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -1584,7 +1581,7 @@ void TestSlotUi::smallerPhotoShowsPaperInsideTheCell()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("small.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -1652,7 +1649,7 @@ void TestSlotUi::largerPhotoIsClippedToTheCell()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photoA}, 4), QStringLiteral("big.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -1724,7 +1721,7 @@ void TestSlotUi::rotatedPhotoStaysInsideTheSlotOnCanvas()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photoA, photoB}, 2),
                          QStringLiteral("clip.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -1849,7 +1846,7 @@ void TestSlotUi::paperChangeKeepsTheCompositionInsideTheSection()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("remap.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -1937,7 +1934,7 @@ void TestSlotUi::frameControlsFollowSelectionAndUndo()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photoA, photoB}, 4),
                          QStringLiteral("sync.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -2007,7 +2004,7 @@ void TestSlotUi::dragFullyOutIsClamped()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("out.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -2067,7 +2064,7 @@ void TestSlotUi::arrowNudgeFullyOutIsClamped()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("nudge.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -2111,7 +2108,7 @@ void TestSlotUi::resetPutsTheFrameBackOnItsCell()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
                          QStringLiteral("reset-slot.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -2221,7 +2218,7 @@ void TestSlotUi::libraryDragPayloadForUsedAndUnused()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithUnused({used}, {spare}, 4),
                          QStringLiteral("payload.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -2302,7 +2299,7 @@ void TestSlotUi::unusedSourceDropsOnEmptyCell()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithUnused({used}, {spare}, 4),
                          QStringLiteral("empty-cell.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -2326,8 +2323,7 @@ void TestSlotUi::unusedSourceDropsOnEmptyCell()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
-    QVERIFY(window.document() == before);
+    QTRY_VERIFY(window.document() == before);
 }
 
 void TestSlotUi::unusedSourceDropsOnFreePage()
@@ -2349,7 +2345,7 @@ void TestSlotUi::unusedSourceDropsOnFreePage()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document, QStringLiteral("free-library.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -2388,8 +2384,7 @@ void TestSlotUi::unusedSourceDropsOnFreePage()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
-    QVERIFY(window.document() == before);
+    QTRY_VERIFY(window.document() == before);
 }
 
 void TestSlotUi::unusedSourceReplacesOccupiedCell()
@@ -2404,7 +2399,7 @@ void TestSlotUi::unusedSourceReplacesOccupiedCell()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithUnused({used}, {spare}, 4),
                          QStringLiteral("replace.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -2432,8 +2427,7 @@ void TestSlotUi::unusedSourceReplacesOccupiedCell()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
-    QVERIFY(window.document() == before);
+    QTRY_VERIFY(window.document() == before);
 }
 
 void TestSlotUi::removingFromCanvasKeepsTheLibraryEntry()
@@ -2504,7 +2498,7 @@ void TestSlotUi::dragBackRemovesTheLibraryEntry()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithUnused({}, {spare}, 4),
                          QStringLiteral("drag-back.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -2545,7 +2539,7 @@ void TestSlotUi::removeFromLibraryIsOneUndo()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithUnused({used}, {spare}, 4),
                          QStringLiteral("library.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -2587,7 +2581,7 @@ void TestSlotUi::deleteInLibraryRemovesTheFocusedTile()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithUnused({used}, {spare}, 4),
                          QStringLiteral("focus.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -2659,7 +2653,7 @@ void TestSlotUi::fullLibraryRefusesRemoval()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document, QStringLiteral("full.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -2708,7 +2702,7 @@ void TestSlotUi::libraryShowsARealPhotoAfterLoad()
     MainWindow window;
     window.resize(1280, 720);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document, QStringLiteral("real.ppj")));
     QVERIFY(window.waitForPreview(15000));
 
@@ -2952,7 +2946,7 @@ void TestSlotUi::clipAwareHitTest()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("hit.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -3044,7 +3038,7 @@ void TestSlotUi::addPhotoFillsFirstEmptySlot()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({}, 4), QStringLiteral("empty.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -3067,8 +3061,7 @@ void TestSlotUi::addPhotoFillsFirstEmptySlot()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
-    QVERIFY(window.document() == before);
+    QTRY_VERIFY(window.document() == before);
 }
 
 void TestSlotUi::applyLayoutToAnEmptyPageThenFill()
@@ -3204,7 +3197,7 @@ void TestSlotUi::surplusFilesGoToANewPage()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({}, 2), QStringLiteral("two.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -3237,8 +3230,7 @@ void TestSlotUi::surplusFilesGoToANewPage()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
-    QVERIFY(window.document() == before);
+    QTRY_VERIFY(window.document() == before);
 }
 
 void TestSlotUi::filledCellDropReplacesAndUndoes()
@@ -3374,8 +3366,7 @@ void TestSlotUi::multiFileDropOnFreeCanvasIsOneUndo()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
-    QVERIFY(window.document() == before);
+    QTRY_VERIFY(window.document() == before);
 }
 
 void TestSlotUi::freeCanvasLibraryDropMovesThePhoto()
@@ -3409,8 +3400,7 @@ void TestSlotUi::freeCanvasLibraryDropMovesThePhoto()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
-    QVERIFY(window.document() == before);
+    QTRY_VERIFY(window.document() == before);
 }
 
 void TestSlotUi::undoPromotesSelectedCell()
@@ -3421,7 +3411,7 @@ void TestSlotUi::undoPromotesSelectedCell()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("undo.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -3463,7 +3453,7 @@ void TestSlotUi::missingStateAfterPreviewFinished()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({textPath}, 4),
                          QStringLiteral("missing.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -3644,7 +3634,7 @@ void TestSlotUi::slottedFrameControlsAreEnabled()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("spins.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -3700,7 +3690,7 @@ void TestSlotUi::templateApplyKeepsSlotsOnALaidOutPage()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photoA, photoB}, 4),
                          QStringLiteral("template.ppj")));
     const DocumentSnapshot before = window.document();
@@ -3726,8 +3716,7 @@ void TestSlotUi::templateApplyKeepsSlotsOnALaidOutPage()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
-    QVERIFY(window.document() == before);
+    QTRY_VERIFY(window.document() == before);
 }
 
 void TestSlotUi::deleteClearsSelectedSlot()
@@ -3738,7 +3727,7 @@ void TestSlotUi::deleteClearsSelectedSlot()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("del.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -3792,7 +3781,7 @@ void TestSlotUi::invalidDropChangesNothing()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({}, 4), QStringLiteral("empty.ppj")));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
@@ -3822,7 +3811,7 @@ void TestSlotUi::layoutPanelSurvivesAnEmptySelection()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("panel.ppj")));
     QVERIFY(window.waitForPreview(15000));
 
@@ -3891,7 +3880,7 @@ void TestSlotUi::layoutNameIsTheEnglishCatalogueName()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document, QStringLiteral("name.ppj")));
 
     auto *name = window.findChild<QLabel *>(QStringLiteral("layoutNameLabel"));
@@ -4013,7 +4002,7 @@ void TestSlotUi::styleValuesClampOnSmallPaper()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4, tenByFifteenPaper()),
                          QStringLiteral("clamp.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -4077,7 +4066,7 @@ void TestSlotUi::gapControlReplacesTheMatControls()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("gap.ppj")));
 
     // The gap is the border: one distance, no width and no colour.
@@ -4163,7 +4152,7 @@ void TestSlotUi::oneUndoPerStyleChange()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
                          QStringLiteral("style-undo.ppj")));
 
@@ -4211,7 +4200,7 @@ void TestSlotUi::addSlotSplitsAndRefusesAtTheCap()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photoA, photoB}, 2),
                          QStringLiteral("add.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -4462,7 +4451,7 @@ void TestSlotUi::dissolveKeepsThePhotographs()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photoA, photoB}, 4),
                          QStringLiteral("dissolve.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -4741,7 +4730,7 @@ void TestSlotUi::layoutStyleIsLiveAndOneUndo()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("live.ppj")));
     QVERIFY(window.waitForPreview(15000));
 
@@ -4816,7 +4805,7 @@ void TestSlotUi::emptyCellSelectionShowsThePagePanel()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
                          QStringLiteral("empty-cell.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -4877,7 +4866,7 @@ void TestSlotUi::layoutPanelFollowsThePage()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document, QStringLiteral("two-pages.ppj")));
     auto *panel = window.findChild<QWidget *>(QStringLiteral("layoutPanel"));
     QVERIFY(panel);
@@ -4956,7 +4945,7 @@ void TestSlotUi::panelFitsALargerSystemFont()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("font.ppj")));
 
     auto *scroll = window.findChild<QScrollArea *>(QStringLiteral("pageScroll"));
@@ -5664,8 +5653,7 @@ void TestSlotUi::removeSectionFromHelyKeepsThePhoto()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
-    QVERIFY(window.document() == before);
+    QTRY_VERIFY(window.document() == before);
 }
 
 void TestSlotUi::tabBarStaysOutsideTheScrollAndPagesOpenAtTheTop()
@@ -5825,7 +5813,7 @@ void TestSlotUi::tabBarShowsAFocusRing()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
                          QStringLiteral("focus-ring.ppj")));
     QVERIFY(window.waitForPreview(15000));
