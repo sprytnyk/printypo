@@ -1672,7 +1672,7 @@
         <translation>Préréglages d’impression</translation>
     </message>
     <message>
-        <source>Replace the printer preset “%1”?</source>
+        <source>Replace the printer preset &quot;%1&quot;?</source>
         <translation>Remplacer le préréglage d’impression « %1 » ?</translation>
     </message>
     <message>

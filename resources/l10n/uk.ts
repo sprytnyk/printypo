@@ -1685,7 +1685,7 @@
         <translation>Набори налаштувань принтера</translation>
     </message>
     <message>
-        <source>Replace the printer preset “%1”?</source>
+        <source>Replace the printer preset &quot;%1&quot;?</source>
         <translation>Замінити набір налаштувань «%1»?</translation>
     </message>
     <message>

@@ -1672,7 +1672,7 @@
         <translation>प्रिंटर प्रीसेट</translation>
     </message>
     <message>
-        <source>Replace the printer preset “%1”?</source>
+        <source>Replace the printer preset &quot;%1&quot;?</source>
         <translation>प्रिंटर प्रीसेट “%1” बदलें?</translation>
     </message>
     <message>

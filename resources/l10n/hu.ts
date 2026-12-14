@@ -1659,7 +1659,7 @@
             <translation>Mentett nyomtatóbeállítások</translation>
         </message>
         <message>
-            <source>Replace the printer preset “%1”?</source>
+            <source>Replace the printer preset &quot;%1&quot;?</source>
             <translation>Lecseréli ezt a nyomtatóbeállítást: „%1”?</translation>
         </message>
         <message>

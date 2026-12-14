@@ -1672,7 +1672,7 @@
         <translation>Druckervorgaben</translation>
     </message>
     <message>
-        <source>Replace the printer preset “%1”?</source>
+        <source>Replace the printer preset &quot;%1&quot;?</source>
         <translation>Druckervorgabe „%1“ ersetzen?</translation>
     </message>
     <message>

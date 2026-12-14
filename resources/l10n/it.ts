@@ -1672,7 +1672,7 @@
         <translation>Preimpostazioni stampante</translation>
     </message>
     <message>
-        <source>Replace the printer preset “%1”?</source>
+        <source>Replace the printer preset &quot;%1&quot;?</source>
         <translation>Sostituire la preimpostazione «%1»?</translation>
     </message>
     <message>

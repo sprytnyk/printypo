@@ -6204,9 +6204,10 @@ void MainWindow::managePrinterPresets()
         if (!accepted || name.isEmpty())
             return;
         if (presets.contains(name) &&
-            askQuestion(&dialog, dialog.windowTitle(),
-                        QCoreApplication::translate("Printypo", "Replace the printer preset “%1”?")
-                            .arg(name)) != QMessageBox::Yes)
+            askQuestion(
+                &dialog, dialog.windowTitle(),
+                QCoreApplication::translate("Printypo", "Replace the printer preset \"%1\"?")
+                    .arg(name)) != QMessageBox::Yes)
             return;
         const Page &page = document.pages.at(document.currentPage);
         presets.insert(name, QVariantMap{

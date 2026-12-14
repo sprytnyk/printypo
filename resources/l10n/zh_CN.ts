@@ -1659,7 +1659,7 @@
         <translation>打印机预设</translation>
     </message>
     <message>
-        <source>Replace the printer preset “%1”?</source>
+        <source>Replace the printer preset &quot;%1&quot;?</source>
         <translation>替换打印机预设“%1”？</translation>
     </message>
     <message>

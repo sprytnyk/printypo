@@ -1672,8 +1672,8 @@
         <translation>Printer presets</translation>
     </message>
     <message>
-        <source>Replace the printer preset “%1”?</source>
-        <translation>Replace the printer preset “%1”?</translation>
+        <source>Replace the printer preset &quot;%1&quot;?</source>
+        <translation>Replace the printer preset &quot;%1&quot;?</translation>
     </message>
     <message>
         <source>Save current settings…</source>

@@ -1659,7 +1659,7 @@
         <translation>プリンタープリセット</translation>
     </message>
     <message>
-        <source>Replace the printer preset “%1”?</source>
+        <source>Replace the printer preset &quot;%1&quot;?</source>
         <translation>プリンタープリセット「%1」を置き換えますか？</translation>
     </message>
     <message>
