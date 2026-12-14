@@ -181,9 +181,7 @@ private:
     friend class ReorderFrameCommand;
     void applyFrame(const QString &frameId, const Frame &frame);
     void removeFrame(const QString &frameId);
-    void insertFrame(const Frame &frame);
     void insertFrameAt(int pageIndex, const Frame &frame);
-    void fitPageToPaper(int pageIndex);
     void replacePage(int pageIndex, const Page &page);
     void replaceSnapshot(const DocumentSnapshot &snapshot);
     /// The single repair point. Every mutation below calls it before emitting,

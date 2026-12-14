@@ -1305,8 +1305,6 @@ void PageView::setBusyOverlay(bool busy)
     }
 }
 
-bool PageView::busyOverlayVisible() const { return m_busyOverlay && m_busyOverlay->isVisible(); }
-
 void PageView::positionBusyOverlay()
 {
     if (!m_busyOverlay)
@@ -1494,22 +1492,6 @@ void PageView::updateLiveFrame(const Frame &frame, bool markDragChanged)
     // A move inside a drag keeps the running build: the frame preview advances
     // one composition behind the pointer instead of starving every build.
     contentChanged(false);
-}
-
-std::optional<Frame> PageView::liveFrame(const QString &frameId) const
-{
-    if (frameId.isEmpty())
-        return std::nullopt;
-    if (const Frame *frame = findFrame(m_document, frameId))
-        return *frame;
-    return std::nullopt;
-}
-
-void PageView::previewFrame(const Frame &frame)
-{
-    if (!findFrame(m_document, frame.id))
-        return;
-    updateLiveFrame(frame, false);
 }
 
 void PageView::flushWheelBurst() { flushWheelZoom(); }
@@ -4925,19 +4907,6 @@ bool MainWindow::waitForPreview(int timeoutMs)
     }
     QCoreApplication::processEvents(QEventLoop::AllEvents, 15);
     return !previewPending();
-}
-
-bool MainWindow::waitForOriginalPreview(int timeoutMs)
-{
-    QElapsedTimer timer;
-    timer.start();
-    while (timer.elapsed() < timeoutMs) {
-        if (!m_originalJobActive)
-            return true;
-        QCoreApplication::processEvents(QEventLoop::AllEvents, 15);
-    }
-    QCoreApplication::processEvents(QEventLoop::AllEvents, 15);
-    return !m_originalJobActive;
 }
 
 void MainWindow::openTemplateBrowser()

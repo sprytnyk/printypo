@@ -148,12 +148,6 @@ public:
     /// the gestures that actually crop: pan and wheel for a slotted photo, the
     /// corner and the rotate handle for a free one. Empty outside crop mode.
     QString cropHint() const;
-    /// The frame as the canvas currently shows it, including an uncommitted
-    /// wheel burst. The inspector builds its next action on this.
-    std::optional<Frame> liveFrame(const QString &frameId) const;
-    /// Shows a frame without committing it. The inspector uses it while a
-    /// slider is dragged; the window commits one edit when the drag ends.
-    void previewFrame(const Frame &frame);
     /// Lands a pending wheel burst now as one edit. An inspector action calls
     /// this first, so a wheel gesture and the action stay separate undo steps.
     void flushWheelBurst();
@@ -192,7 +186,6 @@ public:
     /// runs. The cancel button calls onCancelBusy; the widget never covers the
     /// rest of the canvas.
     void setBusyOverlay(bool busy);
-    bool busyOverlayVisible() const;
 
     QSizeF pageMm() const;
     QRectF pageRect() const;
@@ -430,7 +423,6 @@ public:
     bool waitForPreview(int timeoutMs = 5000);
     bool showingOriginal() const { return m_showOriginal; }
     bool originalPreviewPending() const { return m_originalJobActive; }
-    bool waitForOriginalPreview(int timeoutMs = 5000);
     int originalRenderCountForTest() const { return m_originalRenderCount; }
 
     /// The confirmation the print path and the PDF export both show when a page

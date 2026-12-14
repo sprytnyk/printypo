@@ -760,8 +760,6 @@ void CanvasController::removeFrame(const QString &frameId)
     }
 }
 
-void CanvasController::insertFrame(const Frame &frame) { insertFrameAt(-1, frame); }
-
 void CanvasController::setCurrentPage(int index)
 {
     if (index < 0 || index >= m_document.pages.size() || index == m_document.currentPage)
@@ -790,14 +788,6 @@ void CanvasController::replacePage(int pageIndex, const Page &page)
     m_document.pages[pageIndex] = page;
     repairDocument();
     emit documentChanged(m_document);
-}
-
-void CanvasController::fitPageToPaper(int pageIndex)
-{
-    if (pageIndex < 0 || pageIndex >= m_document.pages.size())
-        return;
-    const Page fitted = fittedPage(m_document.pages.at(pageIndex));
-    replacePage(pageIndex, fitted);
 }
 
 void CanvasController::insertFrameAt(int pageIndex, const Frame &frame)
