@@ -750,7 +750,17 @@ void PageView::setDocument(const DocumentSnapshot &document)
             update();
         return;
     }
+    const Page *previousPage = currentPage();
+    const QString previousPageId = previousPage ? previousPage->id : QString();
+    const bool pageIndexChanged = document.currentPage != m_document.currentPage;
     m_document = document;
+
+    const Page *page = currentPage();
+    if (pageIndexChanged || !page || page->id != previousPageId) {
+        // A page of the same size can still belong to a different sheet.
+        m_composed = QImage();
+        m_composedPageMm = QSizeF();
+    }
 
     // A document replaced from outside (an undo, a project load, another edit)
     // makes a pending wheel burst stale: committing it would re-apply a zoom the
@@ -996,12 +1006,13 @@ void PageView::handleComposeFinished()
     const ComposeResult result = m_composeWatcher->result();
     if (result.generation == 0 || result.generation == m_handledGeneration)
         return; // the queued signal and a direct wait can both land here
+    const bool superseded = m_activeStop && m_activeStop->stop_requested();
     m_handledGeneration = result.generation;
     m_composeInFlight = false;
     m_activeStop.reset();
 
-    if (result.cancelled) {
-        // Superseded by a newer request: drop it without touching the display.
+    if (result.cancelled || superseded) {
+        // A newer request can arrive after the worker finishes, before its result lands.
     } else if (result.pageMm != pageMm()) {
         // The paper changed while the worker ran: those pixels belong to another
         // page and must not be stretched over this one.
@@ -1684,7 +1695,7 @@ void PageView::paintEvent(QPaintEvent *)
 
     // The composed raster is page-local, so drawing it is a pure transform of
     // the view: a pan repaints one blit and never a recomposition. A build that
-    // is still running simply leaves the previous raster on screen.
+    // is still running leaves the last raster for this page on screen.
     ensureComposed();
     if (!m_composed.isNull())
         painter.drawImage(page, m_composed);
@@ -6664,23 +6675,26 @@ void MainWindow::pageSelected(int index)
 
 void MainWindow::addPage()
 {
-    m_controller.apply(AddPageEdit{m_controller.document().currentPage});
+    flushSlotStyle();
     m_selectedId.clear();
     m_selectedSlotId.clear();
+    m_controller.apply(AddPageEdit{m_controller.document().currentPage});
 }
 
 void MainWindow::duplicatePage()
 {
-    m_controller.apply(DuplicatePageEdit{m_controller.document().currentPage});
+    flushSlotStyle();
     m_selectedId.clear();
     m_selectedSlotId.clear();
+    m_controller.apply(DuplicatePageEdit{m_controller.document().currentPage});
 }
 
 void MainWindow::removePage()
 {
-    m_controller.apply(RemovePageEdit{m_controller.document().currentPage});
+    flushSlotStyle();
     m_selectedId.clear();
     m_selectedSlotId.clear();
+    m_controller.apply(RemovePageEdit{m_controller.document().currentPage});
 }
 
 void MainWindow::movePage(int delta)

@@ -93,6 +93,7 @@ private slots:
     void smallWindowKeepsPrintVisible();
     void greyscalePreviewUsesNeutralColours();
     void pageCountAppearsOnThePrintButton();
+    void newPageKeepsPhotosOnTheirOwnPages();
     void selectionReadsStayValidAcrossSelections();
     void cachedSourceStaysValidAfterLaterLoads();
     void digestIgnoresSignedZero();
@@ -398,6 +399,84 @@ void TestDailyFlow::pageCountAppearsOnThePrintButton()
     }
     QVERIFY(print);
     QCOMPARE(print->text(), QStringLiteral("Print 2 pages"));
+}
+
+void TestDailyFlow::newPageKeepsPhotosOnTheirOwnPages()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QStringList photos = makePhotos(dir.path());
+    QCOMPARE(photos.size(), 3);
+    MainWindow window;
+    window.resize(1280, 800);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+    auto *view = window.findChild<PageView *>();
+    auto *pageList = window.findChild<QListWidget *>(QStringLiteral("pageList"));
+    QVERIFY(view);
+    QVERIFY(pageList);
+    const auto centreColour = [view] {
+        const QImage raster = view->composedImage();
+        return raster.isNull() ? QColor() : raster.pixelColor(raster.rect().center());
+    };
+    const auto canvasColour = [view] {
+        const QRectF page = view->pageRect();
+        const QPointF point(page.center().x(), page.top() + page.height() * 0.3);
+        const QPixmap canvas = view->grab();
+        return canvas.toImage().pixelColor((point * canvas.devicePixelRatio()).toPoint());
+    };
+
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                      Q_ARG(QStringList, photos.mid(0, 1))));
+    QVERIFY(window.waitForPreview(15000));
+    const Page first = window.document().pages.first();
+    const QColor firstColour = centreColour();
+    QVERIFY(firstColour.isValid());
+    QVERIFY(firstColour.red() > firstColour.blue());
+
+    view->setComposeDelayForTest(100);
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage", Qt::DirectConnection));
+    QCOMPARE(window.document().currentPage, 1);
+    QCOMPARE(pageList->currentRow(), 1);
+    QCOMPARE(window.document().pages.first(), first);
+    QVERIFY(window.document().pages.at(1).frames.isEmpty());
+    QCOMPARE(canvasColour(), QColor(Qt::white));
+    QCOMPARE(centreColour(), QColor(Qt::white));
+
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                      Q_ARG(QStringList, photos.mid(2, 1))));
+    QVERIFY(window.waitForPreview(15000));
+    QCOMPARE(window.document().pages.first(), first);
+    const Page second = window.document().pages.at(1);
+    QCOMPARE(second.frames.size(), 1);
+    QCOMPARE(second.frames.first().sourcePath, photos.at(2));
+    const QColor secondColour = centreColour();
+    QVERIFY(secondColour.isValid());
+    QVERIFY(secondColour.blue() > secondColour.red());
+
+    QTest::mouseClick(pageList->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      pageList->visualItemRect(pageList->item(0)).center());
+    QCOMPARE(window.document().currentPage, 0);
+    QCOMPARE(pageList->currentRow(), 0);
+    QCOMPARE(canvasColour(), QColor(Qt::white));
+    QVERIFY(window.waitForPreview(15000));
+    QCOMPARE(centreColour(), firstColour);
+
+    QTest::mouseClick(pageList->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      pageList->visualItemRect(pageList->item(1)).center());
+    QCOMPARE(window.document().currentPage, 1);
+    QCOMPARE(pageList->currentRow(), 1);
+    QCOMPARE(canvasColour(), QColor(Qt::white));
+    QVERIFY(window.waitForPreview(15000));
+    QCOMPARE(centreColour(), secondColour);
+
+    QVERIFY(QMetaObject::invokeMethod(&window, "removePage", Qt::DirectConnection));
+    QCOMPARE(window.document().pages.size(), 1);
+    QCOMPARE(window.document().pages.first(), first);
+    QCOMPARE(canvasColour(), QColor(Qt::white));
+    QVERIFY(window.waitForPreview(15000));
+    QCOMPARE(centreColour(), firstColour);
 }
 
 void TestDailyFlow::selectionReadsStayValidAcrossSelections()
