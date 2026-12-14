@@ -94,6 +94,7 @@ not send a job to a printer.
 
 CI runs on Ubuntu 22.04 with a newer Qt installed for the build. Tagged releases
 build DEB, RPM and AppImage artifacts and publish their SHA-256 checksums.
+The development test preset runs up to four test programs at a time.
 
 ## Pre-commit checks
 
