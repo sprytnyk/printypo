@@ -1692,8 +1692,80 @@
         <translation>स्वचालित मोड में खाली पेज का ओरिएंटेशन पहली फ़ोटो से तय होता है।</translation>
     </message>
     <message>
+        <source>Keyboard shortcuts</source>
+        <translation>कीबोर्ड शॉर्टकट</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>कार्रवाई</translation>
+    </message>
+    <message>
+        <source>Shortcut</source>
+        <translation>शॉर्टकट</translation>
+    </message>
+    <message>
+        <source>Pan the zoomed page</source>
+        <translation>ज़ूम किए गए पेज को खिसकाएँ</translation>
+    </message>
+    <message>
+        <source>%1 + drag</source>
+        <translation>%1 + खींचें</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>सब चुनें</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>पेस्ट करें</translation>
+    </message>
+    <message>
+        <source>Move photo by 0.1 mm</source>
+        <translation>फ़ोटो 0.1 मिमी खिसकाएँ</translation>
+    </message>
+    <message>
+        <source>Clear selection or exit crop</source>
+        <translation>चयन हटाएँ या क्रॉप मोड से बाहर निकलें</translation>
+    </message>
+    <message>
+        <source>Edit selected text or exit crop</source>
+        <translation>चुना हुआ टेक्स्ट संपादित करें या क्रॉप मोड से बाहर निकलें</translation>
+    </message>
+    <message>
+        <source>Canvas</source>
+        <translation>कैनवास</translation>
+    </message>
+    <message>
+        <source>Add selected photos to the page</source>
+        <translation>चुनी हुई फ़ोटो पेज पर जोड़ें</translation>
+    </message>
+    <message>
+        <source>Change photo count</source>
+        <translation>फ़ोटो की संख्या बदलें</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>ज़ूम इन करें</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>ज़ूम आउट करें</translation>
+    </message>
+    <message>
+        <source>Reset zoom</source>
+        <translation>ज़ूम रीसेट करें</translation>
+    </message>
+    <message>
         <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
         <translation>ज़ूम इन करने पर, स्पेस दबाकर पेज खींचें या माउस के बीच वाले बटन से खींचें।</translation>
+    </message>
+    <message>
+        <source>Previous page</source>
+        <translation>पिछला पेज</translation>
+    </message>
+    <message>
+        <source>Next page</source>
+        <translation>अगला पेज</translation>
     </message>
 </context>
 </TS>

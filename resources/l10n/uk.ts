@@ -1705,8 +1705,80 @@
         <translation>В автоматичному режимі орієнтацію порожньої сторінки визначає перше фото.</translation>
     </message>
     <message>
+        <source>Keyboard shortcuts</source>
+        <translation>Клавіатурні скорочення</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>Дія</translation>
+    </message>
+    <message>
+        <source>Shortcut</source>
+        <translation>Скорочення</translation>
+    </message>
+    <message>
+        <source>Pan the zoomed page</source>
+        <translation>Перемістити збільшену сторінку</translation>
+    </message>
+    <message>
+        <source>%1 + drag</source>
+        <translation>%1 + перетягування</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Вибрати все</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Вставити</translation>
+    </message>
+    <message>
+        <source>Move photo by 0.1 mm</source>
+        <translation>Перемістити фото на 0,1 мм</translation>
+    </message>
+    <message>
+        <source>Clear selection or exit crop</source>
+        <translation>Зняти виділення або вийти з обрізання</translation>
+    </message>
+    <message>
+        <source>Edit selected text or exit crop</source>
+        <translation>Редагувати виділений текст або вийти з обрізання</translation>
+    </message>
+    <message>
+        <source>Canvas</source>
+        <translation>Полотно</translation>
+    </message>
+    <message>
+        <source>Add selected photos to the page</source>
+        <translation>Додати вибрані фото на сторінку</translation>
+    </message>
+    <message>
+        <source>Change photo count</source>
+        <translation>Змінити кількість фото</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Збільшити масштаб</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Зменшити масштаб</translation>
+    </message>
+    <message>
+        <source>Reset zoom</source>
+        <translation>Скинути масштаб</translation>
+    </message>
+    <message>
         <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
         <translation>Щоб перемістити збільшену сторінку, утримуйте пробіл і перетягуйте її або перетягуйте середньою кнопкою миші.</translation>
+    </message>
+    <message>
+        <source>Previous page</source>
+        <translation>Попередня сторінка</translation>
+    </message>
+    <message>
+        <source>Next page</source>
+        <translation>Наступна сторінка</translation>
     </message>
 </context>
 </TS>

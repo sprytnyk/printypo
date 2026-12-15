@@ -1692,8 +1692,80 @@
         <translation>In modalità automatica la prima foto determina l’orientamento della pagina vuota.</translation>
     </message>
     <message>
+        <source>Keyboard shortcuts</source>
+        <translation>Scorciatoie da tastiera</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>Azione</translation>
+    </message>
+    <message>
+        <source>Shortcut</source>
+        <translation>Scorciatoia</translation>
+    </message>
+    <message>
+        <source>Pan the zoomed page</source>
+        <translation>Spostare la pagina ingrandita</translation>
+    </message>
+    <message>
+        <source>%1 + drag</source>
+        <translation>%1 + trascinamento</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Seleziona tutto</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Incolla</translation>
+    </message>
+    <message>
+        <source>Move photo by 0.1 mm</source>
+        <translation>Sposta la foto di 0,1 mm</translation>
+    </message>
+    <message>
+        <source>Clear selection or exit crop</source>
+        <translation>Deseleziona o esci dal ritaglio</translation>
+    </message>
+    <message>
+        <source>Edit selected text or exit crop</source>
+        <translation>Modifica il testo selezionato o esci dal ritaglio</translation>
+    </message>
+    <message>
+        <source>Canvas</source>
+        <translation>Area di lavoro</translation>
+    </message>
+    <message>
+        <source>Add selected photos to the page</source>
+        <translation>Aggiungi le foto selezionate alla pagina</translation>
+    </message>
+    <message>
+        <source>Change photo count</source>
+        <translation>Cambia il numero di foto</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Ingrandisci</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Riduci</translation>
+    </message>
+    <message>
+        <source>Reset zoom</source>
+        <translation>Reimposta lo zoom</translation>
+    </message>
+    <message>
         <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
         <translation>Con la pagina ingrandita, tieni premuta la barra spaziatrice e trascina, oppure trascina con il pulsante centrale del mouse.</translation>
+    </message>
+    <message>
+        <source>Previous page</source>
+        <translation>Pagina precedente</translation>
+    </message>
+    <message>
+        <source>Next page</source>
+        <translation>Pagina successiva</translation>
     </message>
 </context>
 </TS>

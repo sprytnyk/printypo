@@ -1679,8 +1679,80 @@
         <translation>自動では、空白ページの向きを最初の写真に合わせます。</translation>
     </message>
     <message>
+        <source>Keyboard shortcuts</source>
+        <translation>キーボードショートカット</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>操作</translation>
+    </message>
+    <message>
+        <source>Shortcut</source>
+        <translation>ショートカット</translation>
+    </message>
+    <message>
+        <source>Pan the zoomed page</source>
+        <translation>拡大したページを移動</translation>
+    </message>
+    <message>
+        <source>%1 + drag</source>
+        <translation>%1 + ドラッグ</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>すべて選択</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>貼り付け</translation>
+    </message>
+    <message>
+        <source>Move photo by 0.1 mm</source>
+        <translation>写真を 0.1 mm 移動</translation>
+    </message>
+    <message>
+        <source>Clear selection or exit crop</source>
+        <translation>選択を解除するか、切り抜きを終了</translation>
+    </message>
+    <message>
+        <source>Edit selected text or exit crop</source>
+        <translation>選択したテキストを編集するか、切り抜きを終了</translation>
+    </message>
+    <message>
+        <source>Canvas</source>
+        <translation>キャンバス</translation>
+    </message>
+    <message>
+        <source>Add selected photos to the page</source>
+        <translation>選択した写真をページに追加</translation>
+    </message>
+    <message>
+        <source>Change photo count</source>
+        <translation>写真の枚数を変更</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>拡大</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>縮小</translation>
+    </message>
+    <message>
+        <source>Reset zoom</source>
+        <translation>表示倍率をリセット</translation>
+    </message>
+    <message>
         <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
         <translation>拡大中は、スペースキーを押しながらドラッグするか、マウスの中央ボタンでドラッグするとページを移動できます。</translation>
+    </message>
+    <message>
+        <source>Previous page</source>
+        <translation>前のページ</translation>
+    </message>
+    <message>
+        <source>Next page</source>
+        <translation>次のページ</translation>
     </message>
 </context>
 </TS>

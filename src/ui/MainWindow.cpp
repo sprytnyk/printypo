@@ -10,6 +10,7 @@
 #include "PhotoItem.h"
 #include "SheetLayout.h"
 #include "SheetToolsDialog.h"
+#include "ShortcutsDialog.h"
 #include "SlotGeometry.h"
 #include "SlotLayoutEngine.h"
 #include "TemplateBrowserDialog.h"
@@ -457,6 +458,10 @@ QMenu::icon { padding-left: 6px; }
 QMenu::indicator { width: 8px; height: 8px; margin-left: 8px; }
 QMenu::indicator:checked { background: @accent; border-radius: 4px; }
 QMenu::separator { height: 1px; background: @border; margin: 4px 8px; }
+QTreeWidget#keyboardShortcutsList { background: @panel; color: @text; border: 1px solid @border; border-radius: 6px; padding: 4px 6px; }
+QTreeWidget#keyboardShortcutsList::item { padding: 4px 0; }
+QTreeWidget#keyboardShortcutsList QHeaderView::section { background: @window; color: @text; padding: 7px 16px; border: none; border-bottom: 1px solid @border; }
+QTreeWidget#keyboardShortcutsList QScrollBar::handle:focus { background: @accent; }
 QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox, QPushButton, QToolButton { background: @input; border: 1px solid @border; border-radius: 6px; padding: 3px 8px; min-height: 22px; color: @text; }
 QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox { selection-background-color: @selected; selection-color: @text; }
 QComboBox, QSpinBox, QDoubleSpinBox { padding-right: 20px; }
@@ -949,11 +954,15 @@ PageView::PageView(QWidget *parent) : QWidget(parent)
     auto *zoomIn = new QShortcut(this);
     zoomIn->setKeys(
         {Qt::CTRL | Qt::Key_Plus, Qt::CTRL | Qt::SHIFT | Qt::Key_Plus, Qt::CTRL | Qt::Key_Equal});
+    zoomIn->setWhatsThis(QCoreApplication::translate("Printypo", "Zoom in"));
     connect(zoomIn, &QShortcut::activated, this,
             [this] { setViewZoom(m_viewZoom * wheelZoomFactor(wheelNotch)); });
-    new QShortcut(Qt::CTRL | Qt::Key_Minus, this,
-                  [this] { setViewZoom(m_viewZoom * wheelZoomFactor(-wheelNotch)); });
-    new QShortcut(Qt::CTRL | Qt::Key_0, this, [this] { setViewZoom(1.0); });
+    auto *zoomOut = new QShortcut(Qt::CTRL | Qt::Key_Minus, this, [this] {
+        setViewZoom(m_viewZoom * wheelZoomFactor(-wheelNotch));
+    });
+    zoomOut->setWhatsThis(QCoreApplication::translate("Printypo", "Zoom out"));
+    auto *zoomReset = new QShortcut(Qt::CTRL | Qt::Key_0, this, [this] { setViewZoom(1.0); });
+    zoomReset->setWhatsThis(QCoreApplication::translate("Printypo", "Reset zoom"));
 
     // Zoom and resize draw the existing raster immediately and rebuild it once
     // the view has been still for a moment.
@@ -3289,6 +3298,7 @@ void MainWindow::buildUi()
     connect(m_recheckButton, &QPushButton::clicked, this, &MainWindow::refreshPrinters);
 
     auto *refreshShortcut = new QShortcut(QKeySequence(kRefreshPrintersKey), this);
+    refreshShortcut->setWhatsThis(m_recheckButton->accessibleName());
     refreshShortcut->setAutoRepeat(false);
     connect(refreshShortcut, &QShortcut::activated, m_recheckButton, &QPushButton::click);
 
@@ -4109,6 +4119,7 @@ void MainWindow::buildUi()
     printLayout->addWidget(m_printButton);
     connect(m_printButton, &QPushButton::clicked, this, &MainWindow::printNow);
     auto *printShortcut = new QShortcut(QKeySequence::Print, m_printButton);
+    printShortcut->setWhatsThis(printLabel);
     printShortcut->setAutoRepeat(false);
     connect(printShortcut, &QShortcut::activated, m_printButton, &QPushButton::click);
 
@@ -4250,6 +4261,12 @@ void MainWindow::buildMenus()
 
     QMenu *helpMenu = menuBar()->addMenu(QCoreApplication::translate("Printypo", "&Help"));
     helpMenu->setObjectName(QStringLiteral("helpMenu"));
+    QAction *shortcuts =
+        addAction(helpMenu, QCoreApplication::translate("Printypo", "Keyboard shortcuts"), "type");
+    shortcuts->setObjectName(QStringLiteral("keyboardShortcutsAction"));
+    shortcuts->setShortcut(QKeySequence::HelpContents);
+    connect(shortcuts, &QAction::triggered, this,
+            [this] { showShortcutsDialog(*this, *m_pagesPanel, *m_pageView, *m_printButton); });
     QAction *diagnostics =
         addAction(helpMenu, QCoreApplication::translate("Printypo", "Diagnostics"), "search");
     connect(diagnostics, &QAction::triggered, this, &MainWindow::showDiagnostics);

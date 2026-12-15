@@ -33,10 +33,12 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
+#include <QShortcut>
 #include <QSlider>
 #include <QStatusBar>
 #include <QStyleOptionButton>
 #include <QTemporaryDir>
+#include <QTreeWidget>
 #include <QWheelEvent>
 #include <QtTest>
 
@@ -93,6 +95,7 @@ private slots:
     void threePhotosOnA4WithoutHelp();
     void addPhotosFocusesCanvas_data();
     void addPhotosFocusesCanvas();
+    void helpListsKeyboardShortcuts();
     void autoExposureIsCalculatedOnDemand_data();
     void autoExposureIsCalculatedOnDemand();
     void automaticOrientationUsesTheFirstPhoto();
@@ -248,6 +251,97 @@ void TestDailyFlow::addPhotosFocusesCanvas()
     else
         QVERIFY(canvas->allSelected());
     QVERIFY(canvas->hasFocus());
+}
+
+void TestDailyFlow::helpListsKeyboardShortcuts()
+{
+    MainWindow window;
+    window.show();
+    auto *help = window.findChild<QMenu *>(QStringLiteral("helpMenu"));
+    auto *action = window.findChild<QAction *>(QStringLiteral("keyboardShortcutsAction"));
+    QVERIFY(help && action && help->actions().contains(action));
+    bool checked = false;
+    QTimer::singleShot(0, &window, [&] {
+        auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        QVERIFY(dialog);
+        const auto close = qScopeGuard([dialog] { dialog->reject(); });
+        QCOMPARE(dialog->objectName(), QStringLiteral("keyboardShortcutsDialog"));
+        auto *tree = dialog->findChild<QTreeWidget *>(QStringLiteral("keyboardShortcutsList"));
+        QVERIFY(tree);
+        auto *buttons = dialog->findChild<QDialogButtonBox *>();
+        QVERIFY(buttons);
+        auto *closeButton = buttons->button(QDialogButtonBox::Close);
+        QVERIFY(closeButton);
+        QCOMPARE(dialog->focusWidget(), closeButton);
+        QCOMPARE(tree->focusPolicy(), Qt::NoFocus);
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, Qt::NoModifier,
+                          tree->visualItemRect(tree->topLevelItem(1)).center());
+        QVERIFY(tree->selectedItems().isEmpty());
+        QCOMPARE(dialog->focusWidget(), closeButton);
+        const QRect listBounds(tree->mapTo(dialog, QPoint()), tree->size());
+        QVERIFY(dialog->rect().adjusted(16, 16, -16, -16).contains(listBounds));
+        const auto *library = window.findChild<PhotoListWidget *>();
+        QVERIFY(library);
+        QScrollBar *scrollBar = tree->verticalScrollBar();
+        QVERIFY(scrollBar->isVisible());
+        QCOMPARE(scrollBar->width(), library->verticalScrollBar()->sizeHint().width());
+        const QRect scrollBounds(scrollBar->mapTo(tree, QPoint()), scrollBar->size());
+        QVERIFY(tree->rect().adjusted(0, 0, -4, 0).contains(scrollBounds));
+        QWidget *viewport = tree->viewport();
+        const QPoint scrollPoint = viewport->rect().center();
+        QWheelEvent wheel(scrollPoint, viewport->mapToGlobal(scrollPoint), {}, QPoint(0, -120),
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(viewport, &wheel);
+        QVERIFY(scrollBar->value() > 0);
+        scrollBar->setValue(0);
+        QTest::keyClick(closeButton, Qt::Key_Tab);
+        QCOMPARE(dialog->focusWidget(), scrollBar);
+        QTest::keyClick(dialog->focusWidget(), Qt::Key_PageDown);
+        QVERIFY(scrollBar->value() > 0);
+        scrollBar->setValue(0);
+        closeButton->setFocus();
+
+        for (const QAction *menuAction : window.menuBar()->actions()) {
+            if (!menuAction->menu())
+                continue;
+            for (const QAction *item : menuAction->menu()->actions()) {
+                if (!item->isVisible() || item->shortcut().isEmpty())
+                    continue;
+                QString label = item->text();
+                label.remove(QLatin1Char('&'));
+                const auto rows = tree->findItems(label, Qt::MatchExactly);
+                QVERIFY2(!rows.isEmpty(), qPrintable(label));
+                QCOMPARE(rows.first()->text(1),
+                         item->shortcut().toString(QKeySequence::NativeText));
+                QCOMPARE(rows.first()->icon(0).cacheKey(), item->icon().cacheKey());
+            }
+        }
+        for (const QShortcut *shortcut : window.findChildren<QShortcut *>()) {
+            const QString label = shortcut->whatsThis();
+            QVERIFY(!label.isEmpty());
+            const auto rows = tree->findItems(label, Qt::MatchExactly);
+            QVERIFY2(!rows.isEmpty(), qPrintable(label));
+            for (const QKeySequence &key : shortcut->keys()) {
+                const QString nativeKey = key.toString(QKeySequence::NativeText);
+                const bool shown = std::any_of(rows.cbegin(), rows.cend(), [&](auto *row) {
+                    return row->text(1).split(QStringLiteral(", ")).contains(nativeKey);
+                });
+                QVERIFY2(shown, qPrintable(label + QLatin1Char(' ') + nativeKey));
+            }
+        }
+        const auto pan = tree->findItems(QStringLiteral("Pan the zoomed page"), Qt::MatchExactly);
+        QCOMPARE(pan.size(), 1);
+        QCOMPARE(pan.first()->text(1), QStringLiteral("Space + drag"));
+        QCOMPARE(tree->findItems(QStringLiteral("Select all"), Qt::MatchExactly).size(), 2);
+#ifdef PRINTYPO_EVIDENCE_DIR
+        const QDir evidence(QStringLiteral(PRINTYPO_EVIDENCE_DIR));
+        QVERIFY(QDir().mkpath(evidence.path()));
+        QVERIFY(dialog->grab().save(evidence.filePath(QStringLiteral("keyboard-shortcuts.png"))));
+#endif
+        checked = true;
+    });
+    action->trigger();
+    QVERIFY(checked);
 }
 
 void TestDailyFlow::autoExposureIsCalculatedOnDemand_data()

@@ -1679,8 +1679,80 @@
         <translation>自动模式根据第一张照片确定空白页面的方向。</translation>
     </message>
     <message>
+        <source>Keyboard shortcuts</source>
+        <translation>键盘快捷键</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>操作</translation>
+    </message>
+    <message>
+        <source>Shortcut</source>
+        <translation>快捷键</translation>
+    </message>
+    <message>
+        <source>Pan the zoomed page</source>
+        <translation>平移放大的页面</translation>
+    </message>
+    <message>
+        <source>%1 + drag</source>
+        <translation>%1 + 拖动</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>全选</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>粘贴</translation>
+    </message>
+    <message>
+        <source>Move photo by 0.1 mm</source>
+        <translation>移动照片 0.1 毫米</translation>
+    </message>
+    <message>
+        <source>Clear selection or exit crop</source>
+        <translation>取消选择或退出裁剪</translation>
+    </message>
+    <message>
+        <source>Edit selected text or exit crop</source>
+        <translation>编辑选中的文字或退出裁剪</translation>
+    </message>
+    <message>
+        <source>Canvas</source>
+        <translation>画布</translation>
+    </message>
+    <message>
+        <source>Add selected photos to the page</source>
+        <translation>将选中的照片添加到页面</translation>
+    </message>
+    <message>
+        <source>Change photo count</source>
+        <translation>更改照片数量</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>放大</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>缩小</translation>
+    </message>
+    <message>
+        <source>Reset zoom</source>
+        <translation>重置缩放</translation>
+    </message>
+    <message>
         <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
         <translation>放大后，按住空格键拖动页面，或按住鼠标中键拖动。</translation>
+    </message>
+    <message>
+        <source>Previous page</source>
+        <translation>上一页</translation>
+    </message>
+    <message>
+        <source>Next page</source>
+        <translation>下一页</translation>
     </message>
 </context>
 </TS>

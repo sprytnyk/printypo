@@ -90,16 +90,21 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
     m_right = makeButton(QStringLiteral("›"));
     m_right->setToolTip(QCoreApplication::translate("Printypo", "Move the page later"));
 
-    const auto bindButtonShortcut = [](QPushButton *button, const QKeySequence &key) {
+    const auto bindButtonShortcut = [](QPushButton *button, const QKeySequence &key,
+                                       const QString &description) {
         auto *shortcut = new QShortcut(key, button, button, &QPushButton::click);
+        shortcut->setWhatsThis(description);
         shortcut->setAutoRepeat(false);
     };
-    bindButtonShortcut(addButton, Qt::CTRL | Qt::Key_N);
-    bindButtonShortcut(m_duplicate, Qt::CTRL | Qt::SHIFT | Qt::Key_C);
-    bindButtonShortcut(m_remove, Qt::CTRL | Qt::Key_D);
+    bindButtonShortcut(addButton, Qt::CTRL | Qt::Key_N, addButton->text());
+    bindButtonShortcut(m_duplicate, Qt::CTRL | Qt::SHIFT | Qt::Key_C, m_duplicate->toolTip());
+    bindButtonShortcut(m_remove, Qt::CTRL | Qt::Key_D,
+                       QCoreApplication::translate("Printypo", "Delete page"));
 
-    const auto bindPageNavigation = [this](int offset, const QKeySequence &key) {
+    const auto bindPageNavigation = [this](int offset, const QKeySequence &key,
+                                           const QString &description) {
         auto *shortcut = new QShortcut(key, m_list);
+        shortcut->setWhatsThis(description);
         shortcut->setAutoRepeat(false);
         connect(shortcut, &QShortcut::activated, this, [this, offset] {
             const int row = m_list->currentRow() + offset;
@@ -108,8 +113,10 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
                 onSelect(row);
         });
     };
-    bindPageNavigation(-1, Qt::CTRL | Qt::Key_Left);
-    bindPageNavigation(1, Qt::CTRL | Qt::Key_Right);
+    bindPageNavigation(-1, Qt::CTRL | Qt::Key_Left,
+                       QCoreApplication::translate("Printypo", "Previous page"));
+    bindPageNavigation(1, Qt::CTRL | Qt::Key_Right,
+                       QCoreApplication::translate("Printypo", "Next page"));
 
     connect(addButton, &QPushButton::clicked, this, [this] {
         if (onAdd)

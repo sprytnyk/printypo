@@ -1692,8 +1692,80 @@
         <translation>No modo automático, a primeira foto determina a orientação da página em branco.</translation>
     </message>
     <message>
+        <source>Keyboard shortcuts</source>
+        <translation>Atalhos de teclado</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>Ação</translation>
+    </message>
+    <message>
+        <source>Shortcut</source>
+        <translation>Atalho</translation>
+    </message>
+    <message>
+        <source>Pan the zoomed page</source>
+        <translation>Deslocar a página ampliada</translation>
+    </message>
+    <message>
+        <source>%1 + drag</source>
+        <translation>%1 + arrastar</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Selecionar tudo</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Colar</translation>
+    </message>
+    <message>
+        <source>Move photo by 0.1 mm</source>
+        <translation>Mover a foto 0,1 mm</translation>
+    </message>
+    <message>
+        <source>Clear selection or exit crop</source>
+        <translation>Limpar a seleção ou sair do recorte</translation>
+    </message>
+    <message>
+        <source>Edit selected text or exit crop</source>
+        <translation>Editar o texto selecionado ou sair do recorte</translation>
+    </message>
+    <message>
+        <source>Canvas</source>
+        <translation>Área de trabalho</translation>
+    </message>
+    <message>
+        <source>Add selected photos to the page</source>
+        <translation>Adicionar as fotos selecionadas à página</translation>
+    </message>
+    <message>
+        <source>Change photo count</source>
+        <translation>Alterar o número de fotos</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Ampliar</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Reduzir</translation>
+    </message>
+    <message>
+        <source>Reset zoom</source>
+        <translation>Repor o zoom</translation>
+    </message>
+    <message>
         <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
         <translation>Com a página ampliada, mantenha a barra de espaços premida e arraste, ou use o botão do meio do rato para arrastar.</translation>
+    </message>
+    <message>
+        <source>Previous page</source>
+        <translation>Página anterior</translation>
+    </message>
+    <message>
+        <source>Next page</source>
+        <translation>Página seguinte</translation>
     </message>
 </context>
 </TS>

@@ -1679,8 +1679,80 @@
             <translation>Automatikus módban az üres oldal tájolását az első fénykép határozza meg.</translation>
         </message>
         <message>
+            <source>Keyboard shortcuts</source>
+            <translation>Billentyűparancsok</translation>
+        </message>
+        <message>
+            <source>Action</source>
+            <translation>Művelet</translation>
+        </message>
+        <message>
+            <source>Shortcut</source>
+            <translation>Billentyűparancs</translation>
+        </message>
+        <message>
+            <source>Pan the zoomed page</source>
+            <translation>Nagyított oldal mozgatása</translation>
+        </message>
+        <message>
+            <source>%1 + drag</source>
+            <translation>%1 + húzás</translation>
+        </message>
+        <message>
+            <source>Select all</source>
+            <translation>Összes kijelölése</translation>
+        </message>
+        <message>
+            <source>Paste</source>
+            <translation>Beillesztés</translation>
+        </message>
+        <message>
+            <source>Move photo by 0.1 mm</source>
+            <translation>Fotó mozgatása 0,1 mm-rel</translation>
+        </message>
+        <message>
+            <source>Clear selection or exit crop</source>
+            <translation>Kijelölés törlése vagy kilépés a vágásból</translation>
+        </message>
+        <message>
+            <source>Edit selected text or exit crop</source>
+            <translation>Kijelölt szöveg szerkesztése vagy kilépés a vágásból</translation>
+        </message>
+        <message>
+            <source>Canvas</source>
+            <translation>Vászon</translation>
+        </message>
+        <message>
+            <source>Add selected photos to the page</source>
+            <translation>Kijelölt fotók hozzáadása az oldalhoz</translation>
+        </message>
+        <message>
+            <source>Change photo count</source>
+            <translation>Fotók számának módosítása</translation>
+        </message>
+        <message>
+            <source>Zoom in</source>
+            <translation>Nagyítás</translation>
+        </message>
+        <message>
+            <source>Zoom out</source>
+            <translation>Kicsinyítés</translation>
+        </message>
+        <message>
+            <source>Reset zoom</source>
+            <translation>Nagyítás visszaállítása</translation>
+        </message>
+        <message>
             <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
             <translation>Nagyításkor tartsa lenyomva a szóközt és húzza az oldalt, vagy húzza a középső egérgombbal.</translation>
+        </message>
+        <message>
+            <source>Previous page</source>
+            <translation>Előző oldal</translation>
+        </message>
+        <message>
+            <source>Next page</source>
+            <translation>Következő oldal</translation>
         </message>
     </context>
 </TS>

@@ -1692,8 +1692,80 @@
         <translation>La orientación automática de una página en blanco se basa en la primera foto.</translation>
     </message>
     <message>
+        <source>Keyboard shortcuts</source>
+        <translation>Atajos de teclado</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>Acción</translation>
+    </message>
+    <message>
+        <source>Shortcut</source>
+        <translation>Atajo</translation>
+    </message>
+    <message>
+        <source>Pan the zoomed page</source>
+        <translation>Desplazar la página ampliada</translation>
+    </message>
+    <message>
+        <source>%1 + drag</source>
+        <translation>%1 + arrastrar</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Seleccionar todo</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Pegar</translation>
+    </message>
+    <message>
+        <source>Move photo by 0.1 mm</source>
+        <translation>Mover la foto 0,1 mm</translation>
+    </message>
+    <message>
+        <source>Clear selection or exit crop</source>
+        <translation>Borrar la selección o salir del recorte</translation>
+    </message>
+    <message>
+        <source>Edit selected text or exit crop</source>
+        <translation>Editar el texto seleccionado o salir del recorte</translation>
+    </message>
+    <message>
+        <source>Canvas</source>
+        <translation>Lienzo</translation>
+    </message>
+    <message>
+        <source>Add selected photos to the page</source>
+        <translation>Añadir las fotos seleccionadas a la página</translation>
+    </message>
+    <message>
+        <source>Change photo count</source>
+        <translation>Cambiar el número de fotos</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Acercar</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Alejar</translation>
+    </message>
+    <message>
+        <source>Reset zoom</source>
+        <translation>Restablecer el zoom</translation>
+    </message>
+    <message>
         <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
         <translation>Con la página ampliada, mantén pulsada la barra espaciadora y arrastra, o arrastra con el botón central del ratón.</translation>
+    </message>
+    <message>
+        <source>Previous page</source>
+        <translation>Página anterior</translation>
+    </message>
+    <message>
+        <source>Next page</source>
+        <translation>Página siguiente</translation>
     </message>
 </context>
 </TS>
