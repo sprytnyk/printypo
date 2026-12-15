@@ -747,8 +747,8 @@
         <translation>Ein Foto hat keine Quelldatei, daher kann die Vorlage nicht angewendet werden.</translation>
     </message>
     <message>
-        <source>Templates…</source>
-        <translation>Vorlagen…</translation>
+        <source>Templates</source>
+        <translation>Vorlagen</translation>
     </message>
     <message>
         <source>Templates for this page</source>

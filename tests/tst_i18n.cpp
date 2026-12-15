@@ -10,6 +10,7 @@
 #include <QMenuBar>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSet>
 #include <QSettings>
 #include <QStatusBar>
@@ -105,6 +106,7 @@ private slots:
     void unsupportedLocaleFallsBackToEnglish();
     void installedTranslatorChangesTheInterface();
     void languageMenuIsInFile();
+    void choosingALanguageAppliesImmediately_data();
     void choosingALanguageAppliesImmediately();
     void singularFormIsUsedForOne_data();
     void singularFormIsUsedForOne();
@@ -395,12 +397,32 @@ void TestI18n::languageMenuIsInFile()
     QCOMPARE(i18n::resolveLocale(checkedCode), i18n::selectedLanguage());
 }
 
+void TestI18n::choosingALanguageAppliesImmediately_data()
+{
+    QTest::addColumn<bool>("maximized");
+    QTest::newRow("maximized") << true;
+    QTest::newRow("windowed") << false;
+}
+
 void TestI18n::choosingALanguageAppliesImmediately()
 {
+    QFETCH(bool, maximized);
     appSettings().remove(QStringLiteral("language"));
+    QVERIFY(i18n::installLanguage(QString()));
+    const auto restoreLanguage = qScopeGuard([] {
+        i18n::installLanguage(QString());
+        appSettings().remove(QStringLiteral("language"));
+    });
     MainWindow window;
-    window.show();
+    window.setGeometry(35, 45, 1160, 735);
+    if (maximized)
+        window.showMaximized();
+    else
+        window.show();
     QTest::qWait(50);
+    QCOMPARE(window.isMaximized(), maximized);
+    const QRect geometry = window.geometry();
+    const QRect normalGeometry = window.normalGeometry();
 
     QMenu *languageMenu = window.findChild<QMenu *>(QStringLiteral("languageMenu"));
     QVERIFY(languageMenu);
@@ -417,6 +439,10 @@ void TestI18n::choosingALanguageAppliesImmediately()
 
     QCOMPARE(i18n::selectedLanguage(), QStringLiteral("de"));
     QCOMPARE(appSettings().value(QStringLiteral("language")).toString(), QStringLiteral("de"));
+    QVERIFY(window.isVisible());
+    QCOMPARE(window.isMaximized(), maximized);
+    QCOMPARE(window.geometry(), geometry);
+    QCOMPARE(window.normalGeometry(), normalGeometry);
 
     // The window itself has already switched; no restart is needed.
     auto *printButton = window.findChild<QPushButton *>(QStringLiteral("printButton"));
@@ -443,9 +469,6 @@ void TestI18n::choosingALanguageAppliesImmediately()
         checked += action->isChecked() ? 1 : 0;
     QCOMPARE(checked, 1);
     QVERIFY2(window.document().pages.size() >= 1, "the document was lost with the rebuild");
-
-    QVERIFY(i18n::installLanguage(QString()));
-    appSettings().remove(QStringLiteral("language"));
 }
 
 void TestI18n::singularFormIsUsedForOne_data()
@@ -654,7 +677,7 @@ void TestI18n::everyCatalogueTranslatesTheSlotUiMessages()
              QStringLiteral("Add cell"),
              QStringLiteral("Delete cell"),
              QStringLiteral("Dissolve layout"),
-             QStringLiteral("Templates…"),
+             QStringLiteral("Templates"),
              QStringLiteral("Status"),
              QStringLiteral("Empty"),
              QStringLiteral("Occupied"),

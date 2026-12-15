@@ -174,7 +174,7 @@ const Frame *frameInSlot(const Page &page, const QString &slotId)
 
 TemplateBrowserDialog *openPicker(MainWindow &window)
 {
-    auto *button = window.findChild<QPushButton *>(QStringLiteral("pageStripTemplatesButton"));
+    auto *button = window.findChild<QPushButton *>(QStringLiteral("templatesButton"));
     if (!button)
         return nullptr;
     button->click();
@@ -1418,9 +1418,12 @@ void TestTemplateBrowser::openingAndCancellingChangesNothing()
     QCOMPARE(window.document(), before);
     QCOMPARE(window.windowTitle(), title);
 
-    auto *bar = window.findChild<QWidget *>(QStringLiteral("printBar"));
-    QVERIFY(bar && bar->findChild<QPushButton *>(QStringLiteral("pageStripTemplatesButton")));
-    QVERIFY(!window.findChild<QPushButton *>(QStringLiteral("templatesButton")));
+    auto *library = window.findChild<QWidget *>(QStringLiteral("library"));
+    QVERIFY(library);
+    auto *add = library->findChild<QPushButton *>(QStringLiteral("addButton"));
+    auto *templates = library->findChild<QPushButton *>(QStringLiteral("templatesButton"));
+    QVERIFY(add && templates && templates->isVisible());
+    QVERIFY(add->geometry().bottom() < templates->y());
     QVERIFY(!window.findChild<QAction *>(QStringLiteral("templatesAction")));
 }
 

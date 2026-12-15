@@ -747,8 +747,8 @@
         <translation>एक फ़ोटो का स्रोत फ़ाइल नहीं है, इसलिए टेम्पलेट लागू नहीं किया जा सकता।</translation>
     </message>
     <message>
-        <source>Templates…</source>
-        <translation>टेम्पलेट…</translation>
+        <source>Templates</source>
+        <translation>टेम्पलेट</translation>
     </message>
     <message>
         <source>Templates for this page</source>

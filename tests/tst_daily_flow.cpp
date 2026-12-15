@@ -1195,9 +1195,8 @@ void TestDailyFlow::buttonLabelsAndMenuIconsAreVisible()
         QCOMPARE(button->height(), orientation->height());
     }
 
-    for (const char *name :
-         {"recheckPrinterButton", "customPaperButton", "printSettingsButton", "addButton",
-          "pageStripTemplatesButton", "savePdfButton", "printButton"}) {
+    for (const char *name : {"recheckPrinterButton", "customPaperButton", "printSettingsButton",
+                             "addButton", "templatesButton", "savePdfButton", "printButton"}) {
         auto *button = window.findChild<QPushButton *>(QString::fromLatin1(name));
         QVERIFY2(button && button->isVisible(), name);
         QStyleOptionButton option;
@@ -1277,11 +1276,15 @@ void TestDailyFlow::primaryButtonReturnsToItsOriginalAppearance()
         MainWindow window;
         window.show();
         auto *button = window.findChild<QPushButton *>(QStringLiteral("addButton"));
+        auto *templates = window.findChild<QPushButton *>(QStringLiteral("templatesButton"));
         QVERIFY(button);
+        QVERIFY(templates);
         QTest::mouseMove(&window, QPoint(300, 30));
         QTest::qWait(50);
         const QImage normal = button->grab().toImage();
         const QPoint sample(button->width() / 2, 6);
+        const QPoint templateSample(templates->width() / 2, 6);
+        QCOMPARE(templates->grab().toImage().pixelColor(templateSample), normal.pixelColor(sample));
         QTest::mouseMove(button, button->rect().center());
         QTest::qWait(50);
         const QImage hovered = button->grab().toImage();

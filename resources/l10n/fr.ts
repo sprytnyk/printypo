@@ -747,8 +747,8 @@
         <translation>Une photo n&apos;a pas de fichier source, le modèle ne peut donc pas être appliqué.</translation>
     </message>
     <message>
-        <source>Templates…</source>
-        <translation>Modèles…</translation>
+        <source>Templates</source>
+        <translation>Modèles</translation>
     </message>
     <message>
         <source>Templates for this page</source>

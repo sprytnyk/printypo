@@ -747,8 +747,8 @@
         <translation>Uma foto não tem ficheiro de origem, por isso o modelo não pode ser aplicado.</translation>
     </message>
     <message>
-        <source>Templates…</source>
-        <translation>Modelos…</translation>
+        <source>Templates</source>
+        <translation>Modelos</translation>
     </message>
     <message>
         <source>Templates for this page</source>

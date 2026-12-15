@@ -745,8 +745,8 @@
             <translation>Egy képnek nincs forrásfájlja, ezért a sablon nem alkalmazható.</translation>
         </message>
         <message>
-            <source>Templates…</source>
-            <translation>Sablonok…</translation>
+            <source>Templates</source>
+            <translation>Sablonok</translation>
         </message>
         <message>
             <source>Templates for this page</source>

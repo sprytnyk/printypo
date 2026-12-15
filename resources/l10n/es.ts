@@ -747,8 +747,8 @@
         <translation>Una foto no tiene archivo de origen, así que no se puede aplicar la plantilla.</translation>
     </message>
     <message>
-        <source>Templates…</source>
-        <translation>Plantillas…</translation>
+        <source>Templates</source>
+        <translation>Plantillas</translation>
     </message>
     <message>
         <source>Templates for this page</source>

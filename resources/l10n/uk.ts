@@ -749,8 +749,8 @@
         <translation>У фотографії немає вихідного файлу, тому шаблон не можна застосувати.</translation>
     </message>
     <message>
-        <source>Templates…</source>
-        <translation>Шаблони…</translation>
+        <source>Templates</source>
+        <translation>Шаблони</translation>
     </message>
     <message>
         <source>Templates for this page</source>

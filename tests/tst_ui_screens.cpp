@@ -266,8 +266,7 @@ void TestUiScreens::captureStates()
     // Evidence for the collage template picker. Three photos on the page, so
     // the count-3 layouts are the applicable ones; a chosen layout shows the
     // check and what applying it changes.
-    auto *templatesButton =
-        window.findChild<QPushButton *>(QStringLiteral("pageStripTemplatesButton"));
+    auto *templatesButton = window.findChild<QPushButton *>(QStringLiteral("templatesButton"));
     QVERIFY(templatesButton);
     templatesButton->click();
     auto *picker = window.findChild<TemplateBrowserDialog *>();

@@ -745,8 +745,8 @@
         <translation>写真の元ファイルがないため、テンプレートを適用できません。</translation>
     </message>
     <message>
-        <source>Templates…</source>
-        <translation>テンプレート…</translation>
+            <source>Templates</source>
+            <translation>テンプレート</translation>
     </message>
     <message>
         <source>Templates for this page</source>

@@ -745,8 +745,8 @@
         <translation>有一张照片没有源文件，因此无法应用模板。</translation>
     </message>
     <message>
-        <source>Templates…</source>
-        <translation>模板…</translation>
+        <source>Templates</source>
+        <translation>模板</translation>
     </message>
     <message>
         <source>Templates for this page</source>

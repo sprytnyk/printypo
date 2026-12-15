@@ -314,11 +314,16 @@ QPushButton:hover, QToolButton:hover { background: @hover; border-color: @second
 QPushButton:pressed, QToolButton:pressed { background: @selected; border-color: @accent; }
 QPushButton:checked, QToolButton:checked { background: @selected; border-color: @accent; color: @text; }
 QPushButton:focus, QToolButton:focus, QComboBox:focus, QLineEdit:focus, QPlainTextEdit:focus { border-color: @accent; }
-QPushButton#addButton, QPushButton#printButton, QDialogButtonBox QPushButton:default { background: @primary; color: #ffffff; border: 1px solid @primary; font-weight: 600; }
-QPushButton#addButton:hover, QPushButton#printButton:hover, QDialogButtonBox QPushButton:default:hover { background: @primaryHover; color: #ffffff; border-color: @primaryHover; }
-QPushButton#addButton:pressed, QPushButton#printButton:pressed, QDialogButtonBox QPushButton:default:pressed { background: @primaryPressed; color: #ffffff; border-color: @primaryPressed; }
-QPushButton#addButton:focus, QPushButton#printButton:focus, QDialogButtonBox QPushButton:default:focus { border-color: @accent; }
-QPushButton#addButton:disabled, QPushButton#printButton:disabled, QDialogButtonBox QPushButton:default:disabled { background: @hover; color: @secondary; border-color: @border; }
+QPushButton#addButton, QPushButton#templatesButton, QPushButton#printButton,
+QDialogButtonBox QPushButton:default { background: @primary; color: #ffffff; border: 1px solid @primary; font-weight: 600; }
+QPushButton#addButton:hover, QPushButton#templatesButton:hover, QPushButton#printButton:hover,
+QDialogButtonBox QPushButton:default:hover { background: @primaryHover; color: #ffffff; border-color: @primaryHover; }
+QPushButton#addButton:pressed, QPushButton#templatesButton:pressed, QPushButton#printButton:pressed,
+QDialogButtonBox QPushButton:default:pressed { background: @primaryPressed; color: #ffffff; border-color: @primaryPressed; }
+QPushButton#addButton:focus, QPushButton#templatesButton:focus, QPushButton#printButton:focus,
+QDialogButtonBox QPushButton:default:focus { border-color: @accent; }
+QPushButton#addButton:disabled, QPushButton#templatesButton:disabled, QPushButton#printButton:disabled,
+QDialogButtonBox QPushButton:default:disabled { background: @hover; color: @secondary; border-color: @border; }
 QLabel#sectionHeader, QLabel#brightnessValue, QLabel#imageRotationValue { color: @secondary; font-size: 11px; font-weight: 600; margin-top: 10px; }
 QListWidget { border: none; background: transparent; outline: none; color: @text; }
 QListWidget::item { border-radius: 9px; padding: 4px; color: @text; }
@@ -2889,6 +2894,13 @@ void MainWindow::buildUi()
     libraryLayout->addWidget(m_addButton);
     connect(m_addButton, &QPushButton::clicked, this, &MainWindow::addPhotos);
 
+    auto *templatesButton =
+        new QPushButton(QCoreApplication::translate("Printypo", "Templates"), library);
+    templatesButton->setObjectName(QStringLiteral("templatesButton"));
+    templatesButton->setToolTip(QCoreApplication::translate("Printypo", "Templates for this page"));
+    libraryLayout->addWidget(templatesButton);
+    connect(templatesButton, &QPushButton::clicked, this, &MainWindow::openTemplateBrowser);
+
     m_photoList = new PhotoListWidget(library);
     m_photoList->setViewMode(QListView::IconMode);
     m_photoList->setResizeMode(QListView::Adjust);
@@ -3570,13 +3582,6 @@ void MainWindow::buildUi()
     m_pagesPanel = new PagesPanel(printBar);
     m_pagesPanel->setObjectName(QStringLiteral("pagesPanel"));
     printLayout->addWidget(m_pagesPanel, 0);
-    auto *pageTemplatesButton =
-        new QPushButton(QCoreApplication::translate("Printypo", "Templates…"), printBar);
-    pageTemplatesButton->setObjectName(QStringLiteral("pageStripTemplatesButton"));
-    pageTemplatesButton->setToolTip(
-        QCoreApplication::translate("Printypo", "Templates for this page"));
-    printLayout->addWidget(pageTemplatesButton);
-    connect(pageTemplatesButton, &QPushButton::clicked, this, &MainWindow::openTemplateBrowser);
     m_pagesPanel->onSelect = [this](int index) { pageSelected(index); };
     m_pagesPanel->onAdd = [this] { addPage(); };
     m_pagesPanel->onDuplicate = [this] { duplicatePage(); };
@@ -4852,8 +4857,6 @@ void MainWindow::openTemplateBrowser()
     const QList<QImage> photos = templatePhotoThumbnails(page);
 
     if (m_templateDialog) {
-        // The entry points are three doors to one picker; a second click brings
-        // the open one forward with the page it shows up to date.
         m_templateDialog->setPage(page.paper, page.landscape, page.frames, photos, page.slotList,
                                   page.slotStyle, page.layoutId);
         m_templateDialog->raise();
