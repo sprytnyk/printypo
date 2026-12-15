@@ -142,6 +142,7 @@ private slots:
     void initTestCase();
     void captureReadme();
     void captureDiagnostics();
+    void diagnosticsDistinguishesSavedAndSelectedQueues();
     void captureStates();
     void captureSlotInteraction();
     void captureLayoutPanel();
@@ -270,6 +271,37 @@ void TestUiScreens::captureDiagnostics()
     QVERIFY(sections.last().contains(QStringLiteral("  result  Choose a printer.\n")));
     QVERIFY(highlighted);
     QVERIFY(captured);
+}
+
+void TestUiScreens::diagnosticsDistinguishesSavedAndSelectedQueues()
+{
+    MainWindow window;
+    auto *printers = window.findChild<QComboBox *>(QStringLiteral("printerCombo"));
+    QVERIFY(printers);
+    const QString queue = QStringLiteral("Test_USB");
+    printers->addItem(queue, queue);
+    printers->setCurrentIndex(printers->count() - 1);
+    QVERIFY(QMetaObject::invokeMethod(&window, "printNow"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "refreshPrinters"));
+
+    QString report;
+    QTimer::singleShot(0, &window, [&] {
+        auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dialog)
+            return;
+        auto *output = dialog->findChild<QPlainTextEdit *>(QStringLiteral("diagnosticsOutput"));
+        if (output)
+            report = output->toPlainText();
+        dialog->reject();
+    });
+    QVERIFY(QMetaObject::invokeMethod(&window, "showDiagnostics"));
+    const QStringList sections = report.split(QStringLiteral("Last print attempt this session\n"));
+    QCOMPARE(sections.size(), 2);
+    QVERIFY(sections.first().contains(QStringLiteral("selected print queue  none\n")));
+    QVERIFY(
+        sections.first().contains(QStringLiteral("saved print queue  Test_USB (unavailable)\n")));
+    QVERIFY(sections.last().contains(QStringLiteral("selected print queue  Test_USB\n")));
+    QVERIFY(sections.last().contains(QStringLiteral("printer connection  not checked\n")));
 }
 
 void TestUiScreens::captureStates()

@@ -2778,6 +2778,7 @@ void MainWindow::buildUi()
     auto *printerLabel = new QLabel(QCoreApplication::translate("Printypo", "Printer:"), this);
     toolbar->addWidget(printerLabel);
     m_printerCombo = new QComboBox(this);
+    m_printerCombo->setObjectName(QStringLiteral("printerCombo"));
     printerLabel->setBuddy(m_printerCombo);
     m_printerCombo->setMinimumContentsLength(9);
     m_printerCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
@@ -6750,8 +6751,16 @@ void MainWindow::exportPdf(bool allPages)
 
 QString MainWindow::printSettingsReport(const DocumentSnapshot &document) const
 {
-    QString text =
-        QStringLiteral("  printer  %1\n").arg(m_queue.isEmpty() ? QStringLiteral("none") : m_queue);
+    const QString selectedQueue = m_printerCombo->currentData().toString();
+    QString text;
+    if (selectedQueue.isEmpty()) {
+        text = QStringLiteral("  selected print queue  none\n");
+        if (!m_queue.isEmpty())
+            text += QStringLiteral("  saved print queue  %1 (unavailable)\n").arg(m_queue);
+    } else {
+        text = QStringLiteral("  selected print queue  %1\n  printer connection  not checked\n")
+                   .arg(selectedQueue);
+    }
     if (!document.pages.isEmpty())
         text +=
             QStringLiteral("  paper  %1\n").arg(document.pages.at(document.currentPage).paper.name);
