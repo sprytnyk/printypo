@@ -1111,6 +1111,30 @@
         <translation>副本会按所选尺寸精确打印，不会放大。</translation>
     </message>
     <message>
+        <source>This printer only supports borderless printing on this paper.</source>
+        <translation>此打印机仅支持在此纸张上进行无边距打印。</translation>
+    </message>
+    <message>
+        <source>The printer could not confirm the selected paper size and margins.</source>
+        <translation>打印机无法确认所选的纸张尺寸和边距。</translation>
+    </message>
+    <message>
+        <source>This printer does not support the selected print quality.</source>
+        <translation>此打印机不支持所选的打印质量。</translation>
+    </message>
+    <message>
+        <source>This printer does not support the selected colour mode.</source>
+        <translation>此打印机不支持所选的色彩模式。</translation>
+    </message>
+    <message>
+        <source>This printer does not support single-sided printing.</source>
+        <translation>此打印机不支持单面打印。</translation>
+    </message>
+    <message>
+        <source>Unavailable paper type (%1)</source>
+        <translation>不可用的纸张类型（%1）</translation>
+    </message>
+    <message>
         <source>Borderless printing</source>
         <translation>无边距打印</translation>
     </message>

@@ -160,6 +160,7 @@ private slots:
     void compactionIsNotRepeatedOnEveryPrint();
     void realAdapterClassifiesUncertainWithoutRetry();
     void realAdapterSendsTheResolvedOptions();
+    void mediaCheckRequiresOneMatchingSizeAndMarginCombination();
     void borderlessPlacementCoversThePage();
     void borderlessCentersTheOvershoot();
     void borderlessTicketProducesFullBleedPdf();
@@ -635,6 +636,26 @@ void TestJobController::realAdapterClassifiesUncertainWithoutRetry()
     QCOMPARE(known.queue, QStringLiteral("FakeQueue"));
     QCOMPARE(knownOutcome.status, SubmitStatus::KnownJob);
     QCOMPARE(knownOutcome.jobId, 9);
+
+    StubCupsCall changed;
+    changed.result.jobId = 10;
+    changed.result.ippStatus = IPP_STATUS_OK_IGNORED_OR_SUBSTITUTED;
+    RealCupsBackend changedBackend(&changed);
+    const SubmitOutcome changedOutcome = changedBackend.submit(ticket.queueName, artifact, ticket);
+    QCOMPARE(changed.calls, 1);
+    QCOMPARE(changedOutcome.status, SubmitStatus::Uncertain);
+    QCOMPARE(changedOutcome.jobId, 10);
+
+    changed.result.ippStatus = IPP_STATUS_OK;
+    changed.result.unsupportedAttributes = true;
+    QCOMPARE(changedBackend.submit(ticket.queueName, artifact, ticket).status,
+             SubmitStatus::Uncertain);
+
+    call.result.mediaCheckError = QStringLiteral("Media check failed before submission.");
+    const SubmitOutcome blocked = backend.submit(ticket.queueName, artifact, ticket);
+    QCOMPARE(blocked.status, SubmitStatus::Rejected);
+    QCOMPARE(blocked.jobId, -1);
+    QCOMPARE(blocked.message, call.result.mediaCheckError);
 }
 
 void TestJobController::realAdapterSendsTheResolvedOptions()
@@ -659,7 +680,19 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
              qPrintable(call.options.join(QLatin1Char(' '))));
     QVERIFY(call.options.contains(QStringLiteral("print-scaling=fit")));
     QVERIFY(call.options.contains(QStringLiteral("print-quality=3")));
-    // The old code sent this invented option; it is not a CUPS keyword.
+    const std::unique_ptr<ipp_t, decltype(&ippDelete)> request(
+        RealCupsCall::makePrintRequest(QByteArrayLiteral("ipp://localhost/printers/FakeQueue"),
+                                       "printypo-test", call.options),
+        ippDelete);
+    QCOMPARE(ippGetOperation(request.get()), IPP_OP_PRINT_JOB);
+    auto *fidelity = ippFindAttribute(request.get(), "ipp-attribute-fidelity", IPP_TAG_BOOLEAN);
+    QVERIFY(fidelity);
+    QCOMPARE(ippGetGroupTag(fidelity), IPP_TAG_OPERATION);
+    QVERIFY(ippGetBoolean(fidelity, 0));
+    auto *numberUp = ippFindAttribute(request.get(), "number-up", IPP_TAG_INTEGER);
+    QVERIFY(numberUp);
+    QCOMPARE(ippGetInteger(numberUp, 0), 1);
+    // CUPS uses print-scaling and fit-to-page.
     for (const QString &option : call.options)
         QVERIFY(!option.startsWith(QStringLiteral("cupsScaleToFit")));
 
@@ -672,11 +705,48 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
     withoutDuplex.scaleToFit = false;
     QCOMPARE(plainBackend.submit(withoutDuplex.queueName, artifact, withoutDuplex).status,
              SubmitStatus::KnownJob);
-    // No Duplex group on the queue: leave the driver default alone.
+    // A queue without a legacy Duplex group still gets the single-sided request.
     for (const QString &option : plain.options)
         QVERIFY(!option.startsWith(QStringLiteral("Duplex=")));
     QVERIFY(plain.options.contains(QStringLiteral("fit-to-page=false")));
     QVERIFY(plain.options.contains(QStringLiteral("print-scaling=none")));
+    QVERIFY(plain.options.contains(QStringLiteral("sides=one-sided")));
+}
+
+void TestJobController::mediaCheckRequiresOneMatchingSizeAndMarginCombination()
+{
+    using Message = std::unique_ptr<ipp_t, decltype(&ippDelete)>;
+    const auto mediaRequest = [](int width, int margin, const QString &type) {
+        const QString media =
+            QStringLiteral("media-col={media-size={x-dimension=%1 y-dimension=15240} "
+                           "media-left-margin=%2 media-top-margin=%2 media-right-margin=%2 "
+                           "media-bottom-margin=%2 media-type=%3}")
+                .arg(width)
+                .arg(margin)
+                .arg(type);
+        return Message(
+            RealCupsCall::makePrintRequest(QByteArrayLiteral("ipp://localhost/printers/FakeQueue"),
+                                           "printypo-test", {media}),
+            ippDelete);
+    };
+    const QString glossy = QStringLiteral("photographic-glossy");
+    const auto matching = mediaRequest(10160, 300, glossy);
+    const auto otherSize = mediaRequest(10000, 400, glossy);
+    const auto unsupportedMargins = mediaRequest(10160, 400, glossy);
+    const auto otherType = mediaRequest(10160, 300, QStringLiteral("stationery"));
+    Message printer(ippNew(), ippDelete);
+    QVERIFY(!RealCupsCall::mediaCollectionSupported(matching.get(), printer.get()));
+
+    const ipp_t *entries[] = {
+        ippGetCollection(ippFindAttribute(matching.get(), "media-col", IPP_TAG_BEGIN_COLLECTION),
+                         0),
+        ippGetCollection(ippFindAttribute(otherSize.get(), "media-col", IPP_TAG_BEGIN_COLLECTION),
+                         0),
+    };
+    ippAddCollections(printer.get(), IPP_TAG_PRINTER, "media-col-database", 2, entries);
+    QVERIFY(RealCupsCall::mediaCollectionSupported(matching.get(), printer.get()));
+    QVERIFY(!RealCupsCall::mediaCollectionSupported(unsupportedMargins.get(), printer.get()));
+    QVERIFY(!RealCupsCall::mediaCollectionSupported(otherType.get(), printer.get()));
 }
 
 void TestJobController::borderlessPlacementCoversThePage()

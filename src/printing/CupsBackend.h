@@ -7,6 +7,8 @@
 
 #include <memory>
 
+struct _ipp_s;
+
 namespace pp {
 
 enum class SubmitStatus { KnownJob, Rejected, Uncertain };
@@ -14,7 +16,8 @@ enum class SubmitStatus { KnownJob, Rejected, Uncertain };
 struct SubmitOutcome {
     SubmitStatus status = SubmitStatus::Uncertain;
     qint64 jobId = -1;
-    QString detail; ///< diagnostic detail for the print log
+    QString detail;  ///< diagnostic detail for the print log
+    QString message; ///< optional explanation to show in the window
 };
 
 /// Makes one submission attempt per print action.
@@ -31,6 +34,8 @@ struct CupsCallResult {
     int jobId = 0;
     int ippStatus = 0;
     QString detail;
+    QString mediaCheckError; ///< a failed check before any job was submitted
+    bool unsupportedAttributes = false;
 };
 
 class CupsCall
@@ -44,6 +49,10 @@ public:
 class RealCupsCall : public CupsCall
 {
 public:
+    /// The caller owns the request. libcups frees it on submission.
+    static _ipp_s *makePrintRequest(const QByteArray &printerUri, const char *user,
+                                    const QStringList &options);
+    static bool mediaCollectionSupported(_ipp_s *request, _ipp_s *printerAttributes);
     CupsCallResult printFile(const QString &queue, const QString &pdfPath,
                              const QStringList &options) override;
 };

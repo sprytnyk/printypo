@@ -1703,6 +1703,16 @@ void TestDailyFlow::exportPdfFromPrintBarWithoutPrinter()
     QVERIFY(message);
     QTRY_COMPARE(message->text(), QStringLiteral("PDF saved: photo.pdf"));
     QVERIFY(message->isVisible());
+
+    auto *borderless = window.findChild<QComboBox *>(QStringLiteral("borderlessCombo"));
+    QVERIFY(borderless);
+    borderless->setCurrentIndex(borderless->findData(int(BorderlessOverride::On)));
+    QTimer::singleShot(0, &window, [] {
+        if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget()))
+            dialog->reject();
+    });
+    QTest::mouseClick(save, Qt::LeftButton);
+    QCOMPARE(window.statusBar()->currentMessage(), QStringLiteral("Choose a printer."));
 }
 
 void TestDailyFlow::keyboardOpensFileMenuAndExportsPdf()
@@ -1755,10 +1765,12 @@ void TestDailyFlow::keyboardOpensFileMenuAndExportsPdf()
 
     auto *borderless = window.findChild<QComboBox *>(QStringLiteral("borderlessCombo"));
     QVERIFY(borderless);
+    QVERIFY(QMetaObject::invokeMethod(&window, "pageSelected", Q_ARG(int, 0)));
     borderless->setCurrentIndex(borderless->findData(int(BorderlessOverride::On)));
+    QVERIFY(QMetaObject::invokeMethod(&window, "pageSelected", Q_ARG(int, 1)));
     const auto document = window.document();
-    QCOMPARE(document.pages.first().borderlessOverride, BorderlessOverride::Auto);
-    QCOMPARE(document.pages.last().borderlessOverride, BorderlessOverride::On);
+    QCOMPARE(document.pages.first().borderlessOverride, BorderlessOverride::On);
+    QCOMPARE(document.pages.last().borderlessOverride, BorderlessOverride::Auto);
     const QString current = directory.filePath(QStringLiteral("current.pdf"));
     QAction *currentAction = nullptr;
     for (QAction *action : fileMenu->actions()) {

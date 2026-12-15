@@ -1125,6 +1125,30 @@
         <translation>Копії буде надруковано в заданому розмірі без збільшення.</translation>
     </message>
     <message>
+        <source>This printer only supports borderless printing on this paper.</source>
+        <translation>Цей принтер може друкувати на цьому папері лише без полів.</translation>
+    </message>
+    <message>
+        <source>The printer could not confirm the selected paper size and margins.</source>
+        <translation>Не вдалося підтвердити вибрані розмір паперу та поля для цього принтера.</translation>
+    </message>
+    <message>
+        <source>This printer does not support the selected print quality.</source>
+        <translation>Цей принтер не підтримує вибрану якість друку.</translation>
+    </message>
+    <message>
+        <source>This printer does not support the selected colour mode.</source>
+        <translation>Цей принтер не підтримує вибраний режим кольору.</translation>
+    </message>
+    <message>
+        <source>This printer does not support single-sided printing.</source>
+        <translation>Цей принтер не підтримує односторонній друк.</translation>
+    </message>
+    <message>
+        <source>Unavailable paper type (%1)</source>
+        <translation>Недоступний тип паперу (%1)</translation>
+    </message>
+    <message>
         <source>Borderless printing</source>
         <translation>Друк без полів</translation>
     </message>

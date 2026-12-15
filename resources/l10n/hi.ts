@@ -1118,6 +1118,30 @@
         <translation>प्रतियाँ ठीक चुने गए आकार में, बिना बड़ा किए छपती हैं।</translation>
     </message>
     <message>
+        <source>This printer only supports borderless printing on this paper.</source>
+        <translation>यह प्रिंटर इस कागज़ पर केवल किनारारहित छपाई कर सकता है।</translation>
+    </message>
+    <message>
+        <source>The printer could not confirm the selected paper size and margins.</source>
+        <translation>प्रिंटर चुने हुए कागज़ का आकार और हाशिये सत्यापित नहीं कर सका।</translation>
+    </message>
+    <message>
+        <source>This printer does not support the selected print quality.</source>
+        <translation>यह प्रिंटर चुनी हुई छपाई गुणवत्ता का समर्थन नहीं करता।</translation>
+    </message>
+    <message>
+        <source>This printer does not support the selected colour mode.</source>
+        <translation>यह प्रिंटर चुने हुए रंग मोड का समर्थन नहीं करता।</translation>
+    </message>
+    <message>
+        <source>This printer does not support single-sided printing.</source>
+        <translation>यह प्रिंटर एक तरफ़ छपाई का समर्थन नहीं करता।</translation>
+    </message>
+    <message>
+        <source>Unavailable paper type (%1)</source>
+        <translation>कागज़ का प्रकार उपलब्ध नहीं है (%1)</translation>
+    </message>
+    <message>
         <source>Borderless printing</source>
         <translation>बिना हाशिये की छपाई</translation>
     </message>

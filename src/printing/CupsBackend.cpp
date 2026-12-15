@@ -3,6 +3,10 @@
 #include <cups/cups.h>
 
 #include <QByteArray>
+#include <QCoreApplication>
+#include <QUrl>
+
+#include <optional>
 
 namespace pp {
 
@@ -12,6 +16,60 @@ QString serverQueueName(const QString &destination)
 {
     // The local CUPS client handles instances. The server uses the queue name.
     return destination.section(QLatin1Char('/'), 0, 0);
+}
+
+// IPP uses hundredths of a millimetre for dimensions and margins.
+struct MediaGeometry {
+    int width;
+    int height;
+    int leftMargin;
+    int topMargin;
+    int rightMargin;
+    int bottomMargin;
+
+    bool operator==(const MediaGeometry &) const = default;
+};
+
+bool readIppInteger(ipp_t *collection, const char *name, int &value)
+{
+    auto *attribute = ippFindAttribute(collection, name, IPP_TAG_INTEGER);
+    if (!attribute || ippGetCount(attribute) != 1)
+        return false;
+    value = ippGetInteger(attribute, 0);
+    return true;
+}
+
+std::optional<MediaGeometry> mediaGeometry(ipp_t *media)
+{
+    if (!media)
+        return std::nullopt;
+    auto *size = ippFindAttribute(media, "media-size", IPP_TAG_BEGIN_COLLECTION);
+    if (!size)
+        return std::nullopt;
+    auto *dimensions = ippGetCollection(size, 0);
+    if (!dimensions)
+        return std::nullopt;
+
+    MediaGeometry geometry{};
+    if (!readIppInteger(dimensions, "x-dimension", geometry.width) ||
+        !readIppInteger(dimensions, "y-dimension", geometry.height) ||
+        !readIppInteger(media, "media-left-margin", geometry.leftMargin) ||
+        !readIppInteger(media, "media-top-margin", geometry.topMargin) ||
+        !readIppInteger(media, "media-right-margin", geometry.rightMargin) ||
+        !readIppInteger(media, "media-bottom-margin", geometry.bottomMargin)) {
+        return std::nullopt;
+    }
+    return geometry;
+}
+
+bool hasUnsupportedAttributes(ipp_t *response)
+{
+    for (auto *attribute = ippFirstAttribute(response); attribute;
+         attribute = ippNextAttribute(response)) {
+        if (ippGetGroupTag(attribute) == IPP_TAG_UNSUPPORTED_GROUP && ippGetName(attribute))
+            return true;
+    }
+    return false;
 }
 
 } // namespace
@@ -27,29 +85,104 @@ RealCupsBackend::RealCupsBackend(CupsCall *call) : m_call(call)
     }
 }
 
-CupsCallResult RealCupsCall::printFile(const QString &queue, const QString &pdfPath,
-                                       const QStringList &options)
+ipp_t *RealCupsCall::makePrintRequest(const QByteArray &printerUri, const char *user,
+                                      const QStringList &options)
 {
+    ipp_t *request = ippNewRequest(IPP_OP_PRINT_JOB);
+    ippAddString(request, IPP_TAG_OPERATION, IPP_TAG_URI, "printer-uri", nullptr,
+                 printerUri.constData());
+    ippAddString(request, IPP_TAG_OPERATION, IPP_TAG_NAME, "requesting-user-name", nullptr, user);
+    ippAddString(request, IPP_TAG_OPERATION, IPP_TAG_NAME, "job-name", nullptr, "Printypo");
+    ippAddString(request, IPP_TAG_OPERATION, IPP_TAG_MIMETYPE, "document-format", nullptr,
+                 "application/pdf");
+    ippAddBoolean(request, IPP_TAG_OPERATION, "ipp-attribute-fidelity", 1);
+
     cups_option_t *cupsOptions = nullptr;
     int count = 0;
     for (const QString &option : options) {
-        const int equals = option.indexOf(QLatin1Char('='));
+        const qsizetype equals = option.indexOf(QLatin1Char('='));
         if (equals <= 0)
             continue;
         const QByteArray key = option.left(equals).toUtf8();
         const QByteArray value = option.mid(equals + 1).toUtf8();
         count = cupsAddOption(key.constData(), value.constData(), count, &cupsOptions);
     }
-
-    const QByteArray queueName = queue.toUtf8();
-    const QByteArray path = pdfPath.toUtf8();
-    const int jobId =
-        cupsPrintFile(queueName.constData(), path.constData(), "Printypo", count, cupsOptions);
+    cupsEncodeOptions2(request, count, cupsOptions, IPP_TAG_JOB);
     cupsFreeOptions(count, cupsOptions);
+    return request;
+}
 
+bool RealCupsCall::mediaCollectionSupported(ipp_t *request, ipp_t *printerAttributes)
+{
+    auto *collection = ippFindAttribute(request, "media-col", IPP_TAG_BEGIN_COLLECTION);
+    auto *database =
+        ippFindAttribute(printerAttributes, "media-col-database", IPP_TAG_BEGIN_COLLECTION);
+    if (!collection || !database)
+        return false;
+    auto *requested = ippGetCollection(collection, 0);
+    const auto geometry = mediaGeometry(requested);
+    if (!geometry)
+        return false;
+    auto *type = ippFindAttribute(requested, "media-type", IPP_TAG_KEYWORD);
+    const char *requestedType = type ? ippGetString(type, 0, nullptr) : nullptr;
+    for (int i = 0; i < ippGetCount(database); ++i) {
+        auto *entry = ippGetCollection(database, i);
+        if (mediaGeometry(entry) != geometry)
+            continue;
+        auto *types = ippFindAttribute(entry, "media-type", IPP_TAG_KEYWORD);
+        if (!requestedType || !types || ippContainsString(types, requestedType))
+            return true;
+    }
+    return false;
+}
+
+CupsCallResult RealCupsCall::printFile(const QString &queue, const QString &pdfPath,
+                                       const QStringList &options)
+{
+    const QByteArray resource = QByteArrayLiteral("/printers/") + QUrl::toPercentEncoding(queue);
+    const QByteArray printerUri =
+        QByteArrayLiteral("ipp://localhost:") + QByteArray::number(ippPort()) + resource;
+    using IppMessage = std::unique_ptr<ipp_t, decltype(&ippDelete)>;
+    const char *user = cupsUser();
+    IppMessage request(makePrintRequest(printerUri, user, options), ippDelete);
     CupsCallResult result;
-    result.jobId = jobId;
-    result.ippStatus = static_cast<int>(cupsLastError());
+    if (ippFindAttribute(request.get(), "media-col", IPP_TAG_ZERO)) {
+        // CUPS can accept unsupported margins even with attribute fidelity enabled.
+        ipp_t *query = ippNewRequest(IPP_OP_GET_PRINTER_ATTRIBUTES);
+        ippAddString(query, IPP_TAG_OPERATION, IPP_TAG_URI, "printer-uri", nullptr,
+                     printerUri.constData());
+        ippAddString(query, IPP_TAG_OPERATION, IPP_TAG_NAME, "requesting-user-name", nullptr, user);
+        ippAddString(query, IPP_TAG_OPERATION, IPP_TAG_KEYWORD, "requested-attributes", nullptr,
+                     "media-col-database");
+        const IppMessage printer(cupsDoRequest(CUPS_HTTP_DEFAULT, query, resource.constData()),
+                                 ippDelete);
+        const bool querySucceeded = printer && ippGetStatusCode(printer.get()) == IPP_STATUS_OK;
+        if (!querySucceeded || !mediaCollectionSupported(request.get(), printer.get())) {
+            result.ippStatus = static_cast<int>(cupsLastError());
+            if (querySucceeded) {
+                result.detail =
+                    QStringLiteral("The queue did not advertise the requested media geometry.");
+            } else {
+                result.detail = QStringLiteral("Get-Printer-Attributes (media-col-database): %1 %2")
+                                    .arg(result.ippStatus)
+                                    .arg(QString::fromLocal8Bit(cupsLastErrorString()));
+            }
+            result.mediaCheckError = QCoreApplication::translate(
+                "Printypo", "The printer could not confirm the selected paper size and margins.");
+            return result;
+        }
+    }
+
+    const QByteArray path = pdfPath.toUtf8();
+    const IppMessage response(cupsDoFileRequest(CUPS_HTTP_DEFAULT, request.release(),
+                                                resource.constData(), path.constData()),
+                              ippDelete);
+    result.ippStatus = response ? ippGetStatusCode(response.get()) : cupsLastError();
+    if (response) {
+        if (auto *jobId = ippFindAttribute(response.get(), "job-id", IPP_TAG_INTEGER))
+            result.jobId = ippGetInteger(jobId, 0);
+        result.unsupportedAttributes = hasUnsupportedAttributes(response.get());
+    }
     result.detail = QStringLiteral("cupsLastError=%1 %2")
                         .arg(result.ippStatus)
                         .arg(QString::fromLocal8Bit(cupsLastErrorString()));
@@ -70,13 +203,12 @@ SubmitOutcome RealCupsBackend::submit(const QString &queue, const ExportArtifact
     else
         add(QStringLiteral("media-col"), ticket.mediaCollection);
     add(QStringLiteral("copies"), QString::number(ticket.copies));
+    add(QStringLiteral("number-up"), QStringLiteral("1"));
     // Set scaling explicitly so the queue default cannot resize the PDF.
     add(QStringLiteral("print-scaling"),
         ticket.scaleToFit ? QStringLiteral("fit") : QStringLiteral("none"));
     add(QStringLiteral("fit-to-page"),
         ticket.scaleToFit ? QStringLiteral("true") : QStringLiteral("false"));
-    add(QStringLiteral("job-name"), QStringLiteral("Printypo"));
-    add(QStringLiteral("document-format"), QStringLiteral("application/pdf"));
     add(QStringLiteral("print-quality"), QString::number(ticket.ippPrintQuality));
     if (ticket.lastPage >= ticket.firstPage)
         add(QStringLiteral("page-ranges"),
@@ -97,22 +229,30 @@ SubmitOutcome RealCupsBackend::submit(const QString &queue, const ExportArtifact
         if (!ticket.resolutionOption.isEmpty() && !ticket.resolutionValue.isEmpty())
             add(ticket.resolutionOption, ticket.resolutionValue);
     }
-    // The adapter already resolved the single-sided option for this queue.
-    // An empty value means the queue exposes no Duplex group at all; then the
-    // driver default applies and sending a made-up keyword would be wrong.
-    add(QStringLiteral("Duplex"), ticket.duplexOption);
+    if (ticket.duplexOption.isEmpty() || ticket.duplexOption == QLatin1String("None") ||
+        ticket.duplexOption == QLatin1String("one-sided")) {
+        add(QStringLiteral("sides"), QStringLiteral("one-sided"));
+    }
+    if (ticket.duplexOption != QLatin1String("one-sided"))
+        add(QStringLiteral("Duplex"), ticket.duplexOption);
 
     const CupsCallResult call = m_call->printFile(serverQueueName(queue), artifact.path, options);
     SubmitOutcome outcome;
     outcome.detail = call.detail;
-    if (call.jobId > 0) {
-        outcome.status = SubmitStatus::KnownJob;
-        outcome.jobId = call.jobId;
+    if (!call.mediaCheckError.isEmpty()) {
+        outcome.status = SubmitStatus::Rejected;
+        outcome.message = call.mediaCheckError;
         return outcome;
     }
     const int status = call.ippStatus;
-    if (status == IPP_STATUS_ERROR_TIMEOUT || status == IPP_STATUS_ERROR_SERVICE_UNAVAILABLE ||
-        status == IPP_STATUS_ERROR_INTERNAL) {
+    if (call.jobId > 0) {
+        const bool acceptedAsRequested = status == IPP_STATUS_OK && !call.unsupportedAttributes;
+        outcome.status = acceptedAsRequested ? SubmitStatus::KnownJob : SubmitStatus::Uncertain;
+        outcome.jobId = call.jobId;
+        return outcome;
+    }
+    if (status < IPP_STATUS_ERROR_BAD_REQUEST || status == IPP_STATUS_ERROR_TIMEOUT ||
+        status == IPP_STATUS_ERROR_SERVICE_UNAVAILABLE || status == IPP_STATUS_ERROR_INTERNAL) {
         outcome.status = SubmitStatus::Uncertain;
     } else {
         outcome.status = SubmitStatus::Rejected;

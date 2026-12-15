@@ -101,6 +101,7 @@ private slots:
     void adapterMapsIppPhotoPaper();
     void unknownDriverGetsNoBrotherOptions();
     void unsupportedBorderlessIsRejected();
+    void borderedChoiceIsRejectedWhenOnlyBorderlessIsAvailable();
     void advertisedA4BorderlessIsUsable();
     void driverlessOptionsPreservePaperAndMargins();
     void unknownPaperIsRejected();
@@ -119,7 +120,7 @@ private slots:
     void highResolutionQueueKeepsItsOption();
     void colourChoiceMapsToGrayAndMono();
     void copiesAndPageRangeAreChecked();
-    void duplexFollowsTheQueueDefault();
+    void twoSidedDefaultDoesNotReplaceSingleSided();
     void halfDeclaredLogicalSizeKeepsOneSheet();
     void adapterPageDescribesTheSameSheetAsTheMediaBox();
     void landscapeCustomPageMatchesTheMediaBox();
@@ -295,6 +296,24 @@ void TestPrinterOptions::unsupportedBorderlessIsRejected()
     QCOMPARE(ticket.error().code, QStringLiteral("borderless-unsupported"));
 }
 
+void TestPrinterOptions::borderedChoiceIsRejectedWhenOnlyBorderlessIsAvailable()
+{
+    PrinterCapabilities capabilities = ippCaps();
+    capabilities.pageSizes.removeIf(
+        [](const PageSizeCapability &page) { return !page.borderless; });
+
+    auto selection = photoSelection();
+    QVERIFY(PrinterAdapter::supportsBorderless(capabilities, selection.paper, selection.landscape));
+    const auto bordered = PrinterAdapter::resolve(capabilities, selection);
+    QVERIFY(!bordered.ok());
+    QCOMPARE(bordered.error().code, QStringLiteral("bordered-unsupported"));
+
+    selection.borderless = true;
+    const auto borderless = PrinterAdapter::resolve(capabilities, selection);
+    QVERIFY(borderless.ok());
+    QVERIFY(borderless.value().geometry.borderless);
+}
+
 void TestPrinterOptions::advertisedA4BorderlessIsUsable()
 {
     PrinterCapabilities capabilities = ippCaps();
@@ -336,6 +355,11 @@ void TestPrinterOptions::driverlessOptionsPreservePaperAndMargins()
     selection.mediaTypeOption = QStringLiteral("photographic-matte");
     selection.color = false;
     auto ticket = PrinterAdapter::resolve(capabilities, selection);
+    QVERIFY(!ticket.ok());
+    QCOMPARE(ticket.error().code, QStringLiteral("quality-unsupported"));
+
+    selection.fineQuality = false;
+    ticket = PrinterAdapter::resolve(capabilities, selection);
     QVERIFY2(ticket.ok(), ticket ? "" : qPrintable(ticket.error().message));
     QCOMPARE(ticket.value().geometry.logicalSizeMm(), QSizeF(210, 297));
     QCOMPARE(ticket.value().ippPrintQuality, 4);
@@ -344,6 +368,12 @@ void TestPrinterOptions::driverlessOptionsPreservePaperAndMargins()
              QStringLiteral("{media-size={x-dimension=21000 y-dimension=29700} "
                             "media-left-margin=400 media-top-margin=500 media-right-margin=300 "
                             "media-bottom-margin=600 media-type=photographic-matte}"));
+
+    selection.color = true;
+    const auto colour = PrinterAdapter::resolve(capabilities, selection);
+    QVERIFY(!colour.ok());
+    QCOMPARE(colour.error().code, QStringLiteral("color-unsupported"));
+    selection.color = false;
 
     selection.borderless = true;
     selection.draftQuality = true;
@@ -673,18 +703,15 @@ void TestPrinterOptions::copiesAndPageRangeAreChecked()
     QCOMPARE(ticket.value().lastPage, -1);
 }
 
-void TestPrinterOptions::duplexFollowsTheQueueDefault()
+void TestPrinterOptions::twoSidedDefaultDoesNotReplaceSingleSided()
 {
-    // A queue that exposes a Duplex group but no "None" keyword makes the
-    // driver default the resolved value; the adapter must not invent "None".
     PrinterCapabilities capabilities = nativeCaps();
     capabilities.duplexOptions = {QStringLiteral("DuplexTumble"), QStringLiteral("DuplexNoTumble")};
     capabilities.defaultDuplex = QStringLiteral("DuplexTumble");
 
     const auto ticket = PrinterAdapter::resolve(capabilities, photoSelection());
-    if (!ticket)
-        QFAIL(qPrintable(ticket.error().message));
-    QCOMPARE(ticket.value().duplexOption, QStringLiteral("DuplexTumble"));
+    QVERIFY(!ticket.ok());
+    QCOMPARE(ticket.error().code, QStringLiteral("single-sided-unsupported"));
 
     // The ordinary queue keeps resolving to single-sided.
     const auto everyday = PrinterAdapter::resolve(nativeCaps(), photoSelection());

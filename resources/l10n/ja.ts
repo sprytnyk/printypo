@@ -1111,6 +1111,30 @@
         <translation>コピーは選んだサイズどおりに、拡大なしで印刷されます。</translation>
     </message>
     <message>
+        <source>This printer only supports borderless printing on this paper.</source>
+        <translation>このプリンターは、この用紙ではフチなし印刷のみ対応しています。</translation>
+    </message>
+    <message>
+        <source>The printer could not confirm the selected paper size and margins.</source>
+        <translation>プリンターで選択した用紙サイズと余白を確認できませんでした。</translation>
+    </message>
+    <message>
+        <source>This printer does not support the selected print quality.</source>
+        <translation>このプリンターは、選択した印刷品質に対応していません。</translation>
+    </message>
+    <message>
+        <source>This printer does not support the selected colour mode.</source>
+        <translation>このプリンターは、選択したカラーモードに対応していません。</translation>
+    </message>
+    <message>
+        <source>This printer does not support single-sided printing.</source>
+        <translation>このプリンターは片面印刷に対応していません。</translation>
+    </message>
+    <message>
+        <source>Unavailable paper type (%1)</source>
+        <translation>使用できない用紙の種類（%1）</translation>
+    </message>
+    <message>
         <source>Borderless printing</source>
         <translation>縁なし印刷</translation>
     </message>

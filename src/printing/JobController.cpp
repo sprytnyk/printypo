@@ -119,6 +119,29 @@ BorderlessPlacement borderlessPlacement(const QSizeF &physicalMm, const QSizeF &
     return placement;
 }
 
+RenderOptions printRenderOptions(const PrintTicket &ticket)
+{
+    RenderOptions options;
+    options.verifySources = true;
+    const bool fine = ticket.ippPrintQuality == 5;
+    double ppi = fine ? 1200.0 : 300.0;
+    if (ticket.printResolutionDpi > 0)
+        ppi = std::min(ppi, static_cast<double>(ticket.printResolutionDpi));
+    else if (fine)
+        ppi = 600.0;
+    options.printPpi = std::clamp(ppi, 150.0, 1200.0);
+    options.mediaSizeMm = ticket.geometry.logicalSizeMm();
+    options.contentOffsetMm = ticket.geometry.physicalOriginInLogicalMm;
+    if (ticket.geometry.borderless) {
+        const BorderlessPlacement placement =
+            borderlessPlacement(ticket.geometry.physicalSizeMm(), ticket.geometry.logicalSizeMm(),
+                                ticket.geometry.physicalOriginInLogicalMm);
+        options.contentScale = placement.scale;
+        options.contentOffsetMm = placement.offsetMm;
+    }
+    return options;
+}
+
 JobController::JobController(ImageStore &store, JobConfig config, CupsBackend *backend,
                              std::unique_ptr<JobJournal> journal)
     : m_store(store), m_config(std::move(config)), m_backend(backend), m_renderer(store),
@@ -183,31 +206,7 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
     const QString pdfPath = base + QStringLiteral(".pdf");
     const QString manifestPath = base + QStringLiteral(".json");
 
-    RenderOptions options;
-    options.verifySources = true;
-    const bool fine = ticket.ippPrintQuality == 5;
-    // The queue's resolution decides. Highest follows it up to 1200 ppi
-    // (a 1200 dpi queue really gets 1200 ppi), normal stays at 300 ppi even
-    // when the queue only offers something larger.
-    double ppi = fine ? 1200.0 : 300.0;
-    if (ticket.printResolutionDpi > 0)
-        ppi = std::min(ppi, static_cast<double>(ticket.printResolutionDpi));
-    else if (fine)
-        ppi = 600.0; // no resolution advertised: the safe default
-    options.printPpi = std::clamp(ppi, 150.0, 1200.0);
-    options.mediaSizeMm = ticket.geometry.logicalSizeMm();
-    options.contentOffsetMm = ticket.geometry.physicalOriginInLogicalMm;
-    if (ticket.geometry.borderless) {
-        // A bleed leaves no margin: the physical composition is enlarged just
-        // enough to cover the logical page, keeping its declared origin where
-        // that is still compatible with full coverage.
-        const BorderlessPlacement placement =
-            borderlessPlacement(ticket.geometry.physicalSizeMm(), ticket.geometry.logicalSizeMm(),
-                                ticket.geometry.physicalOriginInLogicalMm);
-        options.contentScale = placement.scale;
-        options.contentOffsetMm = placement.offsetMm;
-    }
-    const auto artifact = m_renderer.writePdf(document, pdfPath, token, options);
+    const auto artifact = m_renderer.writePdf(document, pdfPath, token, printRenderOptions(ticket));
     if (!artifact) {
         removeFile(pdfPath); // a failed write must not leave a half spool behind
         return artifact.error();
@@ -279,7 +278,7 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
     // Report an uncertain job if recording the outcome fails. Recovery also
     // treats a recorded intent without an outcome as uncertain.
     SubmitStatus status = outcome.status;
-    QString message = messageFor(status);
+    QString message = outcome.message.isEmpty() ? messageFor(status) : outcome.message;
     const auto recorded =
         m_journal->appendOutcome(id, stateFor(outcome.status), outcome.jobId, outcome.detail);
     if (!recorded) {

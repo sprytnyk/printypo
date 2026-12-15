@@ -41,6 +41,7 @@ struct BorderlessPlacement {
 
 BorderlessPlacement borderlessPlacement(const QSizeF &physicalMm, const QSizeF &logicalMm,
                                         const QPointF &originMm);
+RenderOptions printRenderOptions(const PrintTicket &ticket);
 
 /// One logical print action: immutable snapshot, one PDF, one manifest, one
 /// journal intent, exactly one submit call.

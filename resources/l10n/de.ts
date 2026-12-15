@@ -1118,6 +1118,30 @@
         <translation>Die Kopien werden genau in der gewählten Größe gedruckt, ohne Vergrößerung.</translation>
     </message>
     <message>
+        <source>This printer only supports borderless printing on this paper.</source>
+        <translation>Dieser Drucker kann auf diesem Papier nur randlos drucken.</translation>
+    </message>
+    <message>
+        <source>The printer could not confirm the selected paper size and margins.</source>
+        <translation>Der Drucker konnte das gewählte Papierformat und die Ränder nicht bestätigen.</translation>
+    </message>
+    <message>
+        <source>This printer does not support the selected print quality.</source>
+        <translation>Dieser Drucker unterstützt die gewählte Druckqualität nicht.</translation>
+    </message>
+    <message>
+        <source>This printer does not support the selected colour mode.</source>
+        <translation>Dieser Drucker unterstützt den gewählten Farbmodus nicht.</translation>
+    </message>
+    <message>
+        <source>This printer does not support single-sided printing.</source>
+        <translation>Dieser Drucker unterstützt keinen einseitigen Druck.</translation>
+    </message>
+    <message>
+        <source>Unavailable paper type (%1)</source>
+        <translation>Nicht verfügbarer Papiertyp (%1)</translation>
+    </message>
+    <message>
         <source>Borderless printing</source>
         <translation>Randlos drucken</translation>
     </message>

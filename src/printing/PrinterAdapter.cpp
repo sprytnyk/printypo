@@ -93,12 +93,12 @@ const PageSizeCapability *findNamed(const PrinterCapabilities &capabilities,
     return nullptr;
 }
 
-const PageSizeCapability *findBorderedVariant(const PrinterCapabilities &capabilities,
-                                              const PageSizeCapability &page, bool borderless)
+const PageSizeCapability *findBorderlessVariant(const PrinterCapabilities &capabilities,
+                                                const PageSizeCapability &page)
 {
     for (const PageSizeCapability &candidate : capabilities.pageSizes) {
-        if (candidate.borderless == borderless && approx(candidate.widthMm, page.widthMm) &&
-            approx(candidate.heightMm, page.heightMm))
+        if (candidate.borderless &&
+            sameSize(candidate.widthMm, candidate.heightMm, page.widthMm, page.heightMm))
             return &candidate;
     }
     return nullptr;
@@ -107,16 +107,11 @@ const PageSizeCapability *findBorderedVariant(const PrinterCapabilities &capabil
 const PageSizeCapability *findBySize(const PrinterCapabilities &capabilities, double width,
                                      double height, bool borderless)
 {
-    const PageSizeCapability *borderlessFallback = nullptr;
     for (const PageSizeCapability &page : capabilities.pageSizes) {
-        if (!sameSize(page.widthMm, page.heightMm, width, height))
-            continue;
-        if (page.borderless == borderless)
+        if (page.borderless == borderless && sameSize(page.widthMm, page.heightMm, width, height))
             return &page;
-        if (!borderless && !borderlessFallback && page.borderless)
-            borderlessFallback = &page;
     }
-    return borderlessFallback;
+    return nullptr;
 }
 
 struct ChosenPage {
@@ -220,8 +215,30 @@ ChosenPage choosePage(const PrinterCapabilities &capabilities, const PrintSelect
     return chosen;
 }
 
-QString pickOption(const QList<QString> &options, const QStringList &preferred,
-                   const QString &fallback)
+ChosenPage choosePrintPage(const PrinterCapabilities &capabilities, const PrintSelection &selection)
+{
+    if (selection.borderless && selection.paper.custom && !photoMapping(selection.paper))
+        return {};
+
+    ChosenPage chosen = choosePage(capabilities, selection);
+    if (chosen.found || !selection.borderless)
+        return chosen;
+
+    // If the paper has no logical size, a named bordered mode can identify the
+    // driver's sheet. Use those dimensions to find the borderless mode.
+    PrintSelection bordered = selection;
+    bordered.borderless = false;
+    ChosenPage borderedPage = choosePage(capabilities, bordered);
+    if (!borderedPage.found)
+        return {};
+    if (const auto *variant = findBorderlessVariant(capabilities, borderedPage.page)) {
+        borderedPage.page = *variant;
+        return borderedPage;
+    }
+    return {};
+}
+
+QString pickOption(const QList<QString> &options, const QStringList &preferred)
 {
     for (const QString &wanted : preferred) {
         for (const QString &option : options) {
@@ -229,7 +246,7 @@ QString pickOption(const QList<QString> &options, const QStringList &preferred,
                 return option;
         }
     }
-    return fallback;
+    return {};
 }
 
 QString pickMedia(const PrinterCapabilities &capabilities, PaperType type)
@@ -260,18 +277,11 @@ QString pickMedia(const PrinterCapabilities &capabilities, PaperType type)
         }
     }
 
-    if (type == PaperType::Glossy) {
-        for (const MediaTypeCapability &media : capabilities.mediaTypes) {
-            if (media.photo)
-                return media.option;
-        }
-    } else {
-        for (const MediaTypeCapability &media : capabilities.mediaTypes) {
-            if (!media.photo)
-                return media.option;
-        }
+    for (const MediaTypeCapability &media : capabilities.mediaTypes) {
+        if (media.photo == (type == PaperType::Glossy))
+            return media.option;
     }
-    return capabilities.mediaTypes.first().option;
+    return {};
 }
 
 } // namespace
@@ -290,6 +300,16 @@ bool PrinterAdapter::customSizeInRange(double widthMm, double heightMm)
             inRange(heightMm, kCustomMinHeightMm, kCustomMaxHeightMm)) ||
            (inRange(heightMm, kCustomMinWidthMm, kCustomMaxWidthMm) &&
             inRange(widthMm, kCustomMinHeightMm, kCustomMaxHeightMm));
+}
+
+bool PrinterAdapter::supportsBorderless(const PrinterCapabilities &capabilities,
+                                        const PaperSpec &paper, bool landscape)
+{
+    PrintSelection selection;
+    selection.paper = paper;
+    selection.landscape = landscape;
+    selection.borderless = true;
+    return choosePrintPage(capabilities, selection).found;
 }
 
 Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilities,
@@ -322,26 +342,23 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
                          "Printypo", "Use paper 8.9 to 21.6 cm wide and 12.7 to 35.6 cm long."));
     }
 
-    ChosenPage chosen = choosePage(capabilities, selection);
-    if (!chosen.found && selection.borderless) {
-        PrintSelection relaxed = selection;
-        relaxed.borderless = false;
-        chosen = choosePage(capabilities, relaxed);
-    }
+    const ChosenPage chosen = choosePrintPage(capabilities, selection);
     if (!chosen.found) {
-        return error(QStringLiteral("paper-unsupported"),
-                     QCoreApplication::translate(
-                         "Printypo", "We cannot print on this paper. Choose another paper."));
-    }
-    if (selection.borderless && !chosen.page.borderless) {
-        const PageSizeCapability *borderlessPage =
-            findBorderedVariant(capabilities, chosen.page, true);
-        if (!borderlessPage) {
+        PrintSelection opposite = selection;
+        opposite.borderless = !selection.borderless;
+        if (!choosePrintPage(capabilities, opposite).found) {
+            return error(QStringLiteral("paper-unsupported"),
+                         QCoreApplication::translate(
+                             "Printypo", "We cannot print on this paper. Choose another paper."));
+        }
+        if (selection.borderless) {
             return error(QStringLiteral("borderless-unsupported"),
                          QCoreApplication::translate(
                              "Printypo", "This paper cannot be printed without a border."));
         }
-        chosen.page = *borderlessPage;
+        return error(QStringLiteral("bordered-unsupported"),
+                     QCoreApplication::translate("Printypo", "This printer only supports "
+                                                             "borderless printing on this paper."));
     }
 
     PrintTicket ticket;
@@ -350,26 +367,42 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
     ticket.driverIdentity = capabilities.driverIdentity;
     ticket.ppdFingerprint = capabilities.ppdFingerprint;
     ticket.pageSizeOption = chosen.page.option;
-    ticket.mediaTypeOption = pickMedia(capabilities, paper.type);
-    if (!selection.mediaTypeOption.isEmpty()) {
-        const auto &mediaTypes = capabilities.mediaTypes;
-        const auto selected = std::find_if(mediaTypes.cbegin(), mediaTypes.cend(),
-                                           [&selection](const MediaTypeCapability &item) {
-                                               return item.option == selection.mediaTypeOption;
-                                           });
-        if (selected == mediaTypes.cend()) {
-            return error(QStringLiteral("media-unsupported"),
-                         QCoreApplication::translate(
-                             "Printypo", "This printer does not support the selected paper type."));
-        }
-        ticket.mediaTypeOption = selected->option;
+    const auto &mediaTypes = capabilities.mediaTypes;
+    ticket.mediaTypeOption = selection.mediaTypeOption.isEmpty()
+                                 ? pickMedia(capabilities, paper.type)
+                                 : selection.mediaTypeOption;
+    if ((!selection.mediaTypeOption.isEmpty() || !mediaTypes.isEmpty()) &&
+        std::none_of(mediaTypes.cbegin(), mediaTypes.cend(), [&](const MediaTypeCapability &media) {
+            return media.option == ticket.mediaTypeOption;
+        })) {
+        return error(QStringLiteral("media-unsupported"),
+                     QCoreApplication::translate(
+                         "Printypo", "This printer does not support the selected paper type."));
     }
-    ticket.ippPrintQuality = selection.draftQuality ? 3 : selection.fineQuality ? 5 : 4;
-    if (!capabilities.ippQualities.isEmpty() &&
-        !capabilities.ippQualities.contains(ticket.ippPrintQuality)) {
-        ticket.ippPrintQuality = capabilities.ippQualities.contains(capabilities.defaultIppQuality)
-                                     ? capabilities.defaultIppQuality
-                                     : capabilities.ippQualities.first();
+    QStringList qualityNames;
+    if (selection.draftQuality) {
+        ticket.ippPrintQuality = 3;
+        qualityNames = {QStringLiteral("Draft"), QStringLiteral("Fast")};
+    } else if (selection.fineQuality) {
+        ticket.ippPrintQuality = 5;
+        qualityNames = {QStringLiteral("Fine"), QStringLiteral("High"), QStringLiteral("Best")};
+    } else {
+        ticket.ippPrintQuality = 4;
+        qualityNames = {QStringLiteral("Normal"), QStringLiteral("Standard")};
+    }
+    ticket.qualityOption = pickOption(capabilities.qualityOptions, qualityNames);
+    const bool hasIppQuality = !capabilities.ippQualities.isEmpty();
+    const bool missingIppQuality =
+        hasIppQuality && !capabilities.ippQualities.contains(ticket.ippPrintQuality);
+    const bool checkDriverQuality =
+        capabilities.driverIdentity != QLatin1String("ipp") || !hasIppQuality;
+    const bool missingDriverQuality = checkDriverQuality &&
+                                      !capabilities.qualityOptions.isEmpty() &&
+                                      ticket.qualityOption.isEmpty();
+    if (missingIppQuality || missingDriverQuality) {
+        return error(QStringLiteral("quality-unsupported"),
+                     QCoreApplication::translate(
+                         "Printypo", "This printer does not support the selected print quality."));
     }
     if (chosen.page.ippMedia && chosen.page.imageableKnown) {
         const PageSizeCapability &media = chosen.page;
@@ -389,20 +422,9 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
             ticket.mediaCollection += QStringLiteral(" media-type=") + ticket.mediaTypeOption;
         ticket.mediaCollection += QLatin1Char('}');
     }
-    ticket.qualityOption = selection.draftQuality
-                               ? pickOption(capabilities.qualityOptions,
-                                            {QStringLiteral("Draft"), QStringLiteral("Fast")},
-                                            capabilities.defaultQuality)
-                           : selection.fineQuality
-                               ? pickOption(capabilities.qualityOptions,
-                                            {QStringLiteral("Fine"), QStringLiteral("High")},
-                                            capabilities.defaultQuality)
-                               : pickOption(capabilities.qualityOptions, {QStringLiteral("Normal")},
-                                            capabilities.defaultQuality);
-    // The raster resolution follows what the queue advertises: a 300 dpi
-    // printer gets 300 ppi, a 1200 dpi printer still gets at most what the
-    // quality level needs. Queues without a Resolution group keep the default.
-    const int wantedDpi = selection.fineQuality ? 1200 : 300;
+    // Pick the lowest available resolution that meets the requested quality.
+    // If none is high enough, use the highest available resolution.
+    const int wantedDpi = ticket.ippPrintQuality == 5 ? 1200 : 300;
     if (!capabilities.resolutionOptions.isEmpty()) {
         int chosenDpi = 0;
         QString chosenKeyword;
@@ -432,17 +454,27 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
         }
     }
 
-    ticket.colorOption = selection.color
-                             ? pickOption(capabilities.colorOptions,
-                                          {QStringLiteral("FullColor"), QStringLiteral("RGB"),
-                                           QStringLiteral("Color")},
-                                          capabilities.defaultColor)
-                             : pickOption(capabilities.colorOptions,
-                                          {QStringLiteral("Gray"), QStringLiteral("Grayscale"),
-                                           QStringLiteral("Mono"), QStringLiteral("monochrome")},
-                                          capabilities.defaultColor);
-    ticket.duplexOption = pickOption(capabilities.duplexOptions, {QStringLiteral("None")},
-                                     capabilities.defaultDuplex);
+    ticket.colorOption =
+        selection.color
+            ? pickOption(capabilities.colorOptions,
+                         {QStringLiteral("FullColor"), QStringLiteral("RGB"),
+                          QStringLiteral("sRGB"), QStringLiteral("CMYK"), QStringLiteral("Color")})
+            : pickOption(capabilities.colorOptions,
+                         {QStringLiteral("Gray"), QStringLiteral("Grayscale"),
+                          QStringLiteral("Mono"), QStringLiteral("monochrome"),
+                          QStringLiteral("Black"), QStringLiteral("K")});
+    if (!capabilities.colorOptions.isEmpty() && ticket.colorOption.isEmpty()) {
+        return error(QStringLiteral("color-unsupported"),
+                     QCoreApplication::translate(
+                         "Printypo", "This printer does not support the selected colour mode."));
+    }
+    ticket.duplexOption = pickOption(capabilities.duplexOptions,
+                                     {QStringLiteral("one-sided"), QStringLiteral("None")});
+    if (!capabilities.duplexOptions.isEmpty() && ticket.duplexOption.isEmpty()) {
+        return error(QStringLiteral("single-sided-unsupported"),
+                     QCoreApplication::translate(
+                         "Printypo", "This printer does not support single-sided printing."));
+    }
     ticket.copies = selection.copies;
     ticket.firstPage = std::max(1, selection.firstPage);
     ticket.lastPage = selection.lastPage >= ticket.firstPage ? selection.lastPage : -1;

@@ -1111,6 +1111,30 @@
             <translation>A példányok pontosan a választott méretben nyomtatódnak, nagyítás nélkül.</translation>
         </message>
         <message>
+            <source>This printer only supports borderless printing on this paper.</source>
+            <translation>Ez a nyomtató erre a papírra csak szegély nélkül tud nyomtatni.</translation>
+        </message>
+        <message>
+            <source>The printer could not confirm the selected paper size and margins.</source>
+            <translation>A nyomtató nem tudta ellenőrizni a kiválasztott papírméretet és margókat.</translation>
+        </message>
+        <message>
+            <source>This printer does not support the selected print quality.</source>
+            <translation>A nyomtató nem támogatja a kiválasztott nyomtatási minőséget.</translation>
+        </message>
+        <message>
+            <source>This printer does not support the selected colour mode.</source>
+            <translation>A nyomtató nem támogatja a kiválasztott színmódot.</translation>
+        </message>
+        <message>
+            <source>This printer does not support single-sided printing.</source>
+            <translation>A nyomtató nem támogatja az egyoldalas nyomtatást.</translation>
+        </message>
+        <message>
+            <source>Unavailable paper type (%1)</source>
+            <translation>Nem elérhető papírtípus (%1)</translation>
+        </message>
+        <message>
             <source>Borderless printing</source>
             <translation>Szélig nyomtatás</translation>
         </message>

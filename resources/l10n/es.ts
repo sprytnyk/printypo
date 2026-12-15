@@ -1118,6 +1118,30 @@
         <translation>Las copias se imprimen exactamente al tamaño elegido, sin ampliación.</translation>
     </message>
     <message>
+        <source>This printer only supports borderless printing on this paper.</source>
+        <translation>Esta impresora solo puede imprimir sin bordes en este papel.</translation>
+    </message>
+    <message>
+        <source>The printer could not confirm the selected paper size and margins.</source>
+        <translation>La impresora no pudo confirmar el tamaño de papel ni los márgenes seleccionados.</translation>
+    </message>
+    <message>
+        <source>This printer does not support the selected print quality.</source>
+        <translation>Esta impresora no admite la calidad de impresión seleccionada.</translation>
+    </message>
+    <message>
+        <source>This printer does not support the selected colour mode.</source>
+        <translation>Esta impresora no admite el modo de color seleccionado.</translation>
+    </message>
+    <message>
+        <source>This printer does not support single-sided printing.</source>
+        <translation>Esta impresora no admite la impresión a una cara.</translation>
+    </message>
+    <message>
+        <source>Unavailable paper type (%1)</source>
+        <translation>Tipo de papel no disponible (%1)</translation>
+    </message>
+    <message>
         <source>Borderless printing</source>
         <translation>Impresión sin márgenes</translation>
     </message>

@@ -124,6 +124,9 @@ public:
     /// (88.9-215.9 mm by 127-355.6 mm, in either orientation).
     static bool customSizeInRange(double widthMm, double heightMm);
 
+    static bool supportsBorderless(const PrinterCapabilities &capabilities, const PaperSpec &paper,
+                                   bool landscape);
+
     static Result<PrintTicket> resolve(const PrinterCapabilities &capabilities,
                                        const PrintSelection &selection);
 };

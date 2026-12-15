@@ -188,6 +188,9 @@ void readIppCapabilities(cups_dest_t *dest, PrinterCapabilities &printer)
     readKeywords("print-color-mode", [&](const char *keyword) {
         printer.colorOptions.append(QString::fromUtf8(keyword));
     });
+    readKeywords("sides", [&](const char *keyword) {
+        printer.duplexOptions.append(QString::fromUtf8(keyword));
+    });
     if (ipp_attribute_t *quality =
             cupsFindDestSupported(CUPS_HTTP_DEFAULT, dest, info.get(), "print-quality")) {
         for (int i = 0; i < ippGetCount(quality); ++i) {

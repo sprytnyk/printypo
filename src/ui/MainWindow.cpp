@@ -99,6 +99,13 @@ namespace {
 
 constexpr auto kRefreshPrintersKey = Qt::CTRL | Qt::Key_R;
 
+bool automaticBorderless(const PrinterCapabilities *printer, const PaperSpec &paper, bool landscape)
+{
+    return printer && paper.isPhotoPaper() && isFixedPhotoSize(paper) &&
+           (!paper.custom || paper.borderlessSupported) &&
+           PrinterAdapter::supportsBorderless(*printer, paper, landscape);
+}
+
 QThreadPool *previewThreadPool()
 {
     static QThreadPool pool;
@@ -6342,22 +6349,10 @@ bool resolvedBorderless(const Page &page, bool printerBorderless)
 
 bool MainWindow::wantBorderless(const Page &page) const
 {
-    const PaperSpec &paper = page.paper;
-    bool printerBorderless = false;
-    if (paper.isPhotoPaper() && isFixedPhotoSize(paper) &&
-        (!paper.custom || paper.borderlessSupported)) {
-        const PrinterCapabilities *capabilities = printerByQueue(m_queue);
-        if (capabilities) {
-            PrintSelection request;
-            request.paper = paper;
-            request.landscape = page.landscape;
-            request.borderless = true;
-            printerBorderless = PrinterAdapter::resolve(*capabilities, request).ok();
-        }
-    }
-    // The page's own choice decides; the printer only supplies the automatic
-    // answer. A batch sheet pins Off, so a 35 × 45 copy prints exactly 35 × 45
-    // instead of the 1.6 % larger bleed composition.
+    const bool useAutomaticMode = page.borderlessOverride == BorderlessOverride::Auto;
+    const bool printerBorderless =
+        useAutomaticMode &&
+        automaticBorderless(printerByQueue(m_queue), page.paper, page.landscape);
     return resolvedBorderless(page, printerBorderless);
 }
 
@@ -6467,7 +6462,9 @@ void MainWindow::managePrinterPresets()
         selection.paper = *paper;
         selection.mediaTypeOption = preset.value(QStringLiteral("media")).toString();
         selection.landscape = preset.value(QStringLiteral("landscape")).toBool();
-        selection.borderless = borderless == BorderlessOverride::On;
+        selection.borderless = borderless == BorderlessOverride::On ||
+                               (borderless == BorderlessOverride::Auto &&
+                                automaticBorderless(printer, selection.paper, selection.landscape));
         selection.fineQuality = quality == 0;
         selection.draftQuality = quality == 2;
         selection.color = !preset.value(QStringLiteral("grey")).toBool();
@@ -6709,7 +6706,14 @@ void MainWindow::syncMediaTypes()
         for (const MediaTypeCapability &media : printer->mediaTypes)
             m_mediaTypeCombo->addItem(media.displayName, media.option);
     }
-    const int selected = m_mediaTypeCombo->findData(m_mediaByQueue.value(m_queue).toString());
+    const QString savedMedia = m_mediaByQueue.value(m_queue).toString();
+    int selected = m_mediaTypeCombo->findData(savedMedia);
+    if (printer && selected < 0 && !savedMedia.isEmpty()) {
+        m_mediaTypeCombo->addItem(
+            QCoreApplication::translate("Printypo", "Unavailable paper type (%1)").arg(savedMedia),
+            savedMedia);
+        selected = m_mediaTypeCombo->count() - 1;
+    }
     m_mediaTypeCombo->setCurrentIndex(std::max(0, selected));
     m_mediaTypeCombo->setEnabled(m_mediaTypeCombo->count() > 1);
 }
@@ -6923,10 +6927,6 @@ void MainWindow::exportPdf(bool allPages)
                document.pages.at(document.currentPage).cutGuides == CutGuides::Print) {
         guardedPages = {document.currentPage + 1};
     }
-    // A PDF is a print proof: printed guides reach it exactly as they reach
-    // paper, so it asks the same question, naming the sheets in this file.
-    if (!confirmCutGuides(document, guardedPages))
-        return;
     QString baseName = suggestedFileBaseName(document);
     if (!allPages && document.pages.size() > 1)
         baseName += QStringLiteral("-page-%1").arg(document.currentPage + 1);
@@ -6940,41 +6940,29 @@ void MainWindow::exportPdf(bool allPages)
         single.currentPage = 0;
         document = single;
     }
+    const PrintSelection selection = printSelection(document);
+    RenderOptions options;
+    options.verifySources = true;
+    options.printPpi = selection.fineQuality && !selection.draftQuality ? 600.0 : 300.0;
+    if (const PrinterCapabilities *capabilities = printerByQueue(selection.queueName)) {
+        const auto ticket = PrinterAdapter::resolve(*capabilities, selection);
+        if (!ticket) {
+            showProblem(ticket.error().message);
+            return;
+        }
+        options = printRenderOptions(ticket.value());
+    } else if (selection.borderless) {
+        showProblem(QCoreApplication::translate("Printypo", "Choose a printer."));
+        return;
+    }
+    // Use the project's page numbers in the cut guide warning.
+    if (!confirmCutGuides(document, guardedPages))
+        return;
     const QString path = QFileDialog::getSaveFileName(
         this, QCoreApplication::translate("Printypo", "Save as PDF"),
         baseName + QStringLiteral(".pdf"), QStringLiteral("PDF (*.pdf)"));
     if (path.isEmpty())
         return;
-    RenderOptions options;
-    options.verifySources = true;
-    options.printPpi = document.fineQuality ? 600.0 : 300.0;
-    if (const PrinterCapabilities *capabilities = printerByQueue(m_queue)) {
-        const Page &page = document.pages.at(document.currentPage);
-        PrintSelection selection;
-        selection.queueName = m_queue;
-        selection.paper = page.paper;
-        selection.mediaTypeOption = m_mediaTypeCombo->currentData().toString();
-        selection.landscape = page.landscape;
-        selection.borderless = wantBorderless(page);
-        selection.fineQuality = document.fineQuality;
-        selection.draftQuality = document.draftQuality;
-        selection.color = !document.recipe.grayscale;
-        const auto ticket = PrinterAdapter::resolve(*capabilities, selection);
-        if (ticket) {
-            options.mediaSizeMm = ticket.value().geometry.logicalSizeMm();
-            options.contentOffsetMm = ticket.value().geometry.physicalOriginInLogicalMm;
-            if (ticket.value().geometry.borderless) {
-                // The exported PDF has to match what the print path sends, bleed
-                // included, otherwise the paper proof differs from the print.
-                const BorderlessPlacement placement =
-                    borderlessPlacement(ticket.value().geometry.physicalSizeMm(),
-                                        ticket.value().geometry.logicalSizeMm(),
-                                        ticket.value().geometry.physicalOriginInLogicalMm);
-                options.contentScale = placement.scale;
-                options.contentOffsetMm = placement.offsetMm;
-            }
-        }
-    }
     statusBar()->showMessage(QCoreApplication::translate("Printypo", "Processing…"));
     auto *watcher = new QFutureWatcher<Result<ExportArtifact>>(this);
     m_pdfWatcher = watcher;
@@ -7295,6 +7283,21 @@ bool MainWindow::projectPrintGeometryConsistent(const DocumentSnapshot &document
     return true;
 }
 
+PrintSelection MainWindow::printSelection(const DocumentSnapshot &document) const
+{
+    const Page &page = document.pages.at(document.currentPage);
+    PrintSelection selection;
+    selection.queueName = m_printerCombo->currentData().toString();
+    selection.paper = page.paper;
+    selection.mediaTypeOption = m_mediaTypeCombo->currentData().toString();
+    selection.landscape = page.landscape;
+    selection.borderless = wantBorderless(page);
+    selection.fineQuality = document.fineQuality;
+    selection.draftQuality = document.draftQuality;
+    selection.color = !document.recipe.grayscale;
+    return selection;
+}
+
 void MainWindow::printNow()
 {
     if (m_printInProgress)
@@ -7321,21 +7324,12 @@ void MainWindow::printNow()
     }
     if (document.pages.isEmpty())
         return;
-    const PrinterCapabilities *capabilities = printerByQueue(m_queue);
+    PrintSelection selection = printSelection(document);
+    const PrinterCapabilities *capabilities = printerByQueue(selection.queueName);
     if (!capabilities) {
         reportFailure(QCoreApplication::translate("Printypo", "Printer unavailable."));
         return;
     }
-    const Page &page = document.pages.at(document.currentPage);
-    PrintSelection selection;
-    selection.queueName = m_queue;
-    selection.paper = page.paper;
-    selection.mediaTypeOption = m_mediaTypeCombo->currentData().toString();
-    selection.landscape = page.landscape;
-    selection.borderless = wantBorderless(page);
-    selection.fineQuality = document.fineQuality;
-    selection.draftQuality = document.draftQuality;
-    selection.color = !document.recipe.grayscale;
     selection.copies = m_copiesSpin->value();
     const auto ticket = PrinterAdapter::resolve(*capabilities, selection);
     if (!ticket) {

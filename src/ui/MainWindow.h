@@ -692,6 +692,7 @@ private:
     /// for every nudge and every selection and the pixels did not change.
     QList<QImage> templatePhotoThumbnails(const Page &page);
     bool pageCutsOffPhoto(const Page &page) const;
+    PrintSelection printSelection(const DocumentSnapshot &document) const;
     bool projectPrintGeometryConsistent(const DocumentSnapshot &document) const;
     /// The print path sends one ticket for the whole job, so pages that disagree
     /// about borderless cannot be printed honestly.
