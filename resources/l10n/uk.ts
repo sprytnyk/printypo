@@ -169,10 +169,6 @@
         <translation>Аркуш паперу</translation>
     </message>
     <message>
-        <source>When zoomed in, drag the sheet with the middle mouse button.</source>
-        <translation>Коли перегляд збільшено, перетягуйте аркуш середньою кнопкою миші.</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Якість</translation>
     </message>
@@ -1707,6 +1703,10 @@
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>
         <translation>В автоматичному режимі орієнтацію порожньої сторінки визначає перше фото.</translation>
+    </message>
+    <message>
+        <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
+        <translation>Щоб перемістити збільшену сторінку, утримуйте пробіл і перетягуйте її або перетягуйте середньою кнопкою миші.</translation>
     </message>
 </context>
 </TS>

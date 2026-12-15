@@ -255,6 +255,7 @@ protected:
     void mouseReleaseEvent(QMouseEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
+    void keyReleaseEvent(QKeyEvent *event) override;
     void mouseDoubleClickEvent(QMouseEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
     void dragMoveEvent(QDragMoveEvent *event) override;
@@ -344,6 +345,8 @@ private:
     void contentChanged(bool supersede);
     bool dragActive() const;
     bool interactionActive() const;
+    bool isPanning() const { return m_panButton != Qt::NoButton; }
+    bool spacePanReady() const { return m_spaceHeld && m_viewZoom > 1.0; }
     bool interactionPulseActive() const;
     bool cropZoomPulseActive() const;
     bool nudgePulseActive() const;
@@ -377,8 +380,9 @@ private:
     double m_viewZoom = 1.0;
     QPointF m_viewPan;
     std::optional<QPointF> m_rulerPointer;
-    bool m_panning = false;
-    QPointF m_panStart;
+    bool m_spaceHeld = false;
+    Qt::MouseButton m_panButton = Qt::NoButton;
+    QPointF m_panPosition;
     DragState m_drag;
     // Two different edit bursts: a crop zoom is a gesture and composes at the
     // fitted scale like a drag, an arrow nudge lets the photo trail and composes

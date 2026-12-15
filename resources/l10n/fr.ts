@@ -169,10 +169,6 @@
         <translation>Feuille de papier</translation>
     </message>
     <message>
-        <source>When zoomed in, drag the sheet with the middle mouse button.</source>
-        <translation>En zoom, déplacez la feuille avec le bouton central de la souris.</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Qualité</translation>
     </message>
@@ -1694,6 +1690,10 @@
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>
         <translation>En mode automatique, la première photo détermine l’orientation d’une page vierge.</translation>
+    </message>
+    <message>
+        <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
+        <translation>Lorsque la page est agrandie, maintenez la barre d'espace enfoncée et faites glisser la page, ou faites-la glisser avec le bouton du milieu de la souris.</translation>
     </message>
 </context>
 </TS>

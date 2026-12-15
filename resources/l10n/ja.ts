@@ -169,10 +169,6 @@
         <translation>用紙シート</translation>
     </message>
     <message>
-        <source>When zoomed in, drag the sheet with the middle mouse button.</source>
-        <translation>拡大時はマウスの中ボタンで用紙を動かせます。</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>品質</translation>
     </message>
@@ -1681,6 +1677,10 @@
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>
         <translation>自動では、空白ページの向きを最初の写真に合わせます。</translation>
+    </message>
+    <message>
+        <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
+        <translation>拡大中は、スペースキーを押しながらドラッグするか、マウスの中央ボタンでドラッグするとページを移動できます。</translation>
     </message>
 </context>
 </TS>

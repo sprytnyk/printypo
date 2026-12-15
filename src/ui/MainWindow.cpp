@@ -1166,7 +1166,7 @@ bool PageView::interactionPulseActive() const
 
 bool PageView::interactionActive() const
 {
-    return m_panning || dragActive() || interactionPulseActive();
+    return isPanning() || dragActive() || interactionPulseActive();
 }
 
 bool PageView::buildAllowed() const
@@ -1174,7 +1174,7 @@ bool PageView::buildAllowed() const
     // A held pan never builds while the button is down. A crop zoom is a
     // gesture, so it builds at the fitted scale like a drag; an arrow-nudge
     // burst only lets the frame outline move and composes once it ends.
-    return !m_panning && !nudgePulseActive();
+    return !isPanning() && !nudgePulseActive();
 }
 
 bool PageView::rasterMatchesTarget() const
@@ -1203,7 +1203,7 @@ void PageView::settleRaster()
 {
     if (!isVisible() || m_document.pages.isEmpty() || pageMm().isEmpty())
         return;
-    if (m_panning || dragActive())
+    if (isPanning() || dragActive())
         return; // the release settles: never compose under a held button
     if (interactionPulseActive()) {
         scheduleSettle();
@@ -1387,8 +1387,9 @@ void PageView::retryComposition()
 void PageView::cancelInteraction(bool commitEdit)
 {
     const DragState drag = m_drag;
-    const bool wasActive = m_panning || dragActive() || interactionPulseActive();
-    m_panning = false;
+    const bool wasActive = interactionActive();
+    m_spaceHeld = false;
+    m_panButton = Qt::NoButton;
     m_drag = DragState{};
     m_cropZoomPulse.invalidate();
     m_nudgePulse.invalidate();
@@ -2477,7 +2478,7 @@ void PageView::changeEvent(QEvent *event)
     case QEvent::ApplicationDeactivate:
         // Alt-Tab in the middle of a drag: the mouse-up will never arrive, and
         // no gesture can be running while the window is being activated.
-        if (dragActive() || m_panning) {
+        if (dragActive() || isPanning() || m_spaceHeld) {
             cancelInteraction(true);
             update();
         }
@@ -2495,9 +2496,18 @@ void PageView::mousePressEvent(QMouseEvent *event)
         return;
     }
     setFocus();
-    if (event->button() == Qt::MiddleButton) {
-        m_panning = true;
-        m_panStart = event->position();
+    if (isPanning()) {
+        event->accept();
+        return;
+    }
+    if (event->button() == Qt::MiddleButton ||
+        (event->button() == Qt::LeftButton && spacePanReady())) {
+        if (dragActive()) {
+            event->accept();
+            return;
+        }
+        m_panButton = event->button();
+        m_panPosition = event->position();
         setCursor(Qt::ClosedHandCursor);
         event->accept();
         return;
@@ -2615,16 +2625,20 @@ void PageView::mousePressEvent(QMouseEvent *event)
 void PageView::mouseMoveEvent(QMouseEvent *event)
 {
     setRulerPointer(event->position());
-    if (m_panning) {
-        m_viewPan += event->position() - m_panStart;
-        m_panStart = event->position();
-        // Panning moves the page, it does not change a single page pixel.
+    if (isPanning()) {
+        m_viewPan += event->position() - m_panPosition;
+        m_panPosition = event->position();
+        // Panning can reuse the rendered page.
         update();
         return;
     }
     if (m_drag.kind == DragKind::None) {
         if (!canvasContains(event->position())) {
             setCursor(Qt::ArrowCursor);
+            return;
+        }
+        if (spacePanReady()) {
+            setCursor(Qt::OpenHandCursor);
             return;
         }
         const Frame *frame = selectedFramePtr();
@@ -2669,12 +2683,13 @@ void PageView::mouseMoveEvent(QMouseEvent *event)
 
 void PageView::mouseReleaseEvent(QMouseEvent *event)
 {
-    if (event->button() == Qt::MiddleButton) {
-        m_panning = false;
-        setCursor(Qt::ArrowCursor);
-        // The pan itself changed no pixel, but a zoom or an edit that happened
-        // before or during it may still be waiting for its sharpening pass.
-        scheduleSettle();
+    if (isPanning()) {
+        if (event->button() == m_panButton) {
+            m_panButton = Qt::NoButton;
+            setCursor(spacePanReady() ? Qt::OpenHandCursor : Qt::ArrowCursor);
+            // Finish any preview render deferred during the pan.
+            scheduleSettle();
+        }
         event->accept();
         return;
     }
@@ -2786,6 +2801,13 @@ void PageView::pasteCopiedPhoto()
 
 void PageView::keyPressEvent(QKeyEvent *event)
 {
+    if (event->key() == Qt::Key_Space && event->modifiers() == Qt::NoModifier && m_viewZoom > 1.0) {
+        m_spaceHeld = true;
+        if (!isPanning() && !dragActive())
+            setCursor(Qt::OpenHandCursor);
+        event->accept();
+        return;
+    }
     if (event->matches(QKeySequence::SelectAll)) {
         selectAllOnCanvas();
         event->accept();
@@ -2887,10 +2909,28 @@ void PageView::keyPressEvent(QKeyEvent *event)
     QWidget::keyPressEvent(event);
 }
 
+void PageView::keyReleaseEvent(QKeyEvent *event)
+{
+    if (event->key() == Qt::Key_Space && m_spaceHeld) {
+        if (!event->isAutoRepeat()) {
+            m_spaceHeld = false;
+            if (!isPanning() && !dragActive())
+                setCursor(Qt::ArrowCursor);
+        }
+        event->accept();
+        return;
+    }
+    QWidget::keyReleaseEvent(event);
+}
+
 void PageView::mouseDoubleClickEvent(QMouseEvent *event)
 {
     if (event->button() != Qt::LeftButton || !canvasContains(event->position())) {
         QWidget::mouseDoubleClickEvent(event);
+        return;
+    }
+    if (spacePanReady() || isPanning()) {
+        mousePressEvent(event);
         return;
     }
     if (event->modifiers().testFlag(Qt::ControlModifier) &&
@@ -3297,6 +3337,9 @@ void MainWindow::buildUi()
     m_zoomCombo->setObjectName(QStringLiteral("zoomCombo"));
     viewLabel->setBuddy(m_zoomCombo);
     m_zoomCombo->setAccessibleName(QCoreApplication::translate("Printypo", "View zoom"));
+    const QString panHint = QCoreApplication::translate(
+        "Printypo", "When zoomed in, hold Space and drag, or drag with the middle mouse button.");
+    m_zoomCombo->setToolTip(panHint);
     m_zoomCombo->addItem(QStringLiteral("50%"), 0.5);
     m_zoomCombo->addItem(QStringLiteral("100%"), 1.0);
     m_zoomCombo->addItem(QStringLiteral("200%"), 2.0);
@@ -3306,6 +3349,10 @@ void MainWindow::buildUi()
         if (!m_pageView)
             return;
         m_pageView->setViewZoom(m_zoomCombo->itemData(index).toDouble());
+    });
+    connect(m_zoomCombo, &QComboBox::activated, this, [this] {
+        if (m_pageView)
+            m_pageView->setFocus();
     });
 
     auto *central = new QWidget(this);
@@ -3919,8 +3966,7 @@ void MainWindow::buildUi()
 
     m_pageView = new PageView(central);
     m_pageView->setAccessibleName(QCoreApplication::translate("Printypo", "Paper sheet"));
-    m_pageView->setAccessibleDescription(QCoreApplication::translate(
-        "Printypo", "When zoomed in, drag the sheet with the middle mouse button."));
+    m_pageView->setAccessibleDescription(panHint);
     m_pageView->onFilesDroppedAt = [this](const QStringList &paths, const QString &slotId) {
         addFilesAt(paths, slotId);
     };

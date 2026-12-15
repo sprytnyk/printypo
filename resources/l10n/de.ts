@@ -169,10 +169,6 @@
         <translation>Papierbogen</translation>
     </message>
     <message>
-        <source>When zoomed in, drag the sheet with the middle mouse button.</source>
-        <translation>Beim Vergrößern lässt sich das Blatt mit der mittleren Maustaste verschieben.</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Qualität</translation>
     </message>
@@ -1694,6 +1690,10 @@
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>
         <translation>Bei Automatik bestimmt das erste Foto die Ausrichtung der leeren Seite.</translation>
+    </message>
+    <message>
+        <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
+        <translation>Zum Verschieben der vergrößerten Seite die Leertaste gedrückt halten und ziehen oder mit der mittleren Maustaste ziehen.</translation>
     </message>
 </context>
 </TS>

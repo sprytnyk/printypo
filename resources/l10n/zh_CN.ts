@@ -169,10 +169,6 @@
         <translation>纸张页面</translation>
     </message>
     <message>
-        <source>When zoomed in, drag the sheet with the middle mouse button.</source>
-        <translation>放大后可用鼠标中键移动纸张。</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>质量</translation>
     </message>
@@ -1681,6 +1677,10 @@
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>
         <translation>自动模式根据第一张照片确定空白页面的方向。</translation>
+    </message>
+    <message>
+        <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
+        <translation>放大后，按住空格键拖动页面，或按住鼠标中键拖动。</translation>
     </message>
 </context>
 </TS>

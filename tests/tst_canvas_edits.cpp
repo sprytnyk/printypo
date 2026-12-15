@@ -164,6 +164,8 @@ private slots:
     void applyingPrintSetupIsOneUndoStep();
     void viewZoomOnlyChangesTheView();
     void rulersFollowThePaperAndPointer();
+    void spaceDragPansThePage_data();
+    void spaceDragPansThePage();
     void rotateHandleStaysReachableAtPaperEdge_data();
     void rotateHandleStaysReachableAtPaperEdge();
     void pdfCarriesTheRotatedCrop();
@@ -520,6 +522,55 @@ void TestCanvasEdits::rulersFollowThePaperAndPointer()
     QVERIFY(hasColor(view.grab().toImage(), QPointF(ruler / 2, ruler - 2), pointerColor));
     view.clearFocus();
     QVERIFY(!hasColor(view.grab().toImage(), QPointF(ruler / 2, ruler - 2), pointerColor));
+}
+
+void TestCanvasEdits::spaceDragPansThePage_data()
+{
+    QTest::addColumn<bool>("cropMode");
+    QTest::newRow("move-photo") << false;
+    QTest::newRow("crop-photo") << true;
+}
+
+void TestCanvasEdits::spaceDragPansThePage()
+{
+    QFETCH(bool, cropMode);
+    const Frame frame = baseFrame();
+    PageView view;
+    view.resize(760, 640);
+    view.setDocument(documentWith(frame));
+    view.setFrameImages({{frame.id, makeSplitImage()}});
+    view.setSelectedFrame(frame.id);
+    view.setCropMode(cropMode);
+    view.setViewZoom(2.0);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    bool photoEdited = false;
+    view.onFrameCommitted = [&](const Frame &) { photoEdited = true; };
+    const QPoint start = pageToWidget(view, QPointF(frame.cx, frame.cy)).toPoint();
+    const QPoint offset(43, 29);
+    const QRectF pageBefore = view.pageRect();
+    const QImage preview = view.composedImage();
+    QVERIFY(!preview.isNull());
+
+    QTest::keyPress(&view, Qt::Key_Space);
+    QTest::mousePress(&view, Qt::LeftButton, Qt::NoModifier, start);
+    QTest::keyRelease(&view, Qt::Key_Space);
+    QTest::mouseMove(&view, start + offset);
+    QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, start + offset);
+    QCOMPARE(view.pageRect(), pageBefore.translated(offset));
+    QCOMPARE(view.composedImage(), preview);
+    QCOMPARE(view.selectedFrame(), frame.id);
+    QCOMPARE(view.cropMode(), cropMode);
+    QVERIFY(!photoEdited);
+
+    const QRectF pannedPage = view.pageRect();
+    view.setCropMode(false);
+    QTest::mousePress(&view, Qt::LeftButton, Qt::NoModifier, start + offset);
+    QTest::mouseMove(&view, start + 2 * offset);
+    QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, start + 2 * offset);
+    QVERIFY(photoEdited);
+    QCOMPARE(view.pageRect(), pannedPage);
 }
 
 void TestCanvasEdits::rotateHandleStaysReachableAtPaperEdge_data()

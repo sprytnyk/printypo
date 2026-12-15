@@ -169,10 +169,6 @@
             <translation>Papírlap</translation>
         </message>
         <message>
-            <source>When zoomed in, drag the sheet with the middle mouse button.</source>
-            <translation>Nagyításnál a középső egérgombbal mozgatható a lap.</translation>
-        </message>
-        <message>
             <source>Quality</source>
             <translation>Minőség</translation>
         </message>
@@ -1681,6 +1677,10 @@
         <message>
             <source>Automatic uses the first photo to orient a blank page.</source>
             <translation>Automatikus módban az üres oldal tájolását az első fénykép határozza meg.</translation>
+        </message>
+        <message>
+            <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
+            <translation>Nagyításkor tartsa lenyomva a szóközt és húzza az oldalt, vagy húzza a középső egérgombbal.</translation>
         </message>
     </context>
 </TS>

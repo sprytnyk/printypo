@@ -169,10 +169,6 @@
         <translation>कागज़ की शीट</translation>
     </message>
     <message>
-        <source>When zoomed in, drag the sheet with the middle mouse button.</source>
-        <translation>ज़ूम करने पर बीच के माउस बटन से शीट खिसकाएँ।</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>गुणवत्ता</translation>
     </message>
@@ -1694,6 +1690,10 @@
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>
         <translation>स्वचालित मोड में खाली पेज का ओरिएंटेशन पहली फ़ोटो से तय होता है।</translation>
+    </message>
+    <message>
+        <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
+        <translation>ज़ूम इन करने पर, स्पेस दबाकर पेज खींचें या माउस के बीच वाले बटन से खींचें।</translation>
     </message>
 </context>
 </TS>
