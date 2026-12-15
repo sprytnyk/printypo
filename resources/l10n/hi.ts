@@ -1118,6 +1118,10 @@
         <translation>प्रतियाँ ठीक चुने गए आकार में, बिना बड़ा किए छपती हैं।</translation>
     </message>
     <message>
+        <source>For exact-size copies, set Borderless printing to Off on the copy pages.</source>
+        <translation>चुने हुए आकार में प्रतियाँ छापने के लिए, प्रतियों वाले पन्नों पर किनारारहित छपाई बंद करें।</translation>
+    </message>
+    <message>
         <source>This printer only supports borderless printing on this paper.</source>
         <translation>यह प्रिंटर इस कागज़ पर केवल किनारारहित छपाई कर सकता है।</translation>
     </message>

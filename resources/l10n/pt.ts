@@ -1118,6 +1118,10 @@
         <translation>As cópias são impressas exatamente no tamanho escolhido, sem ampliação.</translation>
     </message>
     <message>
+        <source>For exact-size copies, set Borderless printing to Off on the copy pages.</source>
+        <translation>Para imprimir as cópias no tamanho escolhido, desative a impressão sem margens nas páginas das cópias.</translation>
+    </message>
+    <message>
         <source>This printer only supports borderless printing on this paper.</source>
         <translation>Esta impressora só permite imprimir sem margens neste papel.</translation>
     </message>

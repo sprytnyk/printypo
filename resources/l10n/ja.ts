@@ -1111,6 +1111,10 @@
         <translation>コピーは選んだサイズどおりに、拡大なしで印刷されます。</translation>
     </message>
     <message>
+        <source>For exact-size copies, set Borderless printing to Off on the copy pages.</source>
+        <translation>選んだサイズで印刷するには、コピーを配置したページのフチなし印刷をオフにしてください。</translation>
+    </message>
+    <message>
         <source>This printer only supports borderless printing on this paper.</source>
         <translation>このプリンターは、この用紙ではフチなし印刷のみ対応しています。</translation>
     </message>

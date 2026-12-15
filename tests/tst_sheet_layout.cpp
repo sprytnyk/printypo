@@ -717,7 +717,8 @@ void TestSheetLayout::batchCountUnderTheFitIsCentred()
 
 void TestSheetLayout::batchPagesBuildsCompletePages()
 {
-    const Page target = pageOfSize(100.0, 150.0);
+    Page target = pageOfSize(100.0, 150.0);
+    target.borderlessOverride = BorderlessOverride::On;
     BatchSpec spec;
     spec.fillPage = false;
     spec.count = 20;
@@ -738,7 +739,7 @@ void TestSheetLayout::batchPagesBuildsCompletePages()
         QCOMPARE(page.paper, target.paper);
         QCOMPARE(page.landscape, target.landscape);
         QVERIFY(page.cutGuides == CutGuides::None);
-        QVERIFY(page.borderlessOverride == BorderlessOverride::Off);
+        QCOMPARE(page.borderlessOverride, target.borderlessOverride);
         QCOMPARE(page.frames.size(), counts.at(i));
         for (const Frame &frame : page.frames) {
             QVERIFY(!frameIds.contains(frame.id));
@@ -755,6 +756,7 @@ void TestSheetLayout::batchPagesBuildsCompletePages()
     int landscapeCopies = 0;
     for (const Page &page : landscape.value()) {
         QVERIFY(page.landscape);
+        QCOMPARE(page.borderlessOverride, BorderlessOverride::Auto);
         landscapeCopies += int(page.frames.size());
     }
     QCOMPARE(landscapeCopies, 20);

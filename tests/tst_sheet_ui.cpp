@@ -307,7 +307,8 @@ void TestSheetUi::batchDefaultsShowFitAndMargins()
     QVERIFY(!dialog.lastSheetNoteVisibleForTest());
     auto *exact = dialog.findChild<QLabel *>(QStringLiteral("sheetExactSizeNote"));
     QVERIFY(exact);
-    QVERIFY2(exact->text().contains(QStringLiteral("exactly")), qPrintable(exact->text()));
+    QVERIFY2(exact->text().contains(QStringLiteral("Borderless printing to Off")),
+             qPrintable(exact->text()));
 
     // The screen reader gets the same fit count and warnings through the
     // preview's accessible description.
@@ -347,6 +348,7 @@ void TestSheetUi::batchPresetAndCustomSize()
     const int fiftyBySeventy = preset->findData(QStringLiteral("id50x70"));
     QVERIFY(fiftyBySeventy >= 0);
     preset->setCurrentIndex(fiftyBySeventy);
+    QCOMPARE(preset->currentIndex(), fiftyBySeventy);
     QVERIFY(std::abs(width->value() - 5.0) < 1e-9);
     QVERIFY(std::abs(height->value() - 7.0) < 1e-9);
     auto grid = dialog.batchGridForTest();
@@ -431,6 +433,9 @@ void TestSheetUi::batchFillUsesFitCount()
     QCOMPARE(count->value(), 6);
     QCOMPARE(dialog.batchGridForTest()->count, 6);
     QCOMPARE(dialog.batchGridForTest()->pageCount(), 1);
+    fill->setChecked(false);
+    QCOMPARE(count->value(), 4);
+    QCOMPARE(dialog.batchGridForTest()->count, 4);
 }
 
 void TestSheetUi::batchCapRefusesTooManyPages()
@@ -510,7 +515,8 @@ void TestSheetUi::batchAppliesOneUndoOnCurrentPage()
     source.zoom = 1.2;
     source.imageRotationDeg = 90.0;
     source.label = QStringLiteral("7");
-    const DocumentSnapshot document = singlePage(tenByFifteen(), {source});
+    DocumentSnapshot document = singlePage(tenByFifteen(), {source});
+    document.pages[0].borderlessOverride = BorderlessOverride::On;
 
     MainWindow window;
     window.resize(1100, 760);
@@ -534,6 +540,7 @@ void TestSheetUi::batchAppliesOneUndoOnCurrentPage()
     dialog.accept();
     QVERIFY(dialog.hasEdit());
     QVERIFY(dialog.replacesCurrentPage());
+    QVERIFY(!dialog.edit().pages.first().borderlessOverride.has_value());
 
     const auto applied = window.applySheetEdit(dialog.edit());
     QVERIFY2(applied.ok(), qPrintable(why(applied)));
@@ -548,7 +555,7 @@ void TestSheetUi::batchAppliesOneUndoOnCurrentPage()
     QSet<QString> ids;
     for (const Page &page : after.pages) {
         QCOMPARE(page.cutGuides, CutGuides::Print);
-        QCOMPARE(page.borderlessOverride, BorderlessOverride::Off);
+        QCOMPARE(page.borderlessOverride, BorderlessOverride::On);
         for (const Frame &frame : page.frames) {
             ++total;
             ids.insert(frame.id);
@@ -583,7 +590,9 @@ void TestSheetUi::batchNewPagesLeaveCurrentPageAlone()
                                     QColor(150, 110, 80), QSize(600, 900));
     const QByteArray sha = fileSha256(photo);
     const Frame source = frameAt(photo, sha, 31.0, 27.0, 35.0, 45.0);
-    const DocumentSnapshot document = singlePage(tenByFifteen(), {source});
+    DocumentSnapshot document = singlePage(tenByFifteen(), {source});
+    document.pages[0].borderlessOverride = BorderlessOverride::Off;
+    document.pages[0].cutGuides = CutGuides::Print;
 
     MainWindow window;
     window.resize(1100, 760);
@@ -616,6 +625,10 @@ void TestSheetUi::batchNewPagesLeaveCurrentPageAlone()
     QCOMPARE(after.pages.at(0).frames.at(0).id, before.pages.at(0).frames.at(0).id);
     QCOMPARE(after.pages.at(1).frames.size(), 6);
     QCOMPARE(after.pages.at(2).frames.size(), 2);
+    for (const Page &page : after.pages) {
+        QCOMPARE(page.borderlessOverride, BorderlessOverride::Off);
+        QCOMPARE(page.cutGuides, CutGuides::Print);
+    }
     QCOMPARE(after.currentPage, 1);
 
     window.undoStackForTest()->undo();

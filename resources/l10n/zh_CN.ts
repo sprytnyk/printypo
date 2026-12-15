@@ -1111,6 +1111,10 @@
         <translation>副本会按所选尺寸精确打印，不会放大。</translation>
     </message>
     <message>
+        <source>For exact-size copies, set Borderless printing to Off on the copy pages.</source>
+        <translation>要按所选尺寸打印副本，请关闭副本页面的无边距打印。</translation>
+    </message>
+    <message>
         <source>This printer only supports borderless printing on this paper.</source>
         <translation>此打印机仅支持在此纸张上进行无边距打印。</translation>
     </message>

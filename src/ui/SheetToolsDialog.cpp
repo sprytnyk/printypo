@@ -385,13 +385,13 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
 
     v->addStretch(1);
 
-    // Defaults first, then the remembered values on top, clamped as they are
-    // read. Remembers only the controls, never the photo or the page.
     m_batchGutter->setValue(3.0);
     m_batchMargin->setValue(SheetLayout::kMinMarginMm);
-    m_batchCount->setValue(6);
     m_batchFill->setChecked(true);
-    m_batchGuides->setCurrentIndex(0);
+    const CutGuides guides = m_pageIndex >= 0 && m_pageIndex < m_document.pages.size()
+                                 ? m_document.pages.at(m_pageIndex).cutGuides
+                                 : CutGuides::None;
+    m_batchGuides->setCurrentIndex(m_batchGuides->findData(int(guides)));
     m_batchCurrent->setChecked(true);
     if (const SheetLayout::CopyPreset *preset =
             SheetLayout::findCopyPreset(QStringLiteral("passport"))) {
@@ -431,23 +431,23 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
             clampSetting(settings.value(QStringLiteral("layout/batch/marginMm"), 3.5).toDouble(),
                          3.5, SheetLayout::kMinMarginMm, SheetLayout::kMaxMarginMm));
         m_batchFill->setChecked(settings.value(QStringLiteral("layout/batch/fill"), true).toBool());
-        m_batchCount->setValue(
-            std::clamp(settings.value(QStringLiteral("layout/batch/count"), 6).toInt(), 1,
-                       SheetLayout::maxCount()));
-        const QString guide =
-            settings.value(QStringLiteral("layout/batch/guide"), QStringLiteral("none")).toString();
-        m_batchGuides->setCurrentIndex(m_batchGuides->findData(int(cutGuidesFromKey(guide))));
+        m_batchRequestedCount = std::clamp(
+            settings.value(QStringLiteral("layout/batch/count"), m_batchRequestedCount).toInt(), 1,
+            SheetLayout::maxCount());
         const QString place =
             settings.value(QStringLiteral("layout/batch/place"), QStringLiteral("current"))
                 .toString();
         if (place == QLatin1String("new"))
             m_batchNew->setChecked(true);
     }
+    m_batchCount->setValue(m_batchRequestedCount);
     m_batchCount->setEnabled(!m_batchFill->isChecked());
 
     connect(m_batchPreset, &QComboBox::currentIndexChanged, this, [this](int index) {
         if (const SheetLayout::CopyPreset *chosen =
                 SheetLayout::findCopyPreset(m_batchPreset->itemData(index).toString())) {
+            const QSignalBlocker blockWidth(m_batchWidthCm);
+            const QSignalBlocker blockHeight(m_batchHeightCm);
             m_batchWidthCm->setValue(chosen->widthMm / 10.0);
             m_batchHeightCm->setValue(chosen->heightMm / 10.0);
         }
@@ -469,19 +469,27 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
             [sizeEdited](double) { sizeEdited(); });
     connect(m_batchHeightCm, &QDoubleSpinBox::valueChanged, this,
             [sizeEdited](double) { sizeEdited(); });
-    connect(m_batchSwap, &QPushButton::clicked, this, [this] {
+    connect(m_batchSwap, &QPushButton::clicked, this, [this, sizeEdited] {
+        const QSignalBlocker blockWidth(m_batchWidthCm);
+        const QSignalBlocker blockHeight(m_batchHeightCm);
         const double width = m_batchWidthCm->value();
         m_batchWidthCm->setValue(m_batchHeightCm->value());
         m_batchHeightCm->setValue(width);
-        updateBatch();
+        sizeEdited();
     });
     connect(m_batchGutter, &QDoubleSpinBox::valueChanged, this, [this](double) { updateBatch(); });
     connect(m_batchMargin, &QDoubleSpinBox::valueChanged, this, [this](double) { updateBatch(); });
-    connect(m_batchCount, &QSpinBox::valueChanged, this, [this](int) { updateBatch(); });
-    connect(m_batchFill, &QCheckBox::toggled, this, [this](bool) {
-        // "Fill the page" owns the count: the spin follows the fit and is
-        // disabled, so a typed number can never disagree with the preview.
-        m_batchCount->setEnabled(!m_batchFill->isChecked());
+    connect(m_batchCount, &QSpinBox::valueChanged, this, [this](int count) {
+        m_batchRequestedCount = count;
+        updateBatch();
+    });
+    connect(m_batchFill, &QCheckBox::toggled, this, [this](bool fillPage) {
+        m_batchCount->setEnabled(!fillPage);
+        if (!fillPage) {
+            // Restore the manual count after showing how many copies fit.
+            const QSignalBlocker blocker(m_batchCount);
+            m_batchCount->setValue(m_batchRequestedCount);
+        }
         updateBatch();
     });
     connect(m_batchGuides, &QComboBox::currentIndexChanged, this, [this](int) { updateBatch(); });
@@ -657,7 +665,7 @@ SheetLayout::BatchSpec SheetToolsDialog::batchSpec() const
     spec.gutterMm = SheetLayout::gutterMm(m_batchGutter->value());
     spec.marginMm = SheetLayout::marginMm(m_batchMargin->value());
     spec.fillPage = m_batchFill->isChecked();
-    spec.count = m_batchCount->value();
+    spec.count = m_batchRequestedCount;
     if (m_source) {
         const auto image = m_previews.constFind(m_source->id);
         if (image != m_previews.constEnd() && !image->isNull() && image->width() > 0) {
@@ -760,10 +768,7 @@ void SheetToolsDialog::buildFeedback()
     m_note->setVisible(false);
     feedbackLayout->addWidget(m_note);
 
-    m_exactNote = new QLabel(
-        uiText(QT_TRANSLATE_NOOP(
-            "Printypo", "The copies print at exactly the chosen size, with no enlargement.")),
-        m_feedback);
+    m_exactNote = new QLabel(m_feedback);
     m_exactNote->setObjectName(QStringLiteral("sheetExactSizeNote"));
     m_exactNote->setWordWrap(true);
     m_exactNote->setProperty("secondary", true);
@@ -825,6 +830,8 @@ void SheetToolsDialog::announce()
         description += QLatin1Char('\n') + m_warningText;
     if (m_note && !m_note->isHidden() && !m_note->text().isEmpty())
         description += QLatin1Char('\n') + m_note->text();
+    if (m_exactNote && !m_exactNote->isHidden())
+        description += QLatin1Char('\n') + m_exactNote->text();
     if (m_pageLabel && !m_pageLabel->isHidden())
         description += QLatin1Char('\n') + m_pageLabel->text();
     // The preview announces the current fit count and every warning, so a
@@ -855,7 +862,6 @@ void SheetToolsDialog::updateBatch()
         announce();
     };
 
-    // The hint follows the choice instead of describing the default forever.
     const auto guideChoice = static_cast<CutGuides>(m_batchGuides->currentData().toInt());
     if (m_batchGuideHint) {
         m_batchGuideHint->setText(
@@ -940,21 +946,19 @@ void SheetToolsDialog::updateBatch()
             "The page's layout is removed and the copies are placed freely on the page."));
     }
     if (!m_batchNew->isChecked() && page.cutGuides != guideChoice) {
-        // The chosen guide state is written to the target page as part of the
-        // same edit. Say so before the user presses Create.
         warnings << uiText(QT_TRANSLATE_NOOP("Printypo",
                                              "The page's cut guide setting changes too: %1."))
                         .arg(m_batchGuides->currentText());
     }
     m_warningText = warnings.join(QLatin1Char('\n'));
 
-    if (m_batchNew->isChecked())
-        m_batchPlaceNote->clear();
-    else if (!page.frames.isEmpty())
+    if (!m_batchNew->isChecked() && !page.frames.isEmpty()) {
+        const int replacedPhotos = static_cast<int>(page.frames.size());
         m_batchPlaceNote->setText(
-            uiText(QT_TRANSLATE_N_NOOP("Printypo", "Replaces %n photo"), page.frames.size()));
-    else
+            uiText(QT_TRANSLATE_N_NOOP("Printypo", "Replaces %n photo"), replacedPhotos));
+    } else {
         m_batchPlaceNote->clear();
+    }
 
     m_note->setText(
         chosen.pageCount() > 1
@@ -963,6 +967,12 @@ void SheetToolsDialog::updateBatch()
                   "The remainder fills from the first cells, so the sheets can be cut together."))
             : QString());
     m_note->setVisible(chosen.pageCount() > 1);
+    m_exactNote->setText(
+        page.borderlessOverride == BorderlessOverride::Off
+            ? uiText(QT_TRANSLATE_NOOP("Printypo", "The copies print at exactly the chosen size, "
+                                                   "with no enlargement."))
+            : uiText(QT_TRANSLATE_NOOP("Printypo", "For exact-size copies, set Borderless printing "
+                                                   "to Off on the copy pages.")));
     m_exactNote->setVisible(true);
     m_previewPage = std::clamp(m_previewPage, 0, chosen.pageCount() - 1);
     m_createButton->setEnabled(true);
@@ -1187,11 +1197,6 @@ bool SheetToolsDialog::buildBatchEdit(ApplyLayoutEdit *out)
     for (Page &page : generated) {
         page.frames = freeFrames(page.frames);
         page.cutGuides = guides;
-        // A copy is a fixed-size print, so a batch sheet never inherits the
-        // printer's bleed: borderless scales the content by the cover factor and
-        // would print 35 × 45 as 35.6 × 45.7 on 10 × 15 cm. Off is the exact
-        // size, which is the whole point of the tool.
-        page.borderlessOverride = BorderlessOverride::Off;
     }
 
     ApplyLayoutEdit edit;
@@ -1206,10 +1211,7 @@ bool SheetToolsDialog::buildBatchEdit(ApplyLayoutEdit *out)
         change.pageIndex = m_pageIndex;
         change.frames = generated.first().frames;
         change.cutGuides = guides;
-        change.borderlessOverride = BorderlessOverride::Off;
-        // The page is a copy sheet now: a previous layout's cells would dangle
-        // over free frames, so the replacement dissolves the layout in the same
-        // undoable step.
+        // Remove the old layout because the copies are free frames.
         change.slotList = QList<Slot>{};
         change.layoutId = QString();
         edit.pages.append(change);
@@ -1251,11 +1253,10 @@ void SheetToolsDialog::accept()
     m_edit = built;
     m_hasEdit = true;
     m_replacesCurrentPage = batch && !m_batchNew->isChecked() && !m_edit.pages.isEmpty();
-    saveSettings();
     QDialog::accept();
 }
 
-void SheetToolsDialog::saveSettings() const
+void SheetToolsDialog::rememberChoices() const
 {
     if (!settingsEnabled())
         return;
@@ -1274,9 +1275,7 @@ void SheetToolsDialog::saveSettings() const
         settings.setValue(QStringLiteral("layout/batch/gutterMm"), m_batchGutter->value());
         settings.setValue(QStringLiteral("layout/batch/marginMm"), m_batchMargin->value());
         settings.setValue(QStringLiteral("layout/batch/fill"), m_batchFill->isChecked());
-        settings.setValue(QStringLiteral("layout/batch/count"), m_batchCount->value());
-        const auto guide = static_cast<CutGuides>(m_batchGuides->currentData().toInt());
-        settings.setValue(QStringLiteral("layout/batch/guide"), cutGuidesKey(guide));
+        settings.setValue(QStringLiteral("layout/batch/count"), m_batchRequestedCount);
         settings.setValue(QStringLiteral("layout/batch/place"), m_batchNew->isChecked()
                                                                     ? QStringLiteral("new")
                                                                     : QStringLiteral("current"));

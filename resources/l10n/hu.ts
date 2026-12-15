@@ -1111,6 +1111,10 @@
             <translation>A példányok pontosan a választott méretben nyomtatódnak, nagyítás nélkül.</translation>
         </message>
         <message>
+            <source>For exact-size copies, set Borderless printing to Off on the copy pages.</source>
+            <translation>A pontos méretű másolatokhoz kapcsold ki a szegély nélküli nyomtatást a másolatokat tartalmazó oldalakon.</translation>
+        </message>
+        <message>
             <source>This printer only supports borderless printing on this paper.</source>
             <translation>Ez a nyomtató erre a papírra csak szegély nélkül tud nyomtatni.</translation>
         </message>

@@ -1118,6 +1118,10 @@
         <translation>Die Kopien werden genau in der gewählten Größe gedruckt, ohne Vergrößerung.</translation>
     </message>
     <message>
+        <source>For exact-size copies, set Borderless printing to Off on the copy pages.</source>
+        <translation>Für Kopien in der gewählten Größe schalten Sie den randlosen Druck auf den Kopierseiten aus.</translation>
+    </message>
+    <message>
         <source>This printer only supports borderless printing on this paper.</source>
         <translation>Dieser Drucker kann auf diesem Papier nur randlos drucken.</translation>
     </message>

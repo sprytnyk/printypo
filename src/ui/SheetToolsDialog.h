@@ -75,6 +75,7 @@ public:
     /// The edit the last successful accept() produced.
     ApplyLayoutEdit edit() const { return m_edit; }
     bool hasEdit() const { return m_hasEdit; }
+    void rememberChoices() const;
     /// True when the accepted edit replaces the current page's frames, which is
     /// what the window asks about before applying a batch.
     bool replacesCurrentPage() const;
@@ -106,7 +107,6 @@ private:
     void applyFeedback();
     void setCreateText();
     void announce();
-    void saveSettings() const;
 
     SheetLayout::BatchSpec batchSpec() const;
     SheetLayout::AlignSpec alignSpec() const;
@@ -159,6 +159,7 @@ private:
     QDoubleSpinBox *m_batchGutter = nullptr;
     QDoubleSpinBox *m_batchMargin = nullptr;
     QSpinBox *m_batchCount = nullptr;
+    int m_batchRequestedCount = 6;
     QCheckBox *m_batchFill = nullptr;
     QComboBox *m_batchGuides = nullptr;
     QRadioButton *m_batchCurrent = nullptr;

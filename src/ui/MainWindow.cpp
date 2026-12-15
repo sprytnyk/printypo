@@ -4551,6 +4551,8 @@ void MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
         extra.id = makeId(QStringLiteral("page"));
         extra.paper = page.paper;
         extra.landscape = page.landscape;
+        extra.borderlessOverride = page.borderlessOverride;
+        extra.cutGuides = page.cutGuides;
         extra.slotList = page.slotList;
         extra.slotStyle = page.slotStyle;
         extra.layoutId = page.layoutId;
@@ -7444,6 +7446,7 @@ void MainWindow::openBatchCopies()
         showProblem(applied.error().message);
         return;
     }
+    dialog.rememberChoices();
     // The source frame is gone after a replacement, so the selection would fall
     // back to nothing. The first copy is what the next action should act on.
     const DocumentSnapshot after = m_controller.document();
@@ -7475,8 +7478,11 @@ void MainWindow::openAlignPhotos()
     if (dialog.exec() != QDialog::Accepted || !dialog.hasEdit())
         return;
     const auto applied = applySheetEdit(dialog.edit());
-    if (!applied)
+    if (!applied) {
         showProblem(applied.error().message);
+        return;
+    }
+    dialog.rememberChoices();
 }
 
 void MainWindow::guidesChanged(int index)

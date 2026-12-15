@@ -1125,6 +1125,10 @@
         <translation>Копії буде надруковано в заданому розмірі без збільшення.</translation>
     </message>
     <message>
+        <source>For exact-size copies, set Borderless printing to Off on the copy pages.</source>
+        <translation>Щоб надрукувати копії в обраному розмірі, вимкніть друк без полів на сторінках із копіями.</translation>
+    </message>
+    <message>
         <source>This printer only supports borderless printing on this paper.</source>
         <translation>Цей принтер може друкувати на цьому папері лише без полів.</translation>
     </message>

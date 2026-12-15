@@ -369,13 +369,7 @@ Result<QList<Frame>> batchFrames(const Frame &source, const BatchGrid &grid)
 
 Result<QList<Page>> batchPages(const Page &targetPage, const BatchSpec &spec, const Frame &source)
 {
-    return batchPages(targetPage.paper, targetPage.landscape, spec, source);
-}
-
-Result<QList<Page>> batchPages(const PaperSpec &paper, bool landscape, const BatchSpec &spec,
-                               const Frame &source)
-{
-    const auto grid = batchGrid(paper, landscape, spec);
+    const auto grid = batchGrid(targetPage, spec);
     if (!grid)
         return grid.error();
     const auto frames = batchPageFrames(source, grid.value());
@@ -387,14 +381,22 @@ Result<QList<Page>> batchPages(const PaperSpec &paper, bool landscape, const Bat
     for (const QList<Frame> &pageFrames : frames.value()) {
         Page page;
         page.id = makeId(QStringLiteral("page"));
-        page.paper = paper;
-        page.landscape = landscape;
+        page.paper = targetPage.paper;
+        page.landscape = targetPage.landscape;
         page.frames = pageFrames;
-        page.cutGuides = CutGuides::None;
-        page.borderlessOverride = BorderlessOverride::Off;
+        page.borderlessOverride = targetPage.borderlessOverride;
         pages.append(page);
     }
     return pages;
+}
+
+Result<QList<Page>> batchPages(const PaperSpec &paper, bool landscape, const BatchSpec &spec,
+                               const Frame &source)
+{
+    Page targetPage;
+    targetPage.paper = paper;
+    targetPage.landscape = landscape;
+    return batchPages(targetPage, spec, source);
 }
 
 namespace {

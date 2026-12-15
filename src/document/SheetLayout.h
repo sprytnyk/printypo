@@ -187,11 +187,8 @@ Result<QList<Frame>> batchFrames(const Frame &source, const BatchGrid &grid);
 /// produces. The dialog uses this instead of slicing the flat list itself.
 Result<QList<QList<Frame>>> batchPageFrames(const Frame &source, const BatchGrid &grid);
 
-/// Complete pages for the batch: the paper and orientation of the target sheet,
-/// fresh page ids, one frame list per sheet, no cut guides, and borderless
-/// pinned to Off so the batch changes neither. The caller inserts the result as
-/// new pages or takes the first page's frames for the current sheet; it never
-/// has to build a Page itself.
+/// Use the target's paper, orientation, and borderless setting for the new pages.
+/// Cut guides default to off.
 Result<QList<Page>> batchPages(const Page &targetPage, const BatchSpec &spec, const Frame &source);
 Result<QList<Page>> batchPages(const PaperSpec &paper, bool landscape, const BatchSpec &spec,
                                const Frame &source);

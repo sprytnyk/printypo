@@ -1118,6 +1118,10 @@
         <translation>Les copies s&apos;impriment exactement à la taille choisie, sans agrandissement.</translation>
     </message>
     <message>
+        <source>For exact-size copies, set Borderless printing to Off on the copy pages.</source>
+        <translation>Pour imprimer les copies au format choisi, désactivez l’impression sans bordure sur les pages de copies.</translation>
+    </message>
+    <message>
         <source>This printer only supports borderless printing on this paper.</source>
         <translation>Cette imprimante ne peut imprimer que sans bordure sur ce papier.</translation>
     </message>
