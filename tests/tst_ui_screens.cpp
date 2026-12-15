@@ -1,5 +1,6 @@
 #include "AboutDialog.h"
 #include "Document.h"
+#include "LayoutEngine.h"
 #include "MainWindow.h"
 #include "ProjectStore.h"
 #include "SlotGeometry.h"
@@ -8,7 +9,9 @@
 
 #include <QAbstractButton>
 #include <QAbstractItemView>
+#include <QClipboard>
 #include <QComboBox>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QImage>
@@ -212,8 +215,9 @@ void TestUiScreens::captureDiagnostics()
 {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
+    const QSize sourceSize(3200, 2000);
     const QString path = makePhoto(directory.path(), QStringLiteral("diagnostics-photo.png"),
-                                   QColor(70, 130, 170), QSize(900, 600));
+                                   QColor(70, 130, 170), sourceSize);
     QVERIFY(QFileInfo::exists(path));
 
     MainWindow window;
@@ -221,6 +225,17 @@ void TestUiScreens::captureDiagnostics()
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, QStringList{path})));
     QVERIFY(window.waitForPreview(15000));
+    const Frame frame = window.document().pages.first().frames.first();
+    const QSize previewSize = window.previewImagesForTest().value(frame.id).size();
+    QVERIFY(!previewSize.isEmpty() && previewSize.width() < sourceSize.width());
+    const QString ppi = QString::number(LayoutEngine::effectivePpi(frame, sourceSize), 'f', 1);
+    auto *quality = window.findChild<QComboBox *>(QStringLiteral("qualityCombo"));
+    QVERIFY(quality);
+    quality->setCurrentIndex(quality->findText(QStringLiteral("Draft")));
+    QVERIFY(QMetaObject::invokeMethod(&window, "printNow"));
+    quality->setCurrentIndex(quality->findText(QStringLiteral("Normal")));
+    QString report;
+    QString copied;
     bool captured = false;
     bool highlighted = false;
     QTimer::singleShot(30, &window, [&] {
@@ -228,13 +243,31 @@ void TestUiScreens::captureDiagnostics()
         if (!dialog)
             return;
         auto *output = dialog->findChild<QPlainTextEdit *>(QStringLiteral("diagnosticsOutput"));
-        if (output && output->toPlainText().contains(QStringLiteral("effective ppi"))) {
+        auto *buttons = dialog->findChild<QDialogButtonBox *>();
+        if (output && buttons) {
+            report = output->toPlainText();
+            for (QAbstractButton *button : buttons->buttons()) {
+                if (buttons->buttonRole(button) == QDialogButtonBox::ActionRole) {
+                    button->click();
+                    copied = QApplication::clipboard()->text();
+                }
+            }
             highlighted = !output->document()->firstBlock().layout()->formats().isEmpty();
             captured = dialog->grab().save(evidenceDir() + QStringLiteral("/ui-diagnostics.png"));
         }
         dialog->reject();
     });
     QVERIFY(QMetaObject::invokeMethod(&window, "showDiagnostics", Qt::DirectConnection));
+    QVERIFY2(report.contains(QStringLiteral("source pixels  3200 x 2000")), qPrintable(report));
+    QVERIFY(report.contains(QStringLiteral("effective ppi  ") + ppi + QLatin1Char('\n')));
+    QCOMPARE(copied, report);
+    QVERIFY(!copied.contains(path));
+    QVERIFY(copied.contains(QStringLiteral("Printypo ") + AboutDialog::versionString()));
+    const QStringList sections = copied.split(QStringLiteral("Last print attempt this session\n"));
+    QCOMPARE(sections.size(), 2);
+    QVERIFY(sections.first().contains(QStringLiteral("  quality  Normal\n")));
+    QVERIFY(sections.last().contains(QStringLiteral("  quality  Draft\n")));
+    QVERIFY(sections.last().contains(QStringLiteral("  result  Choose a printer.\n")));
     QVERIFY(highlighted);
     QVERIFY(captured);
 }
