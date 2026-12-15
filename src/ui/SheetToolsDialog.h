@@ -15,6 +15,7 @@
 class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
+class QHBoxLayout;
 class QLabel;
 class QPainter;
 class QPushButton;
@@ -103,9 +104,9 @@ public:
     bool lastSheetNoteVisibleForTest() const;
 
 private:
-    void buildBatchForm(QWidget *page, QVBoxLayout *v);
+    void buildBatchForm(QWidget *page, QVBoxLayout *column);
     void buildAlignForm(QWidget *page, QVBoxLayout *v);
-    void buildFeedback();
+    QWidget *buildFeedback(QHBoxLayout *previewHeading);
     void updateBatch();
     void updateAlign();
     void updatePreview();
@@ -149,9 +150,6 @@ private:
     QLabel *m_caption = nullptr;
     QPushButton *m_createButton = nullptr;
 
-    // Feedback lives outside the scroll area, so a warning, the sheet count,
-    // the page indicator and Create are visible without scrolling.
-    QWidget *m_feedback = nullptr;
     QLabel *m_summary = nullptr;
     QLabel *m_warning = nullptr;
     QLabel *m_note = nullptr;
@@ -164,7 +162,6 @@ private:
     QComboBox *m_batchPreset = nullptr;
     QDoubleSpinBox *m_batchWidthCm = nullptr;
     QDoubleSpinBox *m_batchHeightCm = nullptr;
-    QPushButton *m_batchSwap = nullptr;
     QDoubleSpinBox *m_batchGutter = nullptr;
     QDoubleSpinBox *m_batchMargin = nullptr;
     QSpinBox *m_batchCount = nullptr;
@@ -174,7 +171,6 @@ private:
     QRadioButton *m_batchCurrent = nullptr;
     QRadioButton *m_batchNew = nullptr;
     QLabel *m_batchPlaceNote = nullptr;
-    QLabel *m_batchGuideHint = nullptr;
 
     // Arrange form.
     QRadioButton *m_alignGridMode = nullptr;

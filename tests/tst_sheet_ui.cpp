@@ -1901,12 +1901,13 @@ void TestSheetUi::guideHintsFollowTheSelection()
     SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, document, 0,
                             document.pages.at(0).frames.at(0), previewsFor(document));
     auto *batchGuides = dialog.findChild<QComboBox *>(QStringLiteral("batchGuides"));
-    auto *batchHint = dialog.findChild<QLabel *>(QStringLiteral("batchGuideHint"));
-    QVERIFY(batchGuides && batchHint);
+    QVERIFY(batchGuides);
     QCOMPARE(batchGuides->count(), 2);
+    QVERIFY(batchGuides->toolTip().isEmpty());
     batchGuides->setCurrentIndex(batchGuides->findData(int(CutGuides::Print)));
-    QVERIFY2(batchHint->text().contains(QStringLiteral("asks for confirmation")),
-             qPrintable(batchHint->text()));
+    QVERIFY2(batchGuides->toolTip().contains(QStringLiteral("asks for confirmation")),
+             qPrintable(batchGuides->toolTip()));
+    QCOMPARE(batchGuides->accessibleDescription(), batchGuides->toolTip());
 }
 
 void TestSheetUi::borderlessOverridePinsExactCopySize()
@@ -2106,29 +2107,60 @@ void TestSheetUi::captureSheetToolDialogs()
     windowGuides->setCurrentIndex(windowGuides->findData(int(CutGuides::None)));
     QTest::qWait(100);
 
-    // Duplicate dialog with the feedback line and Create in view.
     SheetToolsDialog batch(SheetToolsDialog::Mode::Batch, document, 0, source,
                            window.previewImagesForTest(), true, &window);
-    batch.resize(1020, 720);
+    const QSize compactSize(760, 560);
+    batch.resize(compactSize);
     batch.show();
     QTest::qWait(200);
+    QCOMPARE(batch.size(), compactSize);
+    QVERIFY(!batch.findChild<QScrollArea *>());
+    const auto fitsInside = [&batch](const QWidget *widget) {
+        return widget && widget->isVisibleTo(&batch) &&
+               batch.rect().contains(QRect(widget->mapTo(&batch, QPoint()), widget->size()));
+    };
+    auto *batchGuides = batch.findChild<QComboBox *>(QStringLiteral("batchGuides"));
+    QVERIFY(fitsInside(batchGuides));
+    QVERIFY(fitsInside(batch.findChild<QPushButton *>(QStringLiteral("sheetCreateButton"))));
+    auto *preview = batch.findChild<SheetPreview *>();
+    QVERIFY(fitsInside(preview));
+    const QRect previewGeometry = preview->geometry();
+
     QVERIFY(batch.grab().save(evidenceDir() + QStringLiteral("/sheet-batch-dialog.png")));
 
-    // A multi-sheet batch on its last sheet: the page indicator, the last-sheet
-    // note and the Create label all name the count.
+    // Adding and switching sheets should leave the preview in place.
     auto *fill = batch.findChild<QCheckBox *>(QStringLiteral("batchFill"));
     auto *count = batch.findChild<QSpinBox *>(QStringLiteral("batchCount"));
     auto *next = batch.findChild<QPushButton *>(QStringLiteral("sheetNextPage"));
     auto *pageLabel = batch.findChild<QLabel *>(QStringLiteral("sheetPageLabel"));
     QVERIFY(fill && count && next && pageLabel);
     fill->setChecked(false);
+    count->setValue(31);
+    QCoreApplication::processEvents();
+    QCOMPARE(pageLabel->text(), QStringLiteral("1/2 sheet"));
+    QVERIFY(next->isVisible());
+    QCOMPARE(preview->geometry(), previewGeometry);
+
     count->setValue(100);
     while (next->isEnabled())
         next->click();
     QVERIFY2(pageLabel->text().endsWith(QStringLiteral("4/4 sheet")),
              qPrintable(pageLabel->text()));
     QTest::qWait(150);
+    QCOMPARE(batch.size(), compactSize);
+    QCOMPARE(preview->geometry(), previewGeometry);
+    QVERIFY(fitsInside(batch.findChild<QLabel *>(QStringLiteral("sheetLastSheetNote"))));
+    QVERIFY(fitsInside(next));
     QVERIFY(batch.grab().save(evidenceDir() + QStringLiteral("/sheet-batch-last-sheet.png")));
+
+    batchGuides->setCurrentIndex(batchGuides->findData(int(CutGuides::Print)));
+    QCoreApplication::processEvents();
+    for (const char *name : {"sheetWarning", "sheetExactSizeNote"}) {
+        auto *label = batch.findChild<QLabel *>(QString::fromLatin1(name));
+        QVERIFY2(fitsInside(label), name);
+        QVERIFY2(label->height() >= label->heightForWidth(label->width()), name);
+    }
+    batchGuides->setCurrentIndex(batchGuides->findData(int(CutGuides::None)));
 
     // Align in grid mode on the three-photo page, before the batch replaces it.
     SheetToolsDialog align(SheetToolsDialog::Mode::Align, window.document(),
@@ -2169,6 +2201,9 @@ void TestSheetUi::captureSheetToolDialogs()
 
     // Apply the batch and show the canvas with the copies on it.
     count->setValue(20);
+    QCoreApplication::processEvents();
+    QVERIFY(next->isHidden());
+    QCOMPARE(preview->geometry(), previewGeometry);
     batch.accept();
     QVERIFY(batch.hasEdit());
     const auto applied = window.applySheetEdit(batch.edit());
@@ -2177,10 +2212,7 @@ void TestSheetUi::captureSheetToolDialogs()
     QTest::qWait(300);
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/sheet-batch-applied.png")));
 
-    // Large font: the settings scroll, but the feedback line and Create stay in
-    // the dialog, so the action is never pressed blind. The application font is
-    // raised for the lifetime of this capture, which is what a user with a
-    // larger system font sees.
+    // Raise the application font to check the settings and feedback still fit.
     const QFont previousFont = QApplication::font();
     QFont largeFont = previousFont;
     largeFont.setPointSizeF(previousFont.pointSizeF() + 5.0);

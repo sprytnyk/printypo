@@ -13,7 +13,6 @@
 #include <QFileInfo>
 #include <QFontMetrics>
 #include <QFormLayout>
-#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
@@ -84,11 +83,10 @@ void paintMeasure(QPainter &painter, QPointF start, QPointF end, QPointF tickOff
         painter.drawLine(end - tickOffset, end + tickOffset);
 }
 
-QString legendEntry(const QColor &colour, const QString &label, const QString &value)
+QString legendEntry(const QColor &colour, const QString &label)
 {
-    return QStringLiteral("<span style=\"color: %1\">&#9632;</span>&nbsp;%2&nbsp;"
-                          "<b>%3</b>")
-        .arg(colour.name(), label.toHtmlEscaped(), value.toHtmlEscaped());
+    return QStringLiteral("<span style=\"color: %1\">&#9632;</span>&nbsp;%2")
+        .arg(colour.name(), label.toHtmlEscaped());
 }
 
 } // namespace
@@ -267,35 +265,42 @@ SheetToolsDialog::SheetToolsDialog(Mode mode, DocumentSnapshot document, int pag
     setWindowTitle(mode == Mode::Batch
                        ? uiText(QT_TRANSLATE_NOOP("Printypo", "Print multiple copies"))
                        : uiText(QT_TRANSLATE_NOOP("Printypo", "Arrange photos")));
-    // The settings scroll on their own so the feedback and action stay in view.
-    setMinimumSize(760, 560);
-    resize(1020, 720);
+    setMinimumSize(760, mode == Mode::Batch ? 500 : 560);
+    resize(mode == Mode::Batch ? QSize(900, 560) : QSize(1020, 720));
 
     auto *outer = new QVBoxLayout(this);
     auto *body = new QHBoxLayout;
     body->setSpacing(16);
 
-    auto *scroll = new QScrollArea(this);
-    scroll->setObjectName(QStringLiteral("sheetToolsScroll"));
-    scroll->setWidgetResizable(true);
-    scroll->setFrameShape(QFrame::NoFrame);
-    auto *page = new QWidget(scroll);
+    auto *page = new QWidget(this);
     page->setObjectName(QStringLiteral("sheetToolsPanel"));
     auto *form = new QVBoxLayout(page);
-    form->setContentsMargins(4, 8, 4, 8);
-    scroll->setWidget(page);
-    body->addWidget(scroll, 1);
+    if (mode == Mode::Batch) {
+        form->setContentsMargins(0, 0, 0, 0);
+        body->addWidget(page, 1);
+    } else {
+        auto *scroll = new QScrollArea(this);
+        scroll->setObjectName(QStringLiteral("sheetToolsScroll"));
+        scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);
+        form->setContentsMargins(4, 8, 4, 8);
+        scroll->setWidget(page);
+        body->addWidget(scroll, 1);
+    }
 
     auto *previewColumn = new QVBoxLayout;
+    auto *previewHeading = new QHBoxLayout;
     auto *previewTitle = new QLabel(uiText(QT_TRANSLATE_NOOP("Printypo", "Preview")), this);
     QFont titleFont = previewTitle->font();
     titleFont.setWeight(QFont::DemiBold);
     previewTitle->setFont(titleFont);
-    previewColumn->addWidget(previewTitle);
+    previewHeading->addWidget(previewTitle, 1);
+    previewColumn->addLayout(previewHeading);
     m_preview = new SheetPreview(this);
     m_preview->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Preview")));
     previewColumn->addWidget(m_preview, 1);
     if (mode == Mode::Batch) {
+        m_preview->setMinimumHeight(240);
         m_previewLegend = new QLabel(this);
         m_previewLegend->setObjectName(QStringLiteral("previewLegend"));
         m_previewLegend->setTextFormat(Qt::RichText);
@@ -306,11 +311,16 @@ SheetToolsDialog::SheetToolsDialog(Mode mode, DocumentSnapshot document, int pag
     m_caption->setObjectName(QStringLiteral("previewCaption"));
     m_caption->setWordWrap(true);
     m_caption->setProperty("secondary", true);
-    previewColumn->addWidget(m_caption);
+    if (mode == Mode::Align)
+        previewColumn->addWidget(m_caption);
 
     body->addLayout(previewColumn, 1);
     outer->addLayout(body, 1);
-    buildFeedback();
+    QWidget *feedback = buildFeedback(previewHeading);
+    if (mode == Mode::Batch)
+        outer->addWidget(m_warning);
+    else
+        outer->addWidget(feedback);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
     m_createButton = buttons->addButton(QString(), QDialogButtonBox::AcceptRole);
@@ -323,6 +333,7 @@ SheetToolsDialog::SheetToolsDialog(Mode mode, DocumentSnapshot document, int pag
     connect(m_createButton, &QPushButton::clicked, this, &SheetToolsDialog::accept);
     if (mode == Mode::Batch) {
         buildBatchForm(page, form);
+        form->addWidget(feedback);
         updateBatch();
     } else {
         buildAlignForm(page, form);
@@ -330,46 +341,42 @@ SheetToolsDialog::SheetToolsDialog(Mode mode, DocumentSnapshot document, int pag
     }
 }
 
-void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
+void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *column)
 {
-    auto *intro = new QLabel(
-        uiText(QT_TRANSLATE_NOOP("Printypo", "The same photo many times, in a straight grid.")),
-        page);
-    intro->setWordWrap(true);
-    v->addWidget(intro);
-
-    auto *sourceLabel = new QLabel(page);
-    sourceLabel->setObjectName(QStringLiteral("batchSourceLabel"));
-    sourceLabel->setWordWrap(true);
     if (m_source) {
+        auto *sourceLabel = new QLabel(page);
+        sourceLabel->setObjectName(QStringLiteral("batchSourceLabel"));
+        sourceLabel->setTextFormat(Qt::PlainText);
+        sourceLabel->setWordWrap(true);
         const QString name = QFileInfo(m_source->sourcePath).fileName();
         const QFontMetrics metrics(sourceLabel->font());
         sourceLabel->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "Photo: %1"))
                                  .arg(metrics.elidedText(name, Qt::ElideMiddle, 360)));
-    } else {
-        sourceLabel->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "Select a photo to duplicate.")));
+        column->addWidget(sourceLabel);
     }
-    v->addWidget(sourceLabel);
 
-    auto *placeGroup = new QGroupBox(uiText(QT_TRANSLATE_NOOP("Printypo", "Placement")), page);
-    auto *placeLayout = new QVBoxLayout(placeGroup);
+    auto *placeLayout = new QHBoxLayout;
     m_batchCurrent =
-        new QRadioButton(uiText(QT_TRANSLATE_NOOP("Printypo", "On the current page")), placeGroup);
+        new QRadioButton(uiText(QT_TRANSLATE_NOOP("Printypo", "On the current page")), page);
     m_batchCurrent->setObjectName(QStringLiteral("batchPlaceCurrent"));
-    m_batchNew = new QRadioButton(placeGroup);
+    m_batchNew = new QRadioButton(page);
     m_batchNew->setObjectName(QStringLiteral("batchPlaceNew"));
-    m_batchPlaceNote = new QLabel(placeGroup);
+    placeLayout->addWidget(m_batchCurrent);
+    placeLayout->addWidget(m_batchNew);
+    placeLayout->addStretch(1);
+    column->addLayout(placeLayout);
+
+    m_batchPlaceNote = new QLabel(page);
     m_batchPlaceNote->setObjectName(QStringLiteral("batchPlaceNote"));
     m_batchPlaceNote->setWordWrap(true);
     m_batchPlaceNote->setProperty("secondary", true);
-    placeLayout->addWidget(m_batchCurrent);
-    placeLayout->addWidget(m_batchPlaceNote);
-    placeLayout->addWidget(m_batchNew);
-    v->addWidget(placeGroup);
+    column->addWidget(m_batchPlaceNote);
+    column->addSpacing(6);
 
-    auto *sizeGroup = new QGroupBox(uiText(QT_TRANSLATE_NOOP("Printypo", "Size")), page);
-    auto *sizeForm = new QFormLayout(sizeGroup);
-    m_batchPreset = new QComboBox(sizeGroup);
+    auto *form = new QFormLayout;
+    form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
+    column->addLayout(form);
+    m_batchPreset = new QComboBox(page);
     m_batchPreset->setObjectName(QStringLiteral("batchPreset"));
     m_batchPreset->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Size")));
     for (const SheetLayout::CopyPreset &preset : SheetLayout::copyPresets()) {
@@ -377,12 +384,12 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
             QCoreApplication::translate("Printypo", preset.label.toUtf8().constData()), preset.id);
     }
     m_batchPreset->addItem(uiText(QT_TRANSLATE_NOOP("Printypo", "Custom size")), QString());
-    sizeForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Size")), m_batchPreset);
+    form->addRow(m_batchPreset->accessibleName(), m_batchPreset);
 
-    m_batchWidthCm = new QDoubleSpinBox(sizeGroup);
+    m_batchWidthCm = new QDoubleSpinBox(page);
     m_batchWidthCm->setObjectName(QStringLiteral("batchWidthCm"));
     m_batchWidthCm->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Width")));
-    m_batchHeightCm = new QDoubleSpinBox(sizeGroup);
+    m_batchHeightCm = new QDoubleSpinBox(page);
     m_batchHeightCm->setObjectName(QStringLiteral("batchHeightCm"));
     m_batchHeightCm->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Height")));
     for (QDoubleSpinBox *spin : {m_batchWidthCm, m_batchHeightCm}) {
@@ -391,83 +398,61 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
         spin->setSingleStep(0.1);
         spin->setSuffix(QStringLiteral(" cm"));
     }
-    sizeForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Width")), m_batchWidthCm);
-    sizeForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Height")), m_batchHeightCm);
-    m_batchSwap = new QPushButton(uiText(QT_TRANSLATE_NOOP("Printypo", "Swap size")), sizeGroup);
-    m_batchSwap->setObjectName(QStringLiteral("batchSwap"));
-    m_batchSwap->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Swap width and height")));
-    sizeForm->addRow(QString(), m_batchSwap);
+    form->addRow(m_batchWidthCm->accessibleName(), m_batchWidthCm);
+    auto *swapSize = new QPushButton(uiText(QT_TRANSLATE_NOOP("Printypo", "Swap size")), page);
+    swapSize->setObjectName(QStringLiteral("batchSwap"));
+    swapSize->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Swap width and height")));
+    auto *heightRow = new QHBoxLayout;
+    heightRow->addWidget(m_batchHeightCm);
+    heightRow->addWidget(swapSize);
+    heightRow->addStretch(1);
+    auto *heightLabel = new QLabel(m_batchHeightCm->accessibleName(), page);
+    heightLabel->setBuddy(m_batchHeightCm);
+    form->addRow(heightLabel, heightRow);
 
-    auto *sizeNote = new QLabel(
-        uiText(QT_TRANSLATE_NOOP(
-            "Printypo", "35 × 45 mm is the usual passport photo size. This tool only positions "
-                        "the copies; it does not check whether the photo meets the rules.")),
-        sizeGroup);
-    sizeNote->setWordWrap(true);
-    sizeNote->setProperty("secondary", true);
-    sizeForm->addRow(sizeNote);
-    v->addWidget(sizeGroup);
-
-    auto *layoutGroup = new QGroupBox(uiText(QT_TRANSLATE_NOOP("Printypo", "Layout")), page);
-    auto *layoutForm = new QFormLayout(layoutGroup);
-    m_batchGutter = new QDoubleSpinBox(layoutGroup);
+    m_batchGutter = new QDoubleSpinBox(page);
     m_batchGutter->setObjectName(QStringLiteral("batchGutter"));
     m_batchGutter->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Gap")));
     m_batchGutter->setRange(0.0, SheetLayout::kMaxGutterMm);
     m_batchGutter->setDecimals(1);
     m_batchGutter->setSingleStep(0.5);
     m_batchGutter->setSuffix(QStringLiteral(" mm"));
-    layoutForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Gap")), m_batchGutter);
+    form->addRow(m_batchGutter->accessibleName(), m_batchGutter);
 
-    m_batchMargin = new QDoubleSpinBox(layoutGroup);
+    m_batchMargin = new QDoubleSpinBox(page);
     m_batchMargin->setObjectName(QStringLiteral("batchMargin"));
     m_batchMargin->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Minimum margin")));
     m_batchMargin->setRange(SheetLayout::kMinMarginMm, SheetLayout::kMaxMarginMm);
     m_batchMargin->setDecimals(1);
     m_batchMargin->setSingleStep(0.5);
     m_batchMargin->setSuffix(QStringLiteral(" mm"));
-    layoutForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Minimum margin")), m_batchMargin);
-
-    auto *marginHint = new QLabel(
+    const QString marginHint =
         uiText(QT_TRANSLATE_NOOP("Printypo", "The shaded area shows the minimum margin. "
-                                             "Centering the copies can leave wider margins.")),
-        layoutGroup);
-    marginHint->setWordWrap(true);
-    marginHint->setProperty("secondary", true);
-    layoutForm->addRow(marginHint);
+                                             "Centering the copies can leave wider margins."));
+    m_batchMargin->setToolTip(marginHint);
+    m_batchMargin->setAccessibleDescription(marginHint);
+    form->addRow(m_batchMargin->accessibleName(), m_batchMargin);
 
-    auto *countRow = new QWidget(layoutGroup);
-    auto *countLayout = new QHBoxLayout(countRow);
-    countLayout->setContentsMargins(0, 0, 0, 0);
-    m_batchCount = new QSpinBox(countRow);
+    auto *countLayout = new QHBoxLayout;
+    m_batchCount = new QSpinBox(page);
     m_batchCount->setObjectName(QStringLiteral("batchCount"));
     m_batchCount->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Count")));
     m_batchCount->setRange(1, SheetLayout::maxCount());
     m_batchCount->setSuffix(QStringLiteral(" ") + uiText(QT_TRANSLATE_NOOP("Printypo", "pcs")));
-    m_batchFill = new QCheckBox(uiText(QT_TRANSLATE_NOOP("Printypo", "As many as fit")), countRow);
+    m_batchFill = new QCheckBox(uiText(QT_TRANSLATE_NOOP("Printypo", "As many as fit")), page);
     m_batchFill->setObjectName(QStringLiteral("batchFill"));
     countLayout->addWidget(m_batchCount);
     countLayout->addWidget(m_batchFill);
     countLayout->addStretch(1);
-    layoutForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Count")), countRow);
-    v->addWidget(layoutGroup);
+    form->addRow(m_batchCount->accessibleName(), countLayout);
 
-    auto *guideGroup = new QGroupBox(uiText(QT_TRANSLATE_NOOP("Printypo", "Cut guides")), page);
-    auto *guideForm = new QFormLayout(guideGroup);
-    m_batchGuides = new QComboBox(guideGroup);
+    m_batchGuides = new QComboBox(page);
     m_batchGuides->setObjectName(QStringLiteral("batchGuides"));
     m_batchGuides->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Cut guides")));
     m_batchGuides->addItem(uiText(QT_TRANSLATE_NOOP("Printypo", "None")), int(CutGuides::None));
     m_batchGuides->addItem(uiText(QT_TRANSLATE_NOOP("Printypo", "Print")), int(CutGuides::Print));
-    guideForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Cut guides")), m_batchGuides);
-    m_batchGuideHint = new QLabel(guideGroup);
-    m_batchGuideHint->setObjectName(QStringLiteral("batchGuideHint"));
-    m_batchGuideHint->setWordWrap(true);
-    m_batchGuideHint->setProperty("secondary", true);
-    guideForm->addRow(m_batchGuideHint);
-    v->addWidget(guideGroup);
-
-    v->addStretch(1);
+    form->addRow(m_batchGuides->accessibleName(), m_batchGuides);
+    column->addStretch(1);
 
     m_batchGutter->setValue(3.0);
     m_batchMargin->setValue(SheetLayout::kMinMarginMm);
@@ -498,11 +483,7 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
         if (const SheetLayout::CopyPreset *saved = SheetLayout::findCopyPreset(sizeId)) {
             m_batchWidthCm->setValue(saved->widthMm / 10.0);
             m_batchHeightCm->setValue(saved->heightMm / 10.0);
-            const QList<SheetLayout::CopyPreset> &presets = SheetLayout::copyPresets();
-            for (int i = 0; i < presets.size(); ++i) {
-                if (presets.at(i).id == saved->id)
-                    m_batchPreset->setCurrentIndex(i);
-            }
+            m_batchPreset->setCurrentIndex(m_batchPreset->findData(saved->id));
         } else {
             m_batchWidthCm->setValue(customW);
             m_batchHeightCm->setValue(customH);
@@ -549,11 +530,9 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
         }
         updateBatch();
     };
-    connect(m_batchWidthCm, &QDoubleSpinBox::valueChanged, this,
-            [sizeEdited](double) { sizeEdited(); });
-    connect(m_batchHeightCm, &QDoubleSpinBox::valueChanged, this,
-            [sizeEdited](double) { sizeEdited(); });
-    connect(m_batchSwap, &QPushButton::clicked, this, [this, sizeEdited] {
+    connect(m_batchWidthCm, &QDoubleSpinBox::valueChanged, this, sizeEdited);
+    connect(m_batchHeightCm, &QDoubleSpinBox::valueChanged, this, sizeEdited);
+    connect(swapSize, &QPushButton::clicked, this, [this, sizeEdited] {
         const QSignalBlocker blockWidth(m_batchWidthCm);
         const QSignalBlocker blockHeight(m_batchHeightCm);
         const double width = m_batchWidthCm->value();
@@ -561,8 +540,8 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
         m_batchHeightCm->setValue(width);
         sizeEdited();
     });
-    connect(m_batchGutter, &QDoubleSpinBox::valueChanged, this, [this](double) { updateBatch(); });
-    connect(m_batchMargin, &QDoubleSpinBox::valueChanged, this, [this](double) { updateBatch(); });
+    connect(m_batchGutter, &QDoubleSpinBox::valueChanged, this, &SheetToolsDialog::updateBatch);
+    connect(m_batchMargin, &QDoubleSpinBox::valueChanged, this, &SheetToolsDialog::updateBatch);
     connect(m_batchCount, &QSpinBox::valueChanged, this, [this](int count) {
         m_batchRequestedCount = count;
         updateBatch();
@@ -576,8 +555,8 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
         }
         updateBatch();
     });
-    connect(m_batchGuides, &QComboBox::currentIndexChanged, this, [this](int) { updateBatch(); });
-    connect(m_batchCurrent, &QRadioButton::toggled, this, [this](bool) { updateBatch(); });
+    connect(m_batchGuides, &QComboBox::currentIndexChanged, this, &SheetToolsDialog::updateBatch);
+    connect(m_batchCurrent, &QRadioButton::toggled, this, &SheetToolsDialog::updateBatch);
 }
 
 void SheetToolsDialog::buildAlignForm(QWidget *page, QVBoxLayout *v)
@@ -804,61 +783,66 @@ QList<Frame> SheetToolsDialog::freeFrames(const QList<Frame> &frames) const
     return result;
 }
 
-void SheetToolsDialog::buildFeedback()
+QWidget *SheetToolsDialog::buildFeedback(QHBoxLayout *previewHeading)
 {
-    m_feedback = new QWidget(this);
-    m_feedback->setObjectName(QStringLiteral("sheetFeedback"));
-    auto *feedbackLayout = new QVBoxLayout(m_feedback);
+    auto *feedback = new QWidget(this);
+    feedback->setObjectName(QStringLiteral("sheetFeedback"));
+    auto *feedbackLayout = new QVBoxLayout(feedback);
     feedbackLayout->setContentsMargins(0, 6, 0, 0);
     feedbackLayout->setSpacing(4);
 
-    auto *summaryRow = new QHBoxLayout;
-    m_summary = new QLabel(m_feedback);
+    m_summary = new QLabel(feedback);
     m_summary->setObjectName(QStringLiteral("sheetSummary"));
     m_summary->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Summary")));
     m_summary->setWordWrap(true);
     QFont summaryFont = m_summary->font();
     summaryFont.setWeight(QFont::DemiBold);
     m_summary->setFont(summaryFont);
-    summaryRow->addWidget(m_summary, 1);
+    feedbackLayout->addWidget(m_summary);
+    if (m_mode == Mode::Batch)
+        feedbackLayout->addWidget(m_caption);
 
-    m_prevPage = new QPushButton(QStringLiteral("‹"), m_feedback);
+    m_prevPage = new QPushButton(QStringLiteral("‹"), this);
     m_prevPage->setObjectName(QStringLiteral("sheetPrevPage"));
     m_prevPage->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Previous sheet")));
     m_prevPage->setFixedWidth(30);
-    summaryRow->addWidget(m_prevPage);
-    m_pageLabel = new QLabel(m_feedback);
+    previewHeading->addWidget(m_prevPage);
+    m_pageLabel = new QLabel(this);
     m_pageLabel->setObjectName(QStringLiteral("sheetPageLabel"));
-    summaryRow->addWidget(m_pageLabel);
-    m_nextPage = new QPushButton(QStringLiteral("›"), m_feedback);
+    previewHeading->addWidget(m_pageLabel);
+    m_nextPage = new QPushButton(QStringLiteral("›"), this);
     m_nextPage->setObjectName(QStringLiteral("sheetNextPage"));
     m_nextPage->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Next sheet")));
     m_nextPage->setFixedWidth(30);
-    summaryRow->addWidget(m_nextPage);
-    feedbackLayout->addLayout(summaryRow);
+    previewHeading->addWidget(m_nextPage);
+    if (m_mode == Mode::Batch) {
+        // The heading stays the same height when navigation appears.
+        QSizePolicy policy = m_prevPage->sizePolicy();
+        policy.setRetainSizeWhenHidden(true);
+        m_prevPage->setSizePolicy(policy);
+    }
 
-    m_warning = new QLabel(m_feedback);
+    m_warning = new QLabel(this);
     m_warning->setObjectName(QStringLiteral("sheetWarning"));
     m_warning->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Warning")));
     m_warning->setWordWrap(true);
     m_warning->setProperty("warning", true);
     m_warning->setVisible(false);
-    feedbackLayout->addWidget(m_warning);
+    if (m_mode == Mode::Align)
+        feedbackLayout->addWidget(m_warning);
 
-    m_note = new QLabel(m_feedback);
+    m_note = new QLabel(feedback);
     m_note->setObjectName(QStringLiteral("sheetLastSheetNote"));
     m_note->setWordWrap(true);
     m_note->setProperty("secondary", true);
     m_note->setVisible(false);
     feedbackLayout->addWidget(m_note);
 
-    m_exactNote = new QLabel(m_feedback);
+    m_exactNote = new QLabel(feedback);
     m_exactNote->setObjectName(QStringLiteral("sheetExactSizeNote"));
     m_exactNote->setWordWrap(true);
     m_exactNote->setProperty("secondary", true);
     feedbackLayout->addWidget(m_exactNote);
-
-    layout()->addWidget(m_feedback);
 
     connect(m_prevPage, &QPushButton::clicked, this, [this] {
         if (!m_batchGrid)
@@ -876,6 +860,7 @@ void SheetToolsDialog::buildFeedback()
         updatePreview();
         announce();
     });
+    return feedback;
 }
 
 void SheetToolsDialog::applyFeedback()
@@ -933,11 +918,10 @@ void SheetToolsDialog::updateBatch()
     const auto refuse = [this](const QString &message) {
         m_summaryText = message;
         m_warningText.clear();
+        m_batchPlaceNote->hide();
         m_note->clear();
         m_note->setVisible(false);
-        m_prevPage->setVisible(false);
-        m_nextPage->setVisible(false);
-        m_pageLabel->setVisible(false);
+        updatePageNavigation();
         m_exactNote->setVisible(false);
         m_createButton->setEnabled(false);
         applyFeedback();
@@ -947,15 +931,14 @@ void SheetToolsDialog::updateBatch()
     };
 
     const auto guideChoice = static_cast<CutGuides>(m_batchGuides->currentData().toInt());
-    if (m_batchGuideHint) {
-        m_batchGuideHint->setText(
-            guideChoice == CutGuides::Print
-                ? uiText(QT_TRANSLATE_NOOP("Printypo",
-                                           "It also appears on the print; the cut runs along the "
-                                           "line's centre, and printing asks for confirmation."))
-                : uiText(QT_TRANSLATE_NOOP("Printypo",
-                                           "There is no cut guide on screen or on the print.")));
-    }
+    const QString guideHint =
+        guideChoice == CutGuides::Print
+            ? uiText(QT_TRANSLATE_NOOP("Printypo",
+                                       "It also appears on the print; the cut runs along the "
+                                       "line's centre, and printing asks for confirmation."))
+            : QString();
+    m_batchGuides->setToolTip(guideHint);
+    m_batchGuides->setAccessibleDescription(guideHint);
 
     if (m_pageIndex < 0 || m_pageIndex >= m_document.pages.size() || !m_source) {
         refuse(m_source ? uiText(QT_TRANSLATE_NOOP("Printypo", "Invalid paper size."))
@@ -1036,13 +1019,12 @@ void SheetToolsDialog::updateBatch()
     }
     m_warningText = warnings.join(QLatin1Char('\n'));
 
-    if (!m_batchNew->isChecked() && !page.frames.isEmpty()) {
-        const int replacedPhotos = static_cast<int>(page.frames.size());
-        m_batchPlaceNote->setText(
-            uiText(QT_TRANSLATE_N_NOOP("Printypo", "Replaces %n photo"), replacedPhotos));
-    } else {
-        m_batchPlaceNote->clear();
+    const bool replacesPhotos = m_batchCurrent->isChecked() && !page.frames.isEmpty();
+    if (replacesPhotos) {
+        m_batchPlaceNote->setText(uiText(QT_TRANSLATE_N_NOOP("Printypo", "Replaces %n photo"),
+                                         static_cast<int>(page.frames.size())));
     }
+    m_batchPlaceNote->setVisible(replacesPhotos);
 
     m_note->setText(
         chosen.pageCount() > 1
@@ -1080,9 +1062,7 @@ void SheetToolsDialog::updateAlign()
         m_warningText.clear();
         m_note->clear();
         m_note->setVisible(false);
-        m_prevPage->setVisible(false);
-        m_nextPage->setVisible(false);
-        m_pageLabel->setVisible(false);
+        updatePageNavigation();
         m_exactNote->setVisible(false);
         m_createButton->setEnabled(false);
         applyFeedback();
@@ -1191,9 +1171,7 @@ void SheetToolsDialog::updateAlign()
     m_note->clear();
     m_note->setVisible(false);
     m_exactNote->setVisible(false);
-    m_prevPage->setVisible(false);
-    m_nextPage->setVisible(false);
-    m_pageLabel->setVisible(false);
+    updatePageNavigation();
     m_createButton->setEnabled(true);
     applyFeedback();
     updateActionLabels();
@@ -1253,18 +1231,13 @@ void SheetToolsDialog::updatePreview()
 void SheetToolsDialog::updateBatchPreviewText(const SheetLayout::BatchGrid &grid,
                                               const QList<QRectF> &cells, CutGuides guides)
 {
-    const QString size =
-        QStringLiteral("%1 × %2 mm").arg(mmText(grid.copyWidthMm), mmText(grid.copyHeightMm));
     QStringList legend = {
-        legendEntry(copySizeInk, m_batchPreset->accessibleName(), size),
-        legendEntry(copyGapInk, m_batchGutter->accessibleName(),
-                    mmText(grid.gutterMm) + QStringLiteral(" mm")),
-        legendEntry(copyMarginInk, m_batchMargin->accessibleName(),
-                    mmText(grid.marginMm) + QStringLiteral(" mm")),
+        legendEntry(copySizeInk, m_batchPreset->accessibleName()),
+        legendEntry(copyGapInk, m_batchGutter->accessibleName()),
+        legendEntry(copyMarginInk, m_batchMargin->accessibleName()),
     };
     if (guides == CutGuides::Print) {
-        legend.append(legendEntry(cutGuideInk, m_batchGuides->accessibleName(),
-                                  m_batchGuides->currentText()));
+        legend.append(legendEntry(cutGuideInk, m_batchGuides->accessibleName()));
     }
     m_previewLegend->setText(legend.join(QStringLiteral("&nbsp;&nbsp; ")));
     m_previewLegend->show();
@@ -1293,8 +1266,7 @@ void SheetToolsDialog::updateBatchPreviewText(const SheetLayout::BatchGrid &grid
                 .arg(left, right, top, bottom);
     }
     m_caption->setText(destination + QStringLiteral(" · ") + photoCountText + QLatin1Char('\n') +
-                       margins + QLatin1Char('\n') +
-                       uiText(QT_TRANSLATE_NOOP("Printypo", "The preview is approximate")));
+                       margins);
 }
 
 void SheetToolsDialog::updateActionLabels()
