@@ -378,11 +378,15 @@ QListWidget::item:selected { background: @selected; color: @text; }
 QListWidget#pageList { background: transparent; color: @secondary; }
 QListWidget#pageList::item { color: @secondary; border-radius: 8px; }
 QListWidget#pageList::item:selected { background: @selected; color: @accent; font-weight: 600; }
-QWidget#printBar QScrollBar:horizontal { height: 8px; margin: 0; background: @border; border-radius: 4px; }
-QWidget#printBar QScrollBar::handle:horizontal { min-width: 24px; background: @secondary; border-radius: 4px; }
-QWidget#printBar QScrollBar::handle:horizontal:hover { background: @accent; }
-QWidget#printBar QScrollBar::add-line:horizontal, QWidget#printBar QScrollBar::sub-line:horizontal { width: 0; }
-QWidget#printBar QScrollBar::add-page:horizontal, QWidget#printBar QScrollBar::sub-page:horizontal { background: transparent; }
+QAbstractScrollArea[compactScrollBars="true"] QScrollBar { margin: 0; background: @border; border-radius: 4px; }
+QAbstractScrollArea[compactScrollBars="true"] QScrollBar:horizontal { height: 8px; }
+QAbstractScrollArea[compactScrollBars="true"] QScrollBar:vertical { width: 8px; }
+QAbstractScrollArea[compactScrollBars="true"] QScrollBar::handle { background: @secondary; border-radius: 4px; }
+QAbstractScrollArea[compactScrollBars="true"] QScrollBar::handle:horizontal { min-width: 24px; }
+QAbstractScrollArea[compactScrollBars="true"] QScrollBar::handle:vertical { min-height: 24px; }
+QAbstractScrollArea[compactScrollBars="true"] QScrollBar::handle:hover { background: @accent; }
+QAbstractScrollArea[compactScrollBars="true"] QScrollBar::add-line, QAbstractScrollArea[compactScrollBars="true"] QScrollBar::sub-line { width: 0; height: 0; }
+QAbstractScrollArea[compactScrollBars="true"] QScrollBar::add-page, QAbstractScrollArea[compactScrollBars="true"] QScrollBar::sub-page { background: transparent; }
 QSlider::groove:horizontal { height: 4px; background: @border; border-radius: 2px; }
 QSlider::handle:horizontal { width: 16px; height: 16px; margin: -6px 0; border-radius: 8px; background: #ffffff; border: 1px solid @border; }
 QSlider::groove:horizontal:disabled { background: @border; }
@@ -677,6 +681,7 @@ protected:
 
 PhotoListWidget::PhotoListWidget(QWidget *parent) : QListWidget(parent)
 {
+    setProperty("compactScrollBars", true);
     setViewMode(QListView::IconMode);
     setFlow(QListView::LeftToRight);
     setWrapping(true);
@@ -7101,14 +7106,16 @@ void MainWindow::showDiagnostics()
     dialog.setWindowTitle(QCoreApplication::translate("Printypo", "Diagnostics"));
     dialog.resize(680, 430);
     auto *layout = new QVBoxLayout(&dialog);
-    auto *edit = new QPlainTextEdit(&dialog);
+    // Mark the editor before it inherits the dialog stylesheet.
+    auto *edit = new QPlainTextEdit;
     edit->setObjectName(QStringLiteral("diagnosticsOutput"));
+    edit->setProperty("compactScrollBars", true);
+    layout->addWidget(edit);
     edit->setAccessibleName(dialog.windowTitle());
     edit->setReadOnly(true);
     edit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     edit->setPlainText(text);
     new DiagnosticsHighlighter(edit->document(), themeColors());
-    layout->addWidget(edit);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
     auto *copy = buttons->addButton(QCoreApplication::translate("Printypo", "Copy"),

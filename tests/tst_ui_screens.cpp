@@ -239,6 +239,7 @@ void TestUiScreens::captureDiagnostics()
     QString copied;
     bool captured = false;
     bool highlighted = false;
+    int scrollbarWidth = 0;
     QTimer::singleShot(30, &window, [&] {
         auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
         if (!dialog)
@@ -254,6 +255,8 @@ void TestUiScreens::captureDiagnostics()
                 }
             }
             highlighted = !output->document()->firstBlock().layout()->formats().isEmpty();
+            if (output->verticalScrollBar()->isVisible())
+                scrollbarWidth = output->verticalScrollBar()->width();
             captured = dialog->grab().save(evidenceDir() + QStringLiteral("/ui-diagnostics.png"));
         }
         dialog->reject();
@@ -270,6 +273,7 @@ void TestUiScreens::captureDiagnostics()
     QVERIFY(sections.last().contains(QStringLiteral("  quality  Draft\n")));
     QVERIFY(sections.last().contains(QStringLiteral("  result  Choose a printer.\n")));
     QVERIFY(highlighted);
+    QCOMPARE(scrollbarWidth, 8);
     QVERIFY(captured);
 }
 

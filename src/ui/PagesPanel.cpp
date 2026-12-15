@@ -40,6 +40,7 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
 
     m_list = new QListWidget(this);
     m_list->setObjectName(QStringLiteral("pageList"));
+    m_list->setProperty("compactScrollBars", true);
     m_list->setFlow(QListView::LeftToRight);
     m_list->setWrapping(false);
     m_list->setFixedHeight(kPageStripHeight);
@@ -55,6 +56,7 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
 
     auto *actionsScroll = new PageActionsScrollArea(this);
     actionsScroll->setObjectName(QStringLiteral("pageActionsScroll"));
+    actionsScroll->setProperty("compactScrollBars", true);
     actionsScroll->setFrameShape(QFrame::NoFrame);
     actionsScroll->setFixedHeight(kPageStripHeight);
     actionsScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
