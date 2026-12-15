@@ -1059,10 +1059,6 @@
         <translation>Nessuno</translation>
     </message>
     <message>
-        <source>On screen</source>
-        <translation>A schermo</translation>
-    </message>
-    <message>
         <source>Photos stay in their current order.</source>
         <translation>Le foto mantengono il loro ordine.</translation>
     </message>
@@ -1112,10 +1108,6 @@
     <message>
         <source>It also appears on the print; the cut runs along the line's centre, and printing asks for confirmation.</source>
         <translation>Compare anche sulla stampa; il taglio passa al centro della linea e prima di stampare viene chiesta conferma.</translation>
-    </message>
-    <message>
-        <source>It is visible on screen only and does not reach the print.</source>
-        <translation>È visibile solo a schermo e non arriva alla stampa.</translation>
     </message>
     <message>
         <source>There is no cut guide on screen or on the print.</source>

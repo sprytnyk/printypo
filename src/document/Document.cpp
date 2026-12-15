@@ -145,8 +145,6 @@ QSizeF pageSizeMm(const Page &page)
 QString cutGuidesKey(CutGuides value)
 {
     switch (value) {
-    case CutGuides::Screen:
-        return QStringLiteral("screen");
     case CutGuides::Print:
         return QStringLiteral("print");
     case CutGuides::None:
@@ -159,8 +157,6 @@ CutGuides cutGuidesFromKey(const QString &key)
 {
     // A strict whitelist: any other spelling, including an empty missing key,
     // is the safe default rather than a guess at what the author meant.
-    if (key == QLatin1String("screen"))
-        return CutGuides::Screen;
     if (key == QLatin1String("print"))
         return CutGuides::Print;
     return CutGuides::None;

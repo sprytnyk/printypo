@@ -533,8 +533,7 @@ Result<QImage> PageRenderer::renderPageUsing(const DocumentSnapshot &snapshot, i
                      QCoreApplication::translate(
                          "Printypo", "We cannot prepare the page right now. Try again."));
     // The ink goes on after the conversion on purpose: writing #7F7F7F into the
-    // linear working space would print it at about 188. A screen overlay never
-    // reaches this function, so `Screen` leaves the raster untouched.
+    // linear working space would print it at about 188.
     paintCutGuideInk(srgb, page, ppi);
     return srgb;
 }

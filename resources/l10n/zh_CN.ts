@@ -1053,10 +1053,6 @@
         <translation>无</translation>
     </message>
     <message>
-        <source>On screen</source>
-        <translation>仅屏幕</translation>
-    </message>
-    <message>
         <source>Photos stay in their current order.</source>
         <translation>照片保留原有顺序。</translation>
     </message>
@@ -1105,10 +1101,6 @@
     <message>
         <source>It also appears on the print; the cut runs along the line's centre, and printing asks for confirmation.</source>
         <translation>打印时也会出现；裁切沿线条中心进行，打印前会再次确认。</translation>
-    </message>
-    <message>
-        <source>It is visible on screen only and does not reach the print.</source>
-        <translation>仅在屏幕上显示，不会打印出来。</translation>
     </message>
     <message>
         <source>There is no cut guide on screen or on the print.</source>

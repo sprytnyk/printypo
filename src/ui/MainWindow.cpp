@@ -1884,28 +1884,16 @@ void PageView::paintEvent(QPaintEvent *)
     if (!m_composed.isNull())
         painter.drawImage(page, m_composed);
 
-    // Cut guides are not part of the page composition: the raster, the PDF and
-    // the printer share one painter that never draws them, and the screen adds
-    // its own copy here. Both sides take the geometry from
-    // SheetLayout::cutGuideLinesMm, so they cannot drift apart.
-    if (const Page *cutPage = currentPage()) {
-        if (cutPage->cutGuides != CutGuides::None) {
-            // The screen-only mark is orange, deliberately not the selection
-            // accent: a guide and the selection can be on screen at the same
-            // time, and the two must not look like one thicker outline.
-            QPen guidePen = cutPage->cutGuides == CutGuides::Print
-                                ? QPen(QColor(0x7f, 0x7f, 0x7f), 1.0, Qt::SolidLine)
-                                : QPen(QColor(0xc4, 0x55, 0x00), 1.0, Qt::DashLine);
-            // 1 device pixel at every zoom: the marks are furniture, not a
-            // hairline the zoom is supposed to thicken.
-            guidePen.setCosmetic(true);
-            painter.setPen(guidePen);
-            painter.setBrush(Qt::NoBrush);
-            painter.setTransform(pageToWidget());
-            for (const QLineF &line : SheetLayout::cutGuideLinesMm(*cutPage))
-                painter.drawLine(line);
-            painter.resetTransform();
-        }
+    // Preview the printed cut lines at one device pixel at every zoom.
+    if (const Page *cutPage = currentPage(); cutPage && cutPage->cutGuides == CutGuides::Print) {
+        QPen guidePen(QColor(0x7f, 0x7f, 0x7f), 1.0);
+        guidePen.setCosmetic(true);
+        painter.setPen(guidePen);
+        painter.setBrush(Qt::NoBrush);
+        painter.setTransform(pageToWidget());
+        for (const QLineF &line : SheetLayout::cutGuideLinesMm(*cutPage))
+            painter.drawLine(line);
+        painter.resetTransform();
     }
 
     // A light line just outside the page keeps the sheet edge visible when the
@@ -3378,8 +3366,6 @@ void MainWindow::buildUi()
     m_guidesCombo->setObjectName(QStringLiteral("cutGuidesCombo"));
     m_guidesCombo->setAccessibleName(guideTitle->text());
     m_guidesCombo->addItem(QCoreApplication::translate("Printypo", "None"), int(CutGuides::None));
-    m_guidesCombo->addItem(QCoreApplication::translate("Printypo", "On screen"),
-                           int(CutGuides::Screen));
     m_guidesCombo->addItem(QCoreApplication::translate("Printypo", "Print"), int(CutGuides::Print));
     pageToolsLayout->addWidget(m_guidesCombo);
     connect(m_guidesCombo, &QComboBox::currentIndexChanged, this, &MainWindow::guidesChanged);
@@ -5863,22 +5849,15 @@ void MainWindow::syncPageTools()
     // Pages with a layout use the layout spacing controls.
     m_alignButton->setVisible(canArrange);
 
-    const int index = page ? (page->cutGuides == CutGuides::Print
-                                  ? 2
-                                  : (page->cutGuides == CutGuides::Screen ? 1 : 0))
-                           : 0;
+    const CutGuides guides = page ? page->cutGuides : CutGuides::None;
     if (m_guidesHint) {
         m_guidesHint->setText(
-            index == 2
+            guides == CutGuides::Print
                 ? QCoreApplication::translate(
                       "Printypo", "It also appears on the print; the cut runs along the line's "
                                   "centre, and printing asks for confirmation.")
-                : (index == 1
-                       ? QCoreApplication::translate(
-                             "Printypo",
-                             "It is visible on screen only and does not reach the print.")
-                       : QCoreApplication::translate(
-                             "Printypo", "There is no cut guide on screen or on the print.")));
+                : QCoreApplication::translate("Printypo",
+                                              "There is no cut guide on screen or on the print."));
     }
 
     int borderlessIndex = 0;
@@ -5889,7 +5868,7 @@ void MainWindow::syncPageTools()
     }
     const bool wasSyncing = m_syncing;
     m_syncing = true;
-    m_guidesCombo->setCurrentIndex(index);
+    m_guidesCombo->setCurrentIndex(m_guidesCombo->findData(int(guides)));
     m_guidesCombo->setEnabled(page != nullptr);
     if (m_borderlessCombo) {
         m_borderlessCombo->setCurrentIndex(borderlessIndex);

@@ -1053,10 +1053,6 @@
             <translation>Nincs</translation>
         </message>
         <message>
-            <source>On screen</source>
-            <translation>Képernyőn</translation>
-        </message>
-        <message>
             <source>Photos stay in their current order.</source>
             <translation>A fotók sorrendje megmarad.</translation>
         </message>
@@ -1105,10 +1101,6 @@
         <message>
             <source>It also appears on the print; the cut runs along the line's centre, and printing asks for confirmation.</source>
             <translation>A nyomaton is megjelenik; a vágás a vonal közepén halad, nyomtatás előtt megerősítést kér.</translation>
-        </message>
-        <message>
-            <source>It is visible on screen only and does not reach the print.</source>
-            <translation>Csak a képernyőn látszik, a nyomatra nem kerül.</translation>
         </message>
         <message>
             <source>There is no cut guide on screen or on the print.</source>

@@ -814,7 +814,6 @@ void TestI18n::everyCatalogueTranslatesTheSheetToolMessages()
              QStringLiteral("As many as fit"),
              QStringLiteral("Cut guides"),
              QStringLiteral("None"),
-             QStringLiteral("On screen"),
              QStringLiteral("Placement"),
              QStringLiteral("On the current page"),
              QStringLiteral("On new pages"),
@@ -846,7 +845,6 @@ void TestI18n::everyCatalogueTranslatesTheSheetToolMessages()
              QStringLiteral("Swap size"),
              QStringLiteral("It also appears on the print; the cut runs along the line's centre, "
                             "and printing asks for confirmation."),
-             QStringLiteral("It is visible on screen only and does not reach the print."),
              QStringLiteral("There is no cut guide on screen or on the print."),
              QStringLiteral("The page's cut guide setting changes too: %1."),
              QStringLiteral("The grid crops more than half of some photos. Select \"Show the whole "

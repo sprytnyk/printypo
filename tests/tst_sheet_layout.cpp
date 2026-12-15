@@ -1583,13 +1583,12 @@ void TestSheetLayout::layoutFieldsSurviveSerialization()
     printed.frames.append(printedFrame);
     document.pages.append(printed);
 
-    Page screen = pageOfSize(210.0, 297.0);
-    screen.cutGuides = CutGuides::Screen;
-    screen.borderlessOverride = BorderlessOverride::Off;
-    Frame screenFrame = frameForPage(1, screen.id);
-    screenFrame.sourcePath.clear();
-    screen.frames.append(screenFrame);
-    document.pages.append(screen);
+    Page bordered = pageOfSize(210.0, 297.0);
+    bordered.borderlessOverride = BorderlessOverride::Off;
+    Frame borderedFrame = frameForPage(1, bordered.id);
+    borderedFrame.sourcePath.clear();
+    bordered.frames.append(borderedFrame);
+    document.pages.append(bordered);
 
     Page plain = pageOfSize(100.0, 150.0, true);
     Frame plainFrame = frameForPage(2, plain.id);
@@ -1602,7 +1601,6 @@ void TestSheetLayout::layoutFieldsSurviveSerialization()
     QCOMPARE(first.value(QStringLiteral("cutGuides")).toString(), QStringLiteral("print"));
     QCOMPARE(first.value(QStringLiteral("borderlessOverride")).toString(), QStringLiteral("on"));
     const QJsonObject second = pageObjectAt(json, 1);
-    QCOMPARE(second.value(QStringLiteral("cutGuides")).toString(), QStringLiteral("screen"));
     QCOMPARE(second.value(QStringLiteral("borderlessOverride")).toString(), QStringLiteral("off"));
     // A default page carries neither key, which is what an older build reads.
     const QJsonObject third = pageObjectAt(json, 2);
@@ -1614,7 +1612,6 @@ void TestSheetLayout::layoutFieldsSurviveSerialization()
     QCOMPARE(parsed.value(), document);
     QVERIFY(parsed.value().pages.at(0).cutGuides == CutGuides::Print);
     QVERIFY(parsed.value().pages.at(0).borderlessOverride == BorderlessOverride::On);
-    QVERIFY(parsed.value().pages.at(1).cutGuides == CutGuides::Screen);
     QVERIFY(parsed.value().pages.at(1).borderlessOverride == BorderlessOverride::Off);
     QVERIFY(parsed.value().pages.at(2).cutGuides == CutGuides::None);
     QVERIFY(parsed.value().pages.at(2).borderlessOverride == BorderlessOverride::Auto);
@@ -1689,7 +1686,7 @@ void TestSheetLayout::layoutFieldsTakePartInPageEquality()
     Page b = a;
     QVERIFY(a == b);
 
-    b.cutGuides = CutGuides::Screen;
+    b.cutGuides = CutGuides::Print;
     QVERIFY(a != b);
     b.cutGuides = CutGuides::None;
     QVERIFY(a == b);
@@ -1725,7 +1722,7 @@ void TestSheetLayout::applyLayoutEditIsOneUndoStep()
     PageLayout change;
     change.pageIndex = 0;
     change.frames = laidOut;
-    change.cutGuides = CutGuides::Screen;
+    change.cutGuides = CutGuides::Print;
     edit.pages.append(change);
     edit.newPages.append(second);
     edit.insertIndex = 1;
@@ -1738,7 +1735,7 @@ void TestSheetLayout::applyLayoutEditIsOneUndoStep()
     QCOMPARE(controller.pageCount(), 2);
     QCOMPARE(controller.document().currentPage, 1);
     QCOMPARE(controller.document().pages.at(0).frames, laidOut);
-    QVERIFY(controller.document().pages.at(0).cutGuides == CutGuides::Screen);
+    QVERIFY(controller.document().pages.at(0).cutGuides == CutGuides::Print);
     QCOMPARE(controller.document().pages.at(1).id, QStringLiteral("page-new"));
     QVERIFY(controller.document().pages.at(1).cutGuides == CutGuides::Print);
     QVERIFY(controller.document().pages.at(1).borderlessOverride == BorderlessOverride::On);

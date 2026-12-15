@@ -226,7 +226,7 @@ private slots:
     void distributeShrinksGapAndRefusesOverflow();
     void distributeRefusesRotatedFrame();
 
-    void cutGuidesScreenOverlayDiffersFromPrint();
+    void printedCutGuidesHaveSolidPreview();
     void cutGuidesPrintInkIsHalfGrey();
     void printGuardNamesPrintedPages();
     void guidesComboIsUndoable();
@@ -750,7 +750,7 @@ void TestSheetUi::livePreviewDoesNotMutate()
         preset->setCurrentIndex(i);
         gutter->setValue(i);
         count->setValue(1 + i);
-        guides->setCurrentIndex(i % 3);
+        guides->setCurrentIndex(i % guides->count());
     }
     // Every control moved; the document and the undo history did not.
     QVERIFY(window.document() == before);
@@ -1177,11 +1177,10 @@ void TestSheetUi::distributeRefusesRotatedFrame()
              qPrintable(dialog.summaryTextForTest()));
 }
 
-void TestSheetUi::cutGuidesScreenOverlayDiffersFromPrint()
+void TestSheetUi::printedCutGuidesHaveSolidPreview()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    // A dark photo makes the overlay visible on both a dashed and a solid edge.
     const QString photo =
         makePhoto(dir.path(), QStringLiteral("guides.png"), QColor(30, 30, 30), QSize(900, 600));
 
@@ -1197,7 +1196,7 @@ void TestSheetUi::cutGuidesScreenOverlayDiffersFromPrint()
     auto *view = window.findChild<PageView *>();
     auto *combo = window.findChild<QComboBox *>(QStringLiteral("cutGuidesCombo"));
     QVERIFY(view && combo);
-    QCOMPARE(combo->count(), 3);
+    QCOMPARE(combo->count(), 2);
     QCOMPARE(window.document().pages.at(0).cutGuides, CutGuides::None);
 
     const Page page = window.document().pages.at(0);
@@ -1249,18 +1248,6 @@ void TestSheetUi::cutGuidesScreenOverlayDiffersFromPrint()
     QCOMPARE(noneInk, 0);
     QVERIFY(total > 20);
 
-    // Screen: a dashed accent overlay, so some rows are ink and some are not.
-    combo->setCurrentIndex(combo->findData(int(CutGuides::Screen)));
-    QTest::qWait(120);
-    QCOMPARE(window.document().pages.at(0).cutGuides, CutGuides::Screen);
-    view->setSelectedFrame(QString());
-    QTest::qWait(60);
-    const QImage dashed = view->grab().toImage();
-    const auto [screenInk, dashedTotal] = countChanged(dashed, bare);
-    QVERIFY2(screenInk > 0, "the screen guide drew nothing");
-    QVERIFY2(screenInk < dashedTotal, "a dashed guide drew a solid line");
-
-    // Print: the same geometry, solid grey.
     combo->setCurrentIndex(combo->findData(int(CutGuides::Print)));
     QTest::qWait(120);
     QCOMPARE(window.document().pages.at(0).cutGuides, CutGuides::Print);
@@ -1269,20 +1256,10 @@ void TestSheetUi::cutGuidesScreenOverlayDiffersFromPrint()
     const QImage solid = view->grab().toImage();
     const auto [printInk, solidTotal] = countChanged(solid, bare);
     QVERIFY2(printInk >= solidTotal - 1,
-             qPrintable(QStringLiteral("the print guide is not a continuous line: %1 of %2 "
-                                       "(screen %3 of %4)")
+             qPrintable(QStringLiteral("the print guide is not a continuous line: %1 of %2")
                             .arg(printInk)
-                            .arg(solidTotal)
-                            .arg(screenInk)
-                            .arg(dashedTotal)));
+                            .arg(solidTotal)));
 
-    // Evidence for the two screen states with the photo still selected: the
-    // orange dashed guide has to read as a guide next to the blue selection.
-    combo->setCurrentIndex(combo->findData(int(CutGuides::Screen)));
-    QTest::qWait(120);
-    QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/sheet-guides-screen.png")));
-    combo->setCurrentIndex(combo->findData(int(CutGuides::Print)));
-    QTest::qWait(120);
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/sheet-guides-print.png")));
 }
 
@@ -1308,12 +1285,6 @@ void TestSheetUi::cutGuidesPrintInkIsHalfGrey()
     QVERIFY2(none.ok(), qPrintable(why(none)));
     const int noneLuma = lineLuma(none.value(), edgeX, edgeY, ppi);
     QVERIFY2(noneLuma > 245, qPrintable(QString::number(noneLuma)));
-
-    document.pages[0].cutGuides = CutGuides::Screen;
-    auto screen = renderer.renderPage(document, 0, ppi);
-    QVERIFY2(screen.ok(), qPrintable(why(screen)));
-    const int screenLuma = lineLuma(screen.value(), edgeX, edgeY, ppi);
-    QVERIFY2(screenLuma > 245, qPrintable(QString::number(screenLuma)));
 
     document.pages[0].cutGuides = CutGuides::Print;
     auto printed = renderer.renderPage(document, 0, ppi);
@@ -1349,7 +1320,6 @@ void TestSheetUi::printGuardNamesPrintedPages()
     second.cutGuides = CutGuides::Print;
     Page third = first;
     third.id = makeId(QStringLiteral("page"));
-    third.cutGuides = CutGuides::Screen;
     document.pages = {first, second, third};
     document.currentPage = 0;
 
@@ -1394,12 +1364,10 @@ void TestSheetUi::printGuardNamesPrintedPages()
         QVERIFY(window.confirmCutGuides());
     }
 
-    // A screen-only page never asks: no modal appeared, so the timer below
-    // never clicked anything and the answer was yes without a question.
     ApplyLayoutEdit clear;
     PageLayout change;
     change.pageIndex = 1;
-    change.cutGuides = CutGuides::Screen;
+    change.cutGuides = CutGuides::None;
     clear.pages.append(change);
     clear.selectPage = 0;
     clear.actionText = QStringLiteral("Cut guides");
@@ -1849,8 +1817,6 @@ void TestSheetUi::guideHintsFollowTheSelection()
     auto *hint = window.findChild<QLabel *>(QStringLiteral("cutGuidesHint"));
     QVERIFY(combo && hint);
     QVERIFY2(hint->text().contains(QStringLiteral("no cut guide")), qPrintable(hint->text()));
-    combo->setCurrentIndex(combo->findData(int(CutGuides::Screen)));
-    QVERIFY2(hint->text().contains(QStringLiteral("screen only")), qPrintable(hint->text()));
     combo->setCurrentIndex(combo->findData(int(CutGuides::Print)));
     QVERIFY2(hint->text().contains(QStringLiteral("asks for confirmation")),
              qPrintable(hint->text()));
@@ -1860,6 +1826,7 @@ void TestSheetUi::guideHintsFollowTheSelection()
     auto *batchGuides = dialog.findChild<QComboBox *>(QStringLiteral("batchGuides"));
     auto *batchHint = dialog.findChild<QLabel *>(QStringLiteral("batchGuideHint"));
     QVERIFY(batchGuides && batchHint);
+    QCOMPARE(batchGuides->count(), 2);
     batchGuides->setCurrentIndex(batchGuides->findData(int(CutGuides::Print)));
     QVERIFY2(batchHint->text().contains(QStringLiteral("asks for confirmation")),
              qPrintable(batchHint->text()));
@@ -2052,13 +2019,11 @@ void TestSheetUi::captureSheetToolDialogs()
     QCOMPARE(document.pages.at(0).frames.size(), 3);
     const Frame source = document.pages.at(0).frames.at(0);
 
-    // Guides and selection together: the first photo is selected, the orange
-    // dashed guides are on every photo, so both marks are visible at once.
     auto *windowGuides = window.findChild<QComboBox *>(QStringLiteral("cutGuidesCombo"));
     QVERIFY(windowGuides);
     QVERIFY(QMetaObject::invokeMethod(&window, "selectFrame", Qt::DirectConnection,
                                       Q_ARG(QString, source.id), Q_ARG(bool, false)));
-    windowGuides->setCurrentIndex(windowGuides->findData(int(CutGuides::Screen)));
+    windowGuides->setCurrentIndex(windowGuides->findData(int(CutGuides::Print)));
     QTest::qWait(150);
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/sheet-guides-selection.png")));
     windowGuides->setCurrentIndex(windowGuides->findData(int(CutGuides::None)));

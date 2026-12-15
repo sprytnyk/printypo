@@ -165,10 +165,8 @@ void SheetPreview::paintEvent(QPaintEvent *)
         }
     }
 
-    if (m_guides != CutGuides::None) {
-        QPen pen = m_guides == CutGuides::Print
-                       ? QPen(QColor(0x7f, 0x7f, 0x7f), 1.0, Qt::SolidLine)
-                       : QPen(palette().color(QPalette::Highlight), 1.0, Qt::DashLine);
+    if (m_guides == CutGuides::Print) {
+        QPen pen(QColor(0x7f, 0x7f, 0x7f), 1.0);
         pen.setCosmetic(true);
         painter.setPen(pen);
         painter.setBrush(Qt::NoBrush);
@@ -376,8 +374,6 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
     m_batchGuides->setObjectName(QStringLiteral("batchGuides"));
     m_batchGuides->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Cut guides")));
     m_batchGuides->addItem(uiText(QT_TRANSLATE_NOOP("Printypo", "None")), int(CutGuides::None));
-    m_batchGuides->addItem(uiText(QT_TRANSLATE_NOOP("Printypo", "On screen")),
-                           int(CutGuides::Screen));
     m_batchGuides->addItem(uiText(QT_TRANSLATE_NOOP("Printypo", "Print")), int(CutGuides::Print));
     guideForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Cut guides")), m_batchGuides);
     m_batchGuideHint = new QLabel(guideGroup);
@@ -440,8 +436,7 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
                        SheetLayout::maxCount()));
         const QString guide =
             settings.value(QStringLiteral("layout/batch/guide"), QStringLiteral("none")).toString();
-        m_batchGuides->setCurrentIndex(
-            guide == QLatin1String("print") ? 2 : (guide == QLatin1String("screen") ? 1 : 0));
+        m_batchGuides->setCurrentIndex(m_batchGuides->findData(int(cutGuidesFromKey(guide))));
         const QString place =
             settings.value(QStringLiteral("layout/batch/place"), QStringLiteral("current"))
                 .toString();
@@ -861,19 +856,15 @@ void SheetToolsDialog::updateBatch()
     };
 
     // The hint follows the choice instead of describing the default forever.
-    const int guideValue = m_batchGuides->currentData().toInt();
+    const auto guideChoice = static_cast<CutGuides>(m_batchGuides->currentData().toInt());
     if (m_batchGuideHint) {
         m_batchGuideHint->setText(
-            guideValue == int(CutGuides::Print)
+            guideChoice == CutGuides::Print
                 ? uiText(QT_TRANSLATE_NOOP("Printypo",
                                            "It also appears on the print; the cut runs along the "
                                            "line's centre, and printing asks for confirmation."))
-                : (guideValue == int(CutGuides::Screen)
-                       ? uiText(QT_TRANSLATE_NOOP(
-                             "Printypo",
-                             "It is visible on screen only and does not reach the print."))
-                       : uiText(QT_TRANSLATE_NOOP(
-                             "Printypo", "There is no cut guide on screen or on the print."))));
+                : uiText(QT_TRANSLATE_NOOP("Printypo",
+                                           "There is no cut guide on screen or on the print.")));
     }
 
     if (m_pageIndex < 0 || m_pageIndex >= m_document.pages.size() || !m_source) {
@@ -939,7 +930,7 @@ void SheetToolsDialog::updateBatch()
     if (chosen.minVisible < 0.6)
         warnings << uiText(
             QT_TRANSLATE_NOOP("Printypo", "The edges of the selected photo will be cropped."));
-    if (guideValue == int(CutGuides::Print) && chosen.marginMm < 5.0) {
+    if (guideChoice == CutGuides::Print && chosen.marginMm < 5.0) {
         warnings << uiText(QT_TRANSLATE_NOOP(
             "Printypo", "With a margin this tight the printer may cut off the outer cut guide."));
     }
@@ -948,7 +939,6 @@ void SheetToolsDialog::updateBatch()
             "Printypo",
             "The page's layout is removed and the copies are placed freely on the page."));
     }
-    const CutGuides guideChoice = static_cast<CutGuides>(guideValue);
     if (!m_batchNew->isChecked() && page.cutGuides != guideChoice) {
         // The chosen guide state is written to the target page as part of the
         // same edit. Say so before the user presses Create.
@@ -1285,12 +1275,8 @@ void SheetToolsDialog::saveSettings() const
         settings.setValue(QStringLiteral("layout/batch/marginMm"), m_batchMargin->value());
         settings.setValue(QStringLiteral("layout/batch/fill"), m_batchFill->isChecked());
         settings.setValue(QStringLiteral("layout/batch/count"), m_batchCount->value());
-        const int guide = m_batchGuides->currentData().toInt();
-        settings.setValue(QStringLiteral("layout/batch/guide"),
-                          guide == int(CutGuides::Print)
-                              ? QStringLiteral("print")
-                              : (guide == int(CutGuides::Screen) ? QStringLiteral("screen")
-                                                                 : QStringLiteral("none")));
+        const auto guide = static_cast<CutGuides>(m_batchGuides->currentData().toInt());
+        settings.setValue(QStringLiteral("layout/batch/guide"), cutGuidesKey(guide));
         settings.setValue(QStringLiteral("layout/batch/place"), m_batchNew->isChecked()
                                                                     ? QStringLiteral("new")
                                                                     : QStringLiteral("current"));

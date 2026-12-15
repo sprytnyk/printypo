@@ -68,9 +68,8 @@ void paintTextBlock(QPainter &painter, const TextItem &item, double ppi, const Q
 void paintFrameLabels(QPainter &painter, const DocumentSnapshot &snapshot, int pageIndex,
                       const QTransform &pageTransform, double ppi);
 
-/// Whether any page carries cut guides that reach the print. A page set to
-/// `Screen` shows the overlay only, so it never asks for a confirmation; both
-/// the print path and the PDF export call this before they start.
+/// Whether any page carries printed cut guides. Printing and PDF export use
+/// this to decide whether to ask for confirmation.
 bool requiresCutGuideConfirmation(const DocumentSnapshot &document);
 
 /// The pages whose printed guides reach paper, 1-based, in page order. The

@@ -1059,10 +1059,6 @@
         <translation>कोई नहीं</translation>
     </message>
     <message>
-        <source>On screen</source>
-        <translation>स्क्रीन पर</translation>
-    </message>
-    <message>
         <source>Photos stay in their current order.</source>
         <translation>फ़ोटो अपने मौजूदा क्रम में रहती हैं।</translation>
     </message>
@@ -1112,10 +1108,6 @@
     <message>
         <source>It also appears on the print; the cut runs along the line's centre, and printing asks for confirmation.</source>
         <translation>यह छपाई पर भी दिखता है; कटाई रेखा के मध्य से होती है, और छापने से पहले पुष्टि माँगी जाती है।</translation>
-    </message>
-    <message>
-        <source>It is visible on screen only and does not reach the print.</source>
-        <translation>यह केवल स्क्रीन पर दिखता है और छपाई पर नहीं आता।</translation>
     </message>
     <message>
         <source>There is no cut guide on screen or on the print.</source>

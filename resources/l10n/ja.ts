@@ -1053,10 +1053,6 @@
         <translation>なし</translation>
     </message>
     <message>
-        <source>On screen</source>
-        <translation>画面のみ</translation>
-    </message>
-    <message>
         <source>Photos stay in their current order.</source>
         <translation>写真の順序はそのままです。</translation>
     </message>
@@ -1105,10 +1101,6 @@
     <message>
         <source>It also appears on the print; the cut runs along the line's centre, and printing asks for confirmation.</source>
         <translation>印刷にも表示されます。裁断は線の中心で行い、印刷前に確認します。</translation>
-    </message>
-    <message>
-        <source>It is visible on screen only and does not reach the print.</source>
-        <translation>画面にだけ表示され、印刷には入りません。</translation>
     </message>
     <message>
         <source>There is no cut guide on screen or on the print.</source>

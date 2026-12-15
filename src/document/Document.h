@@ -228,9 +228,8 @@ struct PaperSpec {
 /// an explicit choice; a corrupt project also falls back to it, so a bad file
 /// never puts marks on the paper.
 enum class CutGuides {
-    None,   ///< nothing on the screen and nothing on the print
-    Screen, ///< a dashed overlay on the screen only
-    Print   ///< a thin grey line on the screen and on the print
+    None, ///< nothing on the screen and nothing on the print
+    Print ///< a thin grey line on the screen and on the print
 };
 
 /// Whether the page prints borderless, overriding the printer's own choice.

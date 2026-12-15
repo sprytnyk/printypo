@@ -1065,10 +1065,6 @@
         <translation>Немає</translation>
     </message>
     <message>
-        <source>On screen</source>
-        <translation>На екрані</translation>
-    </message>
-    <message>
         <source>Photos stay in their current order.</source>
         <translation>Фотографії зберігають свій порядок.</translation>
     </message>
@@ -1119,10 +1115,6 @@
     <message>
         <source>It also appears on the print; the cut runs along the line's centre, and printing asks for confirmation.</source>
         <translation>Лінію також буде надруковано. Ріжте посередині лінії. Перед друком програма попросить підтвердження.</translation>
-    </message>
-    <message>
-        <source>It is visible on screen only and does not reach the print.</source>
-        <translation>Лінію видно лише на екрані, на відбитку її не буде.</translation>
     </message>
     <message>
         <source>There is no cut guide on screen or on the print.</source>
