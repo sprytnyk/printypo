@@ -65,6 +65,7 @@
 #include <QPainterPath>
 #include <QPixmap>
 #include <QPlainTextEdit>
+#include <QProxyStyle>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -188,6 +189,22 @@ struct ThemeColors {
     QColor warning;
     QColor pageBorder;
     QColor shadow;
+};
+
+class ButtonFocusStyle final : public QProxyStyle
+{
+public:
+    using QProxyStyle::QProxyStyle;
+
+    void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter,
+                       const QWidget *widget) const override
+    {
+        // The themed button border already shows keyboard focus.
+        if (element == PE_FrameFocusRect && (qobject_cast<const QPushButton *>(widget) ||
+                                             qobject_cast<const QToolButton *>(widget)))
+            return;
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
+    }
 };
 
 ThemeColors themeColors()
@@ -323,7 +340,7 @@ QDialogButtonBox QPushButton:default:hover { background: @primaryHover; color: #
 QPushButton#addButton:pressed, QPushButton#templatesButton:pressed, QPushButton#printButton:pressed,
 QDialogButtonBox QPushButton:default:pressed { background: @primaryPressed; color: #ffffff; border-color: @primaryPressed; }
 QPushButton#addButton:focus, QPushButton#templatesButton:focus, QPushButton#printButton:focus,
-QDialogButtonBox QPushButton:default:focus { border-color: @accent; }
+QDialogButtonBox QPushButton:default:focus { border-color: #93c5fd; }
 QPushButton#addButton:disabled, QPushButton#templatesButton:disabled, QPushButton#printButton:disabled,
 QDialogButtonBox QPushButton:default:disabled { background: @hover; color: @secondary; border-color: @border; }
 QLabel#sectionHeader, QLabel#brightnessValue, QLabel#imageRotationValue { color: @secondary; font-size: 11px; font-weight: 600; margin-top: 10px; }
@@ -349,7 +366,8 @@ QCheckBox:disabled { color: @secondary; }
 QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled { color: @secondary; background: @window; }
 QWidget#previewBusyOverlay { background: @panel; border: 1px solid @border; border-radius: 8px; }
 QWidget#previewBusyOverlay QLabel { color: @text; }
-QWidget#previewBusyOverlay QPushButton { padding: 2px 8px; color: @accent; border: none; background: transparent; }
+QWidget#previewBusyOverlay QPushButton { padding: 1px 7px; color: @accent; background: transparent; }
+QWidget#previewBusyOverlay QPushButton:!focus { border-color: transparent; }
 QCheckBox { spacing: 7px; color: @text; }
 QStatusBar { background: @window; color: @secondary; }
 QDialog, QMessageBox { background: @panel; color: @text; }
@@ -2593,6 +2611,9 @@ void PageView::dropEvent(QDropEvent *event)
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
+    const QStyle *currentStyle = QApplication::style();
+    if (!dynamic_cast<const ButtonFocusStyle *>(currentStyle))
+        QApplication::setStyle(new ButtonFocusStyle(currentStyle->name()));
     resize(1280, 800);
     buildUi();
     m_previewWatcher = new QFutureWatcher<PreviewResult>(this);
@@ -2896,10 +2917,6 @@ void MainWindow::buildUi()
     library->setMinimumWidth(210);
     auto *libraryLayout = new QVBoxLayout(library);
     libraryLayout->setContentsMargins(12, 12, 12, 12);
-
-    auto *libraryTitle = new QLabel(QCoreApplication::translate("Printypo", "Photos"), library);
-    libraryTitle->setObjectName(QStringLiteral("sectionHeader"));
-    libraryLayout->addWidget(libraryTitle);
 
     m_addButton = new QPushButton(QCoreApplication::translate("Printypo", "Add photos"), library);
     m_addButton->setObjectName(QStringLiteral("addButton"));
