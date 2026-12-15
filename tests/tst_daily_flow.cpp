@@ -122,7 +122,7 @@ private slots:
     void primaryButtonReturnsToItsOriginalAppearance();
     void noticesUseAvailableWidth();
     void printSettingsApplyWhenClosed();
-    void projectNamesFollowTheSavedProject();
+    void projectNamesAndReopenedThumbnail();
     void ctrlPTriggersPrint();
     void exportPdfFromPrintBarWithoutPrinter();
     void keyboardOpensFileMenuAndExportsPdf();
@@ -1273,7 +1273,7 @@ void TestDailyFlow::printSettingsApplyWhenClosed()
     QVERIFY(document.recipe.grayscale);
 }
 
-void TestDailyFlow::projectNamesFollowTheSavedProject()
+void TestDailyFlow::projectNamesAndReopenedThumbnail()
 {
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
@@ -1328,6 +1328,30 @@ void TestDailyFlow::projectNamesFollowTheSavedProject()
     reopened.show();
     useFileDialog(reopened, "openProject", project);
     QCOMPARE(reopened.windowTitle(), QStringLiteral("demo"));
+    QVERIFY(reopened.waitForPreview(10000));
+    auto *list = reopened.findChild<PhotoListWidget *>();
+    auto *canvas = reopened.findChild<PageView *>();
+    QVERIFY(list && canvas);
+    QCOMPARE(list->count(), 1);
+    QVERIFY(!list->item(0)->icon().isNull());
+    const QRect placedTile = list->visualItemRect(list->item(0));
+    QVERIFY(placedTile.width() >= list->iconSize().width());
+    QVERIFY(placedTile.height() >= list->iconSize().height());
+    const QImage tile = list->viewport()->grab(placedTile).toImage();
+    int photoPixels = 0;
+    for (int x = 0; x < tile.width(); ++x) {
+        const QRgb pixel = tile.pixel(x, tile.height() / 2);
+        if (qRed(pixel) > qBlue(pixel) + 70)
+            ++photoPixels;
+    }
+    QVERIFY(photoPixels >= 50);
+
+    list->setCurrentRow(0);
+    canvas->setFocus();
+    QTest::keyClick(canvas, Qt::Key_Delete);
+    QCOMPARE(reopened.document().pages.first().unusedPhotos.size(), 1);
+    QCOMPARE(list->count(), 1);
+    QCOMPARE(list->visualItemRect(list->item(0)).size(), placedTile.size());
 }
 
 void TestDailyFlow::ctrlPTriggersPrint()

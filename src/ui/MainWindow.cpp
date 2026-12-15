@@ -4974,9 +4974,12 @@ void MainWindow::refreshPhotoList()
         // z-order. "Photo 1" therefore means the first cell, the same order the
         // drop handler fills.
         const QList<int> order = SlotLayoutEngine::frameIndicesInDisplayOrder(page);
+        // On reopen, the list can lay out its rows before the thumbnails load.
+        const QSize tileSize = m_photoList->gridSize();
         for (int position = 0; position < order.size(); ++position) {
             const Frame &frame = page.frames.at(order.at(position));
-            auto *item = new QListWidgetItem(QString());
+            auto *item = new QListWidgetItem;
+            item->setSizeHint(tileSize);
             item->setToolTip(QFileInfo(frame.sourcePath).fileName());
             // The position of the frame is an index, not a quantity: it has no
             // plural forms, so it stays a plain %1 placeholder.
@@ -4992,6 +4995,7 @@ void MainWindow::refreshPhotoList()
             const PhotoSource &source = page.unusedPhotos.at(index);
             const QString fileName = QFileInfo(source.path).fileName();
             auto *item = new QListWidgetItem;
+            item->setSizeHint(tileSize);
             // Every row needs its own name: a screen reader that hears the same
             // string N times cannot choose one.
             QString accessible = QCoreApplication::translate("Printypo", "Unused photo %1: %2")
