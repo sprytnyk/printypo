@@ -163,6 +163,9 @@ private slots:
     void paperAndOrientationApplyToEveryPage();
     void applyingPrintSetupIsOneUndoStep();
     void viewZoomOnlyChangesTheView();
+    void rulersFollowThePaperAndPointer();
+    void rotateHandleStaysReachableAtPaperEdge_data();
+    void rotateHandleStaysReachableAtPaperEdge();
     void pdfCarriesTheRotatedCrop();
     void slottedRotationStaysInsideItsCell();
     void rotationKeepsTheUserZoomAndTheCellClips();
@@ -440,6 +443,117 @@ void TestCanvasEdits::viewZoomOnlyChangesTheView()
     QVERIFY(full < doubled);
     QVERIFY(std::abs(doubled / full - 2.0) < 0.01);
     QCOMPARE(controller.document(), documentWith(frame));
+}
+
+void TestCanvasEdits::rulersFollowThePaperAndPointer()
+{
+    const Frame frame = baseFrame();
+    DocumentSnapshot document = documentWith(frame);
+    PageView view;
+    view.resize(760, 640);
+    view.setDocument(document);
+    const QColor tickColor(12, 23, 34);
+    const QColor pointerColor(170, 25, 140);
+    QPalette palette = view.palette();
+    palette.setColor(QPalette::WindowText, tickColor);
+    palette.setColor(QPalette::Link, pointerColor);
+    view.setPalette(palette);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    const int ruler = view.fontMetrics().height() + 11;
+    const auto hasColor = [](const QImage &image, const QPointF &point, const QColor &color) {
+        const double dpr = image.devicePixelRatio();
+        const QPoint pixel = (point * dpr).toPoint();
+        const QRect sample = QRect(pixel - QPoint(2, 2), QSize(5, 5)).intersected(image.rect());
+        for (int y = sample.top(); y <= sample.bottom(); ++y) {
+            for (int x = sample.left(); x <= sample.right(); ++x) {
+                if (image.pixelColor(x, y) == color)
+                    return true;
+            }
+        }
+        return false;
+    };
+    const auto verifyTicksAt = [&](const QPointF &mm) {
+        const QPointF position = pageToWidget(view, mm);
+        const QImage image = view.grab().toImage();
+        QVERIFY(hasColor(image, QPointF(position.x(), ruler - 6), tickColor));
+        QVERIFY(hasColor(image, QPointF(ruler - 6, position.y()), tickColor));
+    };
+
+    verifyTicksAt(QPointF(0, 0));
+    verifyTicksAt(QPointF(100, 100));
+    view.setViewZoom(2.0);
+    verifyTicksAt(QPointF(100, 100));
+
+    const QPoint center = view.rect().center();
+    const QPointF beforePan = view.pageRect().topLeft();
+    QTest::mousePress(&view, Qt::MiddleButton, Qt::NoModifier, center);
+    QTest::mouseMove(&view, center + QPoint(53, 47));
+    QTest::mouseRelease(&view, Qt::MiddleButton, Qt::NoModifier, center + QPoint(53, 47));
+    QCOMPARE(view.pageRect().topLeft() - beforePan, QPointF(53, 47));
+    verifyTicksAt(QPointF(100, 100));
+
+    view.setViewZoom(1.0);
+    document.pages[0].landscape = true;
+    view.setDocument(document);
+    view.resize(680, 570);
+    verifyTicksAt(QPointF(260, 100));
+
+    const QPoint pointer = pageToWidget(view, QPointF(170, 120)).toPoint();
+    QTest::mouseMove(&view, pointer);
+    const QImage hovered = view.grab().toImage();
+    QVERIFY(hasColor(hovered, QPointF(pointer.x(), ruler - 5), pointerColor));
+    QVERIFY(hasColor(hovered, QPointF(ruler - 5, pointer.y()), pointerColor));
+
+    const QPoint onRuler(pointer.x(), ruler / 2);
+    view.setSelectedFrame(frame.id);
+    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, onRuler);
+    QCOMPARE(view.selectedFrame(), frame.id);
+    QTest::mouseMove(&view, onRuler);
+    const QImage noPointer = view.grab().toImage();
+    QVERIFY(!hasColor(noPointer, QPointF(pointer.x(), ruler - 5), pointerColor));
+    QVERIFY(!hasColor(noPointer, QPointF(ruler - 5, pointer.y()), pointerColor));
+
+    view.setFocus();
+    QTRY_VERIFY(view.hasFocus());
+    QVERIFY(hasColor(view.grab().toImage(), QPointF(ruler / 2, ruler - 2), pointerColor));
+    view.clearFocus();
+    QVERIFY(!hasColor(view.grab().toImage(), QPointF(ruler / 2, ruler - 2), pointerColor));
+}
+
+void TestCanvasEdits::rotateHandleStaysReachableAtPaperEdge_data()
+{
+    QTest::addColumn<bool>("leftEdge");
+    QTest::newRow("top-ruler") << false;
+    QTest::newRow("left-ruler") << true;
+}
+
+void TestCanvasEdits::rotateHandleStaysReachableAtPaperEdge()
+{
+    QFETCH(bool, leftEdge);
+    Frame frame = baseFrame();
+    frame.width = leftEdge ? 297 : 210;
+    frame.height = leftEdge ? 210 : 297;
+    frame.angleDeg = leftEdge ? -90 : 0;
+    PageView view;
+    view.resize(leftEdge ? QSize(540, 850) : QSize(800, 660));
+    view.setDocument(documentWith(frame));
+    view.setSelectedFrame(frame.id);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    double rotation = 0.0;
+    view.onFrameCommitted = [&](const Frame &changed) { rotation = changed.angleDeg; };
+    const QPointF center = view.pageRect().center();
+    const int ruler = view.fontMetrics().height() + 11;
+    const QPoint handle =
+        leftEdge ? QPoint(ruler + 8, qRound(center.y())) : QPoint(qRound(center.x()), ruler + 8);
+    const QPoint right = (center + QPointF(70, 0)).toPoint();
+    QTest::mousePress(&view, Qt::LeftButton, Qt::NoModifier, handle);
+    QTest::mouseMove(&view, right);
+    QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, right);
+    QVERIFY2(std::abs(rotation - 90) < 1, qPrintable(QString::number(rotation)));
 }
 
 void TestCanvasEdits::pdfCarriesTheRotatedCrop()

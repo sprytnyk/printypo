@@ -308,6 +308,10 @@ private:
     void moveText(const TextItem &item);
     void selectTextOnCanvas(const QString &id);
     const Page *currentPage() const;
+    QRect canvasRect() const;
+    bool canvasContains(const QPointF &position) const;
+    void paintRulers(QPainter &painter, const QRectF &page) const;
+    void setRulerPointer(std::optional<QPointF> position);
     QTransform pageToWidget() const;
     QPointF widgetToPage(const QPointF &point) const;
     QPolygonF frameQuadWidget(const Frame &frame) const;
@@ -372,6 +376,7 @@ private:
     bool m_cropMode = false;
     double m_viewZoom = 1.0;
     QPointF m_viewPan;
+    std::optional<QPointF> m_rulerPointer;
     bool m_panning = false;
     QPointF m_panStart;
     DragState m_drag;

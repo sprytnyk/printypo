@@ -739,9 +739,10 @@ void TestSlotUi::clickSelectsSlotAndEscapeClears()
     QCOMPARE(view.selectedFrame(), frameId);
     QCOMPARE(view.selectedSlot(), filledSlot);
 
-    // Clicking the paper outside every cell clears both.
-    QVERIFY(!view.pageRect().contains(QPointF(3.0, 3.0)));
-    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, QPoint(3, 3));
+    // Click beside the paper, clear of the rulers.
+    const QPoint padding = (view.pageRect().topLeft() + QPointF(-12, 12)).toPoint();
+    QVERIFY(!view.pageRect().contains(padding));
+    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, padding);
     QVERIFY(view.selectedSlot().isEmpty());
     QVERIFY(view.selectedFrame().isEmpty());
 }
@@ -3945,6 +3946,37 @@ void TestSlotUi::hoverOnFilledCellSaysReplace()
     view.dragLeaveForTest(&leave);
     QVERIFY(view.dropCue().isEmpty());
     QVERIFY(view.accessibleDescription().isEmpty());
+
+    const QPoint rulerPoint(filledCentre.x(), 3);
+    QString droppedSlot;
+    view.onFrameDroppedAt = [&](const QString &, const QString &slot, const QPointF &) {
+        droppedSlot = slot;
+    };
+    QDragEnterEvent enterRuler(rulerPoint, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&view, &enterRuler);
+    QVERIFY(enterRuler.isAccepted());
+    QDragMoveEvent moveToFilledCell(filledCentre, Qt::CopyAction, &mime, Qt::LeftButton,
+                                    Qt::NoModifier);
+    QApplication::sendEvent(&view, &moveToFilledCell);
+    QVERIFY(moveToFilledCell.isAccepted());
+    QCOMPARE(view.dropCue(), QStringLiteral("Replace"));
+    QDragMoveEvent moveToRuler(rulerPoint, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&view, &moveToRuler);
+    QVERIFY(!moveToRuler.isAccepted());
+    QVERIFY(view.dropCue().isEmpty());
+    QDropEvent dropOnRuler(rulerPoint, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&view, &dropOnRuler);
+    QVERIFY(!dropOnRuler.isAccepted());
+    QVERIFY(droppedSlot.isEmpty());
+
+    QDragEnterEvent reenter(rulerPoint, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&view, &reenter);
+    QDragMoveEvent moveToSlot(emptyCentre, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&view, &moveToSlot);
+    QDropEvent dropOnSlot(emptyCentre, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(&view, &dropOnSlot);
+    QVERIFY(dropOnSlot.isAccepted());
+    QCOMPARE(droppedSlot, emptySlot);
 }
 
 void TestSlotUi::multiFileDropOnFreeCanvasIsOneUndo()

@@ -17,6 +17,7 @@
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFile>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QFontMetrics>
 #include <QImage>
@@ -25,6 +26,7 @@
 #include <QListWidget>
 #include <QLocale>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QPointer>
 #include <QPushButton>
 #include <QRadioButton>
@@ -33,6 +35,7 @@
 #include <QScrollArea>
 #include <QSettings>
 #include <QSpinBox>
+#include <QStatusBar>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -46,6 +49,8 @@
 using namespace pp;
 
 namespace {
+
+enum class SheetToolScenario { CopyHere, CopyToNewPages, ArrangeGrid, EqualiseGaps };
 
 QString evidenceDir()
 {
@@ -213,6 +218,8 @@ private slots:
     void batchHundredCopiesAcrossSeventeenPages();
     void batchDissolvesTargetLayout();
     void livePreviewDoesNotMutate();
+    void canvasRulersAfterApplyingSheetTool_data();
+    void canvasRulersAfterApplyingSheetTool();
 
     void arrangePhotosInheritsWindowPalette();
     void arrangePhotosRendersAppTheme();
@@ -1656,6 +1663,191 @@ void TestSheetUi::fillCapIsNamed()
     QCOMPARE(grid->perPage, 100);
     QVERIFY2(dialog.summaryTextForTest().contains(QStringLiteral("At most 100")),
              qPrintable(dialog.summaryTextForTest()));
+}
+
+void TestSheetUi::canvasRulersAfterApplyingSheetTool_data()
+{
+    QTest::addColumn<SheetToolScenario>("scenario");
+    QTest::newRow("duplicate-current-page") << SheetToolScenario::CopyHere;
+    QTest::newRow("duplicate-new-pages") << SheetToolScenario::CopyToNewPages;
+    QTest::newRow("arrange-grid") << SheetToolScenario::ArrangeGrid;
+    QTest::newRow("arrange-equal-gaps") << SheetToolScenario::EqualiseGaps;
+}
+
+void TestSheetUi::canvasRulersAfterApplyingSheetTool()
+{
+    QFETCH(SheetToolScenario, scenario);
+    const bool newPages = scenario == SheetToolScenario::CopyToNewPages;
+    const bool duplicate = newPages || scenario == SheetToolScenario::CopyHere;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("ruler-photo.png"),
+                                    QColor(210, 45, 50), QSize(400, 500));
+    const QByteArray sha = fileSha256(photo);
+    const Frame first = frameAt(photo, sha, 45, 70, 60, 75);
+    const Frame second = frameAt(photo, sha, 150, 185, 60, 75);
+    DocumentSnapshot document = singlePage(a4(), {first, second});
+    document.pages[0].landscape = newPages || scenario == SheetToolScenario::EqualiseGaps;
+
+    MainWindow window;
+    window.resize(1280, 800);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY(loadDocument(window, dir, document));
+    const DocumentSnapshot before = window.document();
+    auto *view = window.findChild<PageView *>();
+    auto *inspector = window.findChild<QTabWidget *>(QStringLiteral("inspectorTabs"));
+    auto *pageTab = window.findChild<QScrollArea *>(QStringLiteral("pageScroll"));
+    QVERIFY(view && inspector && pageTab);
+    const auto pointAt = [view](const QPointF &mm) {
+        const QRectF paper = view->pageRect();
+        return paper.topLeft() + QPointF(paper.width() * mm.x() / view->pageMm().width(),
+                                         paper.height() * mm.y() / view->pageMm().height());
+    };
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, pointAt(QPointF(45, 70)).toPoint());
+    QCOMPARE(view->selectedFrame(), first.id);
+    if (!duplicate)
+        inspector->setCurrentWidget(pageTab);
+    auto *tool = window.findChild<QPushButton *>(duplicate ? QStringLiteral("batchCopiesButton")
+                                                           : QStringLiteral("alignPhotosButton"));
+    QVERIFY(tool && tool->isVisible() && tool->isEnabled());
+
+    const QString evidence =
+        evidenceDir() + QStringLiteral("/rulers-") + QString::fromLatin1(QTest::currentDataTag());
+    QTimer openTool;
+    openTool.setSingleShot(true);
+    connect(&openTool, &QTimer::timeout, &window, [&] {
+        auto *dialog = qobject_cast<SheetToolsDialog *>(QApplication::activeModalWidget());
+        QVERIFY(dialog);
+        const auto close = qScopeGuard([dialog] {
+            if (dialog->isVisible())
+                dialog->reject();
+        });
+        if (duplicate) {
+            auto *destination = dialog->findChild<QRadioButton *>(
+                newPages ? QStringLiteral("batchPlaceNew") : QStringLiteral("batchPlaceCurrent"));
+            auto *fill = dialog->findChild<QCheckBox *>(QStringLiteral("batchFill"));
+            auto *count = dialog->findChild<QSpinBox *>(QStringLiteral("batchCount"));
+            auto *width = dialog->findChild<QDoubleSpinBox *>(QStringLiteral("batchWidthCm"));
+            auto *height = dialog->findChild<QDoubleSpinBox *>(QStringLiteral("batchHeightCm"));
+            QVERIFY(destination && fill && count && width && height);
+            destination->setChecked(true);
+            fill->setChecked(false);
+            width->setValue(6);
+            height->setValue(7.5);
+            count->setValue(newPages ? 17 : 3);
+        } else if (scenario == SheetToolScenario::EqualiseGaps) {
+            auto *gaps = dialog->findChild<QRadioButton *>(QStringLiteral("alignGapMode"));
+            auto *gap = dialog->findChild<QDoubleSpinBox *>(QStringLiteral("alignGap"));
+            QVERIFY(gaps && gap);
+            gaps->setChecked(true);
+            gap->setValue(7);
+        }
+
+        QCOMPARE(window.document(), before);
+        auto *preview = dialog->findChild<SheetPreview *>();
+        auto *create = dialog->findChild<QPushButton *>(QStringLiteral("sheetCreateButton"));
+        QVERIFY(preview && create && create->isEnabled());
+        QVERIFY(preview->grab().save(evidence + QStringLiteral("-dialog.png")));
+        create->click();
+        if (scenario == SheetToolScenario::CopyHere) {
+            QTimer::singleShot(0, &window, [] {
+                if (auto *question = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+                    question->button(QMessageBox::Yes)->click();
+            });
+        }
+    });
+    openTool.start(0);
+    tool->click();
+    openTool.stop();
+    QVERIFY(window.waitForPreview(15000));
+    const DocumentSnapshot after = window.document();
+    QVERIFY(after != before);
+    if (newPages) {
+        QCOMPARE(after.pages.first(), before.pages.first());
+        QVERIFY(after.pages.size() > 2);
+        int copies = 0;
+        for (qsizetype i = 1; i < after.pages.size(); ++i)
+            copies += after.pages.at(i).frames.size();
+        QCOMPARE(copies, 17);
+    } else if (scenario == SheetToolScenario::CopyHere) {
+        QCOMPARE(after.pages.first().frames.size(), 3);
+    } else {
+        QCOMPARE(after.pages.first().frames.first().id, first.id);
+        QVERIFY(after.pages.first().frames.first().cx != first.cx);
+    }
+
+    const int thickness = view->fontMetrics().height() + 11;
+    const auto hasMark = [view](const QImage &image, const QPointF &point,
+                                QPalette::ColorRole role) {
+        const QPoint pixel = (point * image.devicePixelRatio()).toPoint();
+        const QColor ink = view->palette().color(role);
+        for (int dy = -2; dy <= 2; ++dy) {
+            for (int dx = -2; dx <= 2; ++dx) {
+                if (image.pixelColor(pixel + QPoint(dx, dy)) == ink)
+                    return true;
+            }
+        }
+        return false;
+    };
+    const auto checkCanvas = [&](const QString &capture) {
+        QVERIFY(window.waitForPreview(15000));
+        QVERIFY(!view->composedImage().isNull());
+        const qreal dpr = view->devicePixelRatioF();
+        const QSize target(qRound(view->pageRect().width() * dpr),
+                           qRound(view->pageRect().height() * dpr));
+        QTRY_COMPARE(view->composedRasterSize(), target);
+        const QImage pageOnly = view->composedImage();
+        QVERIFY(!pageOnly.isNull());
+        const QPointF tick = pointAt(QPointF(100, 100));
+        const QPointF pointer = pointAt(QPointF(120, 90));
+        // The offscreen desktop can be smaller than this window at 2×.
+        QMouseEvent move(QEvent::MouseMove, pointer, view->mapToGlobal(pointer), Qt::NoButton,
+                         Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(view, &move);
+        const QImage rendered = view->grab().toImage();
+        if (!capture.isEmpty())
+            QVERIFY(rendered.save(evidence + capture));
+        QVERIFY(hasMark(rendered, QPointF(tick.x(), thickness - 6), QPalette::WindowText));
+        QVERIFY(hasMark(rendered, QPointF(thickness - 6, tick.y()), QPalette::WindowText));
+        QVERIFY(hasMark(rendered, QPointF(pointer.x(), thickness - 5), QPalette::Link));
+        QVERIFY(hasMark(rendered, QPointF(thickness - 5, pointer.y()), QPalette::Link));
+        QCOMPARE(view->composedImage(), pageOnly);
+    };
+
+    if (newPages) {
+        QVERIFY(QMetaObject::invokeMethod(&window, "pageSelected", Q_ARG(int, 1)));
+        QCOMPARE(window.document().currentPage, 1);
+    }
+    const auto exportPdf = [&](const QString &path) {
+        QTimer::singleShot(0, &window, [path] {
+            if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+                dialog->selectFile(path);
+                QMetaObject::invokeMethod(dialog, "accept", Qt::QueuedConnection);
+            }
+        });
+        QVERIFY(QMetaObject::invokeMethod(&window, "savePdfCurrent"));
+        QTRY_COMPARE_WITH_TIMEOUT(window.statusBar()->currentMessage(),
+                                  QStringLiteral("PDF saved: ") + QFileInfo(path).fileName(),
+                                  15000);
+    };
+    QTest::mouseMove(view, QPoint(3, 3));
+    const QString initialPdf = dir.filePath(QStringLiteral("sheet.pdf"));
+    exportPdf(initialPdf);
+    const QByteArray initialDigest = fileSha256(initialPdf);
+    QVERIFY(!initialDigest.isEmpty());
+
+    view->setViewZoom(1.25);
+    checkCanvas(QStringLiteral("-canvas.png"));
+    const QString zoomedPdf = dir.filePath(QStringLiteral("sheet-zoomed.pdf"));
+    exportPdf(zoomedPdf);
+    QCOMPARE(fileSha256(zoomedPdf), initialDigest);
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document(), before);
+    checkCanvas({});
+    window.undoStackForTest()->redo();
+    QCOMPARE(window.document().pages, after.pages);
+    checkCanvas({});
 }
 
 void TestSheetUi::arrangePhotosInheritsWindowPalette()

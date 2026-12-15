@@ -35,6 +35,7 @@
 #include <QDragLeaveEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
+#include <QEnterEvent>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFocusEvent>
@@ -66,6 +67,7 @@
 #include <QPlainTextEdit>
 #include <QProxyStyle>
 #include <QPushButton>
+#include <QRegion>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
@@ -126,6 +128,7 @@ QThreadPool *previewThreadPool()
 
 constexpr double kHandleHalfPx = 6.0;
 constexpr double kRotateOffsetPx = 30.0;
+constexpr double kRotateHitRadiusPx = 8.0;
 // Canvas raster policy. The composed page is a page-local bitmap: the view
 // transform (pan) never touches it; only the page content and the resolution
 // do. A zoom or a resize paints the existing bitmap scaled and sharpens once
@@ -144,6 +147,119 @@ constexpr double kRasterMinFactor = 0.98;
 constexpr double kRasterMaxFactor = 2.0;
 
 double wheelZoomFactor(int angleDelta) { return std::pow(1.0015, angleDelta); }
+
+QPointF rotationHandle(const QPolygonF &frameCorners, const QRect &canvas)
+{
+    const QPointF topMidpoint = (frameCorners.at(0) + frameCorners.at(1)) / 2.0;
+    const QPointF bottomMidpoint = (frameCorners.at(2) + frameCorners.at(3)) / 2.0;
+    const QLineF axis(bottomMidpoint, topMidpoint);
+    if (axis.isNull())
+        return topMidpoint;
+    const QPointF outward = (topMidpoint - bottomMidpoint) / axis.length();
+    const QRectF handleBounds = QRectF(canvas).adjusted(kRotateHitRadiusPx, kRotateHitRadiusPx,
+                                                        -kRotateHitRadiusPx, -kRotateHitRadiusPx);
+    if (!handleBounds.contains(topMidpoint))
+        return topMidpoint + outward * kRotateOffsetPx;
+
+    // Shorten the stem along the frame's axis to preserve the drag angle.
+    const auto distanceToEdge = [](double start, double direction, double minEdge, double maxEdge) {
+        if (direction > 0)
+            return (maxEdge - start) / direction;
+        if (direction < 0)
+            return (minEdge - start) / direction;
+        return kRotateOffsetPx;
+    };
+    const double horizontalSpace =
+        distanceToEdge(topMidpoint.x(), outward.x(), handleBounds.left(), handleBounds.right());
+    const double verticalSpace =
+        distanceToEdge(topMidpoint.y(), outward.y(), handleBounds.top(), handleBounds.bottom());
+    const double offset = std::min({kRotateOffsetPx, horizontalSpace, verticalSpace});
+    return topMidpoint + outward * offset;
+}
+
+double rulerStepMm(double minimumMm)
+{
+    // Round up to 1, 2, or 5 times a power of ten so the ruler has round labels.
+    const double decade = std::pow(10.0, std::floor(std::log10(minimumMm)));
+    if (minimumMm <= decade)
+        return decade;
+    if (minimumMm <= 2.0 * decade)
+        return 2.0 * decade;
+    if (minimumMm <= 5.0 * decade)
+        return 5.0 * decade;
+    return 10.0 * decade;
+}
+
+QPointF rulerPoint(Qt::Orientation orientation, double along, double across)
+{
+    return orientation == Qt::Horizontal ? QPointF(along, across) : QPointF(across, along);
+}
+
+void paintRulerScale(QPainter &painter, Qt::Orientation orientation, const QRectF &strip,
+                     const QRectF &page, double paperLengthMm, const QPalette &colors,
+                     const QLocale &locale)
+{
+    const bool horizontal = orientation == Qt::Horizontal;
+    const double stripStart = horizontal ? strip.left() : strip.top();
+    const double stripEnd = horizontal ? strip.right() : strip.bottom();
+    const double thickness = horizontal ? strip.height() : strip.width();
+    const double baseline = thickness - 0.5;
+    const double pageStart = horizontal ? page.left() : page.top();
+    const double pageLengthPx = horizontal ? page.width() : page.height();
+    const double visibleStart = std::max(stripStart, pageStart);
+    const double visibleEnd = std::min(stripEnd, pageStart + pageLengthPx);
+    const double pixelsPerMm = pageLengthPx / paperLengthMm;
+    if (!(visibleStart < visibleEnd) || !(pixelsPerMm > 0.0) || !std::isfinite(pixelsPerMm))
+        return;
+
+    const double visibleLength = visibleEnd - visibleStart;
+    const QRectF paperSpan = horizontal ? QRectF(visibleStart, 0, visibleLength, thickness)
+                                        : QRectF(0, visibleStart, thickness, visibleLength);
+    painter.fillRect(paperSpan, colors.color(QPalette::Base));
+
+    const QFontMetrics metrics = painter.fontMetrics();
+    const QString paperEndLabel = locale.toString(std::ceil(paperLengthMm), 'f', 0);
+    const int labelSpacingPx = std::max(32, metrics.horizontalAdvance(paperEndLabel) + 10);
+    const double labeledStepMm = rulerStepMm(std::max(1.0, labelSpacingPx / pixelsPerMm));
+    const double tickStepMm = rulerStepMm(std::max(1.0, 4.0 / pixelsPerMm));
+    const int ticksPerLabel = qRound(labeledStepMm / tickStepMm);
+    const double tickSpacingPx = tickStepMm * pixelsPerMm;
+    const int firstTick = qCeil((visibleStart - pageStart) / tickSpacingPx);
+    const int lastTick = qFloor((visibleEnd - pageStart) / tickSpacingPx + 1e-6);
+    const QColor labelColor = colors.color(QPalette::WindowText);
+    const QColor tickColor = colors.color(QPalette::PlaceholderText);
+    constexpr int labeledTickLength = 8;
+
+    for (int tick = firstTick; tick <= lastTick; ++tick) {
+        const double position = pageStart + tick * tickSpacingPx;
+        const int tickInInterval = tick % ticksPerLabel;
+        const bool labeled = tickInInterval == 0;
+        int tickLength = 4;
+        if (labeled)
+            tickLength = labeledTickLength;
+        else if (2 * tickInInterval == ticksPerLabel)
+            tickLength = 6;
+
+        const double tickPosition = std::floor(position) + 0.5;
+        painter.setPen(labeled ? labelColor : tickColor);
+        painter.drawLine(rulerPoint(orientation, tickPosition, baseline),
+                         rulerPoint(orientation, tickPosition, baseline - tickLength));
+        if (!labeled)
+            continue;
+
+        const QString label = locale.toString(tick * tickStepMm, 'f', 0);
+        const double halfLabelWidth = metrics.horizontalAdvance(label) / 2.0;
+        if (position - halfLabelWidth < stripStart || position + halfLabelWidth > stripEnd)
+            continue;
+
+        painter.save();
+        painter.translate(rulerPoint(orientation, position, baseline - labeledTickLength));
+        if (!horizontal)
+            painter.rotate(-90);
+        painter.drawText(QPointF(-halfLabelWidth, -metrics.descent() - 1), label);
+        painter.restore();
+    }
+}
 
 class CopiedPhoto final : public QMimeData
 {
@@ -1575,12 +1691,23 @@ QImage PageView::composedImage() const
     return m_composed;
 }
 
+QRect PageView::canvasRect() const
+{
+    const int rulerThickness = fontMetrics().height() + 11;
+    return rect().adjusted(rulerThickness, rulerThickness, 0, 0);
+}
+
+bool PageView::canvasContains(const QPointF &position) const
+{
+    return QRectF(canvasRect()).contains(position);
+}
+
 QRectF PageView::pageRect() const
 {
     const QSizeF page = pageMm();
     if (!(page.width() > 0.0) || !(page.height() > 0.0))
         return {};
-    const QRectF area = QRectF(rect()).adjusted(24, 24, -24, -24);
+    const QRectF area = QRectF(canvasRect()).adjusted(24, 24, -24, -24);
     if (area.width() <= 0 || area.height() <= 0)
         return {};
     const double scale =
@@ -1671,14 +1798,8 @@ int PageView::hitHandle(const QPointF &widgetPoint) const
         if (QLineF(quad.at(i), widgetPoint).length() <= kHandleHalfPx + 4.0)
             return i;
     }
-    const QPointF center = pageToWidget().map(QPointF(frame->cx, frame->cy));
-    const QPointF topMid = (quad.at(0) + quad.at(1)) / 2.0;
-    QPointF direction = topMid - center;
-    const double length = std::hypot(direction.x(), direction.y());
-    if (length > 0.0)
-        direction /= length;
-    const QPointF rotate = topMid + direction * kRotateOffsetPx;
-    if (QLineF(rotate, widgetPoint).length() <= 8.0)
+    const QPointF rotate = rotationHandle(quad, canvasRect());
+    if (QLineF(rotate, widgetPoint).length() <= kRotateHitRadiusPx)
         return 4;
     return -1;
 }
@@ -1909,12 +2030,74 @@ Frame PageView::draggedFrame(const QPointF &pagePoint, bool fine) const
     return frame;
 }
 
-void PageView::paintEvent(QPaintEvent *)
+void PageView::setRulerPointer(std::optional<QPointF> position)
+{
+    const QRect canvas = canvasRect();
+    if (position && !QRectF(canvas).contains(*position))
+        position.reset();
+    if (m_rulerPointer == position)
+        return;
+    m_rulerPointer = position;
+    update(QRegion(rect()).subtracted(canvas));
+}
+
+void PageView::paintRulers(QPainter &painter, const QRectF &page) const
+{
+    const QRect canvas = canvasRect();
+    const int thickness = canvas.left();
+    const QRect corner(0, 0, thickness, thickness);
+    const QPalette colors = palette();
+    const QColor accent = colors.color(QPalette::Link);
+    painter.fillRect(corner, colors.color(QPalette::Window));
+    painter.setPen(colors.color(QPalette::WindowText));
+    painter.drawText(corner, Qt::AlignCenter, QStringLiteral("mm"));
+    if (hasFocus())
+        painter.fillRect(thickness / 4, thickness - 3, thickness / 2, 2, accent);
+
+    const QSizeF paperSizeMm = pageMm();
+    const QLocale rulerLocale = locale();
+    const double baseline = thickness - 0.5;
+    const bool showPointer = m_rulerPointer && page.contains(*m_rulerPointer) &&
+                             QRectF(canvas).contains(*m_rulerPointer);
+    for (const Qt::Orientation orientation : {Qt::Horizontal, Qt::Vertical}) {
+        const bool horizontal = orientation == Qt::Horizontal;
+        const QRectF strip = horizontal ? QRectF(thickness, 0, canvas.width(), thickness)
+                                        : QRectF(0, thickness, thickness, canvas.height());
+        const double paperLengthMm = horizontal ? paperSizeMm.width() : paperSizeMm.height();
+
+        painter.save();
+        painter.setClipRect(strip);
+        painter.fillRect(strip, colors.color(QPalette::Window));
+        paintRulerScale(painter, orientation, strip, page, paperLengthMm, colors, rulerLocale);
+
+        painter.setPen(colors.color(QPalette::Mid));
+        const double stripEnd = horizontal ? strip.right() : strip.bottom();
+        painter.drawLine(rulerPoint(orientation, thickness, baseline),
+                         rulerPoint(orientation, stripEnd, baseline));
+        if (showPointer) {
+            const double position = horizontal ? m_rulerPointer->x() : m_rulerPointer->y();
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(accent);
+            painter.drawPolygon(QPolygonF{rulerPoint(orientation, position, baseline - 1),
+                                          rulerPoint(orientation, position - 4, baseline - 7),
+                                          rulerPoint(orientation, position + 4, baseline - 7)});
+        }
+        painter.restore();
+    }
+}
+
+void PageView::paintEvent(QPaintEvent *event)
 {
     QPainter painter(this);
-    // WA_OpaquePaintEvent: the whole viewport is painted here, every time.
+    // WA_OpaquePaintEvent skips Qt's background fill.
     painter.fillRect(rect(), m_canvasColor);
     const QRectF page = pageRect();
+    const QRect canvas = canvasRect();
+    if (!canvas.contains(event->region().boundingRect()))
+        paintRulers(painter, page);
+    if (!event->region().intersects(canvas))
+        return;
+    painter.setClipRect(canvas);
     if (page.isEmpty()) {
         m_composed = QImage();
         m_composedPageMm = QSizeF();
@@ -1975,19 +2158,6 @@ void PageView::paintEvent(QPaintEvent *)
         paintSlotOverlays(painter, *current);
     }
 
-    // The focus ring is drawn for every state, so a keyboard user can always see
-    // where the canvas has focus.
-    const auto drawFocusRing = [this, &painter] {
-        if (!hasFocus())
-            return;
-        QPen focus(QColor(0x2c, 0x6c, 0xd6));
-        focus.setWidth(2);
-        focus.setStyle(Qt::DashLine);
-        painter.setPen(focus);
-        painter.setBrush(Qt::NoBrush);
-        painter.drawRect(rect().adjusted(1, 1, -2, -2));
-    };
-
     const auto drawTextOutline = [this, &painter](const TextItem &text) {
         QPen pen(palette().color(QPalette::Highlight));
         pen.setWidthF(1.5);
@@ -2015,20 +2185,16 @@ void PageView::paintEvent(QPaintEvent *)
             for (const TextItem &text : current->texts)
                 drawTextOutline(text);
         }
-        drawFocusRing();
         return;
     }
     if (const TextItem *text = selectedTextPtr()) {
         drawTextOutline(*text);
-        drawFocusRing();
         return;
     }
 
     const Frame *frame = selectedFramePtr();
-    if (!frame) {
-        drawFocusRing();
+    if (!frame)
         return;
-    }
 
     const QPolygonF quad = frameQuadWidget(*frame);
     // In crop mode the green crop line is the boundary. Drawing the blue
@@ -2090,13 +2256,8 @@ void PageView::paintEvent(QPaintEvent *)
                                     kHandleHalfPx * 2.0, kHandleHalfPx * 2.0));
         }
 
-        const QPointF center = pageToWidget().map(QPointF(frame->cx, frame->cy));
         const QPointF topMid = (quad.at(0) + quad.at(1)) / 2.0;
-        QPointF direction = topMid - center;
-        const double length = std::hypot(direction.x(), direction.y());
-        if (length > 0.0)
-            direction /= length;
-        const QPointF rotate = topMid + direction * kRotateOffsetPx;
+        const QPointF rotate = rotationHandle(quad, canvasRect());
         painter.setPen(QPen(handleOutline, 1.2));
         painter.drawLine(topMid, rotate);
         painter.setBrush(handleFill);
@@ -2119,8 +2280,6 @@ void PageView::paintEvent(QPaintEvent *)
             painter.drawText(area, Qt::AlignBottom | Qt::AlignHCenter | Qt::TextWordWrap, hint);
         }
     }
-
-    drawFocusRing();
 }
 
 void PageView::paintSlotOverlays(QPainter &painter, const Page &page) const
@@ -2259,6 +2418,7 @@ void PageView::showEvent(QShowEvent *event)
 void PageView::hideEvent(QHideEvent *event)
 {
     QWidget::hideEvent(event);
+    setRulerPointer(std::nullopt);
     // No mouse-up will arrive for a gesture that was running when we went away.
     flushWheelZoom();
     cancelInteraction(false);
@@ -2276,6 +2436,18 @@ void PageView::focusOutEvent(QFocusEvent *event)
 bool PageView::event(QEvent *event)
 {
     switch (event->type()) {
+    case QEvent::Enter:
+        setRulerPointer(static_cast<QEnterEvent *>(event)->position());
+        break;
+    case QEvent::Leave:
+        setRulerPointer(std::nullopt);
+        break;
+    case QEvent::FocusIn:
+    case QEvent::FocusOut: {
+        const int thickness = canvasRect().left();
+        update(0, 0, thickness, thickness);
+        break;
+    }
 #if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
     case QEvent::DevicePixelRatioChange:
 #endif
@@ -2295,6 +2467,11 @@ bool PageView::event(QEvent *event)
 void PageView::changeEvent(QEvent *event)
 {
     switch (event->type()) {
+    case QEvent::FontChange:
+        m_composeFailed = false;
+        scheduleSettle();
+        update();
+        break;
     case QEvent::ActivationChange:
     case QEvent::WindowDeactivate:
     case QEvent::ApplicationDeactivate:
@@ -2313,6 +2490,10 @@ void PageView::changeEvent(QEvent *event)
 
 void PageView::mousePressEvent(QMouseEvent *event)
 {
+    if (!canvasContains(event->position())) {
+        QWidget::mousePressEvent(event);
+        return;
+    }
     setFocus();
     if (event->button() == Qt::MiddleButton) {
         m_panning = true;
@@ -2433,6 +2614,7 @@ void PageView::mousePressEvent(QMouseEvent *event)
 
 void PageView::mouseMoveEvent(QMouseEvent *event)
 {
+    setRulerPointer(event->position());
     if (m_panning) {
         m_viewPan += event->position() - m_panStart;
         m_panStart = event->position();
@@ -2441,6 +2623,10 @@ void PageView::mouseMoveEvent(QMouseEvent *event)
         return;
     }
     if (m_drag.kind == DragKind::None) {
+        if (!canvasContains(event->position())) {
+            setCursor(Qt::ArrowCursor);
+            return;
+        }
         const Frame *frame = selectedFramePtr();
         if (frame && m_cropMode) {
             // A corner is a resize handle only when the frame is the crop
@@ -2516,6 +2702,10 @@ void PageView::mouseReleaseEvent(QMouseEvent *event)
 void PageView::wheelEvent(QWheelEvent *event)
 {
     const QPointF position = event->position();
+    if (!canvasContains(position)) {
+        QWidget::wheelEvent(event);
+        return;
+    }
     const double factor = wheelZoomFactor(event->angleDelta().y());
 
     // Which photograph, if any, is under the wheel? Only crop mode acts on a
@@ -2699,7 +2889,7 @@ void PageView::keyPressEvent(QKeyEvent *event)
 
 void PageView::mouseDoubleClickEvent(QMouseEvent *event)
 {
-    if (event->button() != Qt::LeftButton) {
+    if (event->button() != Qt::LeftButton || !canvasContains(event->position())) {
         QWidget::mouseDoubleClickEvent(event);
         return;
     }
@@ -2751,15 +2941,13 @@ void PageView::mouseDoubleClickEvent(QMouseEvent *event)
 
 void PageView::dragEnterEvent(QDragEnterEvent *event)
 {
-    // A drop is a new gesture: a wheel burst that is still waiting for its
-    // commit lands first, so the drop cannot be overwritten by it.
+    // Commit any pending crop zoom before a drop changes the photo.
     flushWheelZoom();
     const bool frames = event->mimeData()->hasFormat(QString::fromLatin1(kFrameMimeType));
     const bool sources = event->mimeData()->hasFormat(QString::fromLatin1(kSourceMimeType));
     if (event->mimeData()->hasUrls() || frames || sources) {
-        m_dropSlotId = slotAtWidget(event->position());
-        updateDropCue();
-        update();
+        dragMoveEvent(event);
+        // Accept entry over a ruler so the drag can continue onto the paper.
         event->acceptProposedAction();
         return;
     }
@@ -2768,15 +2956,21 @@ void PageView::dragEnterEvent(QDragEnterEvent *event)
 
 void PageView::dragMoveEvent(QDragMoveEvent *event)
 {
-    m_dropSlotId = slotAtWidget(event->position());
+    setRulerPointer(event->position());
+    const bool overCanvas = canvasContains(event->position());
+    m_dropSlotId = overCanvas ? slotAtWidget(event->position()) : QString();
     updateDropCue();
     update();
-    event->acceptProposedAction();
+    if (overCanvas)
+        event->acceptProposedAction();
+    else
+        event->ignore();
 }
 
 void PageView::dragLeaveEvent(QDragLeaveEvent *event)
 {
     Q_UNUSED(event)
+    setRulerPointer(std::nullopt);
     m_dropSlotId.clear();
     updateDropCue();
     update();
@@ -2784,12 +2978,18 @@ void PageView::dragLeaveEvent(QDragLeaveEvent *event)
 
 void PageView::dropEvent(QDropEvent *event)
 {
-    flushWheelZoom();
-    const QString slotId = slotAtWidget(event->position());
-    const QPointF pagePoint = widgetToPage(event->position());
+    setRulerPointer(event->position());
     m_dropSlotId.clear();
     updateDropCue();
     update();
+    if (!canvasContains(event->position())) {
+        event->ignore();
+        return;
+    }
+
+    flushWheelZoom();
+    const QString slotId = slotAtWidget(event->position());
+    const QPointF pagePoint = widgetToPage(event->position());
 
     const QString frameFormat = QString::fromLatin1(kFrameMimeType);
     if (event->mimeData()->hasFormat(frameFormat)) {
