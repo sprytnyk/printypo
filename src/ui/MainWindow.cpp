@@ -75,6 +75,7 @@
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QStyleHints>
+#include <QStyledItemDelegate>
 #include <QSyntaxHighlighter>
 #include <QTabBar>
 #include <QTabWidget>
@@ -372,6 +373,7 @@ QDialogButtonBox QPushButton:default:disabled { background: @hover; color: @seco
 QLabel#sectionHeader, QLabel#brightnessValue, QLabel#imageRotationValue { color: @secondary; font-size: 11px; font-weight: 600; margin-top: 10px; }
 QListWidget { border: none; background: transparent; outline: none; color: @text; }
 QListWidget::item { border-radius: 9px; padding: 4px; color: @text; }
+QWidget#library QListWidget::item { border-radius: 4px; padding: 2px; }
 QListWidget::item:selected { background: @selected; color: @text; }
 QListWidget#pageList { background: transparent; color: @secondary; }
 QListWidget#pageList::item { color: @secondary; border-radius: 8px; }
@@ -606,26 +608,30 @@ public:
     }
 };
 
-/// Every library entry gets the same square tile, so the grid stays even even
-/// when the photos have different shapes. A dimmed tile is a photograph that is
-/// only in the library: the picture is faded and the frame is dashed, so the
-/// two kinds read differently before the label is read.
-QPixmap libraryThumbnail(const QImage &image, int size, bool dimmed = false)
+constexpr int libraryThumbnailSize = 192;
+
+class PhotoThumbnailDelegate : public QStyledItemDelegate
 {
+public:
+    explicit PhotoThumbnailDelegate(QListView &view) : QStyledItemDelegate(&view), m_view(view) {}
+
+    QSize sizeHint(const QStyleOptionViewItem &, const QModelIndex &) const override
+    {
+        // Missing and still-loading thumbnails take the same space as loaded ones.
+        return m_view.gridSize();
+    }
+
+private:
+    const QListView &m_view;
+};
+
+QPixmap libraryThumbnail(const QImage &image, bool dimmed = false)
+{
+    const int size = libraryThumbnailSize;
     QPixmap tile(size, size);
     tile.fill(Qt::transparent);
+    const QImage scaled = image.scaled(size, size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     QPainter painter(&tile);
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.setRenderHint(QPainter::SmoothPixmapTransform);
-    QPen border(QColor(128, 128, 128, 70), 1);
-    if (dimmed)
-        border.setStyle(Qt::DashLine);
-    painter.setPen(border);
-    painter.setBrush(QColor(128, 128, 128, 22));
-    painter.drawRoundedRect(QRectF(0.5, 0.5, size - 1.0, size - 1.0), 6, 6);
-    const int inset = 5;
-    const QImage scaled = image.scaled(size - inset * 2, size - inset * 2, Qt::KeepAspectRatio,
-                                       Qt::SmoothTransformation);
     painter.setOpacity(dimmed ? 0.45 : 1.0);
     painter.drawImage(QPoint((size - scaled.width()) / 2, (size - scaled.height()) / 2), scaled);
     return tile;
@@ -671,6 +677,16 @@ protected:
 
 PhotoListWidget::PhotoListWidget(QWidget *parent) : QListWidget(parent)
 {
+    setViewMode(QListView::IconMode);
+    setFlow(QListView::LeftToRight);
+    setWrapping(true);
+    setResizeMode(QListView::Adjust);
+    setMovement(QListView::Static);
+    setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    setUniformItemSizes(true);
+    setItemDelegate(new PhotoThumbnailDelegate(*this));
+
     // The list is a library, so a drag out of it is a move for a photo that is
     // on the page and a put-back for one that is not. The canvas is the only
     // drop target; the list itself never reorders by dragging. The drag is
@@ -681,6 +697,21 @@ PhotoListWidget::PhotoListWidget(QWidget *parent) : QListWidget(parent)
     setDefaultDropAction(Qt::MoveAction);
     setContextMenuPolicy(Qt::CustomContextMenu);
     setSelectionMode(QAbstractItemView::ExtendedSelection);
+}
+
+void PhotoListWidget::resizeEvent(QResizeEvent *event)
+{
+    QListWidget::resizeEvent(event);
+    const int fullWidth = maximumViewportSize().width();
+    // Reserve the scrollbar gutter up front and leave two extra pixels so both columns fit.
+    const int gridWidth = fullWidth - verticalScrollBar()->sizeHint().width() - 2;
+    const QSize cellSize(std::max(1, gridWidth / 2), std::max(1, fullWidth / 2));
+    if (cellSize == gridSize())
+        return;
+
+    const int thumbnailSize = std::max(1, cellSize.width() - 6);
+    setGridSize(cellSize);
+    setIconSize(QSize(thumbnailSize, thumbnailSize));
 }
 
 QByteArray encodePhotoSourcePayload(const PhotoSource &source)
@@ -3116,15 +3147,6 @@ void MainWindow::buildUi()
     connect(templatesButton, &QPushButton::clicked, this, &MainWindow::openTemplateBrowser);
 
     m_photoList = new PhotoListWidget(library);
-    m_photoList->setViewMode(QListView::IconMode);
-    m_photoList->setResizeMode(QListView::Adjust);
-    m_photoList->setMovement(QListView::Static);
-    m_photoList->setIconSize(QSize(64, 64));
-    m_photoList->setGridSize(QSize(80, 80));
-    m_photoList->setSpacing(4);
-    m_photoList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_photoList->setWordWrap(true);
-    m_photoList->setUniformItemSizes(true);
     m_photoList->setAccessibleName(QCoreApplication::translate("Printypo", "Photos"));
     libraryLayout->addWidget(m_photoList, 1);
     connect(m_photoList, &QListWidget::currentItemChanged, this, [this](QListWidgetItem *current) {
@@ -5252,12 +5274,9 @@ void MainWindow::refreshPhotoList()
         // z-order. "Photo 1" therefore means the first cell, the same order the
         // drop handler fills.
         const QList<int> order = SlotLayoutEngine::frameIndicesInDisplayOrder(page);
-        // On reopen, the list can lay out its rows before the thumbnails load.
-        const QSize tileSize = m_photoList->gridSize();
         for (int position = 0; position < order.size(); ++position) {
             const Frame &frame = page.frames.at(order.at(position));
             auto *item = new QListWidgetItem;
-            item->setSizeHint(tileSize);
             item->setToolTip(QFileInfo(frame.sourcePath).fileName());
             // The position of the frame is an index, not a quantity: it has no
             // plural forms, so it stays a plain %1 placeholder.
@@ -5273,7 +5292,6 @@ void MainWindow::refreshPhotoList()
             const PhotoSource &source = page.unusedPhotos.at(index);
             const QString fileName = QFileInfo(source.path).fileName();
             auto *item = new QListWidgetItem;
-            item->setSizeHint(tileSize);
             // Every row needs its own name: a screen reader that hears the same
             // string N times cannot choose one.
             QString accessible = QCoreApplication::translate("Printypo", "Unused photo %1: %2")
@@ -5337,11 +5355,12 @@ void MainWindow::refreshPhotoThumbnails(const Page &page, const QList<int> &fram
     const ColorRecipe previewRecipe = sanitiseRecipe(recipe);
     for (int row = 0; row < frameOrder.size(); ++row) {
         const Frame &frame = page.frames.at(frameOrder.at(row));
-        if (const std::optional<SourceImage> source = m_store.cached(frame.sourcePath)) {
-            const Result<QImage> thumb = m_store.srgb(*source, previewRecipe, 96);
-            if (thumb)
-                m_photoList->item(row)->setIcon(QIcon(libraryThumbnail(thumb.value(), 64)));
-        }
+        const std::optional<SourceImage> source = m_store.cached(frame.sourcePath);
+        if (!source)
+            continue;
+        const Result<QImage> thumbnail = m_store.srgb(*source, previewRecipe, libraryThumbnailSize);
+        if (thumbnail)
+            m_photoList->item(row)->setIcon(QIcon(libraryThumbnail(thumbnail.value())));
     }
     m_unusedDecodeBudget = 8;
     for (int index = 0; index < page.unusedPhotos.size(); ++index) {
@@ -5414,8 +5433,8 @@ QPixmap MainWindow::unusedThumbnail(const PhotoSource &source)
     }
     QImage image;
     if (const std::optional<SourceImage> cached = m_store.cached(source.path)) {
-        const Result<QImage> thumb =
-            m_store.srgb(*cached, sanitiseRecipe(m_controller.document().recipe), 96);
+        const Result<QImage> thumb = m_store.srgb(
+            *cached, sanitiseRecipe(m_controller.document().recipe), libraryThumbnailSize);
         if (thumb)
             image = thumb.value();
     }
@@ -5430,12 +5449,13 @@ QPixmap MainWindow::unusedThumbnail(const PhotoSource &source)
         reader.setDecideFormatFromContent(true);
         const QSize size = reader.size();
         if (size.isValid())
-            reader.setScaledSize(size.scaled(96, 96, Qt::KeepAspectRatio));
+            reader.setScaledSize(
+                size.scaled(libraryThumbnailSize, libraryThumbnailSize, Qt::KeepAspectRatio));
         image = reader.read();
     }
     if (image.isNull())
         return {};
-    const QPixmap tile = libraryThumbnail(image, 64, true);
+    const QPixmap tile = libraryThumbnail(image, true);
     m_unusedThumbnails.insert(key, tile);
     return tile;
 }

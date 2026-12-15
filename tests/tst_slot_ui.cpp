@@ -622,6 +622,7 @@ private slots:
     void repeatedImportsKeepIndependentPhotos();
     void fullLibraryRefusesRemoval();
     void libraryShowsARealPhotoAfterLoad();
+    void libraryFitsTwoColumns();
     void libraryListAndMenuFitALargeFont();
     void sectionOutlineIsVisibleWhenFilledAndDeselected();
     void imageRotationControlWritesAndPersists();
@@ -2302,7 +2303,11 @@ void TestSlotUi::libraryDragPayloadForUsedAndUnused()
     QVERIFY2(accessible.endsWith(QStringLiteral("payload-spare.png")), qPrintable(accessible));
     QVERIFY(!unusedItem->icon().isNull());
     const QImage unusedThumbnail = unusedItem->icon().pixmap(64, 64).toImage();
-    QVERIFY(qAlpha(unusedThumbnail.pixel(32, 32)) < 160);
+    QVERIFY(!unusedThumbnail.isNull());
+    for (int y = 0; y < unusedThumbnail.height(); ++y) {
+        for (int x = 0; x < unusedThumbnail.width(); ++x)
+            QVERIFY(qAlpha(unusedThumbnail.pixel(x, y)) < 160);
+    }
     const std::unique_ptr<QMimeData> sourceData(list->dragDataForItem(unusedItem));
     QVERIFY(sourceData);
     QVERIFY(sourceData->hasFormat(QString::fromLatin1(kSourceMimeType)));
@@ -3220,6 +3225,40 @@ void TestSlotUi::libraryShowsARealPhotoAfterLoad()
     QVERIFY(!view->composedImage().isNull());
     QTest::qWait(30);
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/library-real-photo.png")));
+}
+
+void TestSlotUi::libraryFitsTwoColumns()
+{
+    PhotoListWidget list;
+    constexpr int rowCount = 3;
+    for (int index = 0; index < 2 * rowCount; ++index)
+        list.addItem(new QListWidgetItem);
+
+    list.resize(243, 450);
+    list.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&list));
+
+    const QSize gridSize = list.gridSize();
+    const QSize iconSize = list.iconSize();
+    const int frameHeight = list.height() - list.viewport()->height();
+    const int fitHeight = rowCount * gridSize.height() + frameHeight;
+    for (const int height : {fitHeight + 2, fitHeight - 2, fitHeight + 2}) {
+        list.resize(list.width(), height);
+        QTRY_COMPARE(list.verticalScrollBar()->isVisible(), height < fitHeight);
+        QCOMPARE(list.gridSize(), gridSize);
+        QCOMPARE(list.iconSize(), iconSize);
+        QTRY_COMPARE(list.visualItemRect(list.item(0)).top(),
+                     list.visualItemRect(list.item(1)).top());
+        const QRect first = list.visualItemRect(list.item(0));
+        const QRect second = list.visualItemRect(list.item(1));
+        const QRect third = list.visualItemRect(list.item(2));
+        QVERIFY(second.left() > first.right());
+        QVERIFY(third.top() > first.bottom());
+        QVERIFY(list.viewport()->rect().contains(second));
+        if (list.verticalScrollBar()->isVisible())
+            QVERIFY(list.viewport()->width() - 2 * list.gridSize().width() <= 3);
+        QVERIFY(list.gridSize().width() - list.iconSize().width() <= 6);
+    }
 }
 
 void TestSlotUi::libraryListAndMenuFitALargeFont()
