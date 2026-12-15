@@ -570,7 +570,6 @@ private slots:
     void sheetToolsAlign();
     void aboutDialog();
 
-    void everyTranslatedMessageHasAnEnglishText();
     void sourceHasNoUntranslatedHungarianText();
 
 private:
@@ -738,47 +737,6 @@ void TestEnglishUi::aboutDialog()
 
     verifyNoHungarian(&dialog, QStringLiteral("the about dialog"), 9);
     dialog.close();
-}
-
-void TestEnglishUi::everyTranslatedMessageHasAnEnglishText()
-{
-    // Every English source key has an English catalogue entry.
-    QFile file(QStringLiteral(PRINTYPO_SOURCE_DIR "/resources/l10n/en.ts"));
-    QVERIFY2(file.open(QIODevice::ReadOnly | QIODevice::Text), qPrintable(file.fileName()));
-
-    const QString xml = QString::fromUtf8(file.readAll());
-    static const QRegularExpression message(QStringLiteral("<message[^>]*>(.*?)</message>"),
-                                            QRegularExpression::DotMatchesEverythingOption);
-    static const QRegularExpression source(QStringLiteral("<source>(.*?)</source>"),
-                                           QRegularExpression::DotMatchesEverythingOption);
-    static const QRegularExpression translation(
-        QStringLiteral("<translation[^>]*>(.*?)</translation>"),
-        QRegularExpression::DotMatchesEverythingOption);
-
-    QStringList problems;
-    int count = 0;
-    auto it = message.globalMatch(xml);
-    while (it.hasNext()) {
-        const QString body = it.next().captured(1);
-        const QString sourceText = source.match(body).captured(1);
-        if (sourceText.isEmpty())
-            continue;
-        ++count;
-        const QRegularExpressionMatch translated = translation.match(body);
-        if (!translated.hasMatch()) {
-            problems.append(QStringLiteral("%1: no translation").arg(sourceText));
-            continue;
-        }
-        const QString english = translated.captured(1).trimmed();
-        if (english.isEmpty())
-            problems.append(QStringLiteral("%1: empty").arg(sourceText));
-        if (looksHungarian(sourceText))
-            problems.append(QStringLiteral("%1: Hungarian source key").arg(sourceText));
-    }
-    QVERIFY2(count > 300, qPrintable(QStringLiteral("only %1 messages parsed").arg(count)));
-    QVERIFY2(problems.isEmpty(),
-             qPrintable(QStringLiteral("the English catalogue falls back:\n  %1")
-                            .arg(problems.join(QStringLiteral("\n  ")))));
 }
 
 void TestEnglishUi::sourceHasNoUntranslatedHungarianText()

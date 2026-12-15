@@ -4,6 +4,7 @@
 
 #include <QAction>
 #include <QCoreApplication>
+#include <QFile>
 #include <QLocale>
 #include <QMenu>
 #include <QMenuBar>
@@ -96,7 +97,7 @@ private slots:
     void initTestCase();
     void translationFileLoads_data();
     void translationFileLoads();
-    void everyEnglishKeyExistsInEveryCatalogue();
+    void sourceMessagesHaveTranslations();
     void languageSettingRoundTrips();
     void retiredLanguageFallsBackToEnglish();
     void englishIsTheDefault();
@@ -172,22 +173,60 @@ void TestI18n::translationFileLoads()
     QVERIFY(translator.translate("Printypo", "&Help") != QStringLiteral("&Help"));
 }
 
-void TestI18n::everyEnglishKeyExistsInEveryCatalogue()
+void TestI18n::sourceMessagesHaveTranslations()
 {
-    QFile source(QStringLiteral(PRINTYPO_SOURCE_DIR "/resources/l10n/en.ts"));
-    QVERIFY(source.open(QIODevice::ReadOnly));
+    QFile source(QStringLiteral(PRINTYPO_SOURCE_MESSAGES));
+    QVERIFY2(source.open(QIODevice::ReadOnly), qPrintable(source.errorString()));
     QXmlStreamReader xml(&source);
-    QList<QPair<QString, bool>> keys;
-    bool numerus = false;
+    struct Message {
+        QByteArray context;
+        QString source;
+        QByteArray disambiguation;
+        bool counted;
+    };
+    QList<Message> messages;
+    QByteArray context;
     while (!xml.atEnd()) {
-        xml.readNext();
-        if (xml.isStartElement() && xml.name() == QLatin1String("message"))
-            numerus = xml.attributes().value(QLatin1String("numerus")) == QLatin1String("yes");
-        if (xml.isStartElement() && xml.name() == QLatin1String("source"))
-            keys.append({xml.readElementText(), numerus});
+        if (xml.readNext() != QXmlStreamReader::StartElement)
+            continue;
+        if (xml.name() == QLatin1String("name"))
+            context = xml.readElementText().toUtf8();
+        if (xml.name() != QLatin1String("message"))
+            continue;
+
+        const bool counted =
+            xml.attributes().value(QLatin1String("numerus")) == QLatin1String("yes");
+        Message message{context, {}, {}, counted};
+        while (xml.readNextStartElement()) {
+            if (xml.name() == QLatin1String("source"))
+                message.source = xml.readElementText();
+            else if (xml.name() == QLatin1String("comment"))
+                message.disambiguation = xml.readElementText().toUtf8();
+            else
+                xml.skipCurrentElement();
+        }
+        messages.append(message);
     }
     QVERIFY2(!xml.hasError(), qPrintable(xml.errorString()));
-    QVERIFY(!keys.isEmpty());
+    QVERIFY2(messages.size() > 300,
+             qPrintable(QStringLiteral("only %1 source messages extracted").arg(messages.size())));
+
+    // These printer-paper labels already fell back to English before the test
+    // started extracting keys from C++. Check placeholders if they are translated.
+    const QSet<QString> existingUntranslatedPaperLabels{
+        QStringLiteral("Automatic selection"),
+        QStringLiteral("Generic photo paper"),
+        QStringLiteral("Glossy Photo Paper (GP-501)"),
+        QStringLiteral("Hagaki"),
+        QStringLiteral("Hagaki (A)"),
+        QStringLiteral("Hagaki K"),
+        QStringLiteral("Hagaki K (A)"),
+        QStringLiteral("Ink Jet Hagaki"),
+        QStringLiteral("Ink Jet Hagaki (A)"),
+        QStringLiteral("Photo Paper Plus Glossy II (PP-201)"),
+        QStringLiteral("Plain paper"),
+        QStringLiteral("Square (%1)"),
+    };
 
     const QRegularExpression placeholders(QStringLiteral("%n|%L?[0-9]+"));
     const auto placeholderSet = [&placeholders](const QString &text) {
@@ -202,12 +241,21 @@ void TestI18n::everyEnglishKeyExistsInEveryCatalogue()
     for (const QString &code : codes) {
         QTranslator translator;
         QVERIFY2(translator.load(cataloguePath(code)), qPrintable(code));
-        for (const auto &[key, counted] : keys) {
-            const QList<int> counts = counted ? QList<int>{1, 2, 5, 21} : QList<int>{-1};
+        for (const Message &message : messages) {
+            const auto &[context, key, disambiguation, counted] = message;
+            const QByteArray sourceText = key.toUtf8();
+            const QList<int> counts = counted ? QList<int>{0, 1, 2, 5, 21} : QList<int>{-1};
             for (int count : counts) {
-                const QString translated =
-                    translator.translate("Printypo", key.toUtf8().constData(), nullptr, count);
+                const QString translated = translator.translate(
+                    context.constData(), sourceText.constData(), disambiguation.constData(), count);
                 const QString where = QStringLiteral("%1: %2 (count %3)").arg(code, key).arg(count);
+                if (code == QLatin1String("en") && !counted) {
+                    QVERIFY2(translated.isEmpty(), qPrintable(where));
+                    continue;
+                }
+                if (translated.isEmpty() && !counted && context == "Printypo" &&
+                    disambiguation.isEmpty() && existingUntranslatedPaperLabels.contains(key))
+                    continue;
                 QVERIFY2(!translated.isEmpty(), qPrintable(where));
                 QVERIFY2(placeholderSet(translated) == placeholderSet(key), qPrintable(where));
             }

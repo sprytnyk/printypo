@@ -902,10 +902,10 @@ void SheetToolsDialog::updateBatch()
     }
 
     QString summary =
-        uiText(QT_TRANSLATE_NOOP("Printypo", "%n copy fits on one sheet."), chosen.perPage);
+        uiText(QT_TRANSLATE_N_NOOP("Printypo", "%n copy fits on one sheet."), chosen.perPage);
     if (chosen.pageCount() > 1)
         summary += QLatin1Char(' ') +
-                   uiText(QT_TRANSLATE_NOOP("Printypo", "Goes on %n sheet."), chosen.pageCount());
+                   uiText(QT_TRANSLATE_N_NOOP("Printypo", "Goes on %n sheet."), chosen.pageCount());
     // A full sheet of very small copies hits the per-page cap: "as many as fit"
     // then means the cap, and the summary has to say which number stopped it.
     // The shaped block of a single sheet is not the raw capacity, so count the
@@ -962,7 +962,7 @@ void SheetToolsDialog::updateBatch()
         m_batchPlaceNote->clear();
     else if (!page.frames.isEmpty())
         m_batchPlaceNote->setText(
-            uiText(QT_TRANSLATE_NOOP("Printypo", "Replaces %n photo"), page.frames.size()));
+            uiText(QT_TRANSLATE_N_NOOP("Printypo", "Replaces %n photo"), page.frames.size()));
     else
         m_batchPlaceNote->clear();
 
@@ -1060,8 +1060,8 @@ void SheetToolsDialog::updateAlign()
                 "There is one photo on the page. It is only centred; its size does not change."));
         } else {
             const auto &grid = *m_alignPlan;
-            m_summaryText = uiText(QT_TRANSLATE_NOOP("Printypo", "%n photo in a %1 × %2 grid. "
-                                                                 "Each cell is %3 × %4 mm."),
+            m_summaryText = uiText(QT_TRANSLATE_N_NOOP("Printypo", "%n photo in a %1 × %2 grid. "
+                                                                   "Each cell is %3 × %4 mm."),
                                    count)
                                 .arg(grid.columns)
                                 .arg(grid.rows)
@@ -1093,7 +1093,7 @@ void SheetToolsDialog::updateAlign()
                 "There is one photo on the page. It is only centred; its size does not change."));
         } else {
             m_summaryText =
-                uiText(QT_TRANSLATE_NOOP("Printypo", "%n photo, %1 mm gap. The margin is %2 mm."),
+                uiText(QT_TRANSLATE_N_NOOP("Printypo", "%n photo, %1 mm gap. The margin is %2 mm."),
                        count)
                     .arg(mmText(m_distributePlan->gapMm), mmText(m_distributePlan->startMm));
             if (m_distributePlan->gapMm < m_distributePlan->requestedGapMm) {
@@ -1177,7 +1177,7 @@ void SheetToolsDialog::setCreateText()
     if (m_batchGrid && m_batchGrid->pageCount() > 1) {
         // The action itself names how many sheets it will add or replace.
         m_createButton->setText(
-            uiText(QT_TRANSLATE_NOOP("Printypo", "Create (%n sheet)"), m_batchGrid->pageCount()));
+            uiText(QT_TRANSLATE_N_NOOP("Printypo", "Create (%n sheet)"), m_batchGrid->pageCount()));
     } else {
         m_createButton->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "Create")));
     }

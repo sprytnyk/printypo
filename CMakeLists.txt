@@ -114,7 +114,24 @@ target_link_libraries(printypo PRIVATE printypo_core printypo_resources)
 
 if(BUILD_TESTING)
   find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
+  find_program(LUPDATE_EXECUTABLE NAMES lupdate-qt6 lupdate-qt lupdate
+    HINTS /usr/lib/qt6/bin /usr/lib64/qt6/bin)
+  if(NOT LUPDATE_EXECUTABLE)
+    message(FATAL_ERROR "lupdate from the Qt Linguist tools is required for translation tests.")
+  endif()
   enable_testing()
+
+  file(GLOB_RECURSE translation_sources CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h")
+  set(source_messages "${CMAKE_CURRENT_BINARY_DIR}/source_messages.ts")
+  add_custom_command(
+    OUTPUT "${source_messages}"
+    COMMAND "${LUPDATE_EXECUTABLE}" ${translation_sources}
+      -locations none -no-obsolete -source-language en -target-language en -ts "${source_messages}"
+    DEPENDS ${translation_sources}
+    COMMENT "Extracting source messages for the translation tests"
+    VERBATIM)
+  add_custom_target(printypo_source_messages DEPENDS "${source_messages}")
 
   function(printypo_test name)
     add_executable(${name} tests/${name}.cpp)
@@ -161,6 +178,8 @@ if(BUILD_TESTING)
   printypo_test(tst_template_browser)
   printypo_test(tst_ui_screens)
   printypo_test(tst_i18n)
+  add_dependencies(tst_i18n printypo_source_messages)
+  target_compile_definitions(tst_i18n PRIVATE PRINTYPO_SOURCE_MESSAGES="${source_messages}")
   printypo_test(tst_about_dialog)
   # Every user-visible label is walked in English and must not contain Hungarian
   # text. It is the runtime half of the translation guard.
