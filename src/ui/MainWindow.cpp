@@ -3599,8 +3599,10 @@ void MainWindow::buildUi()
     printLayout->addWidget(savePdfButton);
     connect(savePdfButton, &QPushButton::clicked, this, &MainWindow::savePdfAll);
 
-    m_printButton = new QPushButton(QCoreApplication::translate("Printypo", "Print"), printBar);
-    m_printButton->setAccessibleName(QCoreApplication::translate("Printypo", "Print"));
+    const QString printLabel = QCoreApplication::translate("Printypo", "Print");
+    m_printButton = new QPushButton(
+        QCoreApplication::translate("Printypo", "Print %n page", nullptr, 2), printBar);
+    m_printButton->setAccessibleName(printLabel);
     m_printButton->setObjectName(QStringLiteral("printButton"));
     printLayout->addWidget(m_printButton);
     connect(m_printButton, &QPushButton::clicked, this, &MainWindow::printNow);
@@ -3622,7 +3624,12 @@ void MainWindow::buildUi()
 
     applyTheme();
 
-    // Measure the translated controls after the stylesheet has set their padding.
+    // Reserve room for both print labels so the page strip stays in place.
+    const int twoPagePrintWidth = m_printButton->sizeHint().width();
+    m_printButton->setText(printLabel);
+    m_printButton->setMinimumWidth(std::max(twoPagePrintWidth, m_printButton->sizeHint().width()));
+
+    // Measure the translated sidebar controls after the stylesheet has set their padding.
     library->ensurePolished();
     const int libraryWidth = std::max(210, libraryLayout->minimumSize().width());
     library->setMinimumWidth(libraryWidth);

@@ -5,6 +5,7 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QSizePolicy>
 
 namespace pp {
 
@@ -32,11 +33,15 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
     auto makeButton = [this, layout](const QString &text) {
         auto *button = new QPushButton(text, this);
         button->setMinimumHeight(28);
+        // Keep the visible buttons in place as page actions appear or disappear.
+        QSizePolicy policy = button->sizePolicy();
+        policy.setRetainSizeWhenHidden(true);
+        button->setSizePolicy(policy);
         layout->addWidget(button);
         return button;
     };
-    m_add = makeButton(QCoreApplication::translate("Printypo", "New page"));
-    m_add->setToolTip(QCoreApplication::translate("Printypo", "New page"));
+    auto *addButton = makeButton(QCoreApplication::translate("Printypo", "New page"));
+    addButton->setToolTip(addButton->text());
     m_duplicate = makeButton(QCoreApplication::translate("Printypo", "Copy"));
     m_duplicate->setToolTip(QCoreApplication::translate("Printypo", "Copy the page"));
     m_remove = makeButton(QCoreApplication::translate("Printypo", "Delete"));
@@ -45,7 +50,7 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
     m_right = makeButton(QStringLiteral("›"));
     m_right->setToolTip(QCoreApplication::translate("Printypo", "Move the page later"));
 
-    connect(m_add, &QPushButton::clicked, this, [this] {
+    connect(addButton, &QPushButton::clicked, this, [this] {
         if (onAdd)
             onAdd();
     });
@@ -73,7 +78,7 @@ void PagesPanel::setPages(const QList<Page> &pages, int current)
     m_list->clear();
     for (int i = 0; i < pages.size(); ++i) {
         const Page &page = pages.at(i);
-        auto *item = new QListWidgetItem(QStringLiteral("%1").arg(i + 1));
+        auto *item = new QListWidgetItem(QString::number(i + 1));
         item->setTextAlignment(Qt::AlignCenter);
         item->setSizeHint(QSize(34, 30));
         item->setToolTip(
@@ -81,21 +86,18 @@ void PagesPanel::setPages(const QList<Page> &pages, int current)
                 .arg(page.paper.name));
         m_list->addItem(item);
     }
-    // One page has no ordering or removal to offer, but it can still be
-    // duplicated, so the copy button follows "has pages", not "has many".
-    const bool many = pages.size() > 1;
+    const bool hasMultiplePages = pages.size() > 1;
     const bool hasPages = !pages.isEmpty();
-    m_list->setVisible(many);
+    m_list->setVisible(hasPages);
     if (auto *item = m_list->item(current)) {
         m_list->setCurrentItem(item);
-        if (many)
-            m_list->scrollToItem(item);
+        m_list->scrollToItem(item);
     }
     m_duplicate->setVisible(hasPages);
-    m_remove->setVisible(many);
-    m_left->setVisible(many);
-    m_right->setVisible(many);
-    m_remove->setEnabled(many);
+    m_remove->setVisible(hasMultiplePages);
+    m_left->setVisible(hasMultiplePages);
+    m_right->setVisible(hasMultiplePages);
+    m_remove->setEnabled(hasMultiplePages);
     m_duplicate->setEnabled(hasPages);
     m_left->setEnabled(current > 0);
     m_right->setEnabled(current >= 0 && current < pages.size() - 1);

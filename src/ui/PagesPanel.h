@@ -12,7 +12,7 @@ class QPushButton;
 
 namespace pp {
 
-/// Page strip with plain actions: new page, copy, delete and order.
+/// Page selector and actions for the current page.
 class PagesPanel : public QWidget
 {
 public:
@@ -28,7 +28,6 @@ public:
 
 private:
     QListWidget *m_list = nullptr;
-    QPushButton *m_add = nullptr;
     QPushButton *m_duplicate = nullptr;
     QPushButton *m_remove = nullptr;
     QPushButton *m_left = nullptr;

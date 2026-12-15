@@ -99,6 +99,8 @@ private slots:
     void smallWindowKeepsPrintVisible();
     void greyscalePreviewUsesNeutralColours();
     void pageCountAppearsOnThePrintButton();
+    void pageStripStaysInPlaceWhenPageCountChanges_data();
+    void pageStripStaysInPlaceWhenPageCountChanges();
     void newPageKeepsPhotosOnTheirOwnPages();
     void pageStripScrollsHorizontally();
     void selectionReadsStayValidAcrossSelections();
@@ -487,6 +489,84 @@ void TestDailyFlow::pageCountAppearsOnThePrintButton()
     }
     QVERIFY(print);
     QCOMPARE(print->text(), QStringLiteral("Print 2 pages"));
+}
+
+void TestDailyFlow::pageStripStaysInPlaceWhenPageCountChanges_data()
+{
+    QTest::addColumn<QSize>("windowSize");
+    QTest::newRow("regular") << QSize(900, 650);
+    QTest::newRow("compact") << QSize(640, 360);
+}
+
+void TestDailyFlow::pageStripStaysInPlaceWhenPageCountChanges()
+{
+    QFETCH(QSize, windowSize);
+    MainWindow window;
+    window.resize(windowSize);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+    auto *panel = window.findChild<QWidget *>(QStringLiteral("pagesPanel"));
+    QVERIFY(panel);
+    auto *pages = panel->findChild<QListWidget *>(QStringLiteral("pageList"));
+    QVERIFY(pages);
+
+    const auto buttons = panel->findChildren<QPushButton *>();
+    const auto findButton = [&buttons](const QString &text) -> QPushButton * {
+        for (auto *button : buttons) {
+            if (button->text() == text)
+                return button;
+        }
+        return nullptr;
+    };
+    auto *add = findButton(QStringLiteral("New page"));
+    auto *copy = findButton(QStringLiteral("Copy"));
+    auto *remove = findButton(QStringLiteral("Delete"));
+    auto *left = findButton(QStringLiteral("‹"));
+    auto *right = findButton(QStringLiteral("›"));
+    QVERIFY(add);
+    QVERIFY(copy);
+    QVERIFY(remove);
+    QVERIFY(left);
+    QVERIFY(right);
+    QVERIFY(add->geometry().right() < copy->x());
+
+    const auto multiPageButtons = {remove, left, right};
+    const QPoint addPosition = add->mapTo(&window, QPoint());
+    QVERIFY(pages->isVisible());
+    QCOMPARE(pages->count(), 1);
+    QCOMPARE(pages->currentRow(), 0);
+    for (auto *button : multiPageButtons)
+        QVERIFY(!button->isVisible());
+
+    add->click();
+    QApplication::processEvents();
+    QCOMPARE(pages->count(), 2);
+    QCOMPARE(pages->currentRow(), 1);
+    QCOMPARE(add->mapTo(&window, QPoint()), addPosition);
+    for (auto *button : multiPageButtons)
+        QVERIFY(button->isVisible());
+    QVERIFY(copy->geometry().right() < remove->x());
+    QVERIFY(remove->geometry().right() < left->x());
+    QVERIFY(left->geometry().right() < right->x());
+    QVERIFY(remove->isEnabled());
+    QVERIFY(left->isEnabled());
+    QVERIFY(!right->isEnabled());
+
+    pages->setCurrentRow(0);
+    QVERIFY(!left->isEnabled());
+    QVERIFY(right->isEnabled());
+    pages->setCurrentRow(1);
+
+    remove->click();
+    QApplication::processEvents();
+    QCOMPARE(pages->count(), 1);
+    QCOMPARE(pages->currentRow(), 0);
+    QCOMPARE(pages->currentItem()->text(), QStringLiteral("1"));
+    QVERIFY(pages->isVisible());
+    QCOMPARE(add->mapTo(&window, QPoint()), addPosition);
+    for (auto *button : multiPageButtons)
+        QVERIFY(!button->isVisible());
 }
 
 void TestDailyFlow::newPageKeepsPhotosOnTheirOwnPages()
