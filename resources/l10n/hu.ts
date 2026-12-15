@@ -3,6 +3,10 @@
 <TS version="2.1" language="hu" sourcelanguage="en">
     <context>
         <name>Printypo</name>
+        <message>
+            <source>Untitled</source>
+            <translation>Névtelen</translation>
+        </message>
 
         <message>
             <source>Draft</source>
