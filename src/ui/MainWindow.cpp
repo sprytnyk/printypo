@@ -4081,6 +4081,7 @@ void MainWindow::buildUi()
     m_fitPageButton =
         new QPushButton(QCoreApplication::translate("Printypo", "Fit to page"), notices);
     m_fitPageButton->setObjectName(QStringLiteral("fitPageButton"));
+    m_fitPageButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     noticeLayout->addWidget(m_fitPageButton);
     connect(m_fitPageButton, &QPushButton::clicked, this, &MainWindow::fitPage);
     printLayout->addWidget(notices, 1);

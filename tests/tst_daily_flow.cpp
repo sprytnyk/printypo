@@ -1141,6 +1141,13 @@ void TestDailyFlow::overflowFitMatchesSidebarAfterPaperChange()
 
     fill->click();
     const Page filledA4 = window.document().pages.first();
+    window.resize(1920, window.height());
+    QCoreApplication::processEvents();
+    QVERIFY(overflowFit->isVisible());
+    QVERIFY(!status->isVisible());
+    QCOMPARE(overflowFit->width(), overflowFit->sizeHint().width());
+
+    window.resize(minimumBeforeWarning.width(), window.height());
     window.statusBar()->showMessage(QStringLiteral("PDF saved: photo.pdf"));
     QCoreApplication::processEvents();
     QVERIFY(warning->isVisible() && status->isVisible());
