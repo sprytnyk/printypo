@@ -157,6 +157,10 @@
         <translation>Частину фотографії буде обрізано.</translation>
     </message>
     <message>
+        <source>Photo cut off</source>
+        <translation>Фото буде обрізано</translation>
+    </message>
+    <message>
         <source>Fit to page</source>
         <translation>Умістити на сторінці</translation>
     </message>
@@ -245,7 +249,7 @@
         <translation>Переносна копія</translation>
     </message>
     <message>
-        <source>The portable copy is ready.</source>
+        <source>Portable copy ready.</source>
         <translation>Переносна копія готова.</translation>
     </message>
     <message>
@@ -261,8 +265,8 @@
         <translation>Зберегти поточну сторінку як PDF</translation>
     </message>
     <message>
-        <source>The PDF is ready: %1</source>
-        <translation>PDF готовий: %1</translation>
+        <source>PDF saved: %1</source>
+        <translation>PDF збережено: %1</translation>
     </message>
     <message>
         <source>Quit</source>
@@ -409,7 +413,7 @@
         </translation>
     </message>
     <message>
-        <source>The project is saved.</source>
+        <source>Project saved.</source>
         <translation>Проєкт збережено.</translation>
     </message>
     <message>

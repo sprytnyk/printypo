@@ -157,6 +157,10 @@
         <translation>写真の一部が切れます。</translation>
     </message>
     <message>
+        <source>Photo cut off</source>
+        <translation>写真が切れます</translation>
+    </message>
+    <message>
         <source>Fit to page</source>
         <translation>ページに合わせる</translation>
     </message>
@@ -245,7 +249,7 @@
         <translation>持ち運べるコピー</translation>
     </message>
     <message>
-        <source>The portable copy is ready.</source>
+        <source>Portable copy ready.</source>
         <translation>持ち運べるコピーを作成しました。</translation>
     </message>
     <message>
@@ -261,8 +265,8 @@
         <translation>現在のページをPDFとして保存</translation>
     </message>
     <message>
-        <source>The PDF is ready: %1</source>
-        <translation>PDFを作成しました: %1</translation>
+        <source>PDF saved: %1</source>
+        <translation>PDFを保存しました: %1</translation>
     </message>
     <message>
         <source>Quit</source>
@@ -405,7 +409,7 @@
         </translation>
     </message>
     <message>
-        <source>The project is saved.</source>
+        <source>Project saved.</source>
         <translation>プロジェクトを保存しました。</translation>
     </message>
     <message>

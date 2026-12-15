@@ -125,7 +125,7 @@ private slots:
     void buttonLabelsAndMenuIconsAreVisible();
     void menuHoverFollowsTheActiveRow();
     void primaryButtonReturnsToItsOriginalAppearance();
-    void noticesUseAvailableWidth();
+    void toolbarNoticesKeepCanvasSize();
     void printSettingsApplyWhenClosed();
     void projectNamesAndReopenedThumbnail();
     void saveAsConfirmsReplacementAfterAddingExtension_data();
@@ -1127,14 +1127,37 @@ void TestDailyFlow::overflowFitMatchesSidebarAfterPaperChange()
     QVERIFY(fill && sidebarFit && overflowFit && margin && view);
     QVERIFY(fill->isEnabled());
     margin->setValue(pageMargin);
+    window.resize(window.minimumSizeHint().width(), window.height());
+    QCoreApplication::processEvents();
+    const QRect canvasBeforeWarning = view->geometry();
+    auto *bar = window.findChild<QWidget *>(QStringLiteral("printBar"));
+    auto *warning = window.findChild<QLabel *>(QStringLiteral("overflowLabel"));
+    auto *status = window.findChild<QLabel *>(QStringLiteral("statusMessage"));
+    QVERIFY(bar && warning && status);
+    QVERIFY(bar->isAncestorOf(warning) && bar->isAncestorOf(overflowFit));
+    QVERIFY(!warning->isVisible());
+    const QRect toolbarBeforeWarning = bar->geometry();
+    const QSize minimumBeforeWarning = window.minimumSizeHint();
+
     fill->click();
     const Page filledA4 = window.document().pages.first();
-    auto *warning = window.findChild<QLabel *>(QStringLiteral("overflowLabel"));
-    QVERIFY(warning && warning->isVisible());
+    window.statusBar()->showMessage(QStringLiteral("PDF saved: photo.pdf"));
+    QCoreApplication::processEvents();
+    QVERIFY(warning->isVisible() && status->isVisible());
     QVERIFY(overflowFit->isVisible() && overflowFit->isEnabled());
-    overflowFit->click();
+    QVERIFY(warning->width() >= warning->minimumSizeHint().width());
+    const QRect fitInToolbar(overflowFit->mapTo(bar, QPoint()), overflowFit->size());
+    QVERIFY(bar->rect().contains(fitInToolbar));
+    QCOMPARE(window.minimumSizeHint(), minimumBeforeWarning);
+    QCOMPARE(view->geometry(), canvasBeforeWarning);
+    QCOMPARE(bar->geometry(), toolbarBeforeWarning);
+
+    QTest::mouseClick(overflowFit, Qt::LeftButton);
+    QCoreApplication::processEvents();
     QCOMPARE(window.document().pages.first().frames.first().fit, FitMode::Full);
-    QVERIFY(!warning->isVisible());
+    QVERIFY(!warning->isVisible() && !overflowFit->isVisible());
+    QCOMPARE(view->geometry(), canvasBeforeWarning);
+    QCOMPARE(bar->geometry(), toolbarBeforeWarning);
     window.undoStackForTest()->undo();
     QCOMPARE(window.document().pages.first(), filledA4);
     QVERIFY(warning->isVisible());
@@ -1395,29 +1418,45 @@ void TestDailyFlow::primaryButtonReturnsToItsOriginalAppearance()
     }
 }
 
-void TestDailyFlow::noticesUseAvailableWidth()
+void TestDailyFlow::toolbarNoticesKeepCanvasSize()
 {
     MainWindow window;
-    window.resize(1920, 900);
     window.show();
-    QTest::qWait(150);
-    auto *bar = window.findChild<QWidget *>(QStringLiteral("noticeBar"));
+    auto *bar = window.findChild<QWidget *>(QStringLiteral("printBar"));
+    auto *message = window.findChild<QLabel *>(QStringLiteral("statusMessage"));
+    auto *view = window.findChild<PageView *>();
     auto *recheck = window.findChild<QPushButton *>(QStringLiteral("recheckPrinterButton"));
-    QVERIFY(bar && recheck);
-    QVERIFY(!bar->isVisible());
+    QVERIFY(bar && message && view && recheck);
+    QVERIFY(bar->isAncestorOf(message));
     QVERIFY(recheck->isVisible() && !recheck->icon().isNull());
     QVERIFY(!bar->isAncestorOf(recheck));
 
-    window.resize(900, 600);
-    window.statusBar()->showMessage(QStringLiteral("The PDF was saved"));
-    QTest::qWait(50);
-    auto *message = window.findChild<QLabel *>(QStringLiteral("statusMessage"));
-    QVERIFY(message && message->isVisible());
-    const int left = message->mapTo(bar, QPoint()).x();
-    const int right = message->mapTo(bar, QPoint(message->width(), 0)).x();
-    QVERIFY(message->width() >= message->fontMetrics().horizontalAdvance(message->text()));
-    QVERIFY(left >= 0 && right <= bar->width());
-    QVERIFY(std::abs((left + right) / 2 - bar->width() / 2) < 20);
+    for (const int width : {1920, window.minimumSizeHint().width()}) {
+        window.resize(width, 900);
+        QCoreApplication::processEvents();
+        const QRect canvasBeforeMessage = view->geometry();
+        const QRect toolbarBeforeMessage = bar->geometry();
+        const QSize minimumBeforeMessage = window.minimumSizeHint();
+        QVERIFY(!message->isVisible());
+
+        const QString text =
+            QStringLiteral("PDF saved: ") + QString(500, QLatin1Char('a')) + QStringLiteral(".pdf");
+        window.statusBar()->showMessage(text);
+        QCoreApplication::processEvents();
+        QVERIFY(message->isVisible());
+        QCOMPARE(message->text(), text);
+        QVERIFY(message->toolTip().contains(text));
+        QVERIFY(message->width() > 0);
+        QCOMPARE(window.minimumSizeHint(), minimumBeforeMessage);
+        QCOMPARE(view->geometry(), canvasBeforeMessage);
+        QCOMPARE(bar->geometry(), toolbarBeforeMessage);
+
+        window.statusBar()->clearMessage();
+        QCoreApplication::processEvents();
+        QVERIFY(!message->isVisible());
+        QCOMPARE(view->geometry(), canvasBeforeMessage);
+        QCOMPARE(bar->geometry(), toolbarBeforeMessage);
+    }
 }
 
 void TestDailyFlow::printSettingsApplyWhenClosed()
@@ -1660,6 +1699,10 @@ void TestDailyFlow::exportPdfFromPrintBarWithoutPrinter()
     QFile pdf(output);
     QVERIFY(pdf.open(QIODevice::ReadOnly));
     QCOMPARE(pdf.read(5), QByteArray("%PDF-"));
+    auto *message = bar->findChild<QLabel *>(QStringLiteral("statusMessage"));
+    QVERIFY(message);
+    QTRY_COMPARE(message->text(), QStringLiteral("PDF saved: photo.pdf"));
+    QVERIFY(message->isVisible());
 }
 
 void TestDailyFlow::keyboardOpensFileMenuAndExportsPdf()

@@ -5,6 +5,7 @@
 #include <QAction>
 #include <QCoreApplication>
 #include <QFile>
+#include <QLabel>
 #include <QLocale>
 #include <QMenu>
 #include <QMenuBar>
@@ -434,6 +435,7 @@ void TestI18n::choosingALanguageAppliesImmediately()
         }
     }
     QVERIFY2(german, "Deutsch is missing from the language menu");
+    window.statusBar()->showMessage(QStringLiteral("Check the printer."));
     german->trigger();
     QTest::qWait(50);
 
@@ -450,6 +452,18 @@ void TestI18n::choosingALanguageAppliesImmediately()
     QCOMPARE(printButton->text(), QStringLiteral("Drucken"));
     const QRect printButtonRect(printButton->mapTo(&window, QPoint()), printButton->size());
     QVERIFY(window.rect().contains(printButtonRect));
+    auto *statusMessage = window.findChild<QLabel *>(QStringLiteral("statusMessage"));
+    QVERIFY(statusMessage);
+    const QString currentStatus = window.statusBar()->currentMessage();
+    QCOMPARE(statusMessage->text(), currentStatus);
+    QCOMPARE(statusMessage->isVisible(), !currentStatus.isEmpty());
+
+    const QString nextStatus = QStringLiteral("Drucker nicht verfügbar.");
+    window.statusBar()->showMessage(nextStatus);
+    QCOMPARE(statusMessage->text(), nextStatus);
+    QVERIFY(statusMessage->isVisible());
+    window.statusBar()->clearMessage();
+    QVERIFY(!statusMessage->isVisible());
     bool helpTranslated = false;
     bool languageTranslated = false;
     for (QAction *action : window.menuBar()->actions()) {

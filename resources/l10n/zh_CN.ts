@@ -157,6 +157,10 @@
         <translation>照片的一部分会被裁掉。</translation>
     </message>
     <message>
+        <source>Photo cut off</source>
+        <translation>照片将被裁切</translation>
+    </message>
+    <message>
         <source>Fit to page</source>
         <translation>适合页面</translation>
     </message>
@@ -245,7 +249,7 @@
         <translation>可移植副本</translation>
     </message>
     <message>
-        <source>The portable copy is ready.</source>
+        <source>Portable copy ready.</source>
         <translation>可移植副本已生成。</translation>
     </message>
     <message>
@@ -261,8 +265,8 @@
         <translation>将当前页面保存为 PDF</translation>
     </message>
     <message>
-        <source>The PDF is ready: %1</source>
-        <translation>PDF 已生成：%1</translation>
+        <source>PDF saved: %1</source>
+        <translation>PDF 已保存：%1</translation>
     </message>
     <message>
         <source>Quit</source>
@@ -405,7 +409,7 @@
         </translation>
     </message>
     <message>
-        <source>The project is saved.</source>
+        <source>Project saved.</source>
         <translation>项目已保存。</translation>
     </message>
     <message>

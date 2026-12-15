@@ -157,6 +157,10 @@
             <translation>A kép egy része lemarad.</translation>
         </message>
         <message>
+            <source>Photo cut off</source>
+            <translation>A fotó le lesz vágva</translation>
+        </message>
+        <message>
             <source>Fit to page</source>
             <translation>Igazítás a laphoz</translation>
         </message>
@@ -245,7 +249,7 @@
             <translation>Hordozható másolat</translation>
         </message>
         <message>
-            <source>The portable copy is ready.</source>
+            <source>Portable copy ready.</source>
             <translation>A hordozható másolat elkészült.</translation>
         </message>
         <message>
@@ -261,8 +265,8 @@
             <translation>Aktuális lap mentése PDF-ként</translation>
         </message>
         <message>
-            <source>The PDF is ready: %1</source>
-            <translation>A PDF elkészült: %1</translation>
+            <source>PDF saved: %1</source>
+            <translation>PDF mentve: %1</translation>
         </message>
         <message>
             <source>Quit</source>
@@ -405,7 +409,7 @@
             </translation>
         </message>
         <message>
-            <source>The project is saved.</source>
+            <source>Project saved.</source>
             <translation>A projekt elmentve.</translation>
         </message>
         <message>

@@ -303,7 +303,6 @@ QString themedStyleSheet(const ThemeColors &c)
     QString qss = QStringLiteral(R"(
 QMainWindow { background: @window; }
 QWidget#printBar { background: @hover; border-top: 1px solid @border; }
-QWidget#noticeBar { background: @hover; border-top: 1px solid @border; }
 QWidget#library { background: @hover; border-right: 1px solid @border; }
 QWidget#inspector { background: @panel; border-left: 1px solid @border; }
 QTabWidget#inspectorTabs::pane { border: none; }
@@ -469,18 +468,68 @@ private:
     QTextCharFormat m_value;
 };
 
-class NoticeLabel : public QLabel
+class NoticeLabel final : public QLabel
 {
 public:
-    explicit NoticeLabel(QWidget *parent) : QLabel(parent) {}
+    explicit NoticeLabel(QWidget *parent, const QString &shortText = {})
+        : QLabel(parent), m_shortText(shortText)
+    {
+        setTextFormat(Qt::PlainText);
+    }
+
+    void setNoticeText(const QString &message)
+    {
+        setText(message);
+        QString tooltip = message.toHtmlEscaped();
+        tooltip.replace(QLatin1Char('\n'), QStringLiteral("<br>"));
+        setToolTip(tooltip.isEmpty() ? QString() : QStringLiteral("<qt>%1</qt>").arg(tooltip));
+    }
 
     QSize sizeHint() const override
     {
-        QSize size = QLabel::sizeHint();
-        size.setWidth(
-            std::max(size.width(), fontMetrics().horizontalAdvance(text()) + 2 * margin() + 8));
-        return size;
+        const QFontMetrics metrics = fontMetrics();
+        return {metrics.horizontalAdvance(singleLineText()), metrics.height()};
     }
+
+    QSize minimumSizeHint() const override
+    {
+        const int lineHeight = fontMetrics().height();
+        return {m_shortText.isEmpty() ? 0 : lineHeight, lineHeight};
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        const QRect area = contentsRect();
+        const QFontMetrics metrics = fontMetrics();
+        QString message = singleLineText();
+        const bool isWarning = !m_shortText.isEmpty();
+        if (isWarning && metrics.horizontalAdvance(message) > area.width())
+            message = m_shortText;
+
+        QPainter painter(this);
+        if (isWarning && metrics.horizontalAdvance(message) > area.width()) {
+            const QSize iconSize(metrics.height(), metrics.height());
+            const QRect iconRect =
+                QStyle::alignedRect(layoutDirection(), alignment(), iconSize, area);
+            style()->standardIcon(QStyle::SP_MessageBoxWarning).paint(&painter, iconRect);
+            return;
+        }
+
+        const QString elided = metrics.elidedText(message, Qt::ElideRight, area.width());
+        style()->drawItemText(&painter, area, int(alignment()), palette(), isEnabled(), elided,
+                              foregroundRole());
+    }
+
+private:
+    QString singleLineText() const
+    {
+        QString message = text();
+        message.replace(QLatin1Char('\n'), QLatin1Char(' '));
+        return message;
+    }
+
+    const QString m_shortText;
 };
 
 /// The tab bar draws its own keyboard-focus outline over the stylesheet.
@@ -3617,37 +3666,6 @@ void MainWindow::buildUi()
 
     sideLayout->addWidget(m_inspectorTabs);
 
-    m_noticeBar = new QWidget(central);
-    m_noticeBar->setObjectName(QStringLiteral("noticeBar"));
-    auto *noticeLayout = new QHBoxLayout(m_noticeBar);
-    noticeLayout->setContentsMargins(12, 2, 12, 2);
-    noticeLayout->addStretch(1);
-    m_overflowLabel = new NoticeLabel(m_noticeBar);
-    m_overflowLabel->setText(
-        QCoreApplication::translate("Printypo", "Part of the photo will be cut off."));
-    m_overflowLabel->setObjectName(QStringLiteral("overflowLabel"));
-    m_overflowLabel->setWordWrap(true);
-    m_overflowLabel->setVisible(false);
-    noticeLayout->addWidget(m_overflowLabel);
-    m_fitPageButton =
-        new QPushButton(QCoreApplication::translate("Printypo", "Fit to page"), m_noticeBar);
-    m_fitPageButton->setObjectName(QStringLiteral("fitPageButton"));
-    m_fitPageButton->setVisible(false);
-    noticeLayout->addWidget(m_fitPageButton);
-    auto *statusMessage = new NoticeLabel(m_noticeBar);
-    statusMessage->setObjectName(QStringLiteral("statusMessage"));
-    statusMessage->setWordWrap(true);
-    noticeLayout->addWidget(statusMessage);
-    connect(statusBar(), &QStatusBar::messageChanged, statusMessage,
-            [this, statusMessage](const QString &message) {
-                statusMessage->setText(message);
-                statusMessage->setVisible(!message.isEmpty());
-                updateNoticeBar();
-            });
-    noticeLayout->addStretch(1);
-    connect(m_fitPageButton, &QPushButton::clicked, this, &MainWindow::fitPage);
-    m_noticeBar->setVisible(false);
-
     m_pageView = new PageView(central);
     m_pageView->setAccessibleName(QCoreApplication::translate("Printypo", "Paper sheet"));
     m_pageView->setAccessibleDescription(QCoreApplication::translate(
@@ -3740,7 +3758,36 @@ void MainWindow::buildUi()
     m_pagesPanel->onRemove = [this] { removePage(); };
     m_pagesPanel->onMove = [this](int delta) { movePage(delta); };
 
-    printLayout->addStretch(1);
+    auto *notices = new QWidget(printBar);
+    auto *noticeLayout = new QHBoxLayout(notices);
+    noticeLayout->setContentsMargins(6, 0, 6, 0);
+    auto *statusMessage = new NoticeLabel(notices);
+    statusMessage->setObjectName(QStringLiteral("statusMessage"));
+    statusMessage->setAlignment(Qt::AlignCenter);
+    markSecondaryText(statusMessage);
+    noticeLayout->addWidget(statusMessage, 1);
+    const auto showStatusMessage = [statusMessage](const QString &message) {
+        statusMessage->setNoticeText(message);
+        statusMessage->setVisible(!message.isEmpty());
+    };
+    connect(statusBar(), &QStatusBar::messageChanged, statusMessage, showStatusMessage);
+
+    auto *overflowLabel =
+        new NoticeLabel(notices, QCoreApplication::translate("Printypo", "Photo cut off"));
+    m_overflowLabel = overflowLabel;
+    overflowLabel->setObjectName(QStringLiteral("overflowLabel"));
+    overflowLabel->setAlignment(Qt::AlignTrailing | Qt::AlignVCenter);
+    overflowLabel->setProperty("warning", true);
+    overflowLabel->setNoticeText(
+        QCoreApplication::translate("Printypo", "Part of the photo will be cut off."));
+    noticeLayout->addWidget(overflowLabel);
+    m_fitPageButton =
+        new QPushButton(QCoreApplication::translate("Printypo", "Fit to page"), notices);
+    m_fitPageButton->setObjectName(QStringLiteral("fitPageButton"));
+    noticeLayout->addWidget(m_fitPageButton);
+    connect(m_fitPageButton, &QPushButton::clicked, this, &MainWindow::fitPage);
+    printLayout->addWidget(notices, 1);
+
     auto *copiesLabel = new QLabel(QCoreApplication::translate("Printypo", "Copies"), printBar);
     printLayout->addWidget(copiesLabel);
     m_copiesSpin = new QSpinBox(printBar);
@@ -3771,7 +3818,6 @@ void MainWindow::buildUi()
     centralLayout->setContentsMargins(0, 0, 0, 0);
     centralLayout->setSpacing(0);
     centralLayout->addLayout(layout, 1);
-    centralLayout->addWidget(m_noticeBar);
     centralLayout->addWidget(printBar);
     setCentralWidget(central);
 
@@ -3780,6 +3826,14 @@ void MainWindow::buildUi()
     m_resizeTimer->setInterval(80);
 
     applyTheme();
+
+    // Reserve room for the warning icon, Fit to page, and a status ellipsis
+    // so showing a notice doesn't resize the canvas.
+    statusMessage->setMinimumWidth(
+        statusMessage->fontMetrics().horizontalAdvance(QStringLiteral("…")));
+    notices->setMinimumSize(noticeLayout->minimumSize());
+    showStatusMessage(statusBar()->currentMessage());
+    updateCutOffWarning();
 
     // Reserve room for both print labels so the page strip stays in place.
     const int twoPagePrintWidth = m_printButton->sizeHint().width();
@@ -4008,7 +4062,8 @@ void MainWindow::rebuildUi()
     m_pageView = nullptr;
     m_photoList = nullptr;
     m_pagesPanel = nullptr;
-    m_noticeBar = nullptr;
+    m_overflowLabel = nullptr;
+    m_fitPageButton = nullptr;
     m_inspectorPanel = nullptr;
     m_inspectorTabs = nullptr;
     m_layoutPanel = nullptr;
@@ -4782,7 +4837,7 @@ void MainWindow::onDocumentChanged()
                                               "Printypo", "Drop photos here, or choose Add photos.")
                                         : QString()));
     updatePrintButton();
-    updateNoticeBar();
+    updateCutOffWarning();
     if (m_pagesPanel)
         m_pagesPanel->setPages(document.pages, document.currentPage);
     syncFrameControls();
@@ -4899,7 +4954,7 @@ void MainWindow::handlePreviewFinished()
         m_pageView->setPageImages(displayedPageImages());
     }
     updateResolutionHint(findFrame(document, m_selectedId));
-    updateNoticeBar();
+    updateCutOffWarning();
     refreshPhotoThumbnails(page, SlotLayoutEngine::frameIndicesInDisplayOrder(page),
                            document.recipe);
 }
@@ -6705,7 +6760,7 @@ void MainWindow::printerChanged(int index)
     showPrinterAvailability(
         unavailable ? QCoreApplication::translate("Printypo", "Printer unavailable.") : QString());
     refreshPhotoList();
-    updateNoticeBar();
+    updateCutOffWarning();
 }
 
 void MainWindow::refreshPrinters()
@@ -6947,7 +7002,7 @@ void MainWindow::exportPdf(bool allPages)
             showProblem(artifact.error().message);
             return;
         }
-        statusBar()->showMessage(QCoreApplication::translate("Printypo", "The PDF is ready: %1")
+        statusBar()->showMessage(QCoreApplication::translate("Printypo", "PDF saved: %1")
                                      .arg(QFileInfo(path).fileName()),
                                  6000);
     });
@@ -7499,9 +7554,9 @@ bool MainWindow::confirmCutGuides(const DocumentSnapshot &document, const QList<
     return answer == QMessageBox::Yes;
 }
 
-void MainWindow::updateNoticeBar()
+void MainWindow::updateCutOffWarning()
 {
-    if (!m_noticeBar)
+    if (!m_overflowLabel)
         return;
     const DocumentSnapshot document = m_controller.document();
     const Page *page =
@@ -7511,7 +7566,6 @@ void MainWindow::updateNoticeBar()
     m_overflowLabel->setVisible(cutOff);
     m_fitPageButton->setVisible(cutOff && canFit);
     m_fitPageButton->setEnabled(canFit);
-    m_noticeBar->setVisible(cutOff || !statusBar()->currentMessage().isEmpty());
 }
 
 bool MainWindow::event(QEvent *event)
@@ -7613,8 +7667,7 @@ void MainWindow::saveProjectTo(const QString &path)
         return;
     }
     updateTitle();
-    statusBar()->showMessage(QCoreApplication::translate("Printypo", "The project is saved."),
-                             4000);
+    statusBar()->showMessage(QCoreApplication::translate("Printypo", "Project saved."), 4000);
 }
 
 void MainWindow::saveProjectAs()
@@ -7660,8 +7713,7 @@ void MainWindow::savePortableCopy()
         showProblem(saved.error().message);
         return;
     }
-    statusBar()->showMessage(QCoreApplication::translate("Printypo", "The portable copy is ready."),
-                             5000);
+    statusBar()->showMessage(QCoreApplication::translate("Printypo", "Portable copy ready."), 5000);
 }
 
 void MainWindow::openProject()

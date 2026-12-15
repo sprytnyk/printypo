@@ -674,7 +674,7 @@ private:
     QString printSettingsReport(const DocumentSnapshot &document) const;
     void submitPrint(const DocumentSnapshot &document, const PrintTicket &ticket);
     void updatePrintButton();
-    void updateNoticeBar();
+    void updateCutOffWarning();
     void applyTheme();
     void rebuildPaperCombo(const QString &selectedName);
     void ensurePaperInCombo(const PaperSpec &paper);
@@ -831,7 +831,6 @@ private:
     std::optional<SlotStyleField> m_pendingStyleField;
     PagesPanel *m_pagesPanel = nullptr;
     QLabel *m_pageInfo = nullptr;
-    QWidget *m_noticeBar = nullptr;
     QWidget *m_inspectorPanel = nullptr;
     QLabel *m_paperHint = nullptr;
     QLabel *m_overflowLabel = nullptr;

@@ -157,6 +157,10 @@
         <translation>तस्वीर का कुछ हिस्सा कट जाएगा।</translation>
     </message>
     <message>
+        <source>Photo cut off</source>
+        <translation>फ़ोटो कटेगी</translation>
+    </message>
+    <message>
         <source>Fit to page</source>
         <translation>पेज में फ़िट करें</translation>
     </message>
@@ -245,7 +249,7 @@
         <translation>पोर्टेबल प्रतिलिपि</translation>
     </message>
     <message>
-        <source>The portable copy is ready.</source>
+        <source>Portable copy ready.</source>
         <translation>पोर्टेबल प्रतिलिपि तैयार है।</translation>
     </message>
     <message>
@@ -261,8 +265,8 @@
         <translation>मौजूदा पृष्ठ को PDF के रूप में सहेजें</translation>
     </message>
     <message>
-        <source>The PDF is ready: %1</source>
-        <translation>PDF तैयार है: %1</translation>
+        <source>PDF saved: %1</source>
+        <translation>PDF सहेजा गया: %1</translation>
     </message>
     <message>
         <source>Quit</source>
@@ -407,8 +411,8 @@
         </translation>
     </message>
     <message>
-        <source>The project is saved.</source>
-        <translation>प्रोजेक्ट सहेज दिया गया।</translation>
+        <source>Project saved.</source>
+        <translation>प्रोजेक्ट सहेजा गया।</translation>
     </message>
     <message>
         <source>There is nothing to save.</source>

@@ -157,6 +157,10 @@
         <translation>Une partie de la photo sera coupée.</translation>
     </message>
     <message>
+        <source>Photo cut off</source>
+        <translation>Photo coupée</translation>
+    </message>
+    <message>
         <source>Fit to page</source>
         <translation>Ajuster à la page</translation>
     </message>
@@ -245,8 +249,8 @@
         <translation>Copie portable</translation>
     </message>
     <message>
-        <source>The portable copy is ready.</source>
-        <translation>La copie portable est prête.</translation>
+        <source>Portable copy ready.</source>
+        <translation>Copie portable prête.</translation>
     </message>
     <message>
         <source>Save PDF…</source>
@@ -261,8 +265,8 @@
         <translation>Enregistrer la page actuelle en PDF</translation>
     </message>
     <message>
-        <source>The PDF is ready: %1</source>
-        <translation>Le PDF est prêt&#xa0;: %1</translation>
+        <source>PDF saved: %1</source>
+        <translation>PDF enregistré&#xa0;: %1</translation>
     </message>
     <message>
         <source>Quit</source>
@@ -407,8 +411,8 @@
         </translation>
     </message>
     <message>
-        <source>The project is saved.</source>
-        <translation>Le projet est enregistré.</translation>
+        <source>Project saved.</source>
+        <translation>Projet enregistré.</translation>
     </message>
     <message>
         <source>There is nothing to save.</source>
