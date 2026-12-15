@@ -127,6 +127,8 @@ constexpr int kStyleDebounceMs = 180;
 constexpr double kRasterMinFactor = 0.98;
 constexpr double kRasterMaxFactor = 2.0;
 
+double wheelZoomFactor(int angleDelta) { return std::pow(1.0015, angleDelta); }
+
 /// Draws a ring that stays visible on white paper and on a dark or busy
 /// background: a light underlay and the coloured line on top. The underlay is
 /// invisible on white and provides the contrast on a dark page, so the same
@@ -682,6 +684,16 @@ PageView::PageView(QWidget *parent) : QWidget(parent)
     // paintEvent() fills the whole viewport, so Qt must not clear it first.
     setAttribute(Qt::WA_OpaquePaintEvent);
 
+    constexpr int wheelNotch = QWheelEvent::DefaultDeltasPerStep;
+    auto *zoomIn = new QShortcut(this);
+    zoomIn->setKeys(
+        {Qt::CTRL | Qt::Key_Plus, Qt::CTRL | Qt::SHIFT | Qt::Key_Plus, Qt::CTRL | Qt::Key_Equal});
+    connect(zoomIn, &QShortcut::activated, this,
+            [this] { setViewZoom(m_viewZoom * wheelZoomFactor(wheelNotch)); });
+    new QShortcut(Qt::CTRL | Qt::Key_Minus, this,
+                  [this] { setViewZoom(m_viewZoom * wheelZoomFactor(-wheelNotch)); });
+    new QShortcut(Qt::CTRL | Qt::Key_0, this, [this] { setViewZoom(1.0); });
+
     // Zoom and resize draw the existing raster immediately and rebuild it once
     // the view has been still for a moment.
     m_settleTimer = new QTimer(this);
@@ -1153,6 +1165,8 @@ void PageView::setViewZoom(double zoom)
     m_composeFailed = false;
     scheduleSettle();
     update();
+    if (onViewZoomChanged)
+        onViewZoomChanged(m_viewZoom);
 }
 
 const TextItem *PageView::selectedTextPtr() const
@@ -2310,7 +2324,7 @@ void PageView::mouseReleaseEvent(QMouseEvent *event)
 void PageView::wheelEvent(QWheelEvent *event)
 {
     const QPointF position = event->position();
-    const double factor = std::pow(1.0015, event->angleDelta().y());
+    const double factor = wheelZoomFactor(event->angleDelta().y());
 
     // Which photograph, if any, is under the wheel? Only crop mode acts on a
     // frame; outside it the page zooms, even over a laid-out page. The frame is
@@ -2356,8 +2370,6 @@ void PageView::wheelEvent(QWheelEvent *event)
     // Outside crop mode the wheel is the page view's own zoom, exactly as it
     // was before slots existed. Ctrl is kept as an equivalent spelling.
     setViewZoom(m_viewZoom * factor);
-    if (onViewZoomChanged)
-        onViewZoomChanged(m_viewZoom);
     event->accept();
 }
 
@@ -2841,6 +2853,7 @@ void MainWindow::buildUi()
     auto *viewLabel = new QLabel(QCoreApplication::translate("Printypo", "View:"), this);
     toolbar->addWidget(viewLabel);
     m_zoomCombo = new QComboBox(this);
+    m_zoomCombo->setObjectName(QStringLiteral("zoomCombo"));
     viewLabel->setBuddy(m_zoomCombo);
     m_zoomCombo->setAccessibleName(QCoreApplication::translate("Printypo", "View zoom"));
     m_zoomCombo->addItem(QStringLiteral("50%"), 0.5);
@@ -3902,11 +3915,8 @@ void MainWindow::rebuildUi()
     m_orientationCombo->setCurrentIndex(m_autoOrientation ? 2 : landscape ? 1 : 0);
     m_orientationCombo->blockSignals(false);
     m_copiesSpin->setValue(copies);
-    if (m_pageView) {
+    if (m_pageView)
         m_pageView->setViewZoom(zoom);
-        if (m_pageView->onViewZoomChanged)
-            m_pageView->onViewZoomChanged(zoom);
-    }
     m_printButton->setEnabled(!m_printInProgress);
     updateTitle();
     if (m_checkpointTimer && dirty)

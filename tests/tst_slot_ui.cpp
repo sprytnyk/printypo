@@ -589,6 +589,7 @@ private slots:
     void cropModeHandlesResizeRotateAndPan();
     void cropModeOnASlottedPhotoKeepsTheFrame();
     void wheelOverASlotFrameZoomsThePage();
+    void keyboardShortcutsZoomThePage();
     void widthHeightAndAngleSpinsEditASlottedFrame();
     void canvasHandlesResizeAndTurnASlottedFrame();
     void smallerPhotoShowsPaperInsideTheCell();
@@ -1440,6 +1441,47 @@ void TestSlotUi::wheelOverASlotFrameZoomsThePage()
     QVERIFY2(frameInSlot(window.document().pages.first(), slotId)->zoom > imageZoom,
              "crop mode must magnify the photograph");
     QCOMPARE(view->viewZoom(), cropPageZoom);
+
+    const DocumentSnapshot cropped = window.document();
+    const int cropEdits = stack->count();
+    QTest::keyClick(view, Qt::Key_0, Qt::ControlModifier);
+    QCOMPARE(view->viewZoom(), 1.0);
+    QVERIFY(view->cropMode());
+    QCOMPARE(window.document(), cropped);
+    QCOMPARE(stack->count(), cropEdits);
+}
+
+void TestSlotUi::keyboardShortcutsZoomThePage()
+{
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    auto *view = window.findChild<PageView *>();
+    auto *list = photoListOf(window);
+    auto *zoom = window.findChild<QComboBox *>(QStringLiteral("zoomCombo"));
+    QVERIFY(view);
+    QVERIFY(list);
+    QVERIFY(zoom);
+
+    const QRectF fitted = view->pageRect();
+    sendWheel(*view, fitted.center(), 120);
+    const QRectF oneNotch = view->pageRect();
+    const QString oneNotchLabel = zoom->currentText();
+    QVERIFY(oneNotch.width() > fitted.width());
+
+    list->setFocus();
+    QTest::keyClick(list, Qt::Key_0, Qt::ControlModifier);
+    QCOMPARE(view->pageRect(), fitted);
+    QCOMPARE(zoom->currentText(), QStringLiteral("100%"));
+
+    for (const auto shortcut :
+         {Qt::CTRL | Qt::Key_Plus, Qt::CTRL | Qt::SHIFT | Qt::Key_Plus, Qt::CTRL | Qt::Key_Equal}) {
+        QTest::keySequence(list, shortcut);
+        QCOMPARE(view->pageRect(), oneNotch);
+        QCOMPARE(zoom->currentText(), oneNotchLabel);
+        QTest::keyClick(list, Qt::Key_Minus, Qt::ControlModifier);
+        QCOMPARE(view->pageRect(), fitted);
+    }
 }
 
 void TestSlotUi::widthHeightAndAngleSpinsEditASlottedFrame()
@@ -6135,7 +6177,15 @@ void TestSlotUi::languageRebuildKeepsTheOpenTab()
         return false;
     };
 
+    QTest::keyClick(view, Qt::Key_Plus, Qt::ControlModifier);
+    const double zoomBeforeRebuild = view->viewZoom();
+    QVERIFY(zoomBeforeRebuild > 1.0);
     QVERIFY(triggerLanguage(QStringLiteral("Deutsch")));
+    view = window.findChild<PageView *>();
+    QVERIFY(view);
+    QCOMPARE(view->viewZoom(), zoomBeforeRebuild);
+    QTest::keyClick(view, Qt::Key_0, Qt::ControlModifier);
+    QCOMPARE(view->viewZoom(), 1.0);
     auto *rebuilt = inspectorTabs(window);
     QVERIFY(rebuilt);
     QCOMPARE(rebuilt->count(), 3);
