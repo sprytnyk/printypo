@@ -99,6 +99,12 @@ namespace {
 
 constexpr auto kRefreshPrintersKey = Qt::CTRL | Qt::Key_R;
 
+void rememberPreference(const QString &key, const QVariant &value)
+{
+    if (!qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS"))
+        appSettings().setValue(key, value);
+}
+
 bool automaticBorderless(const PrinterCapabilities *printer, const PaperSpec &paper, bool landscape)
 {
     return printer && paper.isPhotoPaper() && isFixedPhotoSize(paper) &&
@@ -2889,7 +2895,6 @@ MainWindow::~MainWindow()
         m_originalStop->request_stop();
     if (m_originalWatcher && m_originalWatcher->isRunning())
         m_originalWatcher->waitForFinished();
-    saveSettings();
 }
 
 void MainWindow::addPrintSettings(QToolBar &toolbar)
@@ -2914,10 +2919,17 @@ void MainWindow::addPrintSettings(QToolBar &toolbar)
     m_mediaTypeCombo->setObjectName(QStringLiteral("mediaType"));
     addField(QCoreApplication::translate("Printypo", "Paper type"), m_mediaTypeCombo);
     connect(m_mediaTypeCombo, &QComboBox::currentIndexChanged, this, [this] {
-        if (!m_queue.isEmpty()) {
-            m_mediaByQueue.insert(m_queue, m_mediaTypeCombo->currentData());
-            saveSettings();
-        }
+        if (m_queue.isEmpty())
+            return;
+        const QVariant media = m_mediaTypeCombo->currentData();
+        m_mediaByQueue.insert(m_queue, media);
+        if (qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS"))
+            return;
+        QSettings settings = appSettings();
+        const QString key = QStringLiteral("printer/mediaByQueue");
+        QVariantMap savedMedia = settings.value(key).toMap();
+        savedMedia.insert(m_queue, media);
+        settings.setValue(key, savedMedia);
     });
 
     m_borderlessCombo = new QComboBox(dialog);
@@ -2989,6 +3001,9 @@ void MainWindow::buildUi()
     m_printerCombo->setPlaceholderText(QCoreApplication::translate("Printypo", "No printer"));
     toolbar->addWidget(m_printerCombo);
     connect(m_printerCombo, &QComboBox::currentIndexChanged, this, &MainWindow::printerChanged);
+    connect(m_printerCombo, &QComboBox::activated, this, [this](int index) {
+        rememberPreference(QStringLiteral("printer/queue"), m_printerCombo->itemData(index));
+    });
 
     m_recheckButton = new QPushButton(toolbar);
     m_recheckButton->setObjectName(QStringLiteral("recheckPrinterButton"));
@@ -3488,6 +3503,7 @@ void MainWindow::buildUi()
     photoLayout->addLayout(pageMarginRow);
     connect(m_photoPageMargin, &QDoubleSpinBox::valueChanged, this, [this](double value) {
         m_photoPageMarginMm = value;
+        rememberPreference(QStringLiteral("photo/pageMarginMm"), value);
         if (const auto frame = selectedFrame(); frame && frame->slotId.isEmpty())
             placePhoto(frame->id, frame->fit);
     });
@@ -4285,7 +4301,7 @@ void MainWindow::ensurePaperInCombo(const PaperSpec &paper)
     if (!m_paperCombo || paper.name.isEmpty())
         return;
     for (int i = 0; i < m_papers.size(); ++i) {
-        if (m_papers.at(i).name == paper.name) {
+        if (m_papers.at(i) == paper) {
             m_paperCombo->blockSignals(true);
             m_paperCombo->setCurrentIndex(i);
             m_paperCombo->blockSignals(false);
@@ -6302,7 +6318,7 @@ void MainWindow::paperChanged(int index)
         showProblem(result.error().message);
         return;
     }
-    saveSettings();
+    rememberPreference(QStringLiteral("paper/name"), chosen.name);
     refreshPhotoList();
 }
 
@@ -6489,7 +6505,6 @@ void MainWindow::managePrinterPresets()
         const QSignalBlocker orientationBlocker(m_orientationCombo);
         m_orientationCombo->setCurrentIndex(m_autoOrientation ? 2 : m_landscape ? 1 : 0);
         m_copiesSpin->setValue(preset.value(QStringLiteral("copies"), 1).toInt());
-        saveSettings();
         dialog.accept();
     });
     dialog.exec();
@@ -6566,6 +6581,16 @@ void MainWindow::manageCustomPapers()
     };
     refreshList();
 
+    const auto refreshPaperChoices = [this] {
+        const DocumentSnapshot document = m_controller.document();
+        rebuildPaperCombo(m_paperName);
+        if (document.pages.isEmpty())
+            return;
+        const PaperSpec &paper = document.pages.at(document.currentPage).paper;
+        ensurePaperInCombo(paper);
+        m_paperName = paper.name;
+    };
+
     auto updateBorderless = [widthSpin, heightSpin, typeCombo, borderlessCheck] {
         PaperSpec probe;
         probe.physicalWidthMm = widthSpin->value() * 10.0;
@@ -6640,14 +6665,7 @@ void MainWindow::manageCustomPapers()
             savedPapers.append(paper);
         }
         refreshList();
-        m_restoring = true;
-        rebuildPaperCombo(paper.name);
-        m_restoring = false;
-        m_paperName = paper.name;
-        if (!m_controller.document().pages.isEmpty())
-            m_controller.apply(SetProjectPaperEdit{currentPaper()});
-        saveSettings();
-        refreshPhotoList();
+        refreshPaperChoices();
     });
 
     connect(removeButton, &QPushButton::clicked, &dialog, [&] {
@@ -6669,15 +6687,7 @@ void MainWindow::manageCustomPapers()
             }
         }
         refreshList();
-        if (m_paperName == name)
-            m_paperName = QStringLiteral("A4");
-        m_restoring = true;
-        rebuildPaperCombo(m_paperName);
-        m_restoring = false;
-        if (!m_controller.document().pages.isEmpty())
-            m_controller.apply(SetProjectPaperEdit{currentPaper()});
-        saveSettings();
-        refreshPhotoList();
+        refreshPaperChoices();
     });
 
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -6686,14 +6696,15 @@ void MainWindow::manageCustomPapers()
 
 void MainWindow::orientationChanged(int index)
 {
-    if (m_restoring || index < 0)
+    if (m_restoring || m_syncing || index < 0)
         return;
     m_autoOrientation = index == 2;
     if (!m_autoOrientation && !m_controller.document().pages.isEmpty()) {
         flushSlotStyle();
         m_controller.apply(SetProjectLandscapeEdit{index == 1});
+        rememberPreference(QStringLiteral("page/landscape"), index == 1);
     }
-    saveSettings();
+    rememberPreference(QStringLiteral("page/automaticOrientation"), m_autoOrientation);
 }
 
 void MainWindow::syncMediaTypes()
@@ -6742,7 +6753,6 @@ void MainWindow::printerChanged(int index)
         m_paperName = paper.name;
     }
     syncMediaTypes();
-    saveSettings();
     const PrinterCapabilities *capabilities = printerByQueue(m_queue);
     const bool unavailable = !m_queue.isEmpty() && (!capabilities || !capabilities->online);
     showPrinterAvailability(
@@ -6815,19 +6825,6 @@ void MainWindow::refreshPrinters()
     } else {
         showPrinterAvailability(QCoreApplication::translate("Printypo", "Printer unavailable."));
     }
-}
-
-void MainWindow::saveSettings()
-{
-    if (qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS"))
-        return;
-    QSettings settings = appSettings();
-    settings.setValue(QStringLiteral("printer/queue"), m_queue);
-    settings.setValue(QStringLiteral("printer/mediaByQueue"), m_mediaByQueue);
-    settings.setValue(QStringLiteral("paper/name"), m_paperName);
-    settings.setValue(QStringLiteral("page/landscape"), m_landscape);
-    settings.setValue(QStringLiteral("page/automaticOrientation"), m_autoOrientation);
-    settings.setValue(QStringLiteral("photo/pageMarginMm"), m_photoPageMarginMm);
 }
 
 void MainWindow::restoreSettings()
@@ -7756,15 +7753,6 @@ void MainWindow::applyLoadedProject(const LoadedProject &loaded, bool recovery)
     m_controller.setDocument(loaded.document);
     m_restoringProject = false;
     m_sourceIssues = loaded.issues;
-    if (!loaded.document.pages.isEmpty()) {
-        const Page &page = loaded.document.pages.first();
-        m_restoring = true;
-        m_paperName = page.paper.name;
-        ensurePaperInCombo(page.paper);
-        m_landscape = page.landscape;
-        m_orientationCombo->setCurrentIndex(m_autoOrientation ? 2 : m_landscape ? 1 : 0);
-        m_restoring = false;
-    }
     m_recoveryEnabled = !qEnvironmentVariableIsSet("PRINTYPO_NO_RECOVERY");
     if (recovery) {
         m_projectPath.clear();

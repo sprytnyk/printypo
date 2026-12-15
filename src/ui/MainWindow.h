@@ -546,7 +546,6 @@ private slots:
     void removeSlotFromPage();
     void dissolvePageLayout();
     void showDiagnostics();
-    void saveSettings();
     void restoreSettings();
     /// Restores a loaded project. It is a slot so a test can deliver a project
     /// without driving the file dialog; the recovery and open paths use it

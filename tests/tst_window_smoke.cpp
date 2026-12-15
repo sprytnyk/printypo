@@ -3,16 +3,21 @@
 #include "PaperCatalog.h"
 
 #include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QPixmap>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QScopeGuard>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QtTest>
 
 using namespace pp;
@@ -229,6 +234,54 @@ void TestWindowSmoke::rememberedChoicesComeBack()
         }
         combos.at(2)->setCurrentIndex(1); // landscape
         QTest::qWait(80);
+
+        Page other;
+        other.id = makeId(QStringLiteral("page"));
+        other.paper = CustomPaperStore().all().first();
+        ApplyLayoutEdit insert;
+        insert.newPages.append(other);
+        insert.selectPage = 0;
+        QVERIFY(window.applySheetEdit(insert).ok());
+        QVERIFY(QMetaObject::invokeMethod(&window, "pageSelected", Q_ARG(int, 1)));
+        const DocumentSnapshot before = window.document();
+        QCOMPARE(before.currentPage, 1);
+        QCOMPARE(before.pages.at(1).paper.name, custom.name);
+        QVERIFY(!before.pages.at(1).landscape);
+
+        auto *customPaper = window.findChild<QPushButton *>(QStringLiteral("customPaperButton"));
+        QVERIFY(customPaper);
+        QTimer::singleShot(0, &window, [&] {
+            auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            QVERIFY(dialog);
+            const auto close = qScopeGuard([dialog] { dialog->reject(); });
+            auto *name = dialog->findChild<QLineEdit *>();
+            auto *list = dialog->findChild<QListWidget *>();
+            auto *buttons = dialog->findChild<QDialogButtonBox *>();
+            QVERIFY(name && list && buttons);
+            QPushButton *add = nullptr;
+            QPushButton *remove = nullptr;
+            for (QAbstractButton *button : buttons->buttons()) {
+                if (button->text() == QStringLiteral("Add"))
+                    add = qobject_cast<QPushButton *>(button);
+                if (button->text() == QStringLiteral("Delete"))
+                    remove = qobject_cast<QPushButton *>(button);
+            }
+            QVERIFY(add && remove);
+
+            name->setText(QStringLiteral("Another custom size"));
+            add->click();
+            QVERIFY(window.document() == before);
+            QCOMPARE(list->count(), 2);
+
+            const auto used = list->findItems(custom.name, Qt::MatchStartsWith);
+            QCOMPARE(used.size(), 1);
+            list->setCurrentItem(used.first());
+            remove->click();
+            QVERIFY(window.document() == before);
+            QCOMPARE(list->count(), 1);
+            QCOMPARE(combos.at(1)->currentData().toString(), custom.name);
+        });
+        customPaper->click();
     }
     {
         MainWindow window;
