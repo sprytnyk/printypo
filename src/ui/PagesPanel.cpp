@@ -5,6 +5,7 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QShortcut>
 #include <QSignalBlocker>
 #include <QSizePolicy>
 
@@ -86,6 +87,27 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
     m_left->setToolTip(QCoreApplication::translate("Printypo", "Move the page earlier"));
     m_right = makeButton(QStringLiteral("›"));
     m_right->setToolTip(QCoreApplication::translate("Printypo", "Move the page later"));
+
+    const auto bindButtonShortcut = [](QPushButton *button, const QKeySequence &key) {
+        auto *shortcut = new QShortcut(key, button, button, &QPushButton::click);
+        shortcut->setAutoRepeat(false);
+    };
+    bindButtonShortcut(addButton, Qt::CTRL | Qt::Key_N);
+    bindButtonShortcut(m_duplicate, Qt::CTRL | Qt::SHIFT | Qt::Key_C);
+    bindButtonShortcut(m_remove, Qt::CTRL | Qt::Key_D);
+
+    const auto bindPageNavigation = [this](int offset, const QKeySequence &key) {
+        auto *shortcut = new QShortcut(key, m_list);
+        shortcut->setAutoRepeat(false);
+        connect(shortcut, &QShortcut::activated, this, [this, offset] {
+            const int row = m_list->currentRow() + offset;
+            // The document finishes the current edit before updating the list selection.
+            if (m_list->item(row) && onSelect)
+                onSelect(row);
+        });
+    };
+    bindPageNavigation(-1, Qt::CTRL | Qt::Key_Left);
+    bindPageNavigation(1, Qt::CTRL | Qt::Key_Right);
 
     connect(addButton, &QPushButton::clicked, this, [this] {
         if (onAdd)

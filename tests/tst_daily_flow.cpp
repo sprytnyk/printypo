@@ -37,6 +37,7 @@
 #include <QStatusBar>
 #include <QStyleOptionButton>
 #include <QTemporaryDir>
+#include <QWheelEvent>
 #include <QtTest>
 
 #include <algorithm>
@@ -102,6 +103,8 @@ private slots:
     void pageStripStaysInPlaceWhenPageCountChanges_data();
     void pageStripStaysInPlaceWhenPageCountChanges();
     void newPageKeepsPhotosOnTheirOwnPages();
+    void keyboardShortcutsCreateCopyAndDeletePages();
+    void keyboardShortcutsNavigatePages();
     void pageStripScrollsHorizontally();
     void selectionReadsStayValidAcrossSelections();
     void cachedSourceStaysValidAfterLaterLoads();
@@ -645,6 +648,103 @@ void TestDailyFlow::newPageKeepsPhotosOnTheirOwnPages()
     QCOMPARE(canvasColour(), QColor(Qt::white));
     QVERIFY(window.waitForPreview(15000));
     QCOMPARE(centreColour(), firstColour);
+}
+
+void TestDailyFlow::keyboardShortcutsCreateCopyAndDeletePages()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = dir.filePath(QStringLiteral("photo.png"));
+    QVERIFY(colourImage(QColor(190, 70, 60), 600, 400).save(photo));
+
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    auto *view = window.findChild<PageView *>();
+    auto *pageList = window.findChild<QListWidget *>(QStringLiteral("pageList"));
+    QVERIFY(view);
+    QVERIFY(pageList);
+
+    view->setFocus();
+    QTest::keyClick(view, Qt::Key_N, Qt::ControlModifier);
+    QCOMPARE(window.document().pages.size(), 2);
+    QCOMPARE(window.document().currentPage, 1);
+    QVERIFY(window.document().pages.at(1).frames.isEmpty());
+
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                      Q_ARG(QStringList, QStringList{photo})));
+    QVERIFY(window.waitForPreview(15000));
+    const Page beforeCrop = window.document().pages.at(1);
+    QCOMPARE(beforeCrop.frames.size(), 1);
+
+    const QPoint centre = view->pageRect().center().toPoint();
+    QTest::mouseDClick(view, Qt::LeftButton, Qt::NoModifier, centre);
+    QVERIFY(view->cropMode());
+    QWheelEvent wheel(centre, view->mapToGlobal(centre), {}, QPoint(0, 120), Qt::NoButton,
+                      Qt::NoModifier, Qt::NoScrollPhase, false);
+    QApplication::sendEvent(view, &wheel);
+    QCOMPARE(window.document().pages.at(1), beforeCrop);
+
+    QTest::keyClick(view, Qt::Key_C, Qt::ControlModifier | Qt::ShiftModifier);
+    QCOMPARE(window.document().pages.size(), 3);
+    QCOMPARE(window.document().currentPage, 2);
+    const Page original = window.document().pages.at(1);
+    const Page copy = window.document().pages.at(2);
+    QVERIFY(original.frames.first().zoom > beforeCrop.frames.first().zoom);
+    QVERIFY(copy.id != original.id);
+    QCOMPARE(copy.frames.size(), 1);
+    QCOMPARE(copy.frames.first().sourcePath, original.frames.first().sourcePath);
+    QCOMPARE(copy.frames.first().zoom, original.frames.first().zoom);
+
+    pageList->setFocus();
+    QTest::keyPress(window.windowHandle(), Qt::Key_D, Qt::ControlModifier);
+    QCOMPARE(window.document().pages.size(), 2);
+    QCOMPARE(window.document().currentPage, 1);
+    QCOMPARE(window.document().pages.at(1), original);
+    // Send the repeat while D is held and there is still a second page to delete.
+    QTest::simulateEvent(window.windowHandle(), true, Qt::Key_D, Qt::ControlModifier,
+                         QStringLiteral("d"), true, 1);
+    QTest::keyRelease(window.windowHandle(), Qt::Key_D, Qt::ControlModifier);
+    QCOMPARE(window.document().pages.size(), 2);
+
+    QTest::keyClick(pageList, Qt::Key_D, Qt::ControlModifier);
+    QCOMPARE(window.document().pages.size(), 1);
+    const DocumentSnapshot singlePage = window.document();
+    QTest::keyClick(pageList, Qt::Key_D, Qt::ControlModifier);
+    QCOMPARE(window.document(), singlePage);
+}
+
+void TestDailyFlow::keyboardShortcutsNavigatePages()
+{
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    auto *view = window.findChild<PageView *>();
+    auto *pageList = window.findChild<QListWidget *>(QStringLiteral("pageList"));
+    QVERIFY(view);
+    QVERIFY(pageList);
+
+    view->setFocus();
+    QTest::keyClick(view, Qt::Key_N, Qt::ControlModifier);
+    QTest::keyClick(view, Qt::Key_N, Qt::ControlModifier);
+    const DocumentSnapshot before = window.document();
+    QCOMPARE(before.pages.size(), 3);
+    QCOMPARE(before.currentPage, 2);
+
+    QTest::keyClick(view, Qt::Key_Right, Qt::ControlModifier);
+    QCOMPARE(pageList->currentRow(), 2);
+    QTest::keyClick(view, Qt::Key_Left, Qt::ControlModifier);
+    QCOMPARE(pageList->currentRow(), 1);
+    QTest::keyClick(view, Qt::Key_Left, Qt::ControlModifier);
+    QCOMPARE(pageList->currentRow(), 0);
+    QTest::keyClick(view, Qt::Key_Left, Qt::ControlModifier);
+    QCOMPARE(pageList->currentRow(), 0);
+    QTest::keyClick(view, Qt::Key_Right, Qt::ControlModifier);
+    QCOMPARE(pageList->currentRow(), 1);
+    QTest::keyClick(view, Qt::Key_Right, Qt::ControlModifier);
+    QCOMPARE(window.document(), before);
+    QCOMPARE(pageList->currentRow(), 2);
+    QVERIFY(view->hasFocus());
 }
 
 void TestDailyFlow::pageStripScrollsHorizontally()
