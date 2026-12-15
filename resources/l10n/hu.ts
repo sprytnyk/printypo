@@ -1179,6 +1179,10 @@
             <translation>Új lapokra</translation>
         </message>
         <message>
+            <source>On a new page</source>
+            <translation>Új lapra</translation>
+        </message>
+        <message>
             <source>Size</source>
             <translation>Méret</translation>
         </message>
@@ -1207,8 +1211,8 @@
             <translation>Legkisebb margó</translation>
         </message>
         <message>
-            <source>The printer does not print within 3 mm of the paper edge, so the margin is at least 3.5 mm.</source>
-            <translation>A nyomtató a lap szélétől 3 mm-t nem nyomtat ki, ezért a margó legalább 3,5 mm.</translation>
+            <source>The shaded area shows the minimum margin. Centering the copies can leave wider margins.</source>
+            <translation>A színezett sáv a legkisebb margót mutatja. A másolatok középre igazításakor szélesebb margó maradhat.</translation>
         </message>
         <message>
             <source>Count</source>
@@ -1361,8 +1365,12 @@
             <translation>A térköz %1 mm lett, hogy a fotók elférjenek.</translation>
         </message>
         <message>
-            <source>Margins: %1 mm at the sides, %2 mm top and bottom.</source>
-            <translation>Szélek: %1 mm oldalt, %2 mm felül és alul.</translation>
+            <source>The photos leave %1 mm on each side and %2 mm above and below.</source>
+            <translation>A fotók mellett oldalanként %1 mm, felül és alul %2 mm üres hely marad.</translation>
+        </message>
+        <message>
+            <source>The photos leave %1 mm on the left, %2 mm on the right, %3 mm above and %4 mm below.</source>
+            <translation>A fotók mellett balra %1 mm, jobbra %2 mm, felül %3 mm, alul %4 mm üres hely marad.</translation>
         </message>
         <message>
             <source>Arrange</source>

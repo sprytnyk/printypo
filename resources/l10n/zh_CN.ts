@@ -1179,6 +1179,10 @@
         <translation>新页面</translation>
     </message>
     <message>
+        <source>On a new page</source>
+        <translation>在一个新页面上</translation>
+    </message>
+    <message>
         <source>Size</source>
         <translation>尺寸</translation>
     </message>
@@ -1207,8 +1211,8 @@
         <translation>最小边距</translation>
     </message>
     <message>
-        <source>The printer does not print within 3 mm of the paper edge, so the margin is at least 3.5 mm.</source>
-        <translation>打印机不会打印纸张边缘 3 毫米以内的区域，因此边距至少为 3.5 毫米。</translation>
+        <source>The shaded area shows the minimum margin. Centering the copies can leave wider margins.</source>
+        <translation>阴影区域表示最小边距。将副本居中放置时，边距可能更宽。</translation>
     </message>
     <message>
         <source>Count</source>
@@ -1361,8 +1365,12 @@
         <translation>为了让照片放得下，间距变为 %1 毫米。</translation>
     </message>
     <message>
-        <source>Margins: %1 mm at the sides, %2 mm top and bottom.</source>
-        <translation>边距：两侧 %1 毫米，上下 %2 毫米。</translation>
+        <source>The photos leave %1 mm on each side and %2 mm above and below.</source>
+        <translation>照片左右各留 %1 毫米，上下各留 %2 毫米。</translation>
+    </message>
+    <message>
+        <source>The photos leave %1 mm on the left, %2 mm on the right, %3 mm above and %4 mm below.</source>
+        <translation>照片左侧留 %1 毫米，右侧留 %2 毫米，上方留 %3 毫米，下方留 %4 毫米。</translation>
     </message>
     <message>
         <source>Arrange</source>

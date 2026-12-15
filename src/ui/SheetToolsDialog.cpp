@@ -33,6 +33,12 @@ namespace pp {
 
 namespace {
 
+const QColor copySizeInk(0x3f, 0x73, 0xea);
+const QColor copyGapInk(0xbb, 0x6b, 0x11);
+const QColor copyMarginShade(0xef, 0xe7, 0xf8);
+const QColor copyMarginInk(0x92, 0x64, 0xbb);
+const QColor cutGuideInk(0x7f, 0x7f, 0x7f);
+
 QString uiText(const char *text, int count = -1)
 {
     return QCoreApplication::translate("Printypo", text, nullptr, count < 0 ? -1 : count);
@@ -70,6 +76,21 @@ double defaultAlignMargin(const SheetLayout::Sheet &sheet)
     return std::clamp(0.05 * std::min(sheet.width, sheet.height), 4.0, 10.0);
 }
 
+void paintMeasure(QPainter &painter, QPointF start, QPointF end, QPointF tickOffset)
+{
+    painter.drawLine(start, end);
+    painter.drawLine(start - tickOffset, start + tickOffset);
+    if (QLineF(start, end).length() >= 1.0)
+        painter.drawLine(end - tickOffset, end + tickOffset);
+}
+
+QString legendEntry(const QColor &colour, const QString &label, const QString &value)
+{
+    return QStringLiteral("<span style=\"color: %1\">&#9632;</span>&nbsp;%2&nbsp;"
+                          "<b>%3</b>")
+        .arg(colour.name(), label.toHtmlEscaped(), value.toHtmlEscaped());
+}
+
 } // namespace
 
 SheetPreview::SheetPreview(QWidget *parent) : QWidget(parent)
@@ -84,6 +105,14 @@ SheetPreview::SheetPreview(QWidget *parent) : QWidget(parent)
 void SheetPreview::setSheetMm(const SheetLayout::Sheet &sheet)
 {
     m_sheet = sheet;
+    update();
+}
+
+void SheetPreview::setCopyLayout(const QList<QRectF> &cells, int columns, double minimumMarginMm)
+{
+    m_copyCells = cells;
+    m_copyColumns = columns;
+    m_minimumMarginMm = minimumMarginMm;
     update();
 }
 
@@ -143,7 +172,23 @@ void SheetPreview::paintEvent(QPaintEvent *)
 
     painter.setRenderHint(QPainter::Antialiasing, true);
     painter.fillRect(page.translated(2.0, 3.0), QColor(0, 0, 0, 28));
-    painter.fillRect(page, Qt::white);
+    if (m_minimumMarginMm > 0.0) {
+        const double inset = m_minimumMarginMm * scale;
+        const QRectF usable = page.adjusted(inset, inset, -inset, -inset);
+        painter.fillRect(page, copyMarginShade);
+        if (usable.isValid()) {
+            painter.fillRect(usable, Qt::white);
+            painter.setPen(QPen(copyMarginInk, 1.0, Qt::DashLine));
+            painter.setBrush(Qt::NoBrush);
+            painter.drawRect(usable);
+            painter.setPen(QPen(copyMarginInk, 1.5));
+            const double y = page.center().y();
+            paintMeasure(painter, QPointF(page.left(), y), QPointF(usable.left(), y),
+                         QPointF(0.0, 3.0));
+        }
+    } else {
+        painter.fillRect(page, Qt::white);
+    }
     painter.setPen(QPen(QColor(0xc7, 0xc7, 0xcc), 1.0));
     painter.setBrush(Qt::NoBrush);
     painter.drawRect(page);
@@ -166,13 +211,46 @@ void SheetPreview::paintEvent(QPaintEvent *)
     }
 
     if (m_guides == CutGuides::Print) {
-        QPen pen(QColor(0x7f, 0x7f, 0x7f), 1.0);
+        painter.save();
+        QPen pen(cutGuideInk, 1.0);
         pen.setCosmetic(true);
         painter.setPen(pen);
         painter.setBrush(Qt::NoBrush);
         painter.setTransform(pageTransform);
         for (const Frame &frame : m_frames)
             painter.drawPolygon(PhotoItem::frameQuadMm(frame));
+        painter.restore();
+    }
+
+    if (!m_copyCells.isEmpty())
+        paintCopyMeasurements(painter, pageTransform);
+}
+
+void SheetPreview::paintCopyMeasurements(QPainter &painter, const QTransform &pageTransform) const
+{
+    const QRectF first = pageTransform.mapRect(m_copyCells.first());
+    constexpr double offset = 6.0;
+    const QPointF above(0.0, -offset);
+    const QPointF left(-offset, 0.0);
+    const QPointF verticalTick(0.0, 3.0);
+    const QPointF horizontalTick(3.0, 0.0);
+
+    painter.setPen(QPen(copySizeInk, 1.5));
+    paintMeasure(painter, first.topLeft() + above, first.topRight() + above, verticalTick);
+    paintMeasure(painter, first.topLeft() + left, first.bottomLeft() + left, horizontalTick);
+
+    painter.setPen(QPen(copyGapInk, 1.5));
+    if (m_copyColumns > 1 && m_copyCells.size() > 1) {
+        const QRectF nextColumn = pageTransform.mapRect(m_copyCells.at(1));
+        const double y = first.center().y();
+        paintMeasure(painter, QPointF(first.right(), y), QPointF(nextColumn.left(), y),
+                     verticalTick);
+    }
+    if (m_copyCells.size() > m_copyColumns) {
+        const QRectF nextRow = pageTransform.mapRect(m_copyCells.at(m_copyColumns));
+        const double x = first.center().x();
+        paintMeasure(painter, QPointF(x, first.bottom()), QPointF(x, nextRow.top()),
+                     horizontalTick);
     }
 }
 
@@ -217,6 +295,13 @@ SheetToolsDialog::SheetToolsDialog(Mode mode, DocumentSnapshot document, int pag
     m_preview = new SheetPreview(this);
     m_preview->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Preview")));
     previewColumn->addWidget(m_preview, 1);
+    if (mode == Mode::Batch) {
+        m_previewLegend = new QLabel(this);
+        m_previewLegend->setObjectName(QStringLiteral("previewLegend"));
+        m_previewLegend->setTextFormat(Qt::RichText);
+        m_previewLegend->setWordWrap(true);
+        previewColumn->addWidget(m_previewLegend);
+    }
     m_caption = new QLabel(this);
     m_caption->setObjectName(QStringLiteral("previewCaption"));
     m_caption->setWordWrap(true);
@@ -271,8 +356,7 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
     m_batchCurrent =
         new QRadioButton(uiText(QT_TRANSLATE_NOOP("Printypo", "On the current page")), placeGroup);
     m_batchCurrent->setObjectName(QStringLiteral("batchPlaceCurrent"));
-    m_batchNew =
-        new QRadioButton(uiText(QT_TRANSLATE_NOOP("Printypo", "On new pages")), placeGroup);
+    m_batchNew = new QRadioButton(placeGroup);
     m_batchNew->setObjectName(QStringLiteral("batchPlaceNew"));
     m_batchPlaceNote = new QLabel(placeGroup);
     m_batchPlaceNote->setObjectName(QStringLiteral("batchPlaceNote"));
@@ -345,8 +429,8 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *v)
     layoutForm->addRow(uiText(QT_TRANSLATE_NOOP("Printypo", "Minimum margin")), m_batchMargin);
 
     auto *marginHint = new QLabel(
-        uiText(QT_TRANSLATE_NOOP("Printypo", "The printer does not print within 3 mm of the "
-                                             "paper edge, so the margin is at least 3.5 mm.")),
+        uiText(QT_TRANSLATE_NOOP("Printypo", "The shaded area shows the minimum margin. "
+                                             "Centering the copies can leave wider margins.")),
         layoutGroup);
     marginHint->setWordWrap(true);
     marginHint->setProperty("secondary", true);
@@ -834,8 +918,8 @@ void SheetToolsDialog::announce()
         description += QLatin1Char('\n') + m_exactNote->text();
     if (m_pageLabel && !m_pageLabel->isHidden())
         description += QLatin1Char('\n') + m_pageLabel->text();
-    // The preview announces the current fit count and every warning, so a
-    // screen reader hears what the sighted user reads below the form.
+    if (m_mode == Mode::Batch && !m_caption->text().isEmpty())
+        description += QLatin1Char('\n') + m_caption->text();
     m_preview->setAccessibleDescription(description);
     QAccessibleEvent event(m_summary, QAccessible::NameChanged);
     QAccessible::updateAccessibility(&event);
@@ -857,7 +941,7 @@ void SheetToolsDialog::updateBatch()
         m_exactNote->setVisible(false);
         m_createButton->setEnabled(false);
         applyFeedback();
-        setCreateText();
+        updateActionLabels();
         updatePreview();
         announce();
     };
@@ -978,7 +1062,7 @@ void SheetToolsDialog::updateBatch()
     m_createButton->setEnabled(true);
     applyFeedback();
     updatePageNavigation();
-    setCreateText();
+    updateActionLabels();
     updatePreview();
     announce();
 }
@@ -1002,7 +1086,7 @@ void SheetToolsDialog::updateAlign()
         m_exactNote->setVisible(false);
         m_createButton->setEnabled(false);
         applyFeedback();
-        setCreateText();
+        updateActionLabels();
         updatePreview();
         announce();
     };
@@ -1112,7 +1196,7 @@ void SheetToolsDialog::updateAlign()
     m_pageLabel->setVisible(false);
     m_createButton->setEnabled(true);
     applyFeedback();
-    setCreateText();
+    updateActionLabels();
     updatePreview();
     announce();
 }
@@ -1128,6 +1212,8 @@ void SheetToolsDialog::updatePreview()
                                       : SheetLayout::Sheet{});
             m_preview->setFrames({}, {});
             m_preview->setGuideState(CutGuides::None);
+            m_preview->setCopyLayout({}, 0, m_batchMargin->value());
+            m_previewLegend->hide();
             m_caption->clear();
             return;
         }
@@ -1139,13 +1225,11 @@ void SheetToolsDialog::updatePreview()
         images.fill(m_previews.value(m_source->id), frames.size());
         m_preview->setSheetMm(grid.sheet);
         m_preview->setFrames(frames, images);
-        m_preview->setGuideState(static_cast<CutGuides>(m_batchGuides->currentData().toInt()));
-        const QString margins =
-            uiText(
-                QT_TRANSLATE_NOOP("Printypo", "Margins: %1 mm at the sides, %2 mm top and bottom."))
-                .arg(mmText(grid.leftMarginMm), mmText(grid.topMarginMm));
-        m_caption->setText(margins + QLatin1Char('\n') +
-                           uiText(QT_TRANSLATE_NOOP("Printypo", "The preview is approximate")));
+        const auto guides = static_cast<CutGuides>(m_batchGuides->currentData().toInt());
+        m_preview->setGuideState(guides);
+        const QList<QRectF> &cells = grid.pagesMm.at(m_previewPage);
+        m_preview->setCopyLayout(cells, grid.columns, grid.marginMm);
+        updateBatchPreviewText(grid, cells, guides);
         return;
     }
 
@@ -1166,7 +1250,54 @@ void SheetToolsDialog::updatePreview()
     m_caption->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "The preview is approximate")));
 }
 
-void SheetToolsDialog::setCreateText()
+void SheetToolsDialog::updateBatchPreviewText(const SheetLayout::BatchGrid &grid,
+                                              const QList<QRectF> &cells, CutGuides guides)
+{
+    const QString size =
+        QStringLiteral("%1 × %2 mm").arg(mmText(grid.copyWidthMm), mmText(grid.copyHeightMm));
+    QStringList legend = {
+        legendEntry(copySizeInk, m_batchPreset->accessibleName(), size),
+        legendEntry(copyGapInk, m_batchGutter->accessibleName(),
+                    mmText(grid.gutterMm) + QStringLiteral(" mm")),
+        legendEntry(copyMarginInk, m_batchMargin->accessibleName(),
+                    mmText(grid.marginMm) + QStringLiteral(" mm")),
+    };
+    if (guides == CutGuides::Print) {
+        legend.append(legendEntry(cutGuideInk, m_batchGuides->accessibleName(),
+                                  m_batchGuides->currentText()));
+    }
+    m_previewLegend->setText(legend.join(QStringLiteral("&nbsp;&nbsp; ")));
+    m_previewLegend->show();
+
+    const bool onCurrentPage = m_previewPage == 0 && m_batchCurrent->isChecked();
+    const QString destination =
+        onCurrentPage ? m_batchCurrent->text() : uiText(QT_TRANSLATE_NOOP("Printypo", "New page"));
+    const int photoCount = static_cast<int>(cells.size());
+    const QString photoCountText = uiText(QT_TRANSLATE_N_NOOP("Printypo", "%n photo"), photoCount);
+    QRectF photoBounds;
+    for (const QRectF &cell : cells)
+        photoBounds = photoBounds.united(cell);
+    const QString left = mmText(photoBounds.left());
+    const QString right = mmText(grid.sheet.width - photoBounds.right());
+    const QString top = mmText(photoBounds.top());
+    const QString bottom = mmText(grid.sheet.height - photoBounds.bottom());
+    QString margins;
+    if (left == right && top == bottom) {
+        margins = uiText(QT_TRANSLATE_NOOP("Printypo", "The photos leave %1 mm on each side and "
+                                                       "%2 mm above and below."))
+                      .arg(left, top);
+    } else {
+        margins =
+            uiText(QT_TRANSLATE_NOOP("Printypo", "The photos leave %1 mm on the left, %2 mm "
+                                                 "on the right, %3 mm above and %4 mm below."))
+                .arg(left, right, top, bottom);
+    }
+    m_caption->setText(destination + QStringLiteral(" · ") + photoCountText + QLatin1Char('\n') +
+                       margins + QLatin1Char('\n') +
+                       uiText(QT_TRANSLATE_NOOP("Printypo", "The preview is approximate")));
+}
+
+void SheetToolsDialog::updateActionLabels()
 {
     if (!m_createButton)
         return;
@@ -1174,10 +1305,12 @@ void SheetToolsDialog::setCreateText()
         m_createButton->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "Arrange")));
         return;
     }
-    if (m_batchGrid && m_batchGrid->pageCount() > 1) {
-        // The action itself names how many sheets it will add or replace.
+    const int pages = m_batchGrid ? m_batchGrid->pageCount() : 0;
+    m_batchNew->setText(pages > 1 ? uiText(QT_TRANSLATE_NOOP("Printypo", "On new pages"))
+                                  : uiText(QT_TRANSLATE_NOOP("Printypo", "On a new page")));
+    if (pages > 1) {
         m_createButton->setText(
-            uiText(QT_TRANSLATE_N_NOOP("Printypo", "Create (%n sheet)"), m_batchGrid->pageCount()));
+            uiText(QT_TRANSLATE_N_NOOP("Printypo", "Create (%n sheet)"), pages));
     } else {
         m_createButton->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "Create")));
     }

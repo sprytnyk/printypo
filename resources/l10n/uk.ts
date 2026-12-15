@@ -1193,6 +1193,10 @@
         <translation>На нових сторінках</translation>
     </message>
     <message>
+        <source>On a new page</source>
+        <translation>На новій сторінці</translation>
+    </message>
+    <message>
         <source>Size</source>
         <translation>Розмір</translation>
     </message>
@@ -1221,8 +1225,8 @@
         <translation>Мінімальне поле</translation>
     </message>
     <message>
-        <source>The printer does not print within 3 mm of the paper edge, so the margin is at least 3.5 mm.</source>
-        <translation>Принтер не друкує ближче ніж 3 мм від краю паперу, тому поле становить щонайменше 3,5 мм.</translation>
+        <source>The shaded area shows the minimum margin. Centering the copies can leave wider margins.</source>
+        <translation>Зафарбована смуга показує мінімальне поле. Якщо розмістити копії по центру, поля можуть бути ширшими.</translation>
     </message>
     <message>
         <source>Count</source>
@@ -1385,8 +1389,12 @@
         <translation>Проміжок зменшено до %1 мм, щоб фотографії вмістилися.</translation>
     </message>
     <message>
-        <source>Margins: %1 mm at the sides, %2 mm top and bottom.</source>
-        <translation>Поля: %1 мм з боків, %2 мм зверху і знизу.</translation>
+        <source>The photos leave %1 mm on each side and %2 mm above and below.</source>
+        <translation>Від фото до країв паперу залишається по %1 мм з боків і по %2 мм зверху та знизу.</translation>
+    </message>
+    <message>
+        <source>The photos leave %1 mm on the left, %2 mm on the right, %3 mm above and %4 mm below.</source>
+        <translation>Від фото до країв паперу залишається %1 мм ліворуч, %2 мм праворуч, %3 мм зверху та %4 мм знизу.</translation>
     </message>
     <message>
         <source>Arrange</source>

@@ -816,6 +816,7 @@ void TestI18n::everyCatalogueTranslatesTheSheetToolMessages()
              QStringLiteral("None"),
              QStringLiteral("Placement"),
              QStringLiteral("On the current page"),
+             QStringLiteral("On a new page"),
              QStringLiteral("On new pages"),
              QStringLiteral("Summary"),
              QStringLiteral("Create"),
@@ -838,7 +839,11 @@ void TestI18n::everyCatalogueTranslatesTheSheetToolMessages()
                  "There is one photo on the page. It is only centred; its size does not change."),
              QStringLiteral("This page has a layout. Remove the layout to arrange the photos."),
              QStringLiteral("The preview is approximate"),
-             QStringLiteral("Margins: %1 mm at the sides, %2 mm top and bottom."),
+             QStringLiteral("The photos leave %1 mm on each side and %2 mm above and below."),
+             QStringLiteral("The photos leave %1 mm on the left, %2 mm on the right, "
+                            "%3 mm above and %4 mm below."),
+             QStringLiteral("The shaded area shows the minimum margin. Centering the copies "
+                            "can leave wider margins."),
              QStringLiteral("Cut guides will be printed on these pages: %1. Continue?"),
              QStringLiteral("The gap became %1 mm so the photos fit."),
              QStringLiteral("The selected photo cannot be read."),

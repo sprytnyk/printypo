@@ -201,6 +201,7 @@ private slots:
     void initTestCase();
 
     void batchDefaultsShowFitAndMargins();
+    void batchMarginUpdatesPreviewWhileTyping();
     void batchPresetAndCustomSize();
     void batchCountSplitsPages();
     void batchFillUsesFitCount();
@@ -324,6 +325,56 @@ void TestSheetUi::batchDefaultsShowFitAndMargins()
     QVERIFY(count);
     QCOMPARE(count->value(), 6);
     QVERIFY(!count->isEnabled());
+}
+
+void TestSheetUi::batchMarginUpdatesPreviewWhileTyping()
+{
+    const QColor photoColour(120, 90, 70);
+    QImage photo(35, 45, QImage::Format_RGB32);
+    photo.fill(photoColour);
+    const Frame source = frameAt(QStringLiteral("portrait.png"), {}, 31.0, 27.0, 35.0, 45.0);
+    const DocumentSnapshot document = singlePage(tenByFifteen(), {source});
+    SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, document, 0, source,
+                            {{source.id, photo}});
+    auto *preview = dialog.findChild<SheetPreview *>();
+    auto *margin = dialog.findChild<QDoubleSpinBox *>(QStringLiteral("batchMargin"));
+    auto *fill = dialog.findChild<QCheckBox *>(QStringLiteral("batchFill"));
+    auto *count = dialog.findChild<QSpinBox *>(QStringLiteral("batchCount"));
+    QVERIFY(preview && margin && fill && count);
+    fill->setChecked(false);
+    count->setValue(1);
+
+    // A 100 × 150 mm sheet fits at 2 px/mm with a 14 px inset on each edge.
+    preview->setFixedSize(228, 328);
+    const QPoint nearEdge(34, 184); // 10 mm from the left paper edge
+    const QPoint centre(114, 164);
+    const auto colourAt = [preview](const QPoint &point) {
+        const QPixmap image = preview->grab();
+        return image.toImage().pixelColor(point * image.devicePixelRatio());
+    };
+    const auto before = dialog.batchGridForTest();
+    QVERIFY(before.has_value());
+    QCOMPARE(colourAt(nearEdge), QColor(Qt::white));
+    QCOMPARE(colourAt(centre), photoColour);
+
+    margin->selectAll();
+    QTest::keyClicks(margin, "15");
+    const auto after = dialog.batchGridForTest();
+    QVERIFY(after.has_value());
+    QCOMPARE(after->marginMm, 15.0);
+    QCOMPARE(after->pagesMm, before->pagesMm);
+    const QColor marginColour = colourAt(nearEdge);
+    QVERIFY(marginColour.blue() > marginColour.green());
+    QCOMPARE(colourAt(centre), photoColour);
+    const QColor marginMarker = colourAt(QPoint(34, 164));
+    QVERIFY(marginMarker.lightness() < marginColour.lightness());
+
+    fill->setChecked(true);
+    QCOMPARE(count->value(), 2);
+    QVERIFY(preview->description().endsWith(QStringLiteral("2")));
+    // The two copies have a vertical gap centred on the sheet.
+    const QColor gapMarker = colourAt(centre);
+    QVERIFY(gapMarker.red() > gapMarker.blue());
 }
 
 void TestSheetUi::batchPresetAndCustomSize()
@@ -1519,13 +1570,17 @@ void TestSheetUi::batchPreviewNavigatesSheets()
     auto *prev = dialog.findChild<QPushButton *>(QStringLiteral("sheetPrevPage"));
     auto *create = dialog.findChild<QPushButton *>(QStringLiteral("sheetCreateButton"));
     auto *preview = dialog.findChild<SheetPreview *>(QStringLiteral("sheetPreview"));
-    QVERIFY(fill && count && label && next && prev && create && preview);
+    auto *placeNew = dialog.findChild<QRadioButton *>(QStringLiteral("batchPlaceNew"));
+    QVERIFY(fill && count && label && next && prev && create && preview && placeNew);
+    QCOMPARE(placeNew->text(), QStringLiteral("On a new page"));
     fill->setChecked(false);
     count->setValue(20);
+    QCOMPARE(placeNew->text(), QStringLiteral("On new pages"));
 
     // Four sheets, and the action names the count on the button.
     QVERIFY(label->isVisible() || !label->isHidden());
     QCOMPARE(label->text(), QStringLiteral("1/4 sheet"));
+    QVERIFY(dialog.captionTextForTest().startsWith(QStringLiteral("On the current page")));
     QVERIFY2(create->text().contains(QStringLiteral("4")), qPrintable(create->text()));
     QVERIFY(dialog.lastSheetNoteVisibleForTest());
 
@@ -1534,12 +1589,21 @@ void TestSheetUi::batchPreviewNavigatesSheets()
     next->click();
     next->click();
     QCOMPARE(label->text(), QStringLiteral("4/4 sheet"));
+    const QString caption = dialog.captionTextForTest();
+    QVERIFY(caption.startsWith(QStringLiteral("New page · 2 photos")));
+    QVERIFY(caption.contains(QStringLiteral("%1 mm above and %2 mm below")
+                                 .arg(mmTextExpected(4.5), mmTextExpected(100.5))));
     // The last sheet holds the remainder, two copies.
     QVERIFY2(preview->description().endsWith(QStringLiteral("2")),
              qPrintable(preview->description()));
     QVERIFY(!next->isEnabled());
     prev->click();
     QCOMPARE(label->text(), QStringLiteral("3/4 sheet"));
+
+    placeNew->setChecked(true);
+    fill->setChecked(true);
+    QCOMPARE(placeNew->text(), QStringLiteral("On a new page"));
+    QVERIFY(placeNew->isChecked());
 }
 
 void TestSheetUi::batchGuideOverwriteIsStated()

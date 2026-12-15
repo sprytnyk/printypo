@@ -16,6 +16,7 @@ class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
+class QPainter;
 class QPushButton;
 class QRadioButton;
 class QSpinBox;
@@ -24,9 +25,8 @@ class QVBoxLayout;
 
 namespace pp {
 
-/// A dialog-local sheet preview. It paints the paper, the copies it is handed
-/// and the guide state as it would print; it never reads the document, so
-/// changing a control is free and `Cancel` leaves no trace.
+/// A dialog-local sheet preview. It paints the paper, the photos, the guides
+/// and measurements for copy sheets.
 class SheetPreview : public QWidget
 {
     Q_OBJECT
@@ -35,6 +35,7 @@ public:
     explicit SheetPreview(QWidget *parent = nullptr);
 
     void setSheetMm(const SheetLayout::Sheet &sheet);
+    void setCopyLayout(const QList<QRectF> &cells, int columns, double minimumMarginMm);
     void setFrames(const QList<Frame> &frames, const QList<QImage> &images);
     void setGuideState(CutGuides guides);
     /// What the preview is showing, for the accessible description.
@@ -47,7 +48,12 @@ protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
+    void paintCopyMeasurements(QPainter &painter, const QTransform &pageTransform) const;
+
     SheetLayout::Sheet m_sheet;
+    double m_minimumMarginMm = 0.0;
+    QList<QRectF> m_copyCells;
+    int m_copyColumns = 0;
     QList<Frame> m_frames;
     QList<QImage> m_images;
     CutGuides m_guides = CutGuides::None;
@@ -103,9 +109,11 @@ private:
     void updateBatch();
     void updateAlign();
     void updatePreview();
+    void updateBatchPreviewText(const SheetLayout::BatchGrid &grid, const QList<QRectF> &cells,
+                                CutGuides guides);
     void updatePageNavigation();
     void applyFeedback();
-    void setCreateText();
+    void updateActionLabels();
     void announce();
 
     SheetLayout::BatchSpec batchSpec() const;
@@ -137,6 +145,7 @@ private:
     QList<Frame> m_alignFrames;
 
     SheetPreview *m_preview = nullptr;
+    QLabel *m_previewLegend = nullptr;
     QLabel *m_caption = nullptr;
     QPushButton *m_createButton = nullptr;
 

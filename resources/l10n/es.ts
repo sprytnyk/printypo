@@ -1186,6 +1186,10 @@
         <translation>En páginas nuevas</translation>
     </message>
     <message>
+        <source>On a new page</source>
+        <translation>En una página nueva</translation>
+    </message>
+    <message>
         <source>Size</source>
         <translation>Tamaño</translation>
     </message>
@@ -1214,8 +1218,8 @@
         <translation>Margen mínimo</translation>
     </message>
     <message>
-        <source>The printer does not print within 3 mm of the paper edge, so the margin is at least 3.5 mm.</source>
-        <translation>La impresora no imprime los últimos 3 mm del borde del papel, por eso el margen es de al menos 3,5 mm.</translation>
+        <source>The shaded area shows the minimum margin. Centering the copies can leave wider margins.</source>
+        <translation>La zona sombreada indica el margen mínimo. Al centrar las copias, los márgenes pueden ser más anchos.</translation>
     </message>
     <message>
         <source>Count</source>
@@ -1373,8 +1377,12 @@
         <translation>La separación quedó en %1 mm para que quepan las fotos.</translation>
     </message>
     <message>
-        <source>Margins: %1 mm at the sides, %2 mm top and bottom.</source>
-        <translation>Márgenes: %1 mm a los lados, %2 mm arriba y abajo.</translation>
+        <source>The photos leave %1 mm on each side and %2 mm above and below.</source>
+        <translation>Las fotos dejan %1 mm a cada lado y %2 mm arriba y abajo.</translation>
+    </message>
+    <message>
+        <source>The photos leave %1 mm on the left, %2 mm on the right, %3 mm above and %4 mm below.</source>
+        <translation>Las fotos dejan %1 mm a la izquierda, %2 mm a la derecha, %3 mm arriba y %4 mm abajo.</translation>
     </message>
     <message>
         <source>Arrange</source>

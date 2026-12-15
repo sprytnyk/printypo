@@ -1186,6 +1186,10 @@
         <translation>नए पेजों पर</translation>
     </message>
     <message>
+        <source>On a new page</source>
+        <translation>एक नए पेज पर</translation>
+    </message>
+    <message>
         <source>Size</source>
         <translation>आकार</translation>
     </message>
@@ -1214,8 +1218,8 @@
         <translation>न्यूनतम हाशिया</translation>
     </message>
     <message>
-        <source>The printer does not print within 3 mm of the paper edge, so the margin is at least 3.5 mm.</source>
-        <translation>प्रिंटर कागज़ के किनारे से 3 मिमी तक नहीं छापता, इसलिए हाशिया कम से कम 3.5 मिमी है।</translation>
+        <source>The shaded area shows the minimum margin. Centering the copies can leave wider margins.</source>
+        <translation>रंगीन हिस्सा न्यूनतम हाशिया दिखाता है। कॉपियों को बीच में रखने से हाशिये चौड़े हो सकते हैं।</translation>
     </message>
     <message>
         <source>Count</source>
@@ -1373,8 +1377,12 @@
         <translation>फ़ोटो फ़िट होने के लिए अंतर %1 मिमी हो गया।</translation>
     </message>
     <message>
-        <source>Margins: %1 mm at the sides, %2 mm top and bottom.</source>
-        <translation>हाशिया: किनारों पर %1 मिमी, ऊपर-नीचे %2 मिमी।</translation>
+        <source>The photos leave %1 mm on each side and %2 mm above and below.</source>
+        <translation>फ़ोटो के दोनों ओर %1 मिमी और ऊपर व नीचे %2 मिमी जगह बचती है।</translation>
+    </message>
+    <message>
+        <source>The photos leave %1 mm on the left, %2 mm on the right, %3 mm above and %4 mm below.</source>
+        <translation>फ़ोटो के बाईं ओर %1 मिमी, दाईं ओर %2 मिमी, ऊपर %3 मिमी और नीचे %4 मिमी जगह बचती है।</translation>
     </message>
     <message>
         <source>Arrange</source>
