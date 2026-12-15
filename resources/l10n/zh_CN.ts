@@ -1647,52 +1647,8 @@
         <translation>应用打印机预设</translation>
     </message>
     <message>
-        <source>Cancel print job</source>
-        <translation>取消打印任务</translation>
-    </message>
-    <message>
-        <source>Cancel print job %1?</source>
-        <translation>取消打印任务 %1？</translation>
-    </message>
-    <message>
-        <source>Held</source>
-        <translation>已保留</translation>
-    </message>
-    <message>
-        <source>No active print jobs.</source>
-        <translation>没有活动的打印任务。</translation>
-    </message>
-    <message>
-        <source>Print queue</source>
-        <translation>打印队列</translation>
-    </message>
-    <message>
-        <source>Printing</source>
-        <translation>正在打印</translation>
-    </message>
-    <message>
-        <source>Stopped</source>
-        <translation>已停止</translation>
-    </message>
-    <message>
-        <source>The print job could not be cancelled.</source>
-        <translation>无法取消打印任务。</translation>
-    </message>
-    <message>
-        <source>The print queue could not be read.</source>
-        <translation>无法读取打印队列。</translation>
-    </message>
-    <message>
         <source>This printer does not support the selected paper type.</source>
         <translation>此打印机不支持选定的纸张类型。</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>未知</translation>
-    </message>
-    <message>
-        <source>Waiting</source>
-        <translation>等待中</translation>
     </message>
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>

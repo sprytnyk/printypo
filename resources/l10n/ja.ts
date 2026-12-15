@@ -1647,52 +1647,8 @@
         <translation>プリンタープリセットを適用</translation>
     </message>
     <message>
-        <source>Cancel print job</source>
-        <translation>印刷ジョブを取り消す</translation>
-    </message>
-    <message>
-        <source>Cancel print job %1?</source>
-        <translation>印刷ジョブ %1 を取り消しますか？</translation>
-    </message>
-    <message>
-        <source>Held</source>
-        <translation>保留中</translation>
-    </message>
-    <message>
-        <source>No active print jobs.</source>
-        <translation>実行中の印刷ジョブはありません。</translation>
-    </message>
-    <message>
-        <source>Print queue</source>
-        <translation>印刷キュー</translation>
-    </message>
-    <message>
-        <source>Printing</source>
-        <translation>印刷中</translation>
-    </message>
-    <message>
-        <source>Stopped</source>
-        <translation>停止中</translation>
-    </message>
-    <message>
-        <source>The print job could not be cancelled.</source>
-        <translation>印刷ジョブを取り消せませんでした。</translation>
-    </message>
-    <message>
-        <source>The print queue could not be read.</source>
-        <translation>印刷キューを読み込めませんでした。</translation>
-    </message>
-    <message>
         <source>This printer does not support the selected paper type.</source>
         <translation>このプリンターは選択した用紙の種類に対応していません。</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>不明</translation>
-    </message>
-    <message>
-        <source>Waiting</source>
-        <translation>待機中</translation>
     </message>
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>

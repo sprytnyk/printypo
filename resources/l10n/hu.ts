@@ -1647,52 +1647,8 @@
             <translation>Nyomtatóbeállítás alkalmazása</translation>
         </message>
         <message>
-            <source>Cancel print job</source>
-            <translation>Nyomtatási feladat megszakítása</translation>
-        </message>
-        <message>
-            <source>Cancel print job %1?</source>
-            <translation>Megszakítja a(z) %1. nyomtatási feladatot?</translation>
-        </message>
-        <message>
-            <source>Held</source>
-            <translation>Felfüggesztve</translation>
-        </message>
-        <message>
-            <source>No active print jobs.</source>
-            <translation>Nincs aktív nyomtatási feladat.</translation>
-        </message>
-        <message>
-            <source>Print queue</source>
-            <translation>Nyomtatási sor</translation>
-        </message>
-        <message>
-            <source>Printing</source>
-            <translation>Nyomtatás</translation>
-        </message>
-        <message>
-            <source>Stopped</source>
-            <translation>Leállítva</translation>
-        </message>
-        <message>
-            <source>The print job could not be cancelled.</source>
-            <translation>A nyomtatási feladatot nem sikerült megszakítani.</translation>
-        </message>
-        <message>
-            <source>The print queue could not be read.</source>
-            <translation>A nyomtatási sort nem sikerült beolvasni.</translation>
-        </message>
-        <message>
             <source>This printer does not support the selected paper type.</source>
             <translation>Ez a nyomtató nem támogatja a kiválasztott papírtípust.</translation>
-        </message>
-        <message>
-            <source>Unknown</source>
-            <translation>Ismeretlen</translation>
-        </message>
-        <message>
-            <source>Waiting</source>
-            <translation>Várakozik</translation>
         </message>
         <message>
             <source>Automatic uses the first photo to orient a blank page.</source>

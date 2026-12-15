@@ -1,10 +1,8 @@
 #include "CupsBackend.h"
-#include "PrinterCatalog.h"
 
 #include <cups/cups.h>
 
 #include <QByteArray>
-#include <QCoreApplication>
 
 namespace pp {
 
@@ -120,59 +118,6 @@ SubmitOutcome RealCupsBackend::submit(const QString &queue, const ExportArtifact
         outcome.status = SubmitStatus::Rejected;
     }
     return outcome;
-}
-
-Result<QList<QueuedPrintJob>> RealCupsBackend::activeJobs(const QString &queue)
-{
-    cups_job_t *jobs = nullptr;
-    clearCupsError();
-    const QByteArray queueName = serverQueueName(queue).toUtf8();
-    const int count =
-        cupsGetJobs2(CUPS_HTTP_DEFAULT, &jobs, queueName.constData(), 1, CUPS_WHICHJOBS_ACTIVE);
-    const ipp_status_t status = cupsLastError();
-    QList<QueuedPrintJob> result;
-    for (int i = 0; i < count; ++i) {
-        const cups_job_t &job = jobs[i];
-        using State = QueuedPrintJob::State;
-        State state = State::Other;
-        switch (job.state) {
-        case IPP_JSTATE_PENDING:
-            state = State::Waiting;
-            break;
-        case IPP_JSTATE_HELD:
-            state = State::Held;
-            break;
-        case IPP_JSTATE_PROCESSING:
-            state = State::Printing;
-            break;
-        case IPP_JSTATE_STOPPED:
-            state = State::Stopped;
-            break;
-        default:
-            break;
-        }
-        result.append({job.id, QString::fromUtf8(job.title), state});
-    }
-    if (jobs)
-        cupsFreeJobs(count, jobs);
-    if (count < 0 || (count == 0 && status >= IPP_STATUS_ERROR_BAD_REQUEST))
-        return error(QStringLiteral("queue-read"),
-                     QCoreApplication::translate("Printypo", "The print queue could not be read."));
-    return result;
-}
-
-Result<void> RealCupsBackend::cancelJob(const QString &queue, int jobId)
-{
-    // Job id zero means all jobs to libcups. Always address an individual job.
-    const QByteArray queueName = serverQueueName(queue).toUtf8();
-    if (!queueName.isEmpty() && jobId > 0) {
-        const ipp_status_t status =
-            cupsCancelJob2(CUPS_HTTP_DEFAULT, queueName.constData(), jobId, 0);
-        if (status < IPP_STATUS_ERROR_BAD_REQUEST)
-            return {};
-    }
-    return error(QStringLiteral("queue-cancel"),
-                 QCoreApplication::translate("Printypo", "The print job could not be cancelled."));
 }
 
 } // namespace pp

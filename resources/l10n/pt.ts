@@ -1660,52 +1660,8 @@
         <translation>Aplicar predefinição da impressora</translation>
     </message>
     <message>
-        <source>Cancel print job</source>
-        <translation>Cancelar trabalho de impressão</translation>
-    </message>
-    <message>
-        <source>Cancel print job %1?</source>
-        <translation>Cancelar o trabalho de impressão %1?</translation>
-    </message>
-    <message>
-        <source>Held</source>
-        <translation>Retido</translation>
-    </message>
-    <message>
-        <source>No active print jobs.</source>
-        <translation>Não há trabalhos de impressão ativos.</translation>
-    </message>
-    <message>
-        <source>Print queue</source>
-        <translation>Fila de impressão</translation>
-    </message>
-    <message>
-        <source>Printing</source>
-        <translation>A imprimir</translation>
-    </message>
-    <message>
-        <source>Stopped</source>
-        <translation>Parado</translation>
-    </message>
-    <message>
-        <source>The print job could not be cancelled.</source>
-        <translation>Não foi possível cancelar o trabalho de impressão.</translation>
-    </message>
-    <message>
-        <source>The print queue could not be read.</source>
-        <translation>Não foi possível ler a fila de impressão.</translation>
-    </message>
-    <message>
         <source>This printer does not support the selected paper type.</source>
         <translation>Esta impressora não suporta o tipo de papel selecionado.</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Desconhecido</translation>
-    </message>
-    <message>
-        <source>Waiting</source>
-        <translation>Em espera</translation>
     </message>
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>

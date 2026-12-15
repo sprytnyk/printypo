@@ -1673,52 +1673,8 @@
         <translation>Застосувати набір налаштувань принтера</translation>
     </message>
     <message>
-        <source>Cancel print job</source>
-        <translation>Скасувати завдання друку</translation>
-    </message>
-    <message>
-        <source>Cancel print job %1?</source>
-        <translation>Скасувати завдання друку %1?</translation>
-    </message>
-    <message>
-        <source>Held</source>
-        <translation>Призупинено</translation>
-    </message>
-    <message>
-        <source>No active print jobs.</source>
-        <translation>Немає активних завдань друку.</translation>
-    </message>
-    <message>
-        <source>Print queue</source>
-        <translation>Черга друку</translation>
-    </message>
-    <message>
-        <source>Printing</source>
-        <translation>Друкується</translation>
-    </message>
-    <message>
-        <source>Stopped</source>
-        <translation>Зупинено</translation>
-    </message>
-    <message>
-        <source>The print job could not be cancelled.</source>
-        <translation>Не вдалося скасувати завдання друку.</translation>
-    </message>
-    <message>
-        <source>The print queue could not be read.</source>
-        <translation>Не вдалося прочитати чергу друку.</translation>
-    </message>
-    <message>
         <source>This printer does not support the selected paper type.</source>
         <translation>Цей принтер не підтримує вибраний тип паперу.</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Невідомо</translation>
-    </message>
-    <message>
-        <source>Waiting</source>
-        <translation>Очікує</translation>
     </message>
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>

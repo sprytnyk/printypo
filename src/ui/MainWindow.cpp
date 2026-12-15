@@ -8,7 +8,6 @@
 #include "JobJournal.h"
 #include "LayoutEngine.h"
 #include "PhotoItem.h"
-#include "PrintQueueDialog.h"
 #include "SheetLayout.h"
 #include "SheetToolsDialog.h"
 #include "SlotGeometry.h"
@@ -3925,16 +3924,6 @@ void MainWindow::buildMenus()
     connect(saveCurrent, &QAction::triggered, this, &MainWindow::savePdfCurrent);
 
     fileMenu->addSeparator();
-    QAction *queue =
-        addAction(fileMenu, QCoreApplication::translate("Printypo", "Print queue"), "search");
-    connect(fileMenu, &QMenu::aboutToShow, queue, [this, queue] {
-        queue->setEnabled(!qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS") &&
-                          printerByQueue(m_queue));
-    });
-    connect(queue, &QAction::triggered, this, [this] {
-        if (!qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS") && printerByQueue(m_queue))
-            showPrintQueue(m_queue, this);
-    });
     QAction *presets =
         addAction(fileMenu, QCoreApplication::translate("Printypo", "Printer presets"), "save");
     connect(presets, &QAction::triggered, this, &MainWindow::managePrinterPresets);

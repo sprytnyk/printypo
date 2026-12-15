@@ -64,7 +64,6 @@ add_library(printypo_core STATIC
   src/document/SlotLayoutEngine.cpp
   src/document/TextGeometry.cpp
   src/ui/TextDialog.cpp
-  src/ui/PrintQueueDialog.cpp
   src/ui/TemplateBrowserDialog.cpp
   src/ui/MainWindow.cpp
   src/ui/ActionIcons.cpp

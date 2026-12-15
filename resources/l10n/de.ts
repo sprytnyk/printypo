@@ -1660,52 +1660,8 @@
         <translation>Druckervorgabe anwenden</translation>
     </message>
     <message>
-        <source>Cancel print job</source>
-        <translation>Druckauftrag abbrechen</translation>
-    </message>
-    <message>
-        <source>Cancel print job %1?</source>
-        <translation>Druckauftrag %1 abbrechen?</translation>
-    </message>
-    <message>
-        <source>Held</source>
-        <translation>Angehalten</translation>
-    </message>
-    <message>
-        <source>No active print jobs.</source>
-        <translation>Keine aktiven Druckaufträge.</translation>
-    </message>
-    <message>
-        <source>Print queue</source>
-        <translation>Druckwarteschlange</translation>
-    </message>
-    <message>
-        <source>Printing</source>
-        <translation>Wird gedruckt</translation>
-    </message>
-    <message>
-        <source>Stopped</source>
-        <translation>Gestoppt</translation>
-    </message>
-    <message>
-        <source>The print job could not be cancelled.</source>
-        <translation>Der Druckauftrag konnte nicht abgebrochen werden.</translation>
-    </message>
-    <message>
-        <source>The print queue could not be read.</source>
-        <translation>Die Druckwarteschlange konnte nicht gelesen werden.</translation>
-    </message>
-    <message>
         <source>This printer does not support the selected paper type.</source>
         <translation>Dieser Drucker unterstützt die gewählte Papiersorte nicht.</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Unbekannt</translation>
-    </message>
-    <message>
-        <source>Waiting</source>
-        <translation>Wartet</translation>
     </message>
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>

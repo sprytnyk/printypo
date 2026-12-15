@@ -17,12 +17,6 @@ struct SubmitOutcome {
     QString detail; ///< diagnostic detail for the print log
 };
 
-struct QueuedPrintJob {
-    int id;
-    QString title;
-    enum class State { Waiting, Held, Printing, Stopped, Other } state;
-};
-
 /// Makes one submission attempt per print action.
 class CupsBackend
 {
@@ -61,8 +55,6 @@ public:
     explicit RealCupsBackend(CupsCall *call);
     SubmitOutcome submit(const QString &queue, const ExportArtifact &artifact,
                          const PrintTicket &ticket) override;
-    static Result<QList<QueuedPrintJob>> activeJobs(const QString &queue);
-    static Result<void> cancelJob(const QString &queue, int jobId);
 
 private:
     std::unique_ptr<CupsCall> m_owned;

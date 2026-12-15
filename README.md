@@ -38,8 +38,7 @@ Insert > Add text for a caption, then drag it on the page or double-click it
 to edit. **Text outline** defaults to a thin dark edge for light text so it
 stays readable on white paper.
 
-Use File > Printer presets to save and reuse your settings, and File > Print
-queue to check or cancel your active jobs.
+Use File > Printer presets to save and reuse your settings.
 
 The app starts in English. Choose another language under File > Language.
 Help > About checks GitHub for a new release when you open it.

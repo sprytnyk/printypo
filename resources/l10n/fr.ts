@@ -1660,52 +1660,8 @@
         <translation>Appliquer le préréglage d’impression</translation>
     </message>
     <message>
-        <source>Cancel print job</source>
-        <translation>Annuler le travail d’impression</translation>
-    </message>
-    <message>
-        <source>Cancel print job %1?</source>
-        <translation>Annuler le travail d’impression %1 ?</translation>
-    </message>
-    <message>
-        <source>Held</source>
-        <translation>En attente de reprise</translation>
-    </message>
-    <message>
-        <source>No active print jobs.</source>
-        <translation>Aucun travail d’impression actif.</translation>
-    </message>
-    <message>
-        <source>Print queue</source>
-        <translation>File d’impression</translation>
-    </message>
-    <message>
-        <source>Printing</source>
-        <translation>Impression en cours</translation>
-    </message>
-    <message>
-        <source>Stopped</source>
-        <translation>Arrêté</translation>
-    </message>
-    <message>
-        <source>The print job could not be cancelled.</source>
-        <translation>Impossible d’annuler le travail d’impression.</translation>
-    </message>
-    <message>
-        <source>The print queue could not be read.</source>
-        <translation>Impossible de lire la file d’impression.</translation>
-    </message>
-    <message>
         <source>This printer does not support the selected paper type.</source>
         <translation>Cette imprimante ne prend pas en charge le type de papier sélectionné.</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Inconnu</translation>
-    </message>
-    <message>
-        <source>Waiting</source>
-        <translation>En attente</translation>
     </message>
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>

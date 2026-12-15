@@ -1660,52 +1660,8 @@
         <translation>प्रिंटर प्रीसेट लागू करें</translation>
     </message>
     <message>
-        <source>Cancel print job</source>
-        <translation>प्रिंट कार्य रद्द करें</translation>
-    </message>
-    <message>
-        <source>Cancel print job %1?</source>
-        <translation>प्रिंट कार्य %1 रद्द करें?</translation>
-    </message>
-    <message>
-        <source>Held</source>
-        <translation>रुका हुआ</translation>
-    </message>
-    <message>
-        <source>No active print jobs.</source>
-        <translation>कोई सक्रिय प्रिंट कार्य नहीं है।</translation>
-    </message>
-    <message>
-        <source>Print queue</source>
-        <translation>प्रिंट कतार</translation>
-    </message>
-    <message>
-        <source>Printing</source>
-        <translation>प्रिंट हो रहा है</translation>
-    </message>
-    <message>
-        <source>Stopped</source>
-        <translation>बंद</translation>
-    </message>
-    <message>
-        <source>The print job could not be cancelled.</source>
-        <translation>प्रिंट कार्य रद्द नहीं हो सका।</translation>
-    </message>
-    <message>
-        <source>The print queue could not be read.</source>
-        <translation>प्रिंट कतार पढ़ी नहीं जा सकी।</translation>
-    </message>
-    <message>
         <source>This printer does not support the selected paper type.</source>
         <translation>यह प्रिंटर चुने हुए कागज़ के प्रकार को स्वीकार नहीं करता।</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>अज्ञात</translation>
-    </message>
-    <message>
-        <source>Waiting</source>
-        <translation>प्रतीक्षा में</translation>
     </message>
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>

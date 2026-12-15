@@ -1660,52 +1660,8 @@
         <translation>Applica preimpostazione stampante</translation>
     </message>
     <message>
-        <source>Cancel print job</source>
-        <translation>Annulla processo di stampa</translation>
-    </message>
-    <message>
-        <source>Cancel print job %1?</source>
-        <translation>Annullare il processo di stampa %1?</translation>
-    </message>
-    <message>
-        <source>Held</source>
-        <translation>Trattenuto</translation>
-    </message>
-    <message>
-        <source>No active print jobs.</source>
-        <translation>Nessun processo di stampa attivo.</translation>
-    </message>
-    <message>
-        <source>Print queue</source>
-        <translation>Coda di stampa</translation>
-    </message>
-    <message>
-        <source>Printing</source>
-        <translation>Stampa in corso</translation>
-    </message>
-    <message>
-        <source>Stopped</source>
-        <translation>Interrotto</translation>
-    </message>
-    <message>
-        <source>The print job could not be cancelled.</source>
-        <translation>Impossibile annullare il processo di stampa.</translation>
-    </message>
-    <message>
-        <source>The print queue could not be read.</source>
-        <translation>Impossibile leggere la coda di stampa.</translation>
-    </message>
-    <message>
         <source>This printer does not support the selected paper type.</source>
         <translation>Questa stampante non supporta il tipo di carta selezionato.</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Sconosciuto</translation>
-    </message>
-    <message>
-        <source>Waiting</source>
-        <translation>In attesa</translation>
     </message>
     <message>
         <source>Automatic uses the first photo to orient a blank page.</source>
