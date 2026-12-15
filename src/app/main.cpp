@@ -27,7 +27,6 @@ int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("Printypo"));
-    QApplication::setApplicationDisplayName(QStringLiteral("Printypo"));
     QApplication::setOrganizationName(QStringLiteral("Printypo"));
     QApplication::setDesktopFileName(QStringLiteral("printypo"));
     QApplication::setApplicationVersion(pp::AboutDialog::versionString());
