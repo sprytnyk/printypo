@@ -4622,8 +4622,8 @@ void MainWindow::addPhotos()
     const QStringList paths = QFileDialog::getOpenFileNames(
         this, QCoreApplication::translate("Printypo", "Add photos"), QString(),
         QCoreApplication::translate("Printypo", "Photos (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)"));
-    if (!paths.isEmpty())
-        addFilesAt(paths, QString());
+    if (addFilesAt(paths, QString()))
+        m_pageView->setFocus();
 }
 
 void MainWindow::addPhotosToSelectedSlot()
@@ -4639,11 +4639,8 @@ void MainWindow::addPhotosToSelectedSlot()
 
 void MainWindow::addFilesToSelectedSlot(const QStringList &paths)
 {
-    // The Cell tab is about one section. A file picked there lands in that
-    // section, not in whichever empty cell happens to come first.
-    if (m_selectedSlotId.isEmpty())
-        return;
-    addFilesAt(paths, m_selectedSlotId);
+    if (!m_selectedSlotId.isEmpty() && addFilesAt(paths, m_selectedSlotId))
+        m_pageView->setFocus();
 }
 
 void MainWindow::addDroppedFiles(const QStringList &paths) { addFilesAt(paths, QString()); }
@@ -4658,7 +4655,7 @@ std::optional<Frame> MainWindow::photoPayload(const QString &path, const Page &p
     return makeInitialFrame(loaded.value(), page);
 }
 
-void MainWindow::addFilesAt(const QStringList &paths, const QString &slotId)
+bool MainWindow::addFilesAt(const QStringList &paths, const QString &slotId)
 {
     QList<PhotoSource> sources;
     for (const QString &path : paths) {
@@ -4666,7 +4663,7 @@ void MainWindow::addFilesAt(const QStringList &paths, const QString &slotId)
         if (info.exists() && info.isFile())
             sources.append({info.absoluteFilePath(), {}});
     }
-    placeSources(sources, slotId);
+    return placeSources(sources, slotId);
 }
 
 void MainWindow::pastePhoto(Frame frame, const QPointF &sourceCellOffset)
@@ -4718,14 +4715,14 @@ void MainWindow::pastePhoto(Frame frame, const QPointF &sourceCellOffset)
     selectFrame(frame.id, false);
 }
 
-void MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &slotId)
+bool MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &slotId)
 {
     if (sources.isEmpty())
-        return;
+        return false;
 
     const DocumentSnapshot document = m_controller.document();
     if (document.pages.isEmpty())
-        return;
+        return false;
     const Page page = document.pages.at(document.currentPage);
 
     Page built = page;
@@ -4775,19 +4772,19 @@ void MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
 
     if (!page.hasLayout()) {
         if (lastId.isEmpty())
-            return;
+            return false;
         const auto published =
             m_controller.publishPage(built, QCoreApplication::translate("Printypo", "Add photos"));
         if (!published) {
             showProblem(published.error().message);
-            return;
+            return false;
         }
         selectFrame(lastId, false);
-        return;
+        return true;
     }
 
     if (payloads.isEmpty())
-        return;
+        return false;
 
     QString target = slotId;
     if (target.isEmpty()) {
@@ -4798,7 +4795,7 @@ void MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
     auto placed = SlotLayoutEngine::placePhotos(built, target, payloads, &report);
     if (!placed) {
         showProblem(placed.error().message);
-        return;
+        return false;
     }
     Page finished = placed.value();
 
@@ -4807,7 +4804,7 @@ void MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
         if (report.removedFrameIds.contains(frame.id) && !appendUnusedSource(finished, frame)) {
             showProblem(QCoreApplication::translate(
                 "Printypo", "The library is full. Remove a photo from the list first."));
-            return;
+            return false;
         }
     }
 
@@ -4834,7 +4831,7 @@ void MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
         auto filled = SlotLayoutEngine::placePhotos(extra, QString(), remaining, &extraReport);
         if (!filled) {
             showProblem(filled.error().message);
-            return;
+            return false;
         }
         QList<Frame> stillFree;
         for (const Frame &frame : remaining) {
@@ -4842,7 +4839,7 @@ void MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
                 stillFree.append(frame);
         }
         if (stillFree.size() == remaining.size())
-            return;
+            return false;
         extraPages.append(filled.value());
         remaining = stillFree;
     }
@@ -4865,7 +4862,7 @@ void MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
     const auto published = m_controller.apply(edit);
     if (!published) {
         showProblem(published.error().message);
-        return;
+        return false;
     }
     if (!extraPages.isEmpty()) {
         statusBar()->showMessage(QCoreApplication::translate(
@@ -4895,6 +4892,7 @@ void MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
     }
     if (!placedId.isEmpty())
         selectFrame(placedId, false);
+    return true;
 }
 
 void MainWindow::dropFrameAt(const QString &frameId, const QString &slotId,

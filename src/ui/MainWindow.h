@@ -600,11 +600,9 @@ private:
     void rebuildUi();
     void setLanguage(const QString &code);
     void showAbout();
-    /// Files dropped on the canvas, or picked by "Add photos": a slot id
-    /// sends them there, an empty one is the page background (first empty slot
-    /// on a laid-out page). One edit, one undo.
-    void addFilesAt(const QStringList &paths, const QString &slotId);
-    void placeSources(const QList<PhotoSource> &sources, const QString &slotId);
+    /// Add files in one undo step. On a template, an empty slot ID starts at the first empty cell.
+    bool addFilesAt(const QStringList &paths, const QString &slotId);
+    bool placeSources(const QList<PhotoSource> &sources, const QString &slotId);
     void pastePhoto(Frame frame, const QPointF &sourceCellOffset);
     /// One photo dragged out of the library: move or swap into a slot, detach to
     /// a free frame outside the layout, or place it on a layout-free page at the

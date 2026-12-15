@@ -91,6 +91,8 @@ class TestDailyFlow : public QObject
 private slots:
     void initTestCase();
     void threePhotosOnA4WithoutHelp();
+    void addPhotosFocusesCanvas_data();
+    void addPhotosFocusesCanvas();
     void autoExposureIsCalculatedOnDemand_data();
     void autoExposureIsCalculatedOnDemand();
     void automaticOrientationUsesTheFirstPhoto();
@@ -195,6 +197,57 @@ void TestDailyFlow::threePhotosOnA4WithoutHelp()
         QVERIFY2(label.contains(QStringLiteral("cm")), qPrintable(label));
         QVERIFY2(!label.contains(QStringLiteral("inch"), Qt::CaseInsensitive), qPrintable(label));
     }
+}
+
+void TestDailyFlow::addPhotosFocusesCanvas_data()
+{
+    QTest::addColumn<bool>("hasLayout");
+    QTest::newRow("free-page") << false;
+    QTest::newRow("template-page") << true;
+}
+
+void TestDailyFlow::addPhotosFocusesCanvas()
+{
+    QFETCH(bool, hasLayout);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QStringList photos = makePhotos(dir.path());
+    QCOMPARE(photos.size(), 3);
+
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    if (hasLayout) {
+        bool applied = false;
+        QVERIFY(QMetaObject::invokeMethod(&window, "applyTemplate", Q_RETURN_ARG(bool, applied),
+                                          Q_ARG(QString, QStringLiteral("n04-grid-2x2"))));
+        QVERIFY(applied);
+    }
+
+    auto *add = window.findChild<QPushButton *>(QStringLiteral("addButton"));
+    auto *canvas = window.findChild<PageView *>();
+    QVERIFY(add && canvas);
+    for (const QString &photo : photos.first(2)) {
+        QTimer::singleShot(0, &window, [photo] {
+            if (auto *picker = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+                picker->selectFile(photo);
+                QMetaObject::invokeMethod(picker, "accept", Qt::QueuedConnection);
+            }
+        });
+        QTest::mouseClick(add, Qt::LeftButton);
+    }
+    QCOMPARE(window.document().pages.first().frames.size(), 2);
+    QVERIFY(!canvas->selectedFrame().isEmpty());
+
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    QTRY_VERIFY(QApplication::focusWidget());
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_A, Qt::ControlModifier);
+    if (hasLayout)
+        QCOMPARE(canvas->selectedCells().size(), 4);
+    else
+        QVERIFY(canvas->allSelected());
+    QVERIFY(canvas->hasFocus());
 }
 
 void TestDailyFlow::autoExposureIsCalculatedOnDemand_data()
