@@ -607,6 +607,9 @@ private slots:
     void dragBackRemovesTheLibraryEntry();
     void removeFromLibraryIsOneUndo();
     void deleteInLibraryRemovesTheFocusedTile();
+    void canvasSelectAllDeletesPhotosAndText();
+    void librarySelectAllDeletesPhotos();
+    void librarySelectAllAndDoubleClickPlacePhotos();
     void fullLibraryRefusesRemoval();
     void libraryShowsARealPhotoAfterLoad();
     void libraryListAndMenuFitALargeFont();
@@ -2633,13 +2636,137 @@ void TestSlotUi::deleteInLibraryRemovesTheFocusedTile()
     QCOMPARE(window.document(), beforeUsedDelete);
 }
 
+void TestSlotUi::canvasSelectAllDeletesPhotosAndText()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString first = makePhoto(dir.path(), QStringLiteral("first.png"), Qt::red);
+    const QString second = makePhoto(dir.path(), QStringLiteral("second.png"), Qt::green);
+    const QString spare = makePhoto(dir.path(), QStringLiteral("spare.png"), Qt::blue);
+    DocumentSnapshot project = documentWithUnused({first, second}, {spare}, 4);
+    TextItem caption;
+    caption.id = QStringLiteral("caption");
+    caption.text = QStringLiteral("A caption");
+    project.pages[0].texts.append(caption);
+    project.pages.append(documentWithFreeFrames({spare}).pages.first());
+
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY(loadDocument(window, dir, project, QStringLiteral("canvas-select-all.ppj")));
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+    view->setFocus();
+    const DocumentSnapshot before = window.document();
+    QCOMPARE(before.pages.first().texts.size(), 1);
+
+    QTest::keyClick(view, Qt::Key_A, Qt::ControlModifier);
+    QTest::keyClick(view, Qt::Key_Escape);
+    QTest::keyClick(view, Qt::Key_Delete);
+    QCOMPARE(window.document(), before);
+
+    QTest::keyClick(view, Qt::Key_A, Qt::ControlModifier);
+    QTest::keyClick(view, Qt::Key_Delete);
+    const Page after = window.document().pages.first();
+    QVERIFY(after.frames.isEmpty());
+    QVERIFY(after.texts.isEmpty());
+    QCOMPARE(after.slotList, before.pages.first().slotList);
+    QCOMPARE(window.document().pages.at(1), before.pages.at(1));
+    QCOMPARE(after.unusedPhotos.size(), 3);
+    QVERIFY(libraryItemForPath(window, first));
+    QVERIFY(libraryItemForPath(window, second));
+    QVERIFY(libraryItemForPath(window, spare));
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document(), before);
+}
+
+void TestSlotUi::librarySelectAllDeletesPhotos()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString used = makePhoto(dir.path(), QStringLiteral("used.png"), Qt::red);
+    const QString spare = makePhoto(dir.path(), QStringLiteral("spare.png"), Qt::blue);
+
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY(loadDocument(window, dir, documentWithUnused({used}, {spare}, 2),
+                         QStringLiteral("library-select-all.ppj")));
+    auto *list = photoListOf(window);
+    QVERIFY(list);
+    list->setFocus();
+    const DocumentSnapshot before = window.document();
+
+    QTest::keyClick(list, Qt::Key_A, Qt::ControlModifier);
+    QCOMPARE(list->selectedItems().size(), 2);
+    QTest::keyClick(list, Qt::Key_Delete);
+    QCOMPARE(list->count(), 0);
+    const Page after = window.document().pages.first();
+    QVERIFY(after.frames.isEmpty());
+    QVERIFY(after.unusedPhotos.isEmpty());
+    QVERIFY(QFile::exists(used));
+    QVERIFY(QFile::exists(spare));
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document(), before);
+}
+
+void TestSlotUi::librarySelectAllAndDoubleClickPlacePhotos()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString used = makePhoto(dir.path(), QStringLiteral("used.png"), Qt::red);
+    const QString first = makePhoto(dir.path(), QStringLiteral("first.png"), Qt::green);
+    const QString second = makePhoto(dir.path(), QStringLiteral("second.png"), Qt::blue);
+
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY(loadDocument(window, dir, documentWithUnused({used}, {first, second}, 2),
+                         QStringLiteral("library-place.ppj")));
+    auto *list = photoListOf(window);
+    QVERIFY(list);
+    list->setFocus();
+    const DocumentSnapshot before = window.document();
+
+    QTest::keyClick(list, Qt::Key_A, Qt::ControlModifier);
+    QTest::keyClick(list, Qt::Key_Return);
+    const DocumentSnapshot placed = window.document();
+    QCOMPARE(placed.pages.size(), 2);
+    QCOMPARE(placed.pages.first().frames.size(), 2);
+    QCOMPARE(placed.pages.first().frames.at(0), before.pages.first().frames.at(0));
+    QCOMPARE(placed.pages.first().frames.at(1).sourcePath, first);
+    QCOMPARE(placed.pages.at(1).frames.first().sourcePath, second);
+    QVERIFY(placed.pages.first().unusedPhotos.isEmpty());
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document(), before);
+
+    QTest::keyClick(list, Qt::Key_A, Qt::ControlModifier);
+    QVERIFY(window.waitForPreview(15000));
+    QCOMPARE(list->selectedItems().size(), 3);
+
+    auto *item = libraryItemForPath(window, second);
+    QVERIFY(item);
+    const QPoint tile = list->visualItemRect(item).center();
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, tile);
+    QTest::mouseDClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, tile);
+    const DocumentSnapshot clicked = window.document();
+    QCOMPARE(clicked.pages.size(), 1);
+    QCOMPARE(clicked.pages.first().frames.size(), 2);
+    QCOMPARE(clicked.pages.first().frames.at(1).sourcePath, second);
+    QVERIFY(libraryItemForPath(window, first));
+
+    QTest::keyClick(list, Qt::Key_Enter, Qt::KeypadModifier);
+    QCOMPARE(window.document(), clicked);
+}
+
 void TestSlotUi::fullLibraryRefusesRemoval()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString photo =
         makePhoto(dir.path(), QStringLiteral("full-used.png"), QColor(120, 80, 40));
-    DocumentSnapshot document = documentWithLayout({photo}, 4);
+    const QString second = makePhoto(dir.path(), QStringLiteral("full-second.png"), Qt::green);
+    DocumentSnapshot document = documentWithLayout({photo, second}, 4);
     QVERIFY(!document.pages.isEmpty());
     // Fill the library to its cap with paths inside the project directory whose
     // files are absent. Those entries are kept (the missing-file rule), and the
@@ -2684,6 +2811,13 @@ void TestSlotUi::fullLibraryRefusesRemoval()
     QCOMPARE(window.document().pages.first().unusedPhotos.size(), kMaxUnusedPhotos);
     QVERIFY2(window.statusBar()->currentMessage().contains(QStringLiteral("library is full")),
              qPrintable(window.statusBar()->currentMessage()));
+
+    window.removeUnusedPhotoForTest(dir.filePath(QStringLiteral("unused-0.png")));
+    const DocumentSnapshot before = window.document();
+    QCOMPARE(before.pages.first().unusedPhotos.size(), kMaxUnusedPhotos - 1);
+    QTest::keyClick(view, Qt::Key_A, Qt::ControlModifier);
+    QTest::keyClick(view, Qt::Key_Delete);
+    QCOMPARE(window.document(), before);
 }
 
 void TestSlotUi::libraryShowsARealPhotoAfterLoad()
@@ -3337,9 +3471,13 @@ void TestSlotUi::filledCellDropReplacesAndUndoes()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
+    QVERIFY(window.waitForPreview(15000));
     QVERIFY(window.document() == before);
     QCOMPARE(frameInSlot(window.document().pages.first(), slotId)->sourcePath, oldPhoto);
+    auto *list = photoListOf(window);
+    QVERIFY(list);
+    QCOMPARE(list->selectedItems().size(), 1);
+    QCOMPARE(list->selectedItems().first()->data(FrameIdRole).toString(), oldId);
 }
 
 void TestSlotUi::hoverOnFilledCellSaysReplace()

@@ -108,7 +108,11 @@ public:
     /// platform does not have.
     std::function<void(QDrag *)> dragRunner;
 
+signals:
+    void addSelectedRequested();
+
 protected:
+    void keyPressEvent(QKeyEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
 
@@ -141,6 +145,7 @@ public:
     QString selectedSlot() const { return m_selectedSlotId; }
     void setSelectedText(const QString &textId);
     QString selectedText() const { return m_selectedTextId; }
+    bool allSelected() const { return m_allSelected; }
     /// The page-wide hint line, empty when the page has content. A test hook:
     QString emptyHint() const { return m_emptyHint; }
     /// The short instruction the canvas shows while crop mode is on. It names
@@ -214,11 +219,9 @@ public:
     std::function<void(const QString &)> onSlotSelectionChanged;
     std::function<void()> onTextSelectionChanged;
     std::function<void()> onTextEditRequested;
-    std::function<void()> onTextDeleteRequested;
     std::function<void(const TextItem &)> onTextMoved;
     std::function<void(const Frame &)> onFrameCommitted;
-    std::function<void(const QString &)> onDeleteRequested;
-    std::function<void(const QString &)> onEmptySlotRequested;
+    std::function<void()> onDeleteRequested;
     std::function<void()> onCropModeExited;
     /// Files from the file manager (second argument: the slot under the cursor,
     /// empty for the page background) and one frame dragged out of the library
@@ -355,6 +358,7 @@ private:
     QString m_dropCue;
     QString m_accessibleBase;
     QString m_emptyHint;
+    bool m_allSelected = false;
     bool m_cropMode = false;
     double m_viewZoom = 1.0;
     QPointF m_viewPan;
@@ -581,35 +585,21 @@ private:
     /// sends them there, an empty one is the page background (first empty slot
     /// on a laid-out page). One edit, one undo.
     void addFilesAt(const QStringList &paths, const QString &slotId);
+    void placeSources(const QList<PhotoSource> &sources, const QString &slotId);
     /// One photo dragged out of the library: move or swap into a slot, detach to
     /// a free frame outside the layout, or place it on a layout-free page at the
     /// drop point.
     void dropFrameAt(const QString &frameId, const QString &slotId, const QPointF &pagePoint);
-    /// Removes the photograph in a cell and keeps the cell empty.
-    void clearSlot(const QString &slotId);
-    /// Removes a photograph from the page and keeps its source in the library,
-    /// as one undo step. Every delete path lands here, so no removal can lose
-    /// the photograph from the left list.
-    enum class PhotoRemoval { KeepInLibrary, RemoveFromLibrary };
-    void removeFrameFromPage(const QString &frameId,
-                             PhotoRemoval removal = PhotoRemoval::KeepInLibrary);
+    void deleteCanvasSelection();
     /// Appends a removed photograph to the page's library, unless another frame
     /// still uses it or it is already there. Returns false when the library is
     /// full and the entry could not be kept, so the caller can refuse the
     /// removal instead of dropping the photograph silently.
     bool appendUnusedSource(Page &page, const Frame &frame) const;
-    /// True when removing `frame` from the page can keep its source: it is
-    /// already in the library, another frame shows it, or there is room.
-    /// `exceptFrameId` is the frame that is about to leave, so it does not
-    /// count as a user of its own source.
-    bool canRetainSource(const Page &page, const Frame &frame,
-                         const QString &exceptFrameId = QString()) const;
     /// An unused library entry dragged back onto the page: into the cell under
     /// the cursor, or a free frame at the drop point. One undo step.
     void dropSourceAt(const PhotoSource &source, const QString &slotId, const QPointF &pagePoint);
-    /// Removes one entry from the library, as one undo step. The file is not
-    /// touched: the library is a list of photographs, not their owner.
-    void removeUnusedPhotoFromLibrary(const PhotoSource &source);
+    void removePhotosFromLibrary(const QSet<QString> &frameIds, const QList<PhotoSource> &sources);
     /// The library's context menu for one unused entry.
     QMenu *buildPhotoListMenu(const PhotoSource &source);
     void showPhotoListMenu(const QPoint &pos);
@@ -626,6 +616,8 @@ private:
     void selectSlot(const QString &slotId);
     std::optional<Frame> photoPayload(const QString &path, const Page &page);
     void refreshPhotoList();
+    void refreshPhotoThumbnails(const Page &page, const QList<int> &frameOrder,
+                                const ColorRecipe &recipe);
     void rebuildPreviewImages();
     void startPreviewJob();
     void handlePreviewFinished();

@@ -564,6 +564,7 @@ PhotoListWidget::PhotoListWidget(QWidget *parent) : QListWidget(parent)
     setDragDropMode(QAbstractItemView::NoDragDrop);
     setDefaultDropAction(Qt::MoveAction);
     setContextMenuPolicy(Qt::CustomContextMenu);
+    setSelectionMode(QAbstractItemView::ExtendedSelection);
 }
 
 QByteArray encodePhotoSourcePayload(const PhotoSource &source)
@@ -589,6 +590,12 @@ std::optional<PhotoSource> decodePhotoSourcePayload(const QByteArray &payload)
     return source;
 }
 
+static PhotoSource unusedPhotoSource(const QListWidgetItem &item)
+{
+    return {item.data(UnusedPathRole).toString(),
+            QByteArray::fromHex(item.data(UnusedShaRole).toString().toLatin1())};
+}
+
 QMimeData *PhotoListWidget::dragDataForItem(const QListWidgetItem *item) const
 {
     if (!item)
@@ -599,15 +606,22 @@ QMimeData *PhotoListWidget::dragDataForItem(const QListWidgetItem *item) const
         data->setData(QString::fromLatin1(kFrameMimeType), frameId.toUtf8());
         return data;
     }
-    const QString path = item->data(UnusedPathRole).toString();
-    if (path.isEmpty())
+    const PhotoSource source = unusedPhotoSource(*item);
+    if (source.path.isEmpty())
         return nullptr;
-    PhotoSource source;
-    source.path = path;
-    source.sha256 = QByteArray::fromHex(item->data(UnusedShaRole).toString().toLatin1());
     auto *data = new QMimeData;
     data->setData(QString::fromLatin1(kSourceMimeType), encodePhotoSourcePayload(source));
     return data;
+}
+
+void PhotoListWidget::keyPressEvent(QKeyEvent *event)
+{
+    if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+        event->accept();
+        emit addSelectedRequested();
+        return;
+    }
+    QListWidget::keyPressEvent(event);
 }
 
 void PhotoListWidget::mousePressEvent(QMouseEvent *event)
@@ -763,7 +777,10 @@ void PageView::setDocument(const DocumentSnapshot &document)
         // A page of the same size can still belong to a different sheet.
         m_composed = QImage();
         m_composedPageMm = QSizeF();
+        m_allSelected = false;
     }
+    if (page && page->frames.isEmpty() && page->texts.isEmpty())
+        m_allSelected = false;
 
     // A document replaced from outside (an undo, a project load, another edit)
     // makes a pending wheel burst stale: committing it would re-apply a zoom the
@@ -1149,6 +1166,8 @@ void PageView::setSelectedText(const QString &textId)
 {
     if (m_selectedTextId == textId)
         return;
+    if (!textId.isEmpty())
+        m_allSelected = false;
     m_selectedTextId = textId;
     if (onTextSelectionChanged)
         onTextSelectionChanged();
@@ -1178,8 +1197,10 @@ void PageView::moveText(const TextItem &item)
 
 void PageView::setSelectedFrame(const QString &frameId)
 {
-    if (!frameId.isEmpty())
+    if (!frameId.isEmpty()) {
+        m_allSelected = false;
         setSelectedText(QString());
+    }
     if (m_selectedId == frameId)
         return;
     m_selectedId = frameId;
@@ -1191,8 +1212,10 @@ void PageView::setSelectedFrame(const QString &frameId)
 
 void PageView::setSelectedSlot(const QString &slotId)
 {
-    if (!slotId.isEmpty())
+    if (!slotId.isEmpty()) {
+        m_allSelected = false;
         setSelectedText(QString());
+    }
     if (m_selectedSlotId == slotId)
         return;
     m_selectedSlotId = slotId;
@@ -1512,11 +1535,15 @@ void PageView::flushWheelZoom()
 void PageView::clearSelection()
 {
     setSelectedText(QString());
-    const bool hadSelection = !m_selectedId.isEmpty() || !m_selectedSlotId.isEmpty();
+    if (m_allSelected) {
+        m_allSelected = false;
+        update();
+        return;
+    }
+    if (m_selectedId.isEmpty() && m_selectedSlotId.isEmpty())
+        return;
     m_selectedId.clear();
     m_selectedSlotId.clear();
-    if (!hadSelection)
-        return;
     updateAccessibleDescription();
     update();
     if (onSelectionChanged)
@@ -1752,14 +1779,38 @@ void PageView::paintEvent(QPaintEvent *)
         painter.drawRect(rect().adjusted(1, 1, -2, -2));
     };
 
-    if (const TextItem *text = selectedTextPtr()) {
-        const QPolygonF outline = pageToWidget().map(TextGeometry::textQuadMm(*text));
+    const auto drawTextOutline = [this, &painter](const TextItem &text) {
         QPen pen(palette().color(QPalette::Highlight));
         pen.setWidthF(1.5);
         pen.setStyle(Qt::DashLine);
         painter.setPen(pen);
         painter.setBrush(Qt::NoBrush);
-        painter.drawPolygon(outline);
+        painter.drawPolygon(pageToWidget().map(TextGeometry::textQuadMm(text)));
+    };
+    const auto drawPhotoOutline = [this, &painter](const QPolygonF &quad) {
+        QPen underlay(QColor(255, 255, 255, 220));
+        underlay.setWidthF(3.6);
+        painter.setPen(underlay);
+        painter.setBrush(Qt::NoBrush);
+        painter.drawPolygon(quad);
+        QPen outline(palette().color(QPalette::Highlight));
+        outline.setWidthF(1.6);
+        painter.setPen(outline);
+        painter.drawPolygon(quad);
+    };
+
+    if (m_allSelected) {
+        if (const Page *current = currentPage()) {
+            for (const Frame &frame : current->frames)
+                drawPhotoOutline(frameQuadWidget(frame));
+            for (const TextItem &text : current->texts)
+                drawTextOutline(text);
+        }
+        drawFocusRing();
+        return;
+    }
+    if (const TextItem *text = selectedTextPtr()) {
+        drawTextOutline(*text);
         drawFocusRing();
         return;
     }
@@ -1774,19 +1825,8 @@ void PageView::paintEvent(QPaintEvent *)
     // In crop mode the green crop line is the boundary. Drawing the blue
     // selection line under it makes the two alternate along the same pixels, so
     // the selection line is kept for the normal, non-crop selection only.
-    if (!m_cropMode) {
-        // A light underlay keeps the selection visible on a dark background; the
-        // accent line on top keeps it visible on white paper.
-        QPen outlineUnderlay(QColor(255, 255, 255, 220));
-        outlineUnderlay.setWidthF(3.6);
-        painter.setPen(outlineUnderlay);
-        painter.setBrush(Qt::NoBrush);
-        painter.drawPolygon(quad);
-        QPen outline(palette().color(QPalette::Highlight));
-        outline.setWidthF(1.6);
-        painter.setPen(outline);
-        painter.drawPolygon(quad);
-    }
+    if (!m_cropMode)
+        drawPhotoOutline(quad);
 
     if (m_cropMode) {
         // The crop overlay marks the visible window, not the frame: a slotted
@@ -2318,25 +2358,24 @@ void PageView::wheelEvent(QWheelEvent *event)
 
 void PageView::keyPressEvent(QKeyEvent *event)
 {
-    const Frame *frame = selectedFramePtr();
+    if (event->matches(QKeySequence::SelectAll)) {
+        flushWheelZoom();
+        clearSelection();
+        const Page *page = currentPage();
+        if (page && (!page->frames.isEmpty() || !page->texts.isEmpty())) {
+            m_cropMode = false;
+            m_allSelected = true;
+            update();
+        }
+        event->accept();
+        return;
+    }
 
-    // Delete and Escape act on a selected cell even when the cell is empty, so
-    // a layout can be inspected without a photograph being selected.
     switch (event->key()) {
     case Qt::Key_Delete:
     case Qt::Key_Backspace:
-        if (selectedTextPtr() && onTextDeleteRequested) {
-            onTextDeleteRequested();
-            event->accept();
-            return;
-        }
-        if (frame && onDeleteRequested) {
-            onDeleteRequested(frame->id);
-            event->accept();
-            return;
-        }
-        if (!m_selectedSlotId.isEmpty() && onEmptySlotRequested) {
-            onEmptySlotRequested(m_selectedSlotId);
+        if (onDeleteRequested) {
+            onDeleteRequested();
             event->accept();
             return;
         }
@@ -2372,6 +2411,7 @@ void PageView::keyPressEvent(QKeyEvent *event)
         break;
     }
 
+    const Frame *frame = selectedFramePtr();
     if (!frame) {
         QWidget::keyPressEvent(event);
         return;
@@ -2862,16 +2902,29 @@ void MainWindow::buildUi()
     m_photoList->setUniformItemSizes(true);
     m_photoList->setAccessibleName(QCoreApplication::translate("Printypo", "Photos"));
     libraryLayout->addWidget(m_photoList, 1);
-    connect(m_photoList, &QListWidget::currentItemChanged, this,
-            [this](QListWidgetItem *current, QListWidgetItem *) {
-                if (m_syncing || !current)
-                    return;
-                // An unused entry is not on the page, so it cannot be the canvas
-                // selection; clicking it clears the selection instead.
-                selectFrame(current->data(FrameIdRole).toString(), true);
-            });
+    connect(m_photoList, &QListWidget::currentItemChanged, this, [this](QListWidgetItem *current) {
+        if (!m_syncing && current)
+            selectFrame(current->data(FrameIdRole).toString(), true);
+    });
     connect(m_photoList, &QWidget::customContextMenuRequested, this,
             &MainWindow::showPhotoListMenu);
+    connect(m_photoList, &PhotoListWidget::addSelectedRequested, this, [this] {
+        QList<PhotoSource> sources;
+        for (int row = 0; row < m_photoList->count(); ++row) {
+            const QListWidgetItem *item = m_photoList->item(row);
+            if (!item->isSelected())
+                continue;
+            const PhotoSource source = unusedPhotoSource(*item);
+            if (!source.path.isEmpty())
+                sources.append(source);
+        }
+        placeSources(sources, QString());
+    });
+    connect(m_photoList, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem *item) {
+        const PhotoSource source = unusedPhotoSource(*item);
+        if (!source.path.isEmpty())
+            placeSources({source}, QString());
+    });
 
     // Each inspector tab scrolls independently. Fixed indices keep keyboard
     // navigation stable, even when the selection disables a tab.
@@ -3458,15 +3511,11 @@ void MainWindow::buildUi()
     m_pageView->onSlotSelectionChanged = [this](const QString &slotId) { selectSlot(slotId); };
     m_pageView->onTextSelectionChanged = [this] { syncTextActions(); };
     m_pageView->onTextEditRequested = [this] { editSelectedText(); };
-    m_pageView->onTextDeleteRequested = [this] { deleteSelectedText(); };
     m_pageView->onTextMoved = [this](const TextItem &item) { moveSelectedText(item); };
     m_pageView->onFrameCommitted = [this](const Frame &frame) {
         m_controller.apply(FrameChange{frame.id, frame});
     };
-    m_pageView->onDeleteRequested = [this](const QString &frameId) {
-        removeFrameFromPage(frameId);
-    };
-    m_pageView->onEmptySlotRequested = [this](const QString &slotId) { clearSlot(slotId); };
+    m_pageView->onDeleteRequested = [this] { deleteCanvasSelection(); };
     m_pageView->onCropModeExited = [this] {
         if (m_cropButton->isChecked()) {
             m_cropButton->blockSignals(true);
@@ -4100,13 +4149,18 @@ std::optional<Frame> MainWindow::photoPayload(const QString &path, const Page &p
 
 void MainWindow::addFilesAt(const QStringList &paths, const QString &slotId)
 {
-    QStringList files;
+    QList<PhotoSource> sources;
     for (const QString &path : paths) {
         const QFileInfo info(path);
         if (info.exists() && info.isFile())
-            files.append(info.absoluteFilePath());
+            sources.append({info.absoluteFilePath(), {}});
     }
-    if (files.isEmpty())
+    placeSources(sources, slotId);
+}
+
+void MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &slotId)
+{
+    if (sources.isEmpty())
         return;
 
     const DocumentSnapshot document = m_controller.document();
@@ -4114,49 +4168,53 @@ void MainWindow::addFilesAt(const QStringList &paths, const QString &slotId)
         return;
     const Page page = document.pages.at(document.currentPage);
 
-    if (!page.hasLayout()) {
-        // Publish the new composition once, including any orientation chosen
-        // from the first photo on a blank page.
-        Page built = page;
-        QString lastId;
-        for (const QString &path : files) {
-            const std::optional<Frame> payload = photoPayload(path, built);
-            if (!payload)
-                continue;
-            Frame frame = *payload;
-            if (m_autoOrientation && built.frames.isEmpty() && built.texts.isEmpty()) {
-                const auto source = m_store.cached(frame.sourcePath);
-                if (source && source->size().width() != source->size().height()) {
-                    built.landscape = source->size().width() > source->size().height();
-                    frame = makeInitialFrame(*source, built);
-                }
+    Page built = page;
+    QList<Frame> payloads;
+    QString lastId;
+    for (const PhotoSource &requested : sources) {
+        const std::optional<Frame> payload = photoPayload(requested.path, built);
+        if (!payload)
+            continue;
+        Frame frame = *payload;
+        const PhotoSource loaded{frame.sourcePath, frame.sourceSha256};
+
+        // Remove the library entry even if the photo goes on a new page.
+        built.unusedPhotos.removeIf([&](const PhotoSource &entry) {
+            return entry == requested || samePhotoSource(entry, loaded);
+        });
+        if (page.hasLayout()) {
+            payloads.append(frame);
+            continue;
+        }
+
+        if (m_autoOrientation && built.frames.isEmpty() && built.texts.isEmpty()) {
+            const auto source = m_store.cached(frame.sourcePath);
+            if (source && source->size().width() != source->size().height()) {
+                built.landscape = source->size().width() > source->size().height();
+                frame = makeInitialFrame(*source, built);
             }
-            frame.autoPlaced = true;
+        }
+        frame.autoPlaced = true;
+        if (!built.frames.isEmpty() && std::ranges::all_of(built.frames, &Frame::autoPlaced)) {
             QHash<QString, QSize> pixelSizes;
             for (const Frame &existing : built.frames) {
-                if (const std::optional<SourceImage> source = m_store.cached(existing.sourcePath))
+                if (const auto source = m_store.cached(existing.sourcePath))
                     pixelSizes.insert(existing.id, source->size());
             }
-            if (const std::optional<SourceImage> source = m_store.cached(frame.sourcePath))
+            if (const auto source = m_store.cached(frame.sourcePath))
                 pixelSizes.insert(frame.id, source->size());
-            bool allAuto = !built.frames.isEmpty();
-            for (const Frame &existing : built.frames) {
-                if (!existing.autoPlaced) {
-                    allAuto = false;
-                    break;
-                }
-            }
-            if (allAuto) {
-                built.frames = LayoutEngine::appendPhoto(built, built.frames, frame, pixelSizes);
-            } else {
-                const int count = built.frames.size();
-                frame.cx += (count % 5) * 6.0;
-                frame.cy += (count % 5) * 6.0;
-                built.frames.append(frame);
-            }
-            lastId = frame.id;
+            built.frames = LayoutEngine::appendPhoto(built, built.frames, frame, pixelSizes);
+        } else {
+            const int count = built.frames.size();
+            frame.cx += (count % 5) * 6.0;
+            frame.cy += (count % 5) * 6.0;
+            built.frames.append(frame);
         }
-        if (lastId.isEmpty() || built == page)
+        lastId = frame.id;
+    }
+
+    if (!page.hasLayout()) {
+        if (lastId.isEmpty())
             return;
         const auto published =
             m_controller.publishPage(built, QCoreApplication::translate("Printypo", "Add photos"));
@@ -4168,53 +4226,28 @@ void MainWindow::addFilesAt(const QStringList &paths, const QString &slotId)
         return;
     }
 
-    QList<Frame> payloads;
-    payloads.reserve(files.size());
-    for (const QString &path : files) {
-        if (const std::optional<Frame> payload = photoPayload(path, page))
-            payloads.append(*payload);
-    }
     if (payloads.isEmpty())
         return;
 
-    // An empty target id is the page background: the first empty cell takes the
-    // first file, exactly as a drop on a cell would. No empty cell means the
-    // photographs fall through to free placement below.
     QString target = slotId;
     if (target.isEmpty()) {
         if (const Slot *first = SlotGeometry::firstEmptySlot(page))
             target = first->id;
     }
-    // A replacing drop takes the occupant off the page, so it has to fit in the
-    // library too. A full library refuses the drop with a notice instead of
-    // losing the occupant silently.
-    if (!target.isEmpty()) {
-        if (const Frame *occupant = SlotGeometry::frameInSlot(page, target)) {
-            if (!canRetainSource(page, *occupant, occupant->id)) {
-                showProblem(QCoreApplication::translate(
-                    "Printypo", "The library is full. Remove a photo from the list first."));
-                return;
-            }
-        }
-    }
-
     SlotLayoutEngine::Report report;
-    auto placed = SlotLayoutEngine::placePhotos(page, target, payloads, &report);
+    auto placed = SlotLayoutEngine::placePhotos(built, target, payloads, &report);
     if (!placed) {
         showProblem(placed.error().message);
         return;
     }
     Page finished = placed.value();
 
-    // A drop that replaced a filled cell takes that photograph off the page, so
-    // it moves to the library instead of vanishing. The same snapshot restores
-    // it on undo.
-    for (const QString &removedId : report.removedFrameIds) {
-        for (const Frame &frame : page.frames) {
-            if (frame.id == removedId) {
-                appendUnusedSource(finished, frame);
-                break;
-            }
+    // Keep any replaced photo in the library before publishing the edit.
+    for (const Frame &frame : page.frames) {
+        if (report.removedFrameIds.contains(frame.id) && !appendUnusedSource(finished, frame)) {
+            showProblem(QCoreApplication::translate(
+                "Printypo", "The library is full. Remove a photo from the list first."));
+            return;
         }
     }
 
@@ -4246,9 +4279,9 @@ void MainWindow::addFilesAt(const QStringList &paths, const QString &slotId)
             if (extraReport.leftFreeIds.contains(frame.id))
                 stillFree.append(frame);
         }
-        extraPages.append(filled.value());
         if (stillFree.size() == remaining.size())
-            break; // no usable cell on this layout: stop instead of looping
+            return;
+        extraPages.append(filled.value());
         remaining = stillFree;
     }
 
@@ -4469,98 +4502,6 @@ bool MainWindow::appendUnusedSource(Page &page, const Frame &frame) const
     return true;
 }
 
-bool MainWindow::canRetainSource(const Page &page, const Frame &frame,
-                                 const QString &exceptFrameId) const
-{
-    if (frame.sourcePath.isEmpty())
-        return true;
-    const PhotoSource source{frame.sourcePath, frame.sourceSha256};
-    for (const Frame &other : page.frames) {
-        if (other.id == exceptFrameId)
-            continue;
-        if (samePhotoSource(PhotoSource{other.sourcePath, other.sourceSha256}, source))
-            return true;
-    }
-    for (const PhotoSource &entry : page.unusedPhotos) {
-        if (samePhotoSource(entry, source))
-            return true;
-    }
-    return page.unusedPhotos.size() < kMaxUnusedPhotos;
-}
-
-void MainWindow::removeFrameFromPage(const QString &frameId, PhotoRemoval removal)
-{
-    if (frameId.isEmpty())
-        return;
-    const DocumentSnapshot document = m_controller.document();
-    if (document.pages.isEmpty())
-        return;
-    Page page = document.pages.at(document.currentPage);
-    for (int i = 0; i < page.frames.size(); ++i) {
-        if (page.frames.at(i).id != frameId)
-            continue;
-        const Frame removed = page.frames.at(i);
-        const bool keepInLibrary = removal == PhotoRemoval::KeepInLibrary;
-        if (keepInLibrary && !canRetainSource(page, removed, removed.id)) {
-            showProblem(QCoreApplication::translate(
-                "Printypo", "The library is full. Remove a photo from the list first."));
-            return;
-        }
-        page.frames.removeAt(i);
-        if (keepInLibrary)
-            appendUnusedSource(page, removed);
-        const QString actionText =
-            keepInLibrary ? QCoreApplication::translate("Printypo", "Take the photo off the page")
-                          : QCoreApplication::translate("Printypo", "Remove photo from library");
-        const auto published = m_controller.publishPage(page, actionText);
-        if (!published)
-            showProblem(published.error().message);
-        return;
-    }
-}
-
-void MainWindow::clearSlot(const QString &slotId)
-{
-    if (slotId.isEmpty())
-        return;
-    const DocumentSnapshot document = m_controller.document();
-    if (document.pages.isEmpty())
-        return;
-    const Page page = document.pages.at(document.currentPage);
-    if (!page.hasLayout() || !SlotGeometry::slotById(page, slotId))
-        return;
-    if (!SlotGeometry::frameInSlot(page, slotId))
-        return; // an empty cell has nothing to clear, and no edit to make
-
-    const Frame *removed = SlotGeometry::frameInSlot(page, slotId);
-    if (removed && !canRetainSource(page, *removed, removed->id)) {
-        showProblem(QCoreApplication::translate(
-            "Printypo", "The library is full. Remove a photo from the list first."));
-        return;
-    }
-    auto emptied = SlotLayoutEngine::emptySlot(page, slotId);
-    if (!emptied) {
-        showProblem(emptied.error().message);
-        return;
-    }
-    Page result = emptied.value();
-    if (removed)
-        appendUnusedSource(result, *removed);
-    const auto published =
-        m_controller.publishPage(result, QCoreApplication::translate("Printypo", "Clear cell"));
-    if (!published)
-        showProblem(published.error().message);
-    // The cell stays selected; its photograph is gone, not the cell.
-    m_selectedId.clear();
-    m_selectedSlotId = slotId;
-    if (m_pageView) {
-        m_pageView->setSelectedFrame(QString());
-        m_pageView->setSelectedSlot(slotId);
-    }
-    syncListSelection();
-    syncFrameControls();
-}
-
 void MainWindow::onDocumentChanged()
 {
     // A change from outside the panel (an undo, a project load, another page)
@@ -4574,7 +4515,6 @@ void MainWindow::onDocumentChanged()
     }
     updateTitle();
     rebuildPreviewImages();
-    refreshPhotoList();
     const DocumentSnapshot document = m_controller.document();
     const Page *page =
         document.pages.isEmpty() ? nullptr : &document.pages.at(document.currentPage);
@@ -4614,6 +4554,7 @@ void MainWindow::onDocumentChanged()
     m_pageView->setSelectedFrame(m_selectedId);
     m_pageView->setSelectedSlot(m_selectedSlotId);
     m_pageView->setUnavailableFrames(m_unavailableFrames);
+    refreshPhotoList();
 
     // A laid-out page carries its own drop hints on the cells; the page-wide
     // line would draw a second instruction over them.
@@ -4742,10 +4683,8 @@ void MainWindow::handlePreviewFinished()
     }
     updateResolutionHint();
     updateNoticeBar();
-    // The preview job is what decodes the photographs, so the list built before
-    // it ran has no used thumbnails yet. Refresh once the pixels are here; the
-    // tiles are cached, so this is cheap and the drag pixmap is right too.
-    refreshPhotoList();
+    refreshPhotoThumbnails(page, SlotLayoutEngine::frameIndicesInDisplayOrder(page),
+                           document.recipe);
 }
 
 QString MainWindow::sourceKeyFor(const Frame &frame) const
@@ -5037,18 +4976,11 @@ void MainWindow::refreshPhotoList()
             item->setData(Qt::AccessibleTextRole,
                           QCoreApplication::translate("Printypo", "Photo %1").arg(position + 1));
             item->setData(FrameIdRole, frame.id);
-            if (const std::optional<SourceImage> source = m_store.cached(frame.sourcePath)) {
-                const Result<QImage> thumb =
-                    m_store.srgb(*source, sanitiseRecipe(document.recipe), 96);
-                if (thumb)
-                    item->setIcon(QIcon(libraryThumbnail(thumb.value(), 64)));
-            }
             m_photoList->addItem(item);
         }
         // The photographs the page no longer shows stay in the library, after
         // the ones on the page. They are visibly marked and can be dragged back
         // or removed from the library explicitly.
-        m_unusedDecodeBudget = 8;
         for (int index = 0; index < page.unusedPhotos.size(); ++index) {
             const PhotoSource &source = page.unusedPhotos.at(index);
             const QString fileName = QFileInfo(source.path).fileName();
@@ -5071,11 +5003,11 @@ void MainWindow::refreshPhotoList()
             item->setData(Qt::AccessibleTextRole, accessible);
             item->setData(UnusedPathRole, source.path);
             item->setData(UnusedShaRole, QString::fromLatin1(source.sha256.toHex()));
-            const QPixmap thumb = missing ? missingThumbnail() : unusedThumbnail(source);
-            if (!thumb.isNull())
-                item->setIcon(QIcon(thumb));
+            if (missing)
+                item->setIcon(QIcon(missingThumbnail()));
             m_photoList->addItem(item);
         }
+        refreshPhotoThumbnails(page, order, document.recipe);
         // The cache is bounded by the page that is on screen, not by the whole
         // session: a tile for an entry that left the library is dropped here.
         QSet<QString> liveKeys;
@@ -5109,34 +5041,52 @@ void MainWindow::refreshPhotoList()
     syncListSelection();
 }
 
+void MainWindow::refreshPhotoThumbnails(const Page &page, const QList<int> &frameOrder,
+                                        const ColorRecipe &recipe)
+{
+    // Keep the sidebar selection when the preview finishes.
+    const ColorRecipe previewRecipe = sanitiseRecipe(recipe);
+    for (int row = 0; row < frameOrder.size(); ++row) {
+        const Frame &frame = page.frames.at(frameOrder.at(row));
+        if (const std::optional<SourceImage> source = m_store.cached(frame.sourcePath)) {
+            const Result<QImage> thumb = m_store.srgb(*source, previewRecipe, 96);
+            if (thumb)
+                m_photoList->item(row)->setIcon(QIcon(libraryThumbnail(thumb.value(), 64)));
+        }
+    }
+    m_unusedDecodeBudget = 8;
+    for (int index = 0; index < page.unusedPhotos.size(); ++index) {
+        QListWidgetItem *item = m_photoList->item(frameOrder.size() + index);
+        if (!item->icon().isNull())
+            continue;
+        const QPixmap thumb = unusedThumbnail(page.unusedPhotos.at(index));
+        if (!thumb.isNull())
+            item->setIcon(QIcon(thumb));
+    }
+}
+
 void MainWindow::syncListSelection()
 {
     if (m_syncing)
         return;
     m_syncing = true;
-    // An unused row is not a canvas selection, but it is still the row the user
-    // is working on: a rebuild must not clear it, or Delete on a focused tile
-    // would have nothing to act on.
-    QListWidgetItem *unusedCurrent = nullptr;
-    if (QListWidgetItem *current = m_photoList->currentItem()) {
-        if (current->data(FrameIdRole).toString().isEmpty())
-            unusedCurrent = current;
-    }
-    m_photoList->clearSelection();
-    bool found = false;
+    QListWidgetItem *selected = m_photoList->currentItem();
+    if (selected && !selected->data(FrameIdRole).toString().isEmpty())
+        selected = nullptr;
     for (int i = 0; i < m_photoList->count(); ++i) {
         QListWidgetItem *item = m_photoList->item(i);
         const QString frameId = item->data(FrameIdRole).toString();
-        if (frameId.isEmpty())
-            continue; // an unused entry is never the canvas selection
-        if (frameId == m_selectedId) {
-            m_photoList->setCurrentItem(item, QItemSelectionModel::ClearAndSelect);
-            found = true;
+        if (!frameId.isEmpty() && frameId == m_selectedId) {
+            selected = item;
             break;
         }
     }
-    if (!found && unusedCurrent)
-        m_photoList->setCurrentItem(unusedCurrent, QItemSelectionModel::ClearAndSelect);
+    if (selected) {
+        m_photoList->setCurrentItem(selected, QItemSelectionModel::ClearAndSelect);
+    } else {
+        m_photoList->clearSelection();
+        m_photoList->selectionModel()->clearCurrentIndex();
+    }
     m_syncing = false;
 }
 
@@ -5208,7 +5158,7 @@ QMenu *MainWindow::buildPhotoListMenu(const PhotoSource &source)
         menu->addAction(QCoreApplication::translate("Printypo", "Remove from library"));
     remove->setObjectName(QStringLiteral("removeFromLibraryAction"));
     connect(remove, &QAction::triggered, this,
-            [this, source] { removeUnusedPhotoFromLibrary(source); });
+            [this, source] { removePhotosFromLibrary({}, {source}); });
     return menu;
 }
 
@@ -5217,46 +5167,43 @@ void MainWindow::showPhotoListMenu(const QPoint &pos)
     QListWidgetItem *item = m_photoList->itemAt(pos);
     if (!item)
         return;
-    const QString path = item->data(UnusedPathRole).toString();
-    if (path.isEmpty())
-        return; // a used photo keeps its selection behaviour, no menu
-    PhotoSource source;
-    source.path = path;
-    source.sha256 = QByteArray::fromHex(item->data(UnusedShaRole).toString().toLatin1());
+    const PhotoSource source = unusedPhotoSource(*item);
+    if (source.path.isEmpty())
+        return;
     QMenu *menu = buildPhotoListMenu(source);
     menu->exec(m_photoList->viewport()->mapToGlobal(pos));
     menu->deleteLater();
 }
 
-void MainWindow::removeUnusedPhotoFromLibrary(const PhotoSource &source)
+void MainWindow::removePhotosFromLibrary(const QSet<QString> &frameIds,
+                                         const QList<PhotoSource> &sources)
 {
+    if (frameIds.isEmpty() && sources.isEmpty())
+        return;
     const DocumentSnapshot document = m_controller.document();
     if (document.pages.isEmpty())
         return;
     Page page = document.pages.at(document.currentPage);
-    int index = -1;
-    for (int i = 0; i < page.unusedPhotos.size(); ++i) {
-        const PhotoSource &entry = page.unusedPhotos.at(i);
-        if (entry.path == source.path &&
-            (source.sha256.isEmpty() || entry.sha256 == source.sha256)) {
-            index = i;
-            break;
-        }
-    }
-    if (index < 0)
-        return;
-    page.unusedPhotos.removeAt(index);
-    // The file itself is not touched: the library lists photographs, it does
-    // not own them. One undo puts the entry back.
-    m_controller.publishPage(page,
-                             QCoreApplication::translate("Printypo", "Remove photo from library"));
+    page.frames.removeIf([&](const Frame &frame) { return frameIds.contains(frame.id); });
+    page.unusedPhotos.removeIf([&](const PhotoSource &entry) { return sources.contains(entry); });
+    const QString action =
+        frameIds.size() + sources.size() == 1
+            ? QCoreApplication::translate("Printypo", "Remove photo from library")
+            : QCoreApplication::translate("Printypo", "Remove from library");
+    const auto published = m_controller.publishPage(page, action);
+    if (!published)
+        showProblem(published.error().message);
 }
 
 void MainWindow::removeUnusedPhotoForTest(const QString &path)
 {
-    PhotoSource source;
-    source.path = path;
-    removeUnusedPhotoFromLibrary(source);
+    for (int row = 0; row < m_photoList->count(); ++row) {
+        const PhotoSource source = unusedPhotoSource(*m_photoList->item(row));
+        if (source.path == path) {
+            removePhotosFromLibrary({}, {source});
+            return;
+        }
+    }
 }
 
 QMenu *MainWindow::photoListMenuForTest(const QString &path)
@@ -5279,7 +5226,6 @@ void MainWindow::selectFrame(const QString &frameId, bool fromList)
 {
     if (m_pageView && !frameId.isEmpty())
         m_pageView->setSelectedText(QString());
-    Q_UNUSED(fromList)
     const DocumentSnapshot document = m_controller.document();
     const Frame *frame = frameId.isEmpty() ? nullptr : findFrame(document, frameId);
     const QString slotId = frame ? frame->slotId : QString();
@@ -5295,7 +5241,8 @@ void MainWindow::selectFrame(const QString &frameId, bool fromList)
         m_cropButton->setChecked(false);
         m_pageView->setCropMode(false);
     }
-    syncListSelection();
+    if (!fromList)
+        syncListSelection();
     syncFrameControls();
 }
 
@@ -5991,34 +5938,56 @@ bool MainWindow::pageCutsOffPhoto(const Page &page) const
 void MainWindow::deleteSelected()
 {
     if (m_photoList && m_photoList->hasFocus()) {
-        const QListWidgetItem *item = m_photoList->currentItem();
-        if (!item)
-            return;
-        const QString frameId = item->data(FrameIdRole).toString();
-        if (!frameId.isEmpty()) {
-            removeFrameFromPage(frameId, PhotoRemoval::RemoveFromLibrary);
-        } else {
-            removeUnusedPhotoFromLibrary(
-                PhotoSource{item->data(UnusedPathRole).toString(),
-                            QByteArray::fromHex(item->data(UnusedShaRole).toString().toLatin1())});
+        QSet<QString> frameIds;
+        QList<PhotoSource> sources;
+        for (const QListWidgetItem *item : m_photoList->selectedItems()) {
+            const QString frameId = item->data(FrameIdRole).toString();
+            if (!frameId.isEmpty())
+                frameIds.insert(frameId);
+            else
+                sources.append(unusedPhotoSource(*item));
         }
+        removePhotosFromLibrary(frameIds, sources);
         return;
     }
-    if (m_pageView && !m_pageView->selectedText().isEmpty()) {
+    deleteCanvasSelection();
+}
+
+void MainWindow::deleteCanvasSelection()
+{
+    const bool allSelected = m_pageView->allSelected();
+    if (!allSelected && !m_pageView->selectedText().isEmpty()) {
         deleteSelectedText();
         return;
     }
-    // The canvas and the Edit menu share one delete: whatever is selected goes.
-    if (!m_selectedId.isEmpty()) {
-        // The photo leaves the page but stays in the library, where it can be
-        // dragged back or removed explicitly. One undo restores both.
-        removeFrameFromPage(m_selectedId);
+    const DocumentSnapshot document = m_controller.document();
+    if (document.pages.isEmpty())
         return;
+    Page page = document.pages.at(document.currentPage);
+    QList<Frame> removed;
+    if (allSelected) {
+        removed.swap(page.frames);
+        page.texts.clear();
+    } else {
+        const auto selected = std::ranges::find(page.frames, m_selectedId, &Frame::id);
+        if (selected == page.frames.end())
+            return;
+        removed.append(*selected);
+        page.frames.erase(selected);
     }
-    // No photograph selected but a cell is: clearing an occupied cell removes
-    // its photo; an empty cell has nothing to clear and makes no edit.
-    if (!m_selectedSlotId.isEmpty())
-        clearSlot(m_selectedSlotId);
+    for (const Frame &frame : removed) {
+        if (!appendUnusedSource(page, frame)) {
+            showProblem(QCoreApplication::translate(
+                "Printypo", "The library is full. Remove a photo from the list first."));
+            return;
+        }
+    }
+    const QString action =
+        allSelected ? QCoreApplication::translate("Printypo", "Remove")
+                    : QCoreApplication::translate("Printypo", "Take the photo off the page");
+    const auto published = m_controller.publishPage(page, action);
+    if (!published)
+        showProblem(published.error().message);
 }
 
 void MainWindow::applySizeFromControls()
@@ -7417,13 +7386,11 @@ void MainWindow::openProject()
 void MainWindow::applyLoadedProject(const LoadedProject &loaded, bool recovery)
 {
     m_restoringProject = true;
+    m_selectedId.clear();
+    m_selectedSlotId.clear();
     m_controller.setDocument(loaded.document);
     m_restoringProject = false;
     m_sourceIssues = loaded.issues;
-    m_selectedId.clear();
-    m_selectedSlotId.clear();
-    m_pageView->setSelectedFrame(QString());
-    m_pageView->setSelectedSlot(QString());
     if (!loaded.document.pages.isEmpty()) {
         const Page &page = loaded.document.pages.first();
         m_restoring = true;
