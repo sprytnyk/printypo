@@ -610,6 +610,7 @@ private slots:
     void canvasSelectAllDeletesPhotosAndText();
     void librarySelectAllDeletesPhotos();
     void librarySelectAllAndDoubleClickPlacePhotos();
+    void importingTheSamePhotoTwiceIsIgnored();
     void fullLibraryRefusesRemoval();
     void libraryShowsARealPhotoAfterLoad();
     void libraryListAndMenuFitALargeFont();
@@ -2759,6 +2760,33 @@ void TestSlotUi::librarySelectAllAndDoubleClickPlacePhotos()
     QCOMPARE(window.document(), clicked);
 }
 
+void TestSlotUi::importingTheSamePhotoTwiceIsIgnored()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("photo.png"), Qt::red);
+
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *list = photoListOf(window);
+    QVERIFY(list);
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+    const QPointF target = view->rect().center();
+
+    dropFiles(*view, target, {photo, photo});
+    const DocumentSnapshot imported = window.document();
+    QCOMPARE(imported.pages.first().frames.size(), 1);
+    QCOMPARE(list->count(), 1);
+
+    dropFiles(*view, target, {photo});
+    QCOMPARE(window.document(), imported);
+    QCOMPARE(list->count(), 1);
+    window.undoStackForTest()->undo();
+    QVERIFY(window.document().pages.first().frames.isEmpty());
+}
+
 void TestSlotUi::fullLibraryRefusesRemoval()
 {
     QTemporaryDir dir;
@@ -3406,7 +3434,7 @@ void TestSlotUi::surplusFilesGoToANewPage()
 
     // Three files into two cells: the first two fill the page, the third goes to
     // a new page with the same layout. Nothing overlaps the sections.
-    dropFiles(*view, view->slotRect(page.slotList.at(0).id).center(), photos);
+    dropFiles(*view, view->slotRect(page.slotList.at(0).id).center(), photos + photos.mid(0, 1));
     QVERIFY(window.waitForPreview(15000));
 
     const DocumentSnapshot after = window.document();

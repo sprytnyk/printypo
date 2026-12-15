@@ -784,7 +784,7 @@ void TestTemplateBrowser::pageChangeWhileOpenFollowsThePage()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QStringList photos = makePhotos(dir.path(), 4);
+    const QStringList photos = makePhotos(dir.path(), 5);
 
     MainWindow window;
     window.resize(1280, 800);
@@ -806,7 +806,7 @@ void TestTemplateBrowser::pageChangeWhileOpenFollowsThePage()
 
     // Fifth photo: the chip follows again, and a smaller layout still applies,
     // naming the two photographs it cannot hold.
-    QVERIFY(addPhotos(window, QStringList{photos.at(0)}));
+    QVERIFY(addPhotos(window, QStringList{photos.at(4)}));
     QVERIFY(picker->waitForPendingSync());
     QCOMPARE(picker->selectedCount(), 5);
     picker->selectCount(3);
@@ -877,13 +877,13 @@ void TestTemplateBrowser::nudgingAPhotoDoesNotRebuildThePreviews()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QStringList photos = makePhotos(dir.path(), 3);
+    const QStringList photos = makePhotos(dir.path(), 4);
 
     MainWindow window;
     window.resize(1280, 800);
     window.show();
     QTest::qWait(80);
-    QVERIFY(addPhotos(window, photos));
+    QVERIFY(addPhotos(window, photos.mid(0, 3)));
     QVERIFY(window.waitForPreview(15000));
 
     TemplateBrowserDialog *picker = openPicker(window);
@@ -904,7 +904,7 @@ void TestTemplateBrowser::nudgingAPhotoDoesNotRebuildThePreviews()
     QCOMPARE(picker->selectedTemplateId(), tileId);
 
     // A real change still rebuilds exactly once for the burst.
-    QVERIFY(addPhotos(window, QStringList{photos.at(0)}));
+    QVERIFY(addPhotos(window, QStringList{photos.at(3)}));
     QVERIFY(picker->waitForPendingSync());
     QCOMPARE(picker->tileRebuildCount(), rebuilds + 1);
     picker->reject();
