@@ -671,6 +671,8 @@ private:
     void promptMissingSources();
     void checkpointNow();
     void updateTitle();
+    QString suggestedFileBaseName(const DocumentSnapshot &document) const;
+    void saveProjectTo(const QString &path);
     Frame makeInitialFrame(const SourceImage &source, const Page &page) const;
     /// Small sRGB thumbnails in frame order, for the template previews. A photo
     /// that is not cached yet is left null rather than loaded on the GUI thread.

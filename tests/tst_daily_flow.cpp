@@ -15,6 +15,7 @@
 #include <QDoubleSpinBox>
 #include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QImage>
 #include <QImageWriter>
 #include <QLabel>
@@ -121,6 +122,7 @@ private slots:
     void primaryButtonReturnsToItsOriginalAppearance();
     void noticesUseAvailableWidth();
     void printSettingsApplyWhenClosed();
+    void projectNamesFollowTheSavedProject();
     void exportPdfFromPrintBarWithoutPrinter();
     void keyboardOpensFileMenuAndExportsPdf();
     void saveConfirmationFitsItsButtons();
@@ -1268,6 +1270,63 @@ void TestDailyFlow::printSettingsApplyWhenClosed()
     QCOMPARE(document.pages.first().borderlessOverride, BorderlessOverride::Off);
     QVERIFY(document.draftQuality);
     QVERIFY(document.recipe.grayscale);
+}
+
+void TestDailyFlow::projectNamesFollowTheSavedProject()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QStringList photos = makePhotos(directory.path());
+    QCOMPARE(photos.size(), 3);
+
+    const auto useFileDialog = [](MainWindow &window, const char *action,
+                                  const QString &path = {}) {
+        QString suggestedName;
+        QTimer timer;
+        timer.setSingleShot(true);
+        QObject::connect(&timer, &QTimer::timeout, &window, [&] {
+            auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+            if (!dialog)
+                return;
+            suggestedName = QFileInfo(dialog->selectedFiles().value(0)).fileName();
+            if (path.isEmpty()) {
+                dialog->reject();
+            } else {
+                dialog->selectFile(path);
+                QMetaObject::invokeMethod(dialog, "accept", Qt::QueuedConnection);
+            }
+        });
+        timer.start(0);
+        QMetaObject::invokeMethod(&window, action, Qt::DirectConnection);
+        return suggestedName;
+    };
+
+    MainWindow window;
+    window.show();
+    QCOMPARE(window.windowTitle(), QStringLiteral("Printypo"));
+    QCOMPARE(useFileDialog(window, "saveProjectAs"), QStringLiteral("Untitled.ppj"));
+    QCOMPARE(useFileDialog(window, "savePdfAll"), QStringLiteral("Untitled.pdf"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                      Q_ARG(QStringList, QStringList{photos.first()})));
+    QCOMPARE(window.windowTitle(), QStringLiteral("Untitled *"));
+    QCOMPARE(useFileDialog(window, "savePdfAll"), QStringLiteral("photo-1.pdf"));
+
+    const QString project = directory.filePath(QStringLiteral("demo.ppj"));
+    QCOMPARE(useFileDialog(window, "saveProjectAs", project), QStringLiteral("photo-1.ppj"));
+    QVERIFY(QFile::exists(project));
+    QCOMPARE(window.windowTitle(), QStringLiteral("demo"));
+    QCOMPARE(useFileDialog(window, "saveProjectAs"), QStringLiteral("demo.ppj"));
+    QCOMPARE(useFileDialog(window, "savePortableCopy"), QStringLiteral("demo-portable.ppj"));
+    QCOMPARE(useFileDialog(window, "savePdfAll"), QStringLiteral("demo.pdf"));
+    QCOMPARE(useFileDialog(window, "savePdfCurrent"), QStringLiteral("demo.pdf"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage", Qt::DirectConnection));
+    QCOMPARE(window.windowTitle(), QStringLiteral("demo *"));
+    QCOMPARE(useFileDialog(window, "savePdfCurrent"), QStringLiteral("demo-page-2.pdf"));
+
+    MainWindow reopened;
+    reopened.show();
+    useFileDialog(reopened, "openProject", project);
+    QCOMPARE(reopened.windowTitle(), QStringLiteral("demo"));
 }
 
 void TestDailyFlow::exportPdfFromPrintBarWithoutPrinter()

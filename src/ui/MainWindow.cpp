@@ -2765,7 +2765,6 @@ void MainWindow::addPrintSettings(QToolBar &toolbar)
 
 void MainWindow::buildUi()
 {
-    setWindowTitle(QStringLiteral("Printypo"));
     resize(1280, 800);
 
     auto *toolbar = addToolBar(QCoreApplication::translate("Printypo", "Main"));
@@ -6668,6 +6667,9 @@ void MainWindow::exportPdf(bool allPages)
     // paper, so it asks the same question, naming the sheets in this file.
     if (!confirmCutGuides(document, guardedPages))
         return;
+    QString baseName = suggestedFileBaseName(document);
+    if (!allPages && document.pages.size() > 1)
+        baseName += QStringLiteral("-page-%1").arg(document.currentPage + 1);
     if (!allPages) {
         const int index = document.currentPage;
         DocumentSnapshot single;
@@ -6678,9 +6680,9 @@ void MainWindow::exportPdf(bool allPages)
         single.currentPage = 0;
         document = single;
     }
-    const QString path =
-        QFileDialog::getSaveFileName(this, QCoreApplication::translate("Printypo", "Save as PDF"),
-                                     QStringLiteral("printypo.pdf"), QStringLiteral("PDF (*.pdf)"));
+    const QString path = QFileDialog::getSaveFileName(
+        this, QCoreApplication::translate("Printypo", "Save as PDF"),
+        baseName + QStringLiteral(".pdf"), QStringLiteral("PDF (*.pdf)"));
     if (path.isEmpty())
         return;
     RenderOptions options;
@@ -7284,30 +7286,53 @@ void MainWindow::applyTheme()
 
 void MainWindow::updateTitle()
 {
-    QString title = QStringLiteral("Printypo");
-    if (!m_projectPath.isEmpty()) {
-        const QString projectName = QFileInfo(m_projectPath).completeBaseName();
-        if (!projectName.isEmpty() &&
-            projectName.compare(QStringLiteral("Printypo"), Qt::CaseInsensitive) != 0)
-            title += QStringLiteral(" - ") + projectName;
+    QString title = QFileInfo(m_projectPath).completeBaseName();
+    if (title.isEmpty()) {
+        title = m_dirty ? QCoreApplication::translate("Printypo", "Untitled")
+                        : QStringLiteral("Printypo");
     }
     if (m_dirty)
         title += QStringLiteral(" *");
     setWindowTitle(title);
 }
 
+QString MainWindow::suggestedFileBaseName(const DocumentSnapshot &document) const
+{
+    const QString projectName = QFileInfo(m_projectPath).completeBaseName();
+    if (!projectName.isEmpty())
+        return projectName;
+    for (const Page &page : document.pages) {
+        for (const Frame &frame : page.frames) {
+            const QString name = QFileInfo(frame.sourcePath).completeBaseName();
+            if (!name.isEmpty())
+                return name;
+        }
+        for (const PhotoSource &source : page.unusedPhotos) {
+            const QString name = QFileInfo(source.path).completeBaseName();
+            if (!name.isEmpty())
+                return name;
+        }
+    }
+    return QCoreApplication::translate("Printypo", "Untitled");
+}
+
 void MainWindow::saveProject()
 {
-    if (m_projectPath.isEmpty()) {
+    if (m_projectPath.isEmpty())
         saveProjectAs();
-        return;
-    }
+    else
+        saveProjectTo(m_projectPath);
+}
+
+void MainWindow::saveProjectTo(const QString &path)
+{
     ProjectStore store;
-    const auto saved = store.save(m_projectPath, m_controller.document(), SaveMode::Normal);
+    const auto saved = store.save(path, m_controller.document(), SaveMode::Normal);
     if (!saved) {
         showProblem(saved.error().message);
         return;
     }
+    m_projectPath = path;
     m_dirty = false;
     if (const auto cleared = m_recovery.clear(); !cleared) {
         // The project is saved, but the recovery copy could not be removed, so
@@ -7325,23 +7350,22 @@ void MainWindow::saveProject()
 
 void MainWindow::saveProjectAs()
 {
+    const QString title = QCoreApplication::translate("Printypo", "Save project");
     QString path = QFileDialog::getSaveFileName(
-        this, QCoreApplication::translate("Printypo", "Save project"),
-        QStringLiteral("printypo.ppj"),
+        this, title, suggestedFileBaseName(m_controller.document()) + QStringLiteral(".ppj"),
         QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
     if (path.isEmpty())
         return;
     if (!path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive))
         path += QStringLiteral(".ppj");
-    m_projectPath = path;
-    saveProject();
+    saveProjectTo(path);
 }
 
 void MainWindow::savePortableCopy()
 {
     QString path = QFileDialog::getSaveFileName(
         this, QCoreApplication::translate("Printypo", "Portable copy"),
-        QStringLiteral("printypo.ppj"),
+        suggestedFileBaseName(m_controller.document()) + QStringLiteral("-portable.ppj"),
         QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
     if (path.isEmpty())
         return;
