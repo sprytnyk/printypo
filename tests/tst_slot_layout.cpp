@@ -280,7 +280,9 @@ private slots:
     void addRestoresDeletedTemplateCell();
     void addAvoidsFreeObjects();
     void addSlotStopsAtThePickerFloor();
-    void slotCountIsCapped();
+    void addOneAtATimeToAnEvenA4Grid();
+    void addFindsALargeEnoughSplit();
+    void smallPhotoPaperRejectsOnlyTheSelectedSplit();
     void removeSlotTakesItsPhoto();
     void dissolveKeepsFrames();
 
@@ -332,7 +334,7 @@ private slots:
     void layoutPageWithoutFramesPrintsPaper();
     void layoutFreeSaveBytesAreStable();
     void nanUnitRectIsDropped();
-    void twelveSlotsRoundTrip();
+    void sixteenSlotsRoundTrip();
     void slotAtAndFirstEmptySlot();
 };
 
@@ -773,22 +775,57 @@ void TestSlotLayout::addSlotStopsAtThePickerFloor()
     QCOMPARE(page.slotList.size(), 4); // the input was not touched
 }
 
-void TestSlotLayout::slotCountIsCapped()
+void TestSlotLayout::addOneAtATimeToAnEvenA4Grid()
 {
-    Page page = layoutPage(templateNamed(QStringLiteral("n04-grid-2x2")), a4Paper(), false, 0);
-    while (page.slotList.size() < SlotGeometry::kMaxSlotsPerPage) {
-        const auto added = SlotLayoutEngine::addSlot(page, QString());
-        if (!added.ok())
+    Page page = layoutPage(templateNamed(QStringLiteral("n02-equal-side")), a4Paper(), true, 0);
+    for (int count = 3; count <= 16; ++count) {
+        const auto added = SlotLayoutEngine::addSlot(page);
+        if (!added)
             QFAIL(qPrintable(added.error().message));
         page = added.value();
+        QCOMPARE(page.slotList.size(), count);
+        QVERIFY(SlotGeometry::layoutConsistent(page));
     }
-    QCOMPARE(page.slotList.size(), 12);
-    QVERIFY(SlotGeometry::layoutConsistent(page));
+    for (const Slot &cell : page.slotList)
+        QCOMPARE(cell.unitRect.size(), QSizeF(0.25, 0.25));
+}
 
-    const auto refused = SlotLayoutEngine::addSlot(page, QString());
-    QVERIFY(!refused.ok());
-    QCOMPARE(refused.error().code, QStringLiteral("slot-cap"));
-    QVERIFY(refused.error().message.contains(QStringLiteral("12")));
+void TestSlotLayout::addFindsALargeEnoughSplit()
+{
+    Page page = pageWith(PaperSpec{QStringLiteral("80 × 32"), 80, 32}, false);
+    page.slotStyle.marginMm = 0.0;
+    page.slotStyle.gutterMm = 4.0;
+    const double left = 3.0 / 7;
+    page.slotList = {{QStringLiteral("square"), QRectF(0, 0, left, 1)},
+                     {QStringLiteral("wide"), QRectF(left, 0, 1 - left, 0.55)},
+                     {QStringLiteral("thin"), QRectF(left, 0.55, 1 - left, 0.45)}};
+    // The 32 mm square would give two 14 mm halves. The smaller, wider cell fits.
+    const auto added = SlotLayoutEngine::addSlot(page);
+    QVERIFY(added.ok());
+    QCOMPARE(added->slotList.size(), 4);
+    QCOMPARE(added->slotList.first(), page.slotList.first());
+    QVERIFY(added->slotList[1].unitRect.width() < page.slotList[1].unitRect.width());
+}
+
+void TestSlotLayout::smallPhotoPaperRejectsOnlyTheSelectedSplit()
+{
+    Page page = layoutPage(templateNamed(QStringLiteral("n04-grid-2x2")), photoPaper(), true, 0);
+    // Split the bottom left, then the top right, then its right half.
+    for (const int index : {2, 1, 2}) {
+        const auto split = SlotLayoutEngine::addSlot(page, page.slotList[index].id);
+        QVERIFY(split.ok());
+        page = split.value();
+    }
+    QCOMPARE(page.slotList.size(), 7);
+    const QRectF mm = SlotGeometry::slotCellMm(page, page.slotList[2]);
+    QVERIFY(near(mm.width(), 31.25));
+    QVERIFY(near(mm.height(), 18.75));
+    const auto tooSmall = SlotLayoutEngine::addSlot(page, page.slotList[2].id);
+    QVERIFY(!tooSmall.ok());
+    QCOMPARE(tooSmall.error().code, QStringLiteral("slot-too-small"));
+    const auto added = SlotLayoutEngine::addSlot(page);
+    QVERIFY(added.ok());
+    QCOMPARE(added->slotList.size(), 8);
 }
 
 void TestSlotLayout::removeSlotTakesItsPhoto()
@@ -1180,15 +1217,6 @@ void TestSlotLayout::invariantRejectsBrokenPages()
     Page outside = page;
     outside.slotList[0].unitRect = QRectF(-0.2, 0.0, 0.6, 1.0);
     QVERIFY(!SlotGeometry::layoutConsistent(outside));
-
-    Page many = page;
-    while (many.slotList.size() <= SlotGeometry::kMaxSlotsPerPage) {
-        Slot extra;
-        extra.id = QStringLiteral("extra-%1").arg(many.slotList.size());
-        extra.unitRect = QRectF(0.9, 0.9, 0.05, 0.05);
-        many.slotList.append(extra);
-    }
-    QVERIFY(!SlotGeometry::layoutConsistent(many));
 }
 
 void TestSlotLayout::persistenceRoundTrip()
@@ -1239,18 +1267,12 @@ void TestSlotLayout::persistenceRoundTrip()
     QCOMPARE(restoredLaidOut.slotStyle.marginMm.value_or(-1.0), 8.0);
     QCOMPARE(restoredLaidOut.slotStyle.gutterMm.value_or(-1.0), 4.0);
 
-    // The saved style carries the gap and the radius, never a mat.
-    const QByteArray savedJson = ProjectStore::serialize(document, QString());
-    const QJsonObject styleObject = QJsonDocument::fromJson(savedJson)
-                                        .object()
-                                        .value(QStringLiteral("pages"))
-                                        .toArray()
-                                        .at(0)
-                                        .toObject()
-                                        .value(QStringLiteral("layout"))
-                                        .toObject()
-                                        .value(QStringLiteral("style"))
-                                        .toObject();
+    const QJsonObject project =
+        QJsonDocument::fromJson(ProjectStore::serialize(document, QString())).object();
+    QCOMPARE(project.value(QStringLiteral("version")).toInt(), 1);
+    const QJsonObject firstPage = project.value(QStringLiteral("pages")).toArray().at(0).toObject();
+    const QJsonObject layout = firstPage.value(QStringLiteral("layout")).toObject();
+    const QJsonObject styleObject = layout.value(QStringLiteral("style")).toObject();
     QVERIFY(!styleObject.contains(QStringLiteral("borderMm")));
     QVERIFY(!styleObject.contains(QStringLiteral("borderColor")));
     QCOMPARE(styleObject.value(QStringLiteral("gutterMm")).toDouble(), 4.0);
@@ -1449,7 +1471,7 @@ void TestSlotLayout::loaderSanitisesBrokenLayouts()
         QVERIFY(parsed.value().pages.at(0).layoutId.isEmpty());
     }
 
-    // A thirteen-slot file is truncated to the model cap.
+    // Every valid cell in the file survives loading.
     {
         QJsonArray slotArray;
         for (int i = 0; i < 13; ++i) {
@@ -1462,7 +1484,7 @@ void TestSlotLayout::loaderSanitisesBrokenLayouts()
         page.insert(QStringLiteral("layout"), layout);
         const auto parsed = ProjectStore::deserialize(encoded(minimalProjectJson(page)));
         QVERIFY(parsed.ok());
-        QCOMPARE(parsed.value().pages.at(0).slotList.size(), SlotGeometry::kMaxSlotsPerPage);
+        QCOMPARE(parsed.value().pages.at(0).slotList.size(), 13);
         QVERIFY(SlotGeometry::layoutConsistent(parsed.value().pages.at(0)));
     }
 }
@@ -1564,15 +1586,6 @@ void TestSlotLayout::validatorRefusesBrokenSlotEdits()
 
     QList<Slot> noSlots;
     QVERIFY(!validateLayoutEdit(document, editWithSlots(noSlots, unchangedFrames)).ok());
-
-    QList<Slot> many;
-    for (int i = 0; i < SlotGeometry::kMaxSlotsPerPage + 1; ++i) {
-        Slot extra;
-        extra.id = QStringLiteral("slot-%1").arg(i);
-        extra.unitRect = QRectF(0.0, 0.0, 0.1, 0.1);
-        many.append(extra);
-    }
-    QVERIFY(!validateLayoutEdit(document, editWithSlots(many, QList<Frame>{})).ok());
 
     // Two frames in one slot is refused too.
     QList<Frame> doubled = page.frames;
@@ -2294,15 +2307,6 @@ void TestSlotLayout::validatorErrorCodes()
     doubled[1].slotId = slot.id;
     QCOMPARE(codeOf(page.slotList, doubled), QStringLiteral("layout-slot-duplicate"));
 
-    QList<Slot> many;
-    for (int i = 0; i < SlotGeometry::kMaxSlotsPerPage + 1; ++i) {
-        Slot extra;
-        extra.id = QStringLiteral("slot-%1").arg(i);
-        extra.unitRect = QRectF(0.0, 0.0, 0.1, 0.1);
-        many.append(extra);
-    }
-    QCOMPARE(codeOf(many, {}), QStringLiteral("layout-slot-cap"));
-
     SlotStyle big;
     big.marginMm = 500.0;
     QCOMPARE(codeOf(page.slotList, page.frames, big), QStringLiteral("layout-slot-style"));
@@ -2675,13 +2679,15 @@ void TestSlotLayout::nanUnitRectIsDropped()
         SlotGeometry::cellFromUnitRect(slot.unitRect, QSizeF(210.0, 297.0), 10.0, 10.0).isEmpty());
 }
 
-void TestSlotLayout::twelveSlotsRoundTrip()
+void TestSlotLayout::sixteenSlotsRoundTrip()
 {
     Page page = pageWith(a4Paper(), false);
-    for (int i = 0; i < SlotGeometry::kMaxSlotsPerPage; ++i) {
+    for (int i = 0; i < 16; ++i) {
         Slot slot;
         slot.id = QStringLiteral("slot-%1").arg(i);
-        slot.unitRect = QRectF((i % 4) * 0.25, (i / 4) * (1.0 / 3.0), 0.25, 1.0 / 3.0);
+        const int row = i / 4;
+        const int column = i % 4;
+        slot.unitRect = QRectF(column * 0.25, row * 0.25, 0.25, 0.25);
         page.slotList.append(slot);
         Frame frame =
             sourceFrame(QStringLiteral("frame-%1").arg(i), QStringLiteral("/photos/%1.png").arg(i));
@@ -2691,26 +2697,23 @@ void TestSlotLayout::twelveSlotsRoundTrip()
     const auto repaired = SlotLayoutEngine::repair(page);
     QVERIFY(repaired.ok());
     page = repaired.value();
-    QCOMPARE(page.slotList.size(), 12);
-    QCOMPARE(page.frames.size(), 12);
+    QCOMPARE(page.slotList.size(), 16);
+    QCOMPARE(page.frames.size(), 16);
     QVERIFY(SlotGeometry::layoutConsistent(page));
     for (const Slot &slot : page.slotList) {
         QVERIFY(SlotGeometry::slotCellMm(page, slot).width() >= 1.0);
         QVERIFY(SlotGeometry::slotCellMm(page, slot).height() >= 1.0);
     }
-    const auto refused = SlotLayoutEngine::addSlot(page, QString());
-    QVERIFY(!refused.ok());
-    QCOMPARE(refused.error().code, QStringLiteral("slot-cap"));
-
     DocumentSnapshot document;
     document.pages.append(page);
     const QByteArray json = ProjectStore::serialize(document, QString());
+    QCOMPARE(QJsonDocument::fromJson(json).object().value(QStringLiteral("version")).toInt(), 2);
     const auto reparsed = ProjectStore::deserialize(json);
     QVERIFY(reparsed.ok());
     const Page &loaded = reparsed.value().pages.at(0);
-    QCOMPARE(loaded.slotList.size(), 12);
-    QCOMPARE(loaded.frames.size(), 12);
-    for (int i = 0; i < 12; ++i) {
+    QCOMPARE(loaded.slotList.size(), 16);
+    QCOMPARE(loaded.frames.size(), 16);
+    for (int i = 0; i < 16; ++i) {
         QCOMPARE(loaded.slotList.at(i).id, page.slotList.at(i).id);
         QVERIFY(nearRect(loaded.slotList.at(i).unitRect, page.slotList.at(i).unitRect, 1e-9));
         QCOMPARE(loaded.frames.at(i).slotId, page.frames.at(i).slotId);
@@ -2725,8 +2728,8 @@ void TestSlotLayout::twelveSlotsRoundTrip()
 
     const auto removed = SlotLayoutEngine::removeSlot(page, page.slotList.at(0).id);
     QVERIFY(removed.ok());
-    QCOMPARE(removed.value().slotList.size(), 11);
-    QCOMPARE(removed.value().frames.size(), 11);
+    QCOMPARE(removed.value().slotList.size(), 15);
+    QCOMPARE(removed.value().frames.size(), 15);
     QVERIFY(SlotGeometry::layoutConsistent(removed.value()));
 }
 

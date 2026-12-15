@@ -128,8 +128,8 @@ Page dissolve(const Page &page);
 Result<Page> setStyle(Page page, const SlotStyle &style);
 
 /// With no target, fill the largest usable gap first. Otherwise split the named
-/// cell, or the largest cell if the target is absent or unknown. Split along
-/// the longer physical axis. Each new cell needs 15 mm per side, up to 12 cells per page.
+/// cell, or the largest splittable cell if the id is empty or unknown.
+/// A split halves the longer dimension. Each half must be at least 15 × 15 mm.
 Result<Page> addSlot(Page page, const QString &afterSlotId = QString());
 
 /// Removes a slot and the frame assigned to it. Removing the last slot dissolves

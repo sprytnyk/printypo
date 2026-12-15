@@ -5349,9 +5349,7 @@ void MainWindow::syncFrameControls()
     if (currentPage)
         syncSlotFacts(*currentPage, selectedSlotId);
     if (m_splitSlotButton)
-        m_splitSlotButton->setEnabled(!selectedSlotId.isEmpty() && currentPage &&
-                                      currentPage->slotList.size() <
-                                          SlotGeometry::kMaxSlotsPerPage);
+        m_splitSlotButton->setEnabled(!selectedSlotId.isEmpty());
     if (m_slotRemoveButton)
         m_slotRemoveButton->setEnabled(!selectedSlotId.isEmpty());
     const bool inCell = frame && !frame->slotId.isEmpty();
@@ -5579,16 +5577,7 @@ void MainWindow::syncLayoutPanel()
     m_layoutNameLabel->setText(
         QCoreApplication::translate("Printypo", "Layout: %1").arg(layoutDisplayName(*page)));
     const int count = page->slotList.size();
-    const bool atLimit = count >= SlotGeometry::kMaxSlotsPerPage;
-    QString countLabel = QCoreApplication::translate("Printypo", "%n cell", nullptr, count);
-    QString limitHint;
-    if (atLimit) {
-        countLabel = QStringLiteral("%1 / %2").arg(count).arg(countLabel);
-        limitHint = QCoreApplication::translate("Printypo", "A page can hold at most 12 slots.");
-    }
-    m_layoutCountLabel->setText(countLabel);
-    m_addSlotButton->setToolTip(limitHint);
-    m_splitSlotButton->setToolTip(limitHint);
+    m_layoutCountLabel->setText(QCoreApplication::translate("Printypo", "%n cell", nullptr, count));
 
     const bool automaticMargin = !style.marginMm.has_value();
     m_marginAutoCheck->setChecked(automaticMargin);
@@ -5602,7 +5591,6 @@ void MainWindow::syncLayoutPanel()
     m_gutterSpin->setMaximum(gutterLimit);
     m_gutterSpin->setValue(style.gutterMm.value_or(SlotGeometry::effectiveGutterMm(style, sheet)));
 
-    m_addSlotButton->setEnabled(!atLimit);
     m_syncing = wasSyncing;
 }
 

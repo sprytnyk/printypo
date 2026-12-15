@@ -66,7 +66,7 @@ struct LoadedProject {
 class ProjectStore
 {
 public:
-    static constexpr int kFormatVersion = 1;
+    static constexpr int kFormatVersion = 2;
 
     Result<void> save(const QString &path, const DocumentSnapshot &document, SaveMode mode);
     Result<LoadedProject> load(const QString &path);

@@ -79,20 +79,53 @@ QString slotIdFor(const QString &layoutId, int index)
     return QStringLiteral("slot-%1-%2").arg(stem).arg(index);
 }
 
-int largestSlotIndex(const Page &page)
+struct CellSplit {
+    int index;
+    QRectF first;
+    QRectF second;
+};
+
+std::optional<CellSplit> splitIfItFits(const Page &page, int index, const QRectF &cellMm)
 {
-    int best = -1;
-    double bestArea = -1.0;
+    if (cellMm.isEmpty())
+        return std::nullopt;
+
+    const QRectF rect = page.slotList[index].unitRect;
+    CellSplit split{index, rect, rect};
+    if (cellMm.width() >= cellMm.height()) {
+        split.first.setRight(rect.center().x());
+        split.second.setLeft(split.first.right());
+    } else {
+        split.first.setBottom(rect.center().y());
+        split.second.setTop(split.first.bottom());
+    }
+    const auto fits = [&page](const QRectF &half) {
+        const QRectF mm = SlotGeometry::slotCellMm(page, Slot{QString(), half});
+        return std::min(mm.width(), mm.height()) >= kMinPickerSlotMm - 1e-6;
+    };
+    if (fits(split.first) && fits(split.second))
+        return split;
+    return std::nullopt;
+}
+
+std::optional<CellSplit> findSplit(const Page &page, const QString &slotId)
+{
+    const int selected = SlotGeometry::slotIndexOf(page, slotId);
+    if (selected >= 0)
+        return splitIfItFits(page, selected,
+                             SlotGeometry::slotCellMm(page, page.slotList[selected]));
+
+    std::optional<CellSplit> best;
+    double bestArea = 0;
     for (int i = 0; i < page.slotList.size(); ++i) {
-        QRectF cell = SlotGeometry::slotCellMm(page, page.slotList.at(i));
-        double area = cell.width() * cell.height();
-        if (!(std::isfinite(area)) || area <= 0.0) {
-            const QRectF &unit = page.slotList.at(i).unitRect;
-            area = unit.width() * unit.height();
-        }
-        if (area > bestArea) {
+        const QRectF mm = SlotGeometry::slotCellMm(page, page.slotList[i]);
+        const double area = mm.width() * mm.height();
+        if (area <= bestArea)
+            continue;
+
+        if (const auto split = splitIfItFits(page, i, mm)) {
+            best = split;
             bestArea = area;
-            best = i;
         }
     }
     return best;
@@ -366,9 +399,6 @@ Result<Page> applyTemplate(const Page &page, const CollageTemplate &t, Report *r
             QStringLiteral("template-invalid"),
             QT_TRANSLATE_NOOP("Printypo",
                               "A template must have exactly one slot for every photo."));
-    if (t.slotList.size() > SlotGeometry::kMaxSlotsPerPage)
-        return translated(QStringLiteral("slot-cap"),
-                          QT_TRANSLATE_NOOP("Printypo", "A page can hold at most 12 slots."));
 
     Page result = page;
     result.slotList.clear();
@@ -632,9 +662,6 @@ Result<Page> addSlot(Page page, const QString &afterSlotId)
     if (page.slotList.isEmpty())
         return translated(QStringLiteral("no-layout"),
                           QT_TRANSLATE_NOOP("Printypo", "This page does not have a layout yet."));
-    if (page.slotList.size() >= SlotGeometry::kMaxSlotsPerPage)
-        return translated(QStringLiteral("slot-cap"),
-                          QT_TRANSLATE_NOOP("Printypo", "A page can hold at most 12 slots."));
 
     if (afterSlotId.isEmpty()) {
         const QRectF vacancy = largestVacantCell(page);
@@ -645,47 +672,8 @@ Result<Page> addSlot(Page page, const QString &afterSlotId)
         }
     }
 
-    int index = SlotGeometry::slotIndexOf(page, afterSlotId);
-    if (index < 0)
-        index = largestSlotIndex(page);
-    if (index < 0)
-        return translated(QStringLiteral("no-layout"),
-                          QT_TRANSLATE_NOOP("Printypo", "This page does not have a layout yet."));
-
-    const Slot target = page.slotList.at(index);
-    const QRectF cell = SlotGeometry::slotCellMm(page, target);
-
-    Slot first = target;
-    Slot second = target;
-    second.id = makeId(QStringLiteral("slot"));
-    if (cell.width() >= cell.height()) {
-        // A wide slot splits into two side-by-side cells, a tall one into two
-        // stacked cells: the cut follows the longer physical axis, in unit
-        // space, so a later paper change keeps the same split.
-        const double half = target.unitRect.width() / 2.0;
-        first.unitRect =
-            QRectF(target.unitRect.x(), target.unitRect.y(), half, target.unitRect.height());
-        second.unitRect = QRectF(target.unitRect.x() + half, target.unitRect.y(),
-                                 target.unitRect.width() - half, target.unitRect.height());
-    } else {
-        const double half = target.unitRect.height() / 2.0;
-        first.unitRect =
-            QRectF(target.unitRect.x(), target.unitRect.y(), target.unitRect.width(), half);
-        second.unitRect = QRectF(target.unitRect.x(), target.unitRect.y() + half,
-                                 target.unitRect.width(), target.unitRect.height() - half);
-    }
-
-    Page candidate = page;
-    candidate.slotList[index] = first;
-    candidate.slotList.insert(index + 1, second);
-
-    // The 15 mm floor is a picker-time rule: both halves must stay readable on
-    // the current paper. A paper change later clamps the cells instead.
-    const QRectF firstCell = SlotGeometry::slotCellMm(candidate, first);
-    const QRectF secondCell = SlotGeometry::slotCellMm(candidate, second);
-    const double smallest =
-        std::min({firstCell.width(), firstCell.height(), secondCell.width(), secondCell.height()});
-    if (!(smallest >= kMinPickerSlotMm - 1e-6)) {
+    const auto split = findSplit(page, afterSlotId);
+    if (!split) {
         return error(
             QStringLiteral("slot-too-small"),
             QCoreApplication::translate(
@@ -694,6 +682,10 @@ Result<Page> addSlot(Page page, const QString &afterSlotId)
                 .arg(paperReference(page)));
     }
 
+    Page candidate = page;
+    candidate.slotList[split->index].unitRect = split->first;
+    candidate.slotList.insert(split->index + 1,
+                              Slot{makeId(QStringLiteral("slot")), split->second});
     return repair(SlotGeometry::remapToPaper(page, std::move(candidate)));
 }
 
@@ -725,15 +717,11 @@ Result<Page> repair(Page page)
     // or a NaN gap.
     page.slotStyle = SlotGeometry::sanitiseStyle(page.slotStyle);
 
-    // Slots next: a dropped or truncated slot must not keep a frame pointing at
-    // it. The order is deliberate, because clearing assignments before the slot
-    // list is final would leave a dangling id behind.
+    // Collect valid slots before clearing frame assignments to missing slots.
     QList<Slot> keptSlots;
     QSet<QString> slotIds;
-    keptSlots.reserve(std::min<int>(page.slotList.size(), SlotGeometry::kMaxSlotsPerPage));
+    keptSlots.reserve(page.slotList.size());
     for (const Slot &stored : page.slotList) {
-        if (keptSlots.size() >= SlotGeometry::kMaxSlotsPerPage)
-            break;
         if (stored.id.isEmpty() || slotIds.contains(stored.id))
             continue;
         Slot slot = stored;

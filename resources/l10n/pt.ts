@@ -894,10 +894,6 @@
         <translation>25 × 35 mm</translation>
     </message>
     <message>
-        <source>A page can hold at most 12 slots.</source>
-        <translation>Uma página pode ter no máximo 12 posições.</translation>
-    </message>
-    <message>
         <source>A slot identifier is empty or repeated.</source>
         <translation>Um identificador de posição está vazio ou repetido.</translation>
     </message>

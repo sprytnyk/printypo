@@ -894,10 +894,6 @@
         <translation>25 × 35 मिमी</translation>
     </message>
     <message>
-        <source>A page can hold at most 12 slots.</source>
-        <translation>एक पृष्ठ पर अधिकतम 12 स्थान हो सकते हैं।</translation>
-    </message>
-    <message>
         <source>A slot identifier is empty or repeated.</source>
         <translation>किसी स्थान का पहचानकर्ता खाली या दोहराया गया है।</translation>
     </message>

@@ -28,7 +28,6 @@ constexpr double kMaxMarginMm = 50.0; ///< matches SheetLayout::kMaxMarginMm
 constexpr double kMaxGutterMm = 50.0;
 constexpr double kMinSlotSideMm = 1.0; ///< model floor; 15 mm is a picker floor
 constexpr double kGeometryEpsilonMm = 0.01;
-constexpr int kMaxSlotsPerPage = 12;
 /// A slotted frame must keep at least this much of itself inside its cell, so a
 /// drag or a nudge can never make the photograph disappear. The floor is 10 mm,
 /// but never more than 15 % of the cell's smaller side: a small cell is not
@@ -105,12 +104,9 @@ const Slot *slotAt(const Page &page, const QPointF &pagePointMm);
 /// since it was placed", which the tests use.
 bool slotGeometryMatches(const Page &page, const Frame &frame);
 
-/// Structural invariant, for the loader, the controller and the tests: unique
-/// non-empty slot ids, normalised unit rectangles, at most 12 slots, every
-/// non-empty slotId naming a slot and at most one frame per slot. Geometry is
-/// deliberately absent: the slot is a clipping window, not a box that owns the
-/// photograph's rectangle. A page without slots is consistent when no frame
-/// carries a slot id.
+/// Each slot needs a unique, non-empty id and a valid unit rectangle. Each assigned
+/// frame must name an existing slot, and each slot can hold at most one frame.
+/// A photo can move and resize within its slot.
 bool layoutConsistent(const Page &page);
 
 /// The smallest visible intersection a slotted frame must keep with its cell:

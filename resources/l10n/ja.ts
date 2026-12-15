@@ -891,10 +891,6 @@
         <translation>25 × 35 mm</translation>
     </message>
     <message>
-        <source>A page can hold at most 12 slots.</source>
-        <translation>1ページに配置できる枠は最大12個です。</translation>
-    </message>
-    <message>
         <source>A slot identifier is empty or repeated.</source>
         <translation>枠の識別子が空か重複しています。</translation>
     </message>

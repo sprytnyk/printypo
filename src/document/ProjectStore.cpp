@@ -360,8 +360,6 @@ ParsedLayout layoutFromJson(const QJsonValue &value, const QSizeF &sheetMm)
     const QJsonValue slotsValue = object.value(QStringLiteral("slots"));
     if (slotsValue.isArray()) {
         for (const QJsonValue &slotValue : slotsValue.toArray()) {
-            if (slotValues.size() >= SlotGeometry::kMaxSlotsPerPage)
-                break;
             if (!slotValue.isObject())
                 continue;
             const QJsonObject slotObject = slotValue.toObject();
@@ -902,7 +900,11 @@ QByteArray ProjectStore::serialize(const DocumentSnapshot &document, const QStri
 
     QJsonObject root;
     root.insert(QStringLiteral("format"), kProjectFormat);
-    root.insert(QStringLiteral("version"), kFormatVersion);
+    // Version 1 readers silently discard every cell after the twelfth.
+    const bool needsVersion2 =
+        std::any_of(document.pages.cbegin(), document.pages.cend(),
+                    [](const Page &page) { return page.slotList.size() > 12; });
+    root.insert(QStringLiteral("version"), needsVersion2 ? 2 : 1);
     root.insert(QStringLiteral("recipe"), recipeToJson(document.recipe));
     root.insert(QStringLiteral("currentPage"), document.currentPage);
     root.insert(QStringLiteral("fineQuality"), document.fineQuality);
@@ -982,7 +984,7 @@ Result<DocumentSnapshot> ProjectStore::deserialize(const QByteArray &json)
             QStringLiteral("project-format"),
             QCoreApplication::translate("Printypo", "We cannot open this project right now."));
     const int version = root.value(QStringLiteral("version")).toInt(-1);
-    if (version != kFormatVersion) {
+    if (version < 1 || version > kFormatVersion) {
         return error(QStringLiteral("project-version"),
                      QCoreApplication::translate("Printypo",
                                                  "A newer version of the app made this project."));
@@ -1107,7 +1109,7 @@ Result<LoadedProject> ProjectStore::load(const QString &path)
             QStringLiteral("project-format"),
             QCoreApplication::translate("Printypo", "We cannot open this project right now."));
     const int version = root.value(QStringLiteral("version")).toInt(-1);
-    if (version != kFormatVersion)
+    if (version < 1 || version > kFormatVersion)
         return error(QStringLiteral("project-version"),
                      QCoreApplication::translate("Printypo",
                                                  "A newer version of the app made this project."));

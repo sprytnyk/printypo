@@ -897,10 +897,6 @@
         <translation>25 × 35 мм</translation>
     </message>
     <message>
-        <source>A page can hold at most 12 slots.</source>
-        <translation>На сторінці може бути не більше ніж 12 комірок.</translation>
-    </message>
-    <message>
         <source>A slot identifier is empty or repeated.</source>
         <translation>Ідентифікатор комірки порожній або повторюється.</translation>
     </message>

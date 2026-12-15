@@ -645,7 +645,7 @@ private slots:
     void styleValuesClampOnSmallPaper();
     void gapControlReplacesTheMatControls();
     void oneUndoPerStyleChange();
-    void addSlotSplitsAndRefusesAtTheCap();
+    void splitSelectedCellAndAddPastTwelve();
     void addCellRestoresVacantQuarter();
     void removeSlotLeavesTheGap();
     void dissolveKeepsThePhotographs();
@@ -4499,7 +4499,7 @@ void TestSlotUi::oneUndoPerStyleChange()
     QCOMPARE(undo->text(), text);
 }
 
-void TestSlotUi::addSlotSplitsAndRefusesAtTheCap()
+void TestSlotUi::splitSelectedCellAndAddPastTwelve()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -4510,8 +4510,9 @@ void TestSlotUi::addSlotSplitsAndRefusesAtTheCap()
     window.resize(1280, 800);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photoA, photoB}, 2),
-                         QStringLiteral("add.ppj")));
+    auto document = documentWithLayout({photoA, photoB}, 2);
+    document.pages.first().landscape = true;
+    QVERIFY(loadDocument(window, dir, document, QStringLiteral("add.ppj")));
     QVERIFY(window.waitForPreview(15000));
 
     auto *view = window.findChild<PageView *>();
@@ -4579,26 +4580,29 @@ void TestSlotUi::addSlotSplitsAndRefusesAtTheCap()
     QVERIFY2(tinyWindow.statusBar()->currentMessage().contains(QStringLiteral("too small")),
              qPrintable(tinyWindow.statusBar()->currentMessage()));
 
-    // The 12-cell cap refuses the thirteenth and says why.
-    QTemporaryDir capDir;
-    QVERIFY(capDir.isValid());
-    MainWindow capWindow;
-    capWindow.resize(1280, 800);
-    capWindow.show();
-    QTest::qWait(100);
-    QVERIFY(loadDocument(capWindow, capDir, documentWithLayout({}, 12), QStringLiteral("cap.ppj")));
-    auto *capAdd = capWindow.findChild<QPushButton *>(QStringLiteral("addSlotButton"));
-    QVERIFY(capAdd);
-    QVERIFY2(!capAdd->isEnabled(), "the thirteenth cell was offered");
-    const auto *limit = capWindow.findChild<QLabel *>(QStringLiteral("layoutCountLabel"));
-    QVERIFY(limit);
-    QVERIFY2(limit->text().contains(QStringLiteral("12 / 12")), qPrintable(limit->text()));
-    const DocumentSnapshot capBefore = capWindow.document();
-    QVERIFY(QMetaObject::invokeMethod(&capWindow, "addSlotToPage", Qt::DirectConnection));
-    QTest::qWait(30);
-    QVERIFY(capWindow.document() == capBefore);
-    QCOMPARE(capWindow.statusBar()->currentMessage(),
-             QStringLiteral("A page can hold at most 12 slots."));
+    inspectorTabs(window)->setCurrentIndex(2);
+    for (int count = 3; count <= 16; ++count) {
+        QVERIFY(addButton->isEnabled());
+        addButton->click();
+        QCOMPARE(window.document().pages.first().slotList.size(), count);
+    }
+    const Page grid = window.document().pages.first();
+    for (const Slot &cell : grid.slotList)
+        QCOMPARE(cell.unitRect.size(), QSizeF(0.25, 0.25));
+    ProjectStore store;
+    const QString path = dir.filePath(QStringLiteral("sixteen.ppj"));
+    QVERIFY(store.save(path, window.document(), SaveMode::Normal).ok());
+    const auto reopened = store.load(path);
+    QVERIFY(reopened.ok());
+    QCOMPARE(reopened->document.pages.first().slotList, grid.slotList);
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                      view->slotRect(grid.slotList.last().id).center().toPoint());
+    inspectorTabs(window)->setCurrentIndex(1);
+    QVERIFY(split->isEnabled());
+    split->click();
+    QCOMPARE(window.document().pages.first().slotList.size(), 17);
+    undo->trigger();
+    QCOMPARE(window.document().pages.first(), grid);
 }
 
 void TestSlotUi::addCellRestoresVacantQuarter()

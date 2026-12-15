@@ -891,10 +891,6 @@
         <translation>25 × 35 mm</translation>
     </message>
     <message>
-        <source>A page can hold at most 12 slots.</source>
-        <translation>一页最多只能有 12 个位置。</translation>
-    </message>
-    <message>
         <source>A slot identifier is empty or repeated.</source>
         <translation>位置标识为空或重复。</translation>
     </message>

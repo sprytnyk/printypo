@@ -610,7 +610,6 @@ void TestI18n::everyCatalogueTranslatesTheLayoutMessages()
     // picker or the canvas can show. Internal codes and diagnostics are English
     // and are not in this list.
     for (const QString &source : {
-             QStringLiteral("A page can hold at most 12 slots."),
              QStringLiteral("A template must have exactly one slot for every photo."),
              QStringLiteral("One of the template's slots is invalid."),
              QStringLiteral("This page does not have a layout yet."),

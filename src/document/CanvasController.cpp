@@ -51,10 +51,6 @@ Result<void> validateSlotState(const QList<Slot> &slotValues, const QList<Frame>
                      QCoreApplication::translate(
                          "Printypo", "The margin, gap or corner radius value is invalid."));
     }
-    if (slotValues.size() > SlotGeometry::kMaxSlotsPerPage) {
-        return error(QStringLiteral("layout-slot-cap"),
-                     QCoreApplication::translate("Printypo", "A page can hold at most 12 slots."));
-    }
     QSet<QString> slotIds;
     for (const Slot &slot : slotValues) {
         if (slot.id.isEmpty() || slotIds.contains(slot.id)) {

@@ -891,10 +891,6 @@
             <translation>25 × 35 mm</translation>
         </message>
         <message>
-            <source>A page can hold at most 12 slots.</source>
-            <translation>Egy lapon legfeljebb 12 hely lehet.</translation>
-        </message>
-        <message>
             <source>A slot identifier is empty or repeated.</source>
             <translation>A hely azonosítója üres vagy ismétlődik.</translation>
         </message>

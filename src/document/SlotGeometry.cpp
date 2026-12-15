@@ -352,9 +352,6 @@ bool slotGeometryMatches(const Page &page, const Frame &frame)
 
 bool layoutConsistent(const Page &page)
 {
-    if (page.slotList.size() > kMaxSlotsPerPage)
-        return false;
-
     QSet<QString> slotIds;
     for (const Slot &slot : page.slotList) {
         if (slot.id.isEmpty() || slotIds.contains(slot.id))
