@@ -419,7 +419,7 @@ protected:
             while (valueStart < text.size() && text.at(valueStart) == QLatin1Char(' '))
                 ++valueStart;
             const QString label = text.mid(labelStart, separator - labelStart);
-            if (label == QLatin1String("source") || label == QLatin1String("sha256"))
+            if (label == QLatin1String("sha256"))
                 break;
             const int nextLabel = text.indexOf(QLatin1String("  "), valueStart);
             setFormat(valueStart, (nextLabel < 0 ? text.size() : nextLabel) - valueStart, m_value);
@@ -4702,7 +4702,7 @@ void MainWindow::handlePreviewFinished()
         m_pageView->setUnavailableFrames(unavailable);
         m_pageView->setPageImages(displayedPageImages());
     }
-    updateResolutionHint();
+    updateResolutionHint(findFrame(document, m_selectedId));
     updateNoticeBar();
     refreshPhotoThumbnails(page, SlotLayoutEngine::frameIndicesInDisplayOrder(page),
                            document.recipe);
@@ -4824,17 +4824,16 @@ void MainWindow::updateBusyOverlay()
         m_alignButton->setEnabled(!previewPending());
 }
 
-void MainWindow::updateResolutionHint()
+void MainWindow::updateResolutionHint(const Frame *frame)
 {
     if (!m_resolutionHint)
         return;
     m_resolutionHint->clear();
-    const std::optional<Frame> frame = selectedFrame();
     if (!frame)
         return;
-    const auto image = m_previewImages.constFind(frame->id);
-    if (image != m_previewImages.constEnd() &&
-        LayoutEngine::resolutionHint(*frame, image->size()) == LayoutEngine::ResolutionHint::Low) {
+    const auto source = m_store.cached(frame->sourcePath);
+    if (source &&
+        LayoutEngine::resolutionHint(*frame, source->size()) == LayoutEngine::ResolutionHint::Low) {
         m_resolutionHint->setText(
             QCoreApplication::translate("Printypo", "At this size the photo may look soft."));
     }
@@ -5398,7 +5397,7 @@ void MainWindow::syncFrameControls()
         m_imageResetButton->setEnabled(hasSelection);
 
     m_syncing = true;
-    m_resolutionHint->clear();
+    updateResolutionHint(frame);
     if (frame) {
         m_widthSpin->setValue(frame->width / 10.0);
         m_heightSpin->setValue(frame->height / 10.0);
@@ -5424,13 +5423,6 @@ void MainWindow::syncFrameControls()
                 m_autoHint->setText(QCoreApplication::translate("Printypo", "Exposure adjusted"));
         }
         m_brightnessSlider->setValue(brightnessEvToSlider(frame->brightness));
-        const auto image = m_previewImages.constFind(frame->id);
-        if (image != m_previewImages.constEnd() &&
-            LayoutEngine::resolutionHint(*frame, image->size()) ==
-                LayoutEngine::ResolutionHint::Low) {
-            m_resolutionHint->setText(
-                QCoreApplication::translate("Printypo", "At this size the photo may look soft."));
-        }
     } else {
         m_brightnessSlider->setValue(kBrightnessSliderNeutral);
         if (m_replaceInSlotButton)
@@ -6768,10 +6760,22 @@ void MainWindow::exportPdf(bool allPages)
     }));
 }
 
+QString MainWindow::printSettingsReport(const DocumentSnapshot &document) const
+{
+    QString text =
+        QStringLiteral("  printer  %1\n").arg(m_queue.isEmpty() ? QStringLiteral("none") : m_queue);
+    if (!document.pages.isEmpty())
+        text +=
+            QStringLiteral("  paper  %1\n").arg(document.pages.at(document.currentPage).paper.name);
+    text += QStringLiteral("  paper type  %1\n  quality  %2\n")
+                .arg(m_mediaTypeCombo->currentText(), m_qualityCombo->currentText());
+    return text;
+}
+
 void MainWindow::showDiagnostics()
 {
     const DocumentSnapshot document = m_controller.document();
-    QString text;
+    QString text = QStringLiteral("Printypo %1\n\n").arg(AboutDialog::versionString());
     if (!document.pages.isEmpty()) {
         const Page &page = document.pages.at(document.currentPage);
         const QSizeF size = pageSizeMm(page);
@@ -6783,6 +6787,14 @@ void MainWindow::showDiagnostics()
                     .arg(page.landscape ? QStringLiteral("yes") : QStringLiteral("no"));
         text += QStringLiteral("Frames: %1\n\n").arg(page.frames.size());
     }
+    text += QStringLiteral("Current print settings\n") + printSettingsReport(document);
+    text += QStringLiteral("\nLast print attempt this session\n");
+    if (m_lastPrintResult.isEmpty())
+        text += QStringLiteral("  No print attempted.\n");
+    else
+        text += QStringLiteral("  result  %1\n").arg(m_lastPrintResult) + m_lastPrintSettings;
+
+    text += QLatin1Char('\n');
     if (const std::optional<Frame> frame = selectedFrame()) {
         text += QStringLiteral("Frame %1\n").arg(frame->id);
         text += QStringLiteral("  centre  %1 / %2 mm\n")
@@ -6799,16 +6811,13 @@ void MainWindow::showDiagnostics()
         text += QStringLiteral("  crop    %1 / %2\n")
                     .arg(frame->cropCenter.x(), 0, 'f', 4)
                     .arg(frame->cropCenter.y(), 0, 'f', 4);
-        const auto image = m_previewImages.constFind(frame->id);
-        if (image != m_previewImages.constEnd()) {
+        if (const auto source = m_store.cached(frame->sourcePath)) {
+            const QSize pixels = source->size();
             text += QStringLiteral("  effective ppi  %1\n")
-                        .arg(LayoutEngine::effectivePpi(*frame, image->size()), 0, 'f', 1);
+                        .arg(LayoutEngine::effectivePpi(*frame, pixels), 0, 'f', 1);
             text += QStringLiteral("  source pixels  %1 x %2\n")
-                        .arg(image->width())
-                        .arg(image->height());
-        }
-        if (const std::optional<SourceImage> source = m_store.cached(frame->sourcePath)) {
-            text += QStringLiteral("  source  %1\n").arg(source->path);
+                        .arg(pixels.width())
+                        .arg(pixels.height());
             text +=
                 QStringLiteral("  sha256  %1\n").arg(QString::fromLatin1(source->sha256.toHex()));
             text +=
@@ -6819,6 +6828,8 @@ void MainWindow::showDiagnostics()
             text += QStringLiteral("  srgb fallback  %1  sdr  %2\n")
                         .arg(source->srgbFallback ? QStringLiteral("yes") : QStringLiteral("no"))
                         .arg(source->sdrAssumed ? QStringLiteral("yes") : QStringLiteral("no"));
+        } else {
+            text += QStringLiteral("  source pixels  unavailable\n");
         }
     } else {
         text += QStringLiteral("No frame selected.\n");
@@ -7020,26 +7031,31 @@ void MainWindow::printNow()
 {
     if (m_printInProgress)
         return;
-    if (!projectPrintGeometryConsistent(m_controller.document())) {
-        showProblem(QCoreApplication::translate(
+    const DocumentSnapshot document = m_controller.document();
+    const auto reportFailure = [this, &document](const QString &message) {
+        m_lastPrintSettings = printSettingsReport(document);
+        m_lastPrintResult = message;
+        showProblem(message);
+    };
+    if (!projectPrintGeometryConsistent(document)) {
+        reportFailure(QCoreApplication::translate(
             "Printypo", "The pages use different paper or orientation. Make them the same."));
         return;
     }
-    if (!projectBorderlessConsistent(m_controller.document())) {
-        showProblem(QCoreApplication::translate(
+    if (!projectBorderlessConsistent(document)) {
+        reportFailure(QCoreApplication::translate(
             "Printypo", "The pages differ in borderless printing. Make them the same."));
         return;
     }
     if (m_queue.isEmpty()) {
-        showProblem(QCoreApplication::translate("Printypo", "Choose a printer."));
+        reportFailure(QCoreApplication::translate("Printypo", "Choose a printer."));
         return;
     }
-    DocumentSnapshot document = m_controller.document();
     if (document.pages.isEmpty())
         return;
     const PrinterCapabilities *capabilities = printerByQueue(m_queue);
     if (!capabilities) {
-        showProblem(QCoreApplication::translate("Printypo", "Printer unavailable."));
+        reportFailure(QCoreApplication::translate("Printypo", "Printer unavailable."));
         return;
     }
     const Page &page = document.pages.at(document.currentPage);
@@ -7055,7 +7071,7 @@ void MainWindow::printNow()
     selection.copies = m_copiesSpin->value();
     const auto ticket = PrinterAdapter::resolve(*capabilities, selection);
     if (!ticket) {
-        showProblem(ticket.error().message);
+        reportFailure(ticket.error().message);
         return;
     }
 
@@ -7073,9 +7089,22 @@ void MainWindow::submitPrint(const DocumentSnapshot &document, const PrintTicket
         showProblem(QCoreApplication::translate("Printypo", "A print is already in progress."));
         return;
     }
+    m_lastPrintSettings = printSettingsReport(document);
+    m_lastPrintSettings += QStringLiteral("  driver  %1\n  paper option  %2\n  IPP quality  %3\n")
+                               .arg(ticket.driverIdentity, ticket.pageSizeOption)
+                               .arg(ticket.ippPrintQuality);
+    if (!ticket.mediaCollection.isEmpty())
+        m_lastPrintSettings += QStringLiteral("  media-col  %1\n").arg(ticket.mediaCollection);
+    if (ticket.printResolutionDpi > 0)
+        m_lastPrintSettings += QStringLiteral("  printer dpi  %1\n").arg(ticket.printResolutionDpi);
+    if (!ticket.mediaTypeOption.isEmpty())
+        m_lastPrintSettings += QStringLiteral("  media option  %1\n").arg(ticket.mediaTypeOption);
+    if (ticket.driverIdentity != QLatin1String("ipp") && !ticket.qualityOption.isEmpty())
+        m_lastPrintSettings += QStringLiteral("  driver quality  %1\n").arg(ticket.qualityOption);
+    m_lastPrintResult = QCoreApplication::translate("Printypo", "Waiting to print.");
     m_printInProgress = true;
     m_printButton->setEnabled(false);
-    statusBar()->showMessage(QCoreApplication::translate("Printypo", "Waiting to print."));
+    statusBar()->showMessage(m_lastPrintResult);
 
     m_printWatcher = new QFutureWatcher<Result<JobResult>>(this);
     auto *watcher = m_printWatcher;
@@ -7084,8 +7113,11 @@ void MainWindow::submitPrint(const DocumentSnapshot &document, const PrintTicket
         m_printInProgress = false;
         m_printButton->setEnabled(true);
         if (!result) {
+            m_lastPrintResult =
+                QStringLiteral("%1 (%2)").arg(result.error().message, result.error().code);
             showProblem(result.error().message);
         } else {
+            m_lastPrintResult = result.value().message;
             const bool uncertain = result.value().status == SubmitStatus::Uncertain;
             statusBar()->showMessage(result.value().message, uncertain ? 0 : 15000);
         }

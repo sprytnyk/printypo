@@ -628,7 +628,7 @@ private:
     void updateBusyOverlay();
     QString sourceKeyFor(const Frame &frame) const;
     PageImages displayedPageImages() const;
-    void updateResolutionHint();
+    void updateResolutionHint(const Frame *frame);
     void syncFrameControls();
     void syncLayoutPanel();
     /// Writes the selected section's facts into the Cell tab: its cell size, its
@@ -661,6 +661,7 @@ private:
     void syncListSelection();
     void showProblem(const QString &message);
     void exportPdf(bool allPages);
+    QString printSettingsReport(const DocumentSnapshot &document) const;
     void submitPrint(const DocumentSnapshot &document, const PrintTicket &ticket);
     void updatePrintButton();
     void updateNoticeBar();
@@ -875,6 +876,8 @@ private:
     QTimer *m_checkpointTimer = nullptr;
     RealCupsBackend m_cups;
     std::unique_ptr<JobController> m_jobController;
+    QString m_lastPrintSettings;
+    QString m_lastPrintResult;
     bool m_printInProgress = false;
     QFutureWatcher<Result<JobResult>> *m_printWatcher = nullptr;
     QFutureWatcher<Result<ExportArtifact>> *m_pdfWatcher = nullptr;
