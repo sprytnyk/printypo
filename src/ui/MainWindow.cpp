@@ -3604,6 +3604,9 @@ void MainWindow::buildUi()
     m_printButton->setObjectName(QStringLiteral("printButton"));
     printLayout->addWidget(m_printButton);
     connect(m_printButton, &QPushButton::clicked, this, &MainWindow::printNow);
+    auto *printShortcut = new QShortcut(QKeySequence::Print, m_printButton);
+    printShortcut->setAutoRepeat(false);
+    connect(printShortcut, &QShortcut::activated, m_printButton, &QPushButton::click);
 
     auto *centralLayout = new QVBoxLayout(central);
     centralLayout->setContentsMargins(0, 0, 0, 0);

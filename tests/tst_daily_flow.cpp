@@ -123,6 +123,7 @@ private slots:
     void noticesUseAvailableWidth();
     void printSettingsApplyWhenClosed();
     void projectNamesFollowTheSavedProject();
+    void ctrlPTriggersPrint();
     void exportPdfFromPrintBarWithoutPrinter();
     void keyboardOpensFileMenuAndExportsPdf();
     void saveConfirmationFitsItsButtons();
@@ -1327,6 +1328,19 @@ void TestDailyFlow::projectNamesFollowTheSavedProject()
     reopened.show();
     useFileDialog(reopened, "openProject", project);
     QCOMPARE(reopened.windowTitle(), QStringLiteral("demo"));
+}
+
+void TestDailyFlow::ctrlPTriggersPrint()
+{
+    MainWindow window;
+    window.show();
+    window.activateWindow();
+    QTRY_VERIFY(window.isActiveWindow());
+    auto *print = window.findChild<QPushButton *>(QStringLiteral("printButton"));
+    QVERIFY(print);
+    QSignalSpy clicked(print, &QPushButton::clicked);
+    QTest::keyClick(&window, Qt::Key_P, Qt::ControlModifier);
+    QTRY_COMPARE(clicked.size(), 1);
 }
 
 void TestDailyFlow::exportPdfFromPrintBarWithoutPrinter()
