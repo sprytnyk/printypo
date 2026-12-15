@@ -413,6 +413,10 @@
         <translation>没有可保存的内容。</translation>
     </message>
     <message>
+        <source>Replace &quot;%1&quot;?</source>
+        <translation>要替换“%1”吗？</translation>
+    </message>
+    <message>
         <source>Save project</source>
         <translation>保存项目</translation>
     </message>

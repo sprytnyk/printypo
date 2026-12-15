@@ -123,6 +123,8 @@ private slots:
     void noticesUseAvailableWidth();
     void printSettingsApplyWhenClosed();
     void projectNamesAndReopenedThumbnail();
+    void saveAsConfirmsReplacementAfterAddingExtension_data();
+    void saveAsConfirmsReplacementAfterAddingExtension();
     void ctrlPTriggersPrint();
     void exportPdfFromPrintBarWithoutPrinter();
     void keyboardOpensFileMenuAndExportsPdf();
@@ -1352,6 +1354,83 @@ void TestDailyFlow::projectNamesAndReopenedThumbnail()
     QCOMPARE(reopened.document().pages.first().unusedPhotos.size(), 1);
     QCOMPARE(list->count(), 1);
     QCOMPARE(list->visualItemRect(list->item(0)).size(), placedTile.size());
+}
+
+void TestDailyFlow::saveAsConfirmsReplacementAfterAddingExtension_data()
+{
+    QTest::addColumn<QString>("typedName");
+    QTest::newRow("no extension") << QStringLiteral("demo");
+    QTest::newRow("different extension") << QStringLiteral("demo.v2");
+}
+
+void TestDailyFlow::saveAsConfirmsReplacementAfterAddingExtension()
+{
+    QFETCH(QString, typedName);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    MainWindow window;
+    window.show();
+
+    const QString fileName = typedName + QStringLiteral(".ppj");
+    const QString path = directory.filePath(fileName);
+    ProjectStore store;
+    QVERIFY(store.save(path, window.document(), SaveMode::Normal));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage", Qt::DirectConnection));
+
+    const auto saveWithAnswer = [&](QMessageBox::StandardButton answer) {
+        QTimer dialogTimer;
+        QTimer deadline;
+        bool enteredFileName = false;
+        bool sawExpectedPrompt = false;
+        connect(&dialogTimer, &QTimer::timeout, &window, [&] {
+            auto *modal = QApplication::activeModalWidget();
+            if (auto *prompt = qobject_cast<QMessageBox *>(modal)) {
+                auto *no = prompt->button(QMessageBox::No);
+                sawExpectedPrompt =
+                    no && prompt->defaultButton() == no && prompt->text().contains(fileName);
+                if (auto *button = prompt->button(answer))
+                    button->click();
+                else
+                    prompt->reject();
+                return;
+            }
+
+            auto *dialog = qobject_cast<QFileDialog *>(modal);
+            if (!dialog || enteredFileName)
+                return;
+            enteredFileName = true;
+            dialog->setDirectory(directory.path());
+            auto *nameField = dialog->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
+            auto *buttons = dialog->findChild<QDialogButtonBox *>();
+            auto *saveButton = buttons ? buttons->button(QDialogButtonBox::Save) : nullptr;
+            if (!nameField || !saveButton) {
+                dialog->reject();
+                return;
+            }
+            nameField->setText(typedName);
+            QMetaObject::invokeMethod(saveButton, "click", Qt::QueuedConnection);
+        });
+        connect(&deadline, &QTimer::timeout, &window, [] {
+            if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget()))
+                dialog->reject();
+        });
+        dialogTimer.start(10);
+        deadline.start(5000);
+        QMetaObject::invokeMethod(&window, "saveProjectAs", Qt::DirectConnection);
+        return sawExpectedPrompt;
+    };
+
+    QVERIFY(saveWithAnswer(QMessageBox::No));
+    const auto kept = store.load(path);
+    QVERIFY(kept);
+    QCOMPARE(kept.value().document.pages.size(), 1);
+    QCOMPARE(window.windowTitle(), QStringLiteral("Untitled *"));
+
+    QVERIFY(saveWithAnswer(QMessageBox::Yes));
+    const auto replaced = store.load(path);
+    QVERIFY(replaced);
+    QCOMPARE(replaced.value().document.pages.size(), 2);
+    QCOMPARE(window.windowTitle(), typedName);
 }
 
 void TestDailyFlow::ctrlPTriggersPrint()

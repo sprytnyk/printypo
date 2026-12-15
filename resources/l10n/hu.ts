@@ -413,6 +413,10 @@
             <translation>Nincs mit elmenteni.</translation>
         </message>
         <message>
+            <source>Replace &quot;%1&quot;?</source>
+            <translation>Lecseréli a(z) „%1” fájlt?</translation>
+        </message>
+        <message>
             <source>Save project</source>
             <translation>Projekt mentése</translation>
         </message>

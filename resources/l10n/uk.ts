@@ -417,6 +417,10 @@
         <translation>Немає чого зберігати.</translation>
     </message>
     <message>
+        <source>Replace &quot;%1&quot;?</source>
+        <translation>Замінити «%1»?</translation>
+    </message>
+    <message>
         <source>Save project</source>
         <translation>Зберегти проєкт</translation>
     </message>

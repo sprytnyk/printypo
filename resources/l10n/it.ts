@@ -415,6 +415,10 @@
         <translation>Non c&apos;è niente da salvare.</translation>
     </message>
     <message>
+        <source>Replace &quot;%1&quot;?</source>
+        <translation>Sostituire «%1»?</translation>
+    </message>
+    <message>
         <source>Save project</source>
         <translation>Salva progetto</translation>
     </message>

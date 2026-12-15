@@ -415,6 +415,10 @@
         <translation>सहेजने के लिए कुछ नहीं है।</translation>
     </message>
     <message>
+        <source>Replace &quot;%1&quot;?</source>
+        <translation>क्या “%1” को बदलना है?</translation>
+    </message>
+    <message>
         <source>Save project</source>
         <translation>प्रोजेक्ट सहेजें</translation>
     </message>

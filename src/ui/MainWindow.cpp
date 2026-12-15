@@ -7363,8 +7363,22 @@ void MainWindow::saveProjectAs()
         QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
     if (path.isEmpty())
         return;
-    if (!path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive))
+    const bool needsExtension = !path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive);
+    if (needsExtension)
         path += QStringLiteral(".ppj");
+
+    // The dialog checks for an existing file before we add .ppj.
+    const QFileInfo target(path);
+    if (needsExtension && target.isFile()) {
+        const QString question =
+            QCoreApplication::translate("Printypo", "Replace \"%1\"?").arg(target.fileName());
+        QMessageBox prompt(QMessageBox::NoIcon, title, question, QMessageBox::Yes | QMessageBox::No,
+                           this);
+        prompt.setTextFormat(Qt::PlainText);
+        prompt.setDefaultButton(QMessageBox::No);
+        if (prompt.exec() != QMessageBox::Yes)
+            return;
+    }
     saveProjectTo(path);
 }
 

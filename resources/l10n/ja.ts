@@ -413,6 +413,10 @@
         <translation>保存するものがありません。</translation>
     </message>
     <message>
+        <source>Replace &quot;%1&quot;?</source>
+        <translation>「%1」を置き換えますか？</translation>
+    </message>
+    <message>
         <source>Save project</source>
         <translation>プロジェクトを保存</translation>
     </message>
