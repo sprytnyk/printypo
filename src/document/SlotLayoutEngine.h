@@ -4,6 +4,7 @@
 #include "Result.h"
 
 #include <QList>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -135,6 +136,7 @@ Result<Page> addSlot(Page page, const QString &afterSlotId = QString());
 /// Removes a slot and the frame assigned to it. Removing the last slot dissolves
 /// the layout: the page keeps its (now free) frames and loses the style.
 Result<Page> removeSlot(Page page, const QString &slotId);
+Result<Page> removeSlots(Page page, const QSet<QString> &slotIds);
 
 /// The repair point: sanitises the style, slot ids and unit rectangles, drops
 /// duplicate slots, then clears dangling and duplicate frame assignments. It

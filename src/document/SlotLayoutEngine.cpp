@@ -691,20 +691,16 @@ Result<Page> addSlot(Page page, const QString &afterSlotId)
 
 Result<Page> removeSlot(Page page, const QString &slotId)
 {
-    const int index = SlotGeometry::slotIndexOf(page, slotId);
-    if (index < 0)
-        return slotMissing();
+    return removeSlots(std::move(page), {slotId});
+}
 
-    page.slotList.removeAt(index);
-    // The photograph goes with its cell: a photo landing as a free frame on top
-    // of a layout is worse than losing it to one undo.
-    for (int i = page.frames.size() - 1; i >= 0; --i) {
-        if (page.frames.at(i).slotId == slotId)
-            page.frames.removeAt(i);
-    }
-    // Even the last slot goes through the repair point: another frame may still
-    // name the slot that has just disappeared, and a style without slots is
-    // dropped here exactly as the loader would drop it.
+Result<Page> removeSlots(Page page, const QSet<QString> &slotIds)
+{
+    const qsizetype removed =
+        page.slotList.removeIf([&slotIds](const Slot &slot) { return slotIds.contains(slot.id); });
+    if (removed != slotIds.size())
+        return slotMissing();
+    page.frames.removeIf([&slotIds](const Frame &frame) { return slotIds.contains(frame.slotId); });
     return finish(std::move(page), nullptr);
 }
 

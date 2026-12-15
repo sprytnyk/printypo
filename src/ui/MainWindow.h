@@ -138,14 +138,15 @@ public:
     double viewZoom() const { return m_viewZoom; }
     void setSelectedFrame(const QString &frameId);
     QString selectedFrame() const { return m_selectedId; }
-    /// Which slot the selection sits in. A selected photo inside a layout also
-    /// selects its cell, so the inspector can talk about the cell even before
-    /// the layout panel exists. An empty id means no cell is selected.
+    /// The cell selected for editing, including the cell of a selected photo.
     void setSelectedSlot(const QString &slotId);
     QString selectedSlot() const { return m_selectedSlotId; }
+    /// The cells selected for removal with Ctrl+click or Select All.
+    const QSet<QString> &selectedCells() const { return m_selectedCellIds; }
     void setSelectedText(const QString &textId);
     QString selectedText() const { return m_selectedTextId; }
     bool allSelected() const { return m_allSelected; }
+    void clearSelection();
     /// The page-wide hint line, empty when the page has content. A test hook:
     QString emptyHint() const { return m_emptyHint; }
     /// The short instruction the canvas shows while crop mode is on. It names
@@ -217,17 +218,20 @@ public:
 
     std::function<void(const QString &)> onSelectionChanged;
     std::function<void(const QString &)> onSlotSelectionChanged;
+    std::function<void()> onCellSelectionChanged;
     std::function<void()> onTextSelectionChanged;
     std::function<void()> onTextEditRequested;
     std::function<void(const TextItem &)> onTextMoved;
     std::function<void(const Frame &)> onFrameCommitted;
     std::function<void()> onDeleteRequested;
     std::function<void()> onCropModeExited;
-    /// Files from the file manager (second argument: the slot under the cursor,
-    /// empty for the page background) and one frame dragged out of the library
+    /// File paths dropped on the canvas and their destination cell (if any).
+    std::function<void(const QStringList &, const QString &)> onFilesDroppedAt;
+    /// The copied frame and its offset from the centre of its source cell.
+    std::function<void(Frame, const QPointF &)> onPhotoPasted;
+    /// One frame dragged out of the library
     /// (frame id, slot id or empty when dropped outside every slot, and the drop
     /// point in page millimetres so a layout-free page can place it there).
-    std::function<void(const QStringList &, const QString &)> onFilesDroppedAt;
     std::function<void(const QString &, const QString &, const QPointF &)> onFrameDroppedAt;
     /// An unused library entry dragged back onto the page: the source, the cell
     /// under the cursor (empty outside every cell) and the drop point in page
@@ -319,7 +323,11 @@ private:
     /// Recomputes the base accessible description: the clipped-photo warning
     /// when the selected frame is partly outside its cell.
     void updateAccessibleDescription();
-    void clearSelection();
+    void setCellSelection(QSet<QString> cellIds);
+    void toggleCellSelection(const QString &slotId);
+    void selectAllOnCanvas();
+    void copySelectedPhoto() const;
+    void pasteCopiedPhoto();
     /// Recomputes the drag cue for the cell under the pointer and updates the
     /// accessible description with it, restoring the base text afterwards.
     void updateDropCue();
@@ -354,6 +362,7 @@ private:
     QString m_selectedId;
     QString m_selectedTextId;
     QString m_selectedSlotId;
+    QSet<QString> m_selectedCellIds;
     QString m_dropSlotId;
     QString m_dropCue;
     QString m_accessibleBase;
@@ -587,6 +596,7 @@ private:
     /// on a laid-out page). One edit, one undo.
     void addFilesAt(const QStringList &paths, const QString &slotId);
     void placeSources(const QList<PhotoSource> &sources, const QString &slotId);
+    void pastePhoto(Frame frame, const QPointF &sourceCellOffset);
     /// One photo dragged out of the library: move or swap into a slot, detach to
     /// a free frame outside the layout, or place it on a layout-free page at the
     /// drop point.
@@ -644,7 +654,7 @@ private:
     /// a manual tab choice survives until that context changes, so a slider never
     /// flips the panel under the pointer. Tabs without content are disabled, Page
     /// never is.
-    void updateInspectorTabs(const QString &frameId, const QString &slotId, bool emptySection);
+    void updateInspectorTabs(const QString &frameId, const QString &slotId, bool cellsSelected);
     /// Switches the inspector tab programmatically. A user switch goes through
     /// QTabWidget itself, which is what records the manual choice.
     void setInspectorTab(int index);
@@ -792,6 +802,7 @@ private:
     QWidget *m_pageSummaryPanel = nullptr;
     /// The Cell tab's section facts: size in millimetres, position, occupancy and
     /// clipping state of the selected cell.
+    QWidget *m_slotDetails = nullptr;
     QLabel *m_slotSizeValue = nullptr;
     QLabel *m_slotPositionValue = nullptr;
     QLabel *m_slotStateValue = nullptr;

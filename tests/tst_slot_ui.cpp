@@ -11,6 +11,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
 #include <QDir>
 #include <QDoubleSpinBox>
@@ -611,6 +612,10 @@ private slots:
     void removeFromLibraryIsOneUndo();
     void deleteInLibraryRemovesTheFocusedTile();
     void canvasSelectAllDeletesPhotosAndText();
+    void canvasSelectsAndDeletesCells();
+    void canvasCopiesAndPastesPhoto_data();
+    void canvasCopiesAndPastesPhoto();
+    void canvasSelectionStaysOnItsPage();
     void librarySelectAllDeletesPhotos();
     void librarySelectAllAndDoubleClickPlacePhotos();
     void repeatedImportsKeepIndependentPhotos_data();
@@ -2690,12 +2695,13 @@ void TestSlotUi::canvasSelectAllDeletesPhotosAndText()
     const QString first = makePhoto(dir.path(), QStringLiteral("first.png"), Qt::red);
     const QString second = makePhoto(dir.path(), QStringLiteral("second.png"), Qt::green);
     const QString spare = makePhoto(dir.path(), QStringLiteral("spare.png"), Qt::blue);
-    DocumentSnapshot project = documentWithUnused({first, second}, {spare}, 4);
+    DocumentSnapshot project = documentWithFreeFrames({first, second});
+    project.pages[0].unusedPhotos.append({spare, fileSha256(spare)});
     TextItem caption;
     caption.id = QStringLiteral("caption");
     caption.text = QStringLiteral("A caption");
     project.pages[0].texts.append(caption);
-    project.pages.append(documentWithFreeFrames({spare}).pages.first());
+    project.pages.append(documentWithLayout({spare}, 1).pages.first());
 
     MainWindow window;
     window.show();
@@ -2725,6 +2731,218 @@ void TestSlotUi::canvasSelectAllDeletesPhotosAndText()
     QVERIFY(libraryItemForPath(window, spare));
     window.undoStackForTest()->undo();
     QCOMPARE(window.document(), before);
+}
+
+void TestSlotUi::canvasSelectsAndDeletesCells()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("grid.png"), Qt::red);
+    DocumentSnapshot project = documentWithLayout({photo}, 4);
+    TextItem caption;
+    caption.id = QStringLiteral("caption");
+    caption.text = QStringLiteral("A caption");
+    project.pages[0].texts.append(caption);
+    project.pages.append(documentWithFreeFrames({photo}).pages.first());
+
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY(loadDocument(window, dir, project, QStringLiteral("cell-selection.ppj")));
+    auto *view = window.findChild<PageView *>();
+    auto *remove = window.findChild<QPushButton *>(QStringLiteral("slotRemoveButton"));
+    QVERIFY(view);
+    QVERIFY(remove);
+    const DocumentSnapshot before = window.document();
+    const Page &original = before.pages.first();
+    const auto clickCell = [&](int index, Qt::KeyboardModifiers modifiers) {
+        QTest::mouseClick(view, Qt::LeftButton, modifiers,
+                          view->slotRect(original.slotList.at(index).id).center().toPoint());
+    };
+
+    clickCell(0, Qt::NoModifier);
+    clickCell(1, Qt::ControlModifier);
+    clickCell(2, Qt::ControlModifier);
+    clickCell(1, Qt::ControlModifier);
+    QVERIFY(remove->isVisible());
+    QVERIFY(remove->isEnabled());
+    QTest::mouseClick(remove, Qt::LeftButton);
+    Page after = window.document().pages.first();
+    QCOMPARE(after.slotList, (QList<Slot>{original.slotList.at(1), original.slotList.at(3)}));
+    QCOMPARE(after.texts, original.texts);
+    Frame detached = original.frames.first();
+    detached.slotId.clear();
+    detached.autoPlaced = false;
+    QCOMPARE(after.frames, QList<Frame>{detached});
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document(), before);
+
+    view->setFocus();
+    QTest::keyClick(view, Qt::Key_A, Qt::ControlModifier);
+    QTest::keyClick(view, Qt::Key_Escape);
+    QTest::keyClick(view, Qt::Key_Delete);
+    QCOMPARE(window.document(), before);
+
+    QTest::keyClick(view, Qt::Key_A, Qt::ControlModifier);
+    QTest::keyClick(view, Qt::Key_Delete);
+    after = window.document().pages.first();
+    QVERIFY(!after.hasLayout());
+    QCOMPARE(after.frames, QList<Frame>{detached});
+    QCOMPARE(after.texts, original.texts);
+    QCOMPARE(window.document().pages.at(1), before.pages.at(1));
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document(), before);
+}
+
+void TestSlotUi::canvasCopiesAndPastesPhoto_data()
+{
+    QTest::addColumn<bool>("hasLayout");
+    QTest::addColumn<bool>("replacePhoto");
+    QTest::newRow("empty-cell") << true << false;
+    QTest::newRow("filled-cell") << true << true;
+    QTest::newRow("free-page") << false << false;
+}
+
+void TestSlotUi::canvasCopiesAndPastesPhoto()
+{
+    QFETCH(bool, hasLayout);
+    QFETCH(bool, replacePhoto);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("copy.png"), Qt::red);
+    QStringList photos{photo};
+    if (replacePhoto)
+        photos.append(makePhoto(dir.path(), QStringLiteral("replace.png"), Qt::green));
+    DocumentSnapshot project =
+        hasLayout ? documentWithLayout(photos, 2) : documentWithFreeFrames(photos);
+    Page &page = project.pages.first();
+    Frame &edited = page.frames.first();
+    edited.autoPlaced = !hasLayout;
+    edited.cx += 4.0;
+    edited.cy -= 3.0;
+    edited.angleDeg = 13.0;
+    edited.imageRotationDeg = 20.0;
+    edited.fit = FitMode::Full;
+    edited.cropCenter = QPointF(0.4, 0.6);
+    edited.zoom = 1.8;
+    edited.brightness = 0.2;
+    if (hasLayout)
+        page.slotList.last().unitRect = QRectF(0.60, 0.0, 0.40, 1.0);
+
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY(loadDocument(window, dir, project, QStringLiteral("clipboard.ppj")));
+    auto *view = window.findChild<PageView *>();
+    auto *list = photoListOf(window);
+    QVERIFY(view);
+    QVERIFY(list);
+    const DocumentSnapshot before = window.document();
+    const Page &original = before.pages.first();
+    const Frame &source = original.frames.first();
+    const int originalRows = list->count();
+    QString targetSlotId;
+    QApplication::clipboard()->clear();
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                      pageToWidget(*view, QPointF(source.cx, source.cy)).toPoint());
+    QCOMPARE(view->selectedFrame(), source.id);
+    QTest::keyClick(view, Qt::Key_C, Qt::ControlModifier);
+    QCOMPARE(window.document(), before);
+    if (hasLayout) {
+        targetSlotId = original.slotList.at(1).id;
+        QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                          view->slotRect(targetSlotId).center().toPoint());
+        QCOMPARE(view->selectedSlot(), targetSlotId);
+    }
+    QTest::keyClick(view, Qt::Key_V, Qt::ControlModifier);
+
+    const DocumentSnapshot pasted = window.document();
+    const Page &after = pasted.pages.first();
+    QCOMPARE(after.frames.size(), 2);
+    QCOMPARE(after.slotList, original.slotList);
+    const Frame *unchanged = findFrame(pasted, source.id);
+    QVERIFY(unchanged);
+    QCOMPARE(*unchanged, source);
+    const Frame *copy = findFrame(pasted, view->selectedFrame());
+    QVERIFY(copy);
+    QVERIFY(copy->id != source.id);
+    Frame expected = source;
+    expected.id = copy->id;
+    expected.slotId = targetSlotId;
+    if (hasLayout) {
+        const QRectF sourceCell = SlotGeometry::slotCellMm(original, original.slotList.first());
+        const QRectF targetCell = SlotGeometry::slotCellMm(original, original.slotList.last());
+        const QPointF offset = QPointF(source.cx, source.cy) - sourceCell.center();
+        const QPointF centre = targetCell.center() + offset;
+        expected.cx = centre.x();
+        expected.cy = centre.y();
+    } else {
+        expected.cx += 6.0;
+        expected.cy += 6.0;
+    }
+    QCOMPARE(*copy, expected);
+    QCOMPARE(list->count(), originalRows + 1);
+    QVERIFY(list->currentItem());
+    QCOMPARE(list->currentItem()->data(FrameIdRole).toString(), copy->id);
+    if (replacePhoto)
+        QCOMPARE(after.unusedPhotos.size(), 1);
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document(), before);
+    QCOMPARE(list->count(), originalRows);
+    QApplication::clipboard()->clear();
+    if (!hasLayout) {
+        const QPoint centre = pageToWidget(*view, QPointF(source.cx, source.cy)).toPoint();
+        QTest::mouseDClick(view, Qt::LeftButton, Qt::ControlModifier, centre);
+        QVERIFY(view->cropMode());
+    }
+}
+
+void TestSlotUi::canvasSelectionStaysOnItsPage()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("source.png"), Qt::red);
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 2),
+                         QStringLiteral("duplicate-selection.ppj")));
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+    const DocumentSnapshot before = window.document();
+    const Page &original = before.pages.first();
+
+    QApplication::clipboard()->clear();
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                      view->slotRect(original.slotList.first().id).center().toPoint());
+    QTest::keyClick(view, Qt::Key_C, Qt::ControlModifier);
+    QTest::keyClick(view, Qt::Key_A, Qt::ControlModifier);
+    QCOMPARE(view->selectedCells().size(), original.slotList.size());
+    QVERIFY(QMetaObject::invokeMethod(&window, "duplicatePage", Qt::DirectConnection));
+    const DocumentSnapshot duplicated = window.document();
+    QCOMPARE(duplicated.currentPage, 1);
+    QCOMPARE(duplicated.pages.at(1).slotList, original.slotList);
+
+    view->setFocus();
+    QTest::keyClick(view, Qt::Key_Delete);
+    QCOMPARE(window.document(), duplicated);
+
+    const QString target = original.slotList.at(1).id;
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                      view->slotRect(target).center().toPoint());
+    QTest::keyClick(view, Qt::Key_V, Qt::ControlModifier);
+    const DocumentSnapshot pasted = window.document();
+    QCOMPARE(pasted.pages.first(), original);
+    const Frame *copy = frameInSlot(pasted.pages.at(1), target);
+    QVERIFY(copy);
+    QCOMPARE(copy->sourceSha256, original.frames.first().sourceSha256);
+
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document(), duplicated);
+    window.undoStackForTest()->undo();
+    QTest::keyClick(view, Qt::Key_Delete);
+    QCOMPARE(window.document(), before);
+    QApplication::clipboard()->clear();
 }
 
 void TestSlotUi::librarySelectAllDeletesPhotos()
@@ -2914,7 +3132,7 @@ void TestSlotUi::fullLibraryRefusesRemoval()
     const QString photo =
         makePhoto(dir.path(), QStringLiteral("full-used.png"), QColor(120, 80, 40));
     const QString second = makePhoto(dir.path(), QStringLiteral("full-second.png"), Qt::green);
-    DocumentSnapshot document = documentWithLayout({photo, second}, 4);
+    DocumentSnapshot document = documentWithFreeFrames({photo, second});
     QVERIFY(!document.pages.isEmpty());
     // Fill the library to its cap with paths inside the project directory whose
     // files are absent. Those entries are kept (the missing-file rule), and the
@@ -2946,16 +3164,15 @@ void TestSlotUi::fullLibraryRefusesRemoval()
                  .toString()
                  .contains(QStringLiteral("cannot find")),
              qPrintable(missingItem->data(Qt::AccessibleTextRole).toString()));
-    const QString slotId = page.slotList.at(0).id;
+    const Frame &firstFrame = page.frames.first();
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
-                      view->slotRect(slotId).center().toPoint());
+                      pageToWidget(*view, QPointF(firstFrame.cx, firstFrame.cy)).toPoint());
     QTest::keyClick(view, Qt::Key_Delete);
     QTest::qWait(60);
 
     // The removal is refused: the photo stays on the page and the status bar
     // says why, instead of the library dropping it silently.
-    QVERIFY2(frameInSlot(window.document().pages.first(), slotId),
-             "a full library took the photo off the page");
+    QCOMPARE(window.document().pages.first().frames, page.frames);
     QCOMPARE(window.document().pages.first().unusedPhotos.size(), kMaxUnusedPhotos);
     QVERIFY2(window.statusBar()->currentMessage().contains(QStringLiteral("library is full")),
              qPrintable(window.statusBar()->currentMessage()));

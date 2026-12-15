@@ -84,6 +84,7 @@
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 #include <QtConcurrent>
@@ -129,6 +130,19 @@ constexpr double kRasterMinFactor = 0.98;
 constexpr double kRasterMaxFactor = 2.0;
 
 double wheelZoomFactor(int angleDelta) { return std::pow(1.0015, angleDelta); }
+
+class CopiedPhoto final : public QMimeData
+{
+public:
+    CopiedPhoto(const Frame &photo, const QPointF &offset) : frame(photo), sourceCellOffset(offset)
+    {
+        // The format advertises the copy. The frame stays in this object.
+        setData(QStringLiteral("application/x-printypo-copied-photo"), QByteArrayLiteral("1"));
+    }
+
+    const Frame frame;
+    const QPointF sourceCellOffset;
+};
 
 /// Draws a ring that stays visible on white paper and on a dark or busy
 /// background: a light underlay and the coloured line on top. The underlay is
@@ -778,6 +792,8 @@ void PageView::setDocument(const DocumentSnapshot &document)
         if (!m_selectedSlotId.isEmpty() &&
             (!page || !SlotGeometry::slotById(*page, m_selectedSlotId)))
             m_selectedSlotId.clear();
+        m_selectedCellIds.removeIf(
+            [page](const QString &id) { return !page || !SlotGeometry::slotById(*page, id); });
         if (!selectedTextPtr())
             setSelectedText(QString());
         if (const Frame *frame = selectedFramePtr()) {
@@ -813,6 +829,7 @@ void PageView::setDocument(const DocumentSnapshot &document)
         m_composed = QImage();
         m_composedPageMm = QSizeF();
         m_allSelected = false;
+        m_selectedCellIds.clear();
     }
     if (page && page->frames.isEmpty() && page->texts.isEmpty())
         m_allSelected = false;
@@ -1203,8 +1220,10 @@ void PageView::setSelectedText(const QString &textId)
 {
     if (m_selectedTextId == textId)
         return;
-    if (!textId.isEmpty())
+    if (!textId.isEmpty()) {
         m_allSelected = false;
+        setCellSelection({});
+    }
     m_selectedTextId = textId;
     if (onTextSelectionChanged)
         onTextSelectionChanged();
@@ -1236,6 +1255,7 @@ void PageView::setSelectedFrame(const QString &frameId)
 {
     if (!frameId.isEmpty()) {
         m_allSelected = false;
+        setCellSelection({});
         setSelectedText(QString());
     }
     if (m_selectedId == frameId)
@@ -1251,6 +1271,7 @@ void PageView::setSelectedSlot(const QString &slotId)
 {
     if (!slotId.isEmpty()) {
         m_allSelected = false;
+        setCellSelection({});
         setSelectedText(QString());
     }
     if (m_selectedSlotId == slotId)
@@ -1258,6 +1279,50 @@ void PageView::setSelectedSlot(const QString &slotId)
     m_selectedSlotId = slotId;
     updateAccessibleDescription();
     update();
+}
+
+void PageView::setCellSelection(QSet<QString> cellIds)
+{
+    if (cellIds == m_selectedCellIds)
+        return;
+    m_selectedCellIds = std::move(cellIds);
+    if (onCellSelectionChanged)
+        onCellSelectionChanged();
+    update();
+}
+
+void PageView::toggleCellSelection(const QString &slotId)
+{
+    QSet<QString> cellIds = m_selectedCellIds;
+    if (cellIds.isEmpty()) {
+        if (!m_selectedSlotId.isEmpty())
+            cellIds.insert(m_selectedSlotId);
+        clearSelection();
+    }
+    if (!cellIds.remove(slotId))
+        cellIds.insert(slotId);
+    setCellSelection(std::move(cellIds));
+}
+
+void PageView::selectAllOnCanvas()
+{
+    flushWheelZoom();
+    const Page *page = currentPage();
+    if (page && page->hasLayout()) {
+        QSet<QString> cellIds;
+        for (const Slot &slot : page->slotList)
+            cellIds.insert(slot.id);
+        if (m_selectedCellIds.isEmpty())
+            clearSelection();
+        setCellSelection(std::move(cellIds));
+        return;
+    }
+
+    clearSelection();
+    if (page && (!page->frames.isEmpty() || !page->texts.isEmpty())) {
+        m_allSelected = true;
+        update();
+    }
 }
 
 const Page *PageView::currentPage() const
@@ -1572,6 +1637,7 @@ void PageView::flushWheelZoom()
 void PageView::clearSelection()
 {
     setSelectedText(QString());
+    setCellSelection({});
     if (m_allSelected) {
         m_allSelected = false;
         update();
@@ -1581,6 +1647,11 @@ void PageView::clearSelection()
         return;
     m_selectedId.clear();
     m_selectedSlotId.clear();
+    if (m_cropMode) {
+        m_cropMode = false;
+        if (onCropModeExited)
+            onCropModeExited();
+    }
     updateAccessibleDescription();
     update();
     if (onSelectionChanged)
@@ -1970,7 +2041,7 @@ void PageView::paintSlotOverlays(QPainter &painter, const Page &page) const
             continue;
         const SlotState state = slotStateFor(slot);
         const bool hovered = m_dropSlotId == slot.id;
-        const bool selected = m_selectedSlotId == slot.id;
+        const bool selected = m_selectedSlotId == slot.id || m_selectedCellIds.contains(slot.id);
         // In crop mode the cropped cell's boundary is the green crop line. Its
         // own section ring would alternate with the dashes, blue/grey showing
         // through the gaps, so the crop line is the only boundary there.
@@ -2156,6 +2227,14 @@ void PageView::mousePressEvent(QMouseEvent *event)
     // A new gesture ends a nudge and a wheel burst: their pending commits land
     // first, so the undo stack keeps one step per gesture.
     flushWheelZoom();
+    if (event->modifiers().testFlag(Qt::ControlModifier)) {
+        const QString slotId = slotAtWidget(event->position());
+        if (!slotId.isEmpty()) {
+            toggleCellSelection(slotId);
+            event->accept();
+            return;
+        }
+    }
     const QPointF pagePoint = widgetToPage(event->position());
 
     if (m_cropMode) {
@@ -2240,13 +2319,7 @@ void PageView::mousePressEvent(QMouseEvent *event)
             beginDrag(DragKind::Move, -1, pagePoint, frame);
         } else {
             m_selectedId.clear();
-            m_selectedSlotId = slot.id;
-            setSelectedFrame(QString());
             setSelectedSlot(slot.id);
-            update();
-            if (onSelectionChanged)
-                onSelectionChanged(QString());
-
             if (onSlotSelectionChanged)
                 onSlotSelectionChanged(slot.id);
         }
@@ -2391,18 +2464,50 @@ void PageView::wheelEvent(QWheelEvent *event)
     event->accept();
 }
 
+void PageView::copySelectedPhoto() const
+{
+    const Page *page = currentPage();
+    const Frame *frame = selectedFramePtr();
+    if (!page || !frame || frame->sourcePath.isEmpty())
+        return;
+
+    QPointF sourceCellOffset;
+    if (const Slot *sourceCell = SlotGeometry::slotById(*page, frame->slotId)) {
+        const QPointF cellCentre = SlotGeometry::slotCellMm(*page, *sourceCell).center();
+        sourceCellOffset = QPointF(frame->cx, frame->cy) - cellCentre;
+    }
+    QApplication::clipboard()->setMimeData(new CopiedPhoto(*frame, sourceCellOffset));
+}
+
+void PageView::pasteCopiedPhoto()
+{
+    if (!onPhotoPasted || !m_selectedCellIds.isEmpty())
+        return;
+    const auto *copied = dynamic_cast<const CopiedPhoto *>(QApplication::clipboard()->mimeData());
+    if (!copied)
+        return;
+
+    Frame frame = copied->frame;
+    const QPointF sourceCellOffset = copied->sourceCellOffset;
+    flushWheelZoom();
+    onPhotoPasted(std::move(frame), sourceCellOffset);
+}
+
 void PageView::keyPressEvent(QKeyEvent *event)
 {
     if (event->matches(QKeySequence::SelectAll)) {
-        flushWheelZoom();
-        clearSelection();
-        const Page *page = currentPage();
-        if (page && (!page->frames.isEmpty() || !page->texts.isEmpty())) {
-            m_cropMode = false;
-            m_allSelected = true;
-            update();
-        }
+        selectAllOnCanvas();
         event->accept();
+        return;
+    }
+    if (event->matches(QKeySequence::Copy)) {
+        copySelectedPhoto();
+        event->accept();
+        return;
+    }
+    if (event->matches(QKeySequence::Paste)) {
+        event->accept();
+        pasteCopiedPhoto();
         return;
     }
 
@@ -2495,6 +2600,11 @@ void PageView::mouseDoubleClickEvent(QMouseEvent *event)
 {
     if (event->button() != Qt::LeftButton) {
         QWidget::mouseDoubleClickEvent(event);
+        return;
+    }
+    if (event->modifiers().testFlag(Qt::ControlModifier) &&
+        !slotAtWidget(event->position()).isEmpty()) {
+        mousePressEvent(event);
         return;
     }
     if (m_cropMode) {
@@ -3231,23 +3341,27 @@ void MainWindow::buildUi()
     // the section's facts, the action that fills this exact cell, and the action
     // that removes it. No layout numbers, no photo controls, no page tools and no
     // drop hint, because a panel is not a drop target.
+    m_slotDetails = new QWidget(slotTab);
+    auto *detailsLayout = new QVBoxLayout(m_slotDetails);
+    detailsLayout->setContentsMargins(0, 0, 0, 0);
+    slotLayout->addWidget(m_slotDetails);
     auto *slotExplanation =
         new QLabel(QCoreApplication::translate(
                        "Printypo", "An empty section is a cut-out on the page; a photo goes here."),
-                   slotTab);
+                   m_slotDetails);
     slotExplanation->setObjectName(QStringLiteral("slotExplanation"));
     slotExplanation->setWordWrap(true);
     markSecondaryText(slotExplanation);
-    slotLayout->addWidget(slotExplanation);
+    detailsLayout->addWidget(slotExplanation);
 
     auto *facts = new QGridLayout;
     facts->setContentsMargins(0, 4, 0, 6);
     facts->setHorizontalSpacing(10);
     facts->setVerticalSpacing(4);
-    const auto addFact = [slotTab, facts](const QString &labelText, const QString &valueName) {
-        auto *label = new QLabel(labelText, slotTab);
+    const auto addFact = [this, facts](const QString &labelText, const QString &valueName) {
+        auto *label = new QLabel(labelText, m_slotDetails);
         markSecondaryText(label);
-        auto *value = new QLabel(slotTab);
+        auto *value = new QLabel(m_slotDetails);
         value->setObjectName(valueName);
         value->setWordWrap(true);
         const int row = facts->rowCount();
@@ -3263,20 +3377,20 @@ void MainWindow::buildUi()
                                QStringLiteral("slotStateValue"));
     m_slotClipValue = addFact(QCoreApplication::translate("Printypo", "Clipping"),
                               QStringLiteral("slotClipValue"));
-    slotLayout->addLayout(facts);
+    detailsLayout->addLayout(facts);
 
     // "Add photo" fills this cell, not the first empty one: the panel is
     // talking about this section, so the file must land here.
     m_slotFillButton =
-        new QPushButton(QCoreApplication::translate("Printypo", "Insert photo"), slotTab);
+        new QPushButton(QCoreApplication::translate("Printypo", "Insert photo"), m_slotDetails);
     m_slotFillButton->setObjectName(QStringLiteral("slotAddPhotosButton"));
-    slotLayout->addWidget(m_slotFillButton);
+    detailsLayout->addWidget(m_slotFillButton);
     connect(m_slotFillButton, &QPushButton::clicked, this, &MainWindow::addPhotosToSelectedSlot);
 
     m_splitSlotButton =
-        new QPushButton(QCoreApplication::translate("Printypo", "Split cell"), slotTab);
+        new QPushButton(QCoreApplication::translate("Printypo", "Split cell"), m_slotDetails);
     m_splitSlotButton->setObjectName(QStringLiteral("splitSlotButton"));
-    slotLayout->addWidget(m_splitSlotButton);
+    detailsLayout->addWidget(m_splitSlotButton);
     connect(m_splitSlotButton, &QPushButton::clicked, this,
             [this] { insertLayoutCell(m_selectedSlotId); });
 
@@ -3541,6 +3655,9 @@ void MainWindow::buildUi()
     m_pageView->onFilesDroppedAt = [this](const QStringList &paths, const QString &slotId) {
         addFilesAt(paths, slotId);
     };
+    m_pageView->onPhotoPasted = [this](Frame frame, const QPointF &sourceCellOffset) {
+        pastePhoto(std::move(frame), sourceCellOffset);
+    };
     m_pageView->onFrameDroppedAt = [this](const QString &frameId, const QString &slotId,
                                           const QPointF &pagePoint) {
         dropFrameAt(frameId, slotId, pagePoint);
@@ -3554,6 +3671,7 @@ void MainWindow::buildUi()
         selectFrame(frameId, false);
     };
     m_pageView->onSlotSelectionChanged = [this](const QString &slotId) { selectSlot(slotId); };
+    m_pageView->onCellSelectionChanged = [this] { syncFrameControls(); };
     m_pageView->onTextSelectionChanged = [this] { syncTextActions(); };
     m_pageView->onTextEditRequested = [this] { editSelectedText(); };
     m_pageView->onTextMoved = [this](const TextItem &item) { moveSelectedText(item); };
@@ -3896,6 +4014,7 @@ void MainWindow::rebuildUi()
     m_layoutPanel = nullptr;
     m_pageSummaryPanel = nullptr;
     m_pageInfo = nullptr;
+    m_slotDetails = nullptr;
     m_slotSizeValue = nullptr;
     m_slotPositionValue = nullptr;
     m_slotStateValue = nullptr;
@@ -4205,6 +4324,55 @@ void MainWindow::addFilesAt(const QStringList &paths, const QString &slotId)
             sources.append({info.absoluteFilePath(), {}});
     }
     placeSources(sources, slotId);
+}
+
+void MainWindow::pastePhoto(Frame frame, const QPointF &sourceCellOffset)
+{
+    const DocumentSnapshot document = m_controller.document();
+    if (document.pages.isEmpty())
+        return;
+
+    Page page = document.pages.at(document.currentPage);
+    const Slot *destinationCell = SlotGeometry::slotById(page, m_selectedSlotId);
+    if (page.hasLayout() && !destinationCell)
+        return;
+
+    frame.id = makeId(QStringLiteral("frame"));
+    if (destinationCell) {
+        const QPointF centre =
+            SlotGeometry::slotCellMm(page, *destinationCell).center() + sourceCellOffset;
+        frame.cx = centre.x();
+        frame.cy = centre.y();
+        frame.slotId = destinationCell->id;
+    } else {
+        constexpr double pasteOffsetMm = 6.0;
+        frame.slotId.clear();
+        frame.cx += pasteOffsetMm;
+        frame.cy += pasteOffsetMm;
+    }
+
+    const auto occupant = destinationCell
+                              ? std::ranges::find(page.frames, frame.slotId, &Frame::slotId)
+                              : page.frames.end();
+    if (occupant == page.frames.end()) {
+        page.frames.append(frame);
+    } else {
+        const Frame replaced = *occupant;
+        *occupant = frame;
+        if (!appendUnusedSource(page, replaced)) {
+            showProblem(QCoreApplication::translate(
+                "Printypo", "The library is full. Remove a photo from the list first."));
+            return;
+        }
+    }
+
+    const auto published =
+        m_controller.publishPage(page, QCoreApplication::translate("Printypo", "Insert photo"));
+    if (!published) {
+        showProblem(published.error().message);
+        return;
+    }
+    selectFrame(frame.id, false);
 }
 
 void MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &slotId)
@@ -5362,23 +5530,27 @@ void MainWindow::syncFrameControls()
     const bool hasSelection = frame != nullptr;
     const Page *currentPage =
         document.pages.isEmpty() ? nullptr : &document.pages.at(document.currentPage);
-    // The selected section: a photo also selects the cell it sits in, so Cell can
-    // describe that cell when the user opens it. `emptySection` is what makes the
-    // tab open by itself; a full cell keeps Photo in front.
+    // A selected photo opens the Photo tab. Its cell details are available in Placement.
     const QString selectedSlotId = (currentPage && !m_selectedSlotId.isEmpty() &&
                                     SlotGeometry::slotById(*currentPage, m_selectedSlotId))
                                        ? m_selectedSlotId
                                        : QString();
-    const bool emptySection = !hasSelection && !selectedSlotId.isEmpty();
+    const bool cellsSelected = !m_pageView->selectedCells().isEmpty();
     if (m_inspectorPanel)
         m_inspectorPanel->setVisible(!document.pages.isEmpty());
-    updateInspectorTabs(hasSelection ? frame->id : QString(), selectedSlotId, emptySection);
+    updateInspectorTabs(hasSelection ? frame->id : QString(), selectedSlotId, cellsSelected);
     if (currentPage)
         syncSlotFacts(*currentPage, selectedSlotId);
+    m_slotDetails->setVisible(!cellsSelected);
     if (m_splitSlotButton)
         m_splitSlotButton->setEnabled(!selectedSlotId.isEmpty());
-    if (m_slotRemoveButton)
-        m_slotRemoveButton->setEnabled(!selectedSlotId.isEmpty());
+    if (m_slotRemoveButton) {
+        m_slotRemoveButton->setEnabled(cellsSelected || !selectedSlotId.isEmpty());
+        const QString label = cellsSelected
+                                  ? QCoreApplication::translate("Printypo", "Remove")
+                                  : QCoreApplication::translate("Printypo", "Delete cell");
+        m_slotRemoveButton->setText(label);
+    }
     const bool inCell = frame && !frame->slotId.isEmpty();
     const bool canPlace = currentPage && frame && !frame->sourcePath.isEmpty();
     m_fitButton->setText(inCell ? QCoreApplication::translate("Printypo", "Fit in cell")
@@ -5530,16 +5702,22 @@ void MainWindow::setInspectorTab(int index)
 }
 
 void MainWindow::updateInspectorTabs(const QString &frameId, const QString &slotId,
-                                     bool emptySection)
+                                     bool cellsSelected)
 {
     if (!m_inspectorTabs)
         return;
 
     const bool hasPhoto = !frameId.isEmpty();
-    const bool hasSection = !slotId.isEmpty();
-    const QString context = hasPhoto     ? QStringLiteral("photo:") + frameId
-                            : hasSection ? QStringLiteral("section:") + slotId
-                                         : QStringLiteral("page");
+    const bool hasSection = cellsSelected || !slotId.isEmpty();
+    QString context = QStringLiteral("page");
+    int defaultTab = 2;
+    if (hasPhoto) {
+        context = QStringLiteral("photo:") + frameId;
+        defaultTab = 0;
+    } else if (hasSection) {
+        context = cellsSelected ? QStringLiteral("cells") : QStringLiteral("section:") + slotId;
+        defaultTab = 1;
+    }
     if (context != m_inspectorContext)
         m_inspectorTabChosen = false;
     m_inspectorContext = context;
@@ -5548,7 +5726,7 @@ void MainWindow::updateInspectorTabs(const QString &frameId, const QString &slot
     m_inspectorTabs->setTabEnabled(0, hasPhoto);
     m_inspectorTabs->setTabEnabled(1, hasSection);
     if (!m_inspectorTabChosen || !m_inspectorTabs->isTabEnabled(previous))
-        setInspectorTab(hasPhoto ? 0 : emptySection ? 1 : 2);
+        setInspectorTab(defaultTab);
 }
 
 QString MainWindow::layoutDisplayName(const Page &page) const
@@ -5770,46 +5948,44 @@ void MainWindow::removeSlotFromPage()
     if (document.pages.isEmpty())
         return;
     Page page = document.pages.at(document.currentPage);
-    const QString slotId = m_selectedSlotId;
-    if (!page.hasLayout() || slotId.isEmpty() || !SlotGeometry::slotById(page, slotId))
+    QSet<QString> cellIds = m_pageView->selectedCells();
+    if (cellIds.isEmpty() && !m_selectedSlotId.isEmpty())
+        cellIds.insert(m_selectedSlotId);
+    if (cellIds.isEmpty())
         return;
 
-    // The photograph is not deleted with its cell. It comes off the layout first
-    // and stays on the page as a free frame, exactly where it was printed, so
-    // removing a cell can never destroy a picture. One edit carries both halves.
+    // The photos become free frames at their existing positions.
     bool detached = false;
-    if (const Frame *occupant = SlotGeometry::frameInSlot(page, slotId)) {
-        for (Frame &frame : page.frames) {
-            if (frame.id != occupant->id)
-                continue;
-            frame.slotId.clear();
-            frame.autoPlaced = false;
-            detached = true;
-            break;
-        }
+    for (Frame &frame : page.frames) {
+        if (!cellIds.contains(frame.slotId))
+            continue;
+        frame.slotId.clear();
+        frame.autoPlaced = false;
+        detached = true;
     }
 
-    auto removed = SlotLayoutEngine::removeSlot(page, slotId);
+    auto removed = SlotLayoutEngine::removeSlots(std::move(page), cellIds);
     if (!removed) {
         showProblem(removed.error().message);
         return;
     }
-    const auto published = m_controller.publishPage(
-        removed.value(), QCoreApplication::translate("Printypo", "Delete cell"));
+    const bool singleCell = cellIds.size() == 1;
+    const QString actionText = singleCell ? QCoreApplication::translate("Printypo", "Delete cell")
+                                          : QCoreApplication::translate("Printypo", "Remove");
+    const auto published = m_controller.publishPage(removed.value(), actionText);
     if (!published) {
         showProblem(published.error().message);
         return;
     }
-    // Say what the page does not show by itself. The neighbours keep their
-    // rectangles, so the space a removed cell leaves stays empty; and the last
-    // cell takes the layout with it, which must not be reported as a gap.
     const bool dissolved = removed.value().slotList.isEmpty();
+    const bool mentionPhoto = detached && singleCell;
     QString message;
     if (dissolved) {
-        message = detached ? QCoreApplication::translate(
-                                 "Printypo", "The layout is gone and the photo stays on the page.")
-                           : QCoreApplication::translate("Printypo", "The layout is gone.");
-    } else if (detached) {
+        message = mentionPhoto
+                      ? QCoreApplication::translate(
+                            "Printypo", "The layout is gone and the photo stays on the page.")
+                      : QCoreApplication::translate("Printypo", "The layout is gone.");
+    } else if (mentionPhoto) {
         message = QCoreApplication::translate(
             "Printypo",
             "The photo stays on the page as a free photo. The other cells stay where they are.");
@@ -5999,6 +6175,10 @@ void MainWindow::deleteSelected()
 
 void MainWindow::deleteCanvasSelection()
 {
+    if (!m_pageView->selectedCells().isEmpty()) {
+        removeSlotFromPage();
+        return;
+    }
     const bool allSelected = m_pageView->allSelected();
     if (!allSelected && !m_pageView->selectedText().isEmpty()) {
         deleteSelectedText();
@@ -7517,8 +7697,7 @@ void MainWindow::openProject()
 void MainWindow::applyLoadedProject(const LoadedProject &loaded, bool recovery)
 {
     m_restoringProject = true;
-    m_selectedId.clear();
-    m_selectedSlotId.clear();
+    m_pageView->clearSelection();
     m_controller.setDocument(loaded.document);
     m_restoringProject = false;
     m_sourceIssues = loaded.issues;
