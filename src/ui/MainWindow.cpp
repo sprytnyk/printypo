@@ -331,11 +331,11 @@ QListWidget::item:selected { background: @selected; color: @text; }
 QListWidget#pageList { background: transparent; color: @secondary; }
 QListWidget#pageList::item { color: @secondary; border-radius: 8px; }
 QListWidget#pageList::item:selected { background: @selected; color: @accent; font-weight: 600; }
-QListWidget#pageList QScrollBar:horizontal { height: 8px; margin: 0; background: @border; border-radius: 4px; }
-QListWidget#pageList QScrollBar::handle:horizontal { min-width: 24px; background: @secondary; border-radius: 4px; }
-QListWidget#pageList QScrollBar::handle:horizontal:hover { background: @accent; }
-QListWidget#pageList QScrollBar::add-line:horizontal, QListWidget#pageList QScrollBar::sub-line:horizontal { width: 0; }
-QListWidget#pageList QScrollBar::add-page:horizontal, QListWidget#pageList QScrollBar::sub-page:horizontal { background: transparent; }
+QWidget#printBar QScrollBar:horizontal { height: 8px; margin: 0; background: @border; border-radius: 4px; }
+QWidget#printBar QScrollBar::handle:horizontal { min-width: 24px; background: @secondary; border-radius: 4px; }
+QWidget#printBar QScrollBar::handle:horizontal:hover { background: @accent; }
+QWidget#printBar QScrollBar::add-line:horizontal, QWidget#printBar QScrollBar::sub-line:horizontal { width: 0; }
+QWidget#printBar QScrollBar::add-page:horizontal, QWidget#printBar QScrollBar::sub-page:horizontal { background: transparent; }
 QSlider::groove:horizontal { height: 4px; background: @border; border-radius: 2px; }
 QSlider::handle:horizontal { width: 16px; height: 16px; margin: -6px 0; border-radius: 8px; background: #ffffff; border: 1px solid @border; }
 QSlider::groove:horizontal:disabled { background: @border; }
@@ -2581,6 +2581,7 @@ void PageView::dropEvent(QDropEvent *event)
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
+    resize(1280, 800);
     buildUi();
     m_previewWatcher = new QFutureWatcher<PreviewResult>(this);
     connect(m_previewWatcher, &QFutureWatcher<PreviewResult>::finished, this,
@@ -2770,8 +2771,6 @@ void MainWindow::addPrintSettings(QToolBar &toolbar)
 
 void MainWindow::buildUi()
 {
-    resize(1280, 800);
-
     auto *toolbar = addToolBar(QCoreApplication::translate("Printypo", "Main"));
     toolbar->setMovable(false);
     toolbar->setToolButtonStyle(Qt::ToolButtonTextOnly);
@@ -2967,7 +2966,6 @@ void MainWindow::buildUi()
         scroll->setAccessibleName(accessibleName);
         scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);
-        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         auto *content = new QWidget(scroll);
         content->setObjectName(contentName);
         auto *layout = new QVBoxLayout(content);
@@ -3649,7 +3647,10 @@ void MainWindow::buildUi()
                                   contentWidth + scrollbarWidth + insets.left() + insets.right());
     }
     inspectorWidth += 24;
-    side->setMinimumWidth(inspectorWidth);
+    // Give translated controls room when it is available. The tab can scroll
+    // horizontally when the window is too narrow for its contents.
+    sideLayout->addSpacerItem(
+        new QSpacerItem(inspectorWidth, 0, QSizePolicy::Preferred, QSizePolicy::Fixed));
     side->setMaximumWidth(std::max(330, inspectorWidth));
 }
 

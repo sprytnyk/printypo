@@ -4,10 +4,32 @@
 #include <QHBoxLayout>
 #include <QListWidget>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSizePolicy>
 
 namespace pp {
+
+namespace {
+
+constexpr int kPageStripHeight = 40;
+
+class PageActionsScrollArea : public QScrollArea
+{
+public:
+    using QScrollArea::QScrollArea;
+
+    QSize sizeHint() const override
+    {
+        QSize size = QScrollArea::sizeHint();
+        // Measure the current buttons after the theme and translations are applied.
+        if (widget())
+            size.setWidth(widget()->sizeHint().width());
+        return size;
+    }
+};
+
+} // namespace
 
 PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
 {
@@ -19,7 +41,7 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
     m_list->setObjectName(QStringLiteral("pageList"));
     m_list->setFlow(QListView::LeftToRight);
     m_list->setWrapping(false);
-    m_list->setFixedHeight(40);
+    m_list->setFixedHeight(kPageStripHeight);
     m_list->setSelectionMode(QAbstractItemView::SingleSelection);
     m_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_list->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -30,14 +52,29 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
             onSelect(row);
     });
 
-    auto makeButton = [this, layout](const QString &text) {
-        auto *button = new QPushButton(text, this);
+    auto *actionsScroll = new PageActionsScrollArea(this);
+    actionsScroll->setObjectName(QStringLiteral("pageActionsScroll"));
+    actionsScroll->setFrameShape(QFrame::NoFrame);
+    actionsScroll->setFixedHeight(kPageStripHeight);
+    actionsScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    actionsScroll->setWidgetResizable(true);
+    auto *actions = new QWidget;
+    auto *actionsLayout = new QHBoxLayout(actions);
+    actionsLayout->setContentsMargins(0, 0, 0, 0);
+    actionsLayout->setSpacing(6);
+    actionsScroll->setWidget(actions);
+    actionsScroll->viewport()->setAutoFillBackground(false);
+    actions->setAutoFillBackground(false);
+    layout->addWidget(actionsScroll);
+
+    const auto makeButton = [actions, actionsLayout](const QString &text) {
+        auto *button = new QPushButton(text, actions);
         button->setMinimumHeight(28);
         // Keep the visible buttons in place as page actions appear or disappear.
         QSizePolicy policy = button->sizePolicy();
         policy.setRetainSizeWhenHidden(true);
         button->setSizePolicy(policy);
-        layout->addWidget(button);
+        actionsLayout->addWidget(button);
         return button;
     };
     auto *addButton = makeButton(QCoreApplication::translate("Printypo", "New page"));

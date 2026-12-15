@@ -414,7 +414,7 @@ void TestI18n::choosingALanguageAppliesImmediately()
         appSettings().remove(QStringLiteral("language"));
     });
     MainWindow window;
-    window.setGeometry(35, 45, 1160, 735);
+    window.setGeometry(35, 45, 750, 735);
     if (maximized)
         window.showMaximized();
     else
@@ -448,6 +448,8 @@ void TestI18n::choosingALanguageAppliesImmediately()
     auto *printButton = window.findChild<QPushButton *>(QStringLiteral("printButton"));
     QVERIFY(printButton);
     QCOMPARE(printButton->text(), QStringLiteral("Drucken"));
+    const QRect printButtonRect(printButton->mapTo(&window, QPoint()), printButton->size());
+    QVERIFY(window.rect().contains(printButtonRect));
     bool helpTranslated = false;
     bool languageTranslated = false;
     for (QAction *action : window.menuBar()->actions()) {
