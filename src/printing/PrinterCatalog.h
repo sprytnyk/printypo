@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 #include <stop_token>
 
@@ -17,6 +18,8 @@ enum class LookupAnswer {
     NoPrinters, ///< a reachable scheduler with nothing configured
     Unavailable ///< the lookup itself failed
 };
+
+enum class PrinterConnection { Connected, MatchingUsbPrinter, NotDetected, Unknown };
 
 /// Takes the count from cupsGetDests() and the status from cupsLastError()
 /// immediately after the lookup. Tests can pass both without a scheduler.
@@ -31,6 +34,12 @@ public:
     /// Read-only discovery through the local CUPS scheduler. Never changes
     /// system configuration and never prints.
     Result<QList<PrinterCapabilities>> refresh(std::stop_token token = {}) const;
+
+    /// Checks for the selected queue's USB printer.
+    static PrinterConnection checkConnection(const QString &queue);
+    static PrinterConnection checkUsbConnection(const QString &deviceUri,
+                                                const QStringList &printerNames,
+                                                const QString &devicesPath);
 
     /// Parse a PPD that was captured earlier (tests, offline reference).
     static Result<PrinterCapabilities> fromPpdText(const QString &queueName, const QByteArray &ppd);

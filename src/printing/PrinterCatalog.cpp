@@ -5,9 +5,13 @@
 
 #include <QCoreApplication>
 #include <QDebug>
+#include <QDir>
 #include <QFile>
+#include <QHostAddress>
 #include <QJsonArray>
+#include <QRegularExpression>
 #include <QScopeGuard>
+#include <QUrlQuery>
 
 #include <algorithm>
 #include <cups/cups.h>
@@ -28,6 +32,69 @@ QString optionValue(cups_dest_t *dest, const char *name)
 {
     const char *value = cupsGetOption(name, dest->num_options, dest->options);
     return value ? QString::fromLocal8Bit(value) : QString();
+}
+
+QByteArray readUsbAttribute(const QDir &device, const QString &name)
+{
+    QFile file(device.filePath(name));
+    return file.open(QIODevice::ReadOnly) ? file.readAll().trimmed() : QByteArray();
+}
+
+struct UsbPrinter {
+    QString manufacturer;
+    QString model;
+    QByteArray serial;
+};
+
+QList<UsbPrinter> usbPrinters(const QDir &devices)
+{
+    QList<UsbPrinter> printers;
+    for (const QString &entry : devices.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        const qsizetype separator = entry.indexOf(QLatin1Char(':'));
+        if (separator < 0)
+            continue;
+
+        // Class 07 is a printer interface. The parent device holds the model and serial number.
+        const QDir interface(devices.filePath(entry));
+        if (readUsbAttribute(interface, QStringLiteral("bInterfaceClass")) != "07")
+            continue;
+        const QDir printer(devices.filePath(entry.left(separator)));
+        printers.append({
+            QString::fromUtf8(readUsbAttribute(printer, QStringLiteral("manufacturer"))),
+            QString::fromUtf8(readUsbAttribute(printer, QStringLiteral("product"))),
+            readUsbAttribute(printer, QStringLiteral("serial")),
+        });
+    }
+    return printers;
+}
+
+QString normalizePrinterModel(QString name)
+{
+    static const QRegularExpression driverSuffix(
+        QStringLiteral(R"((?:,\s*driverless\b.*|[\s_-]+(?:\(USB\)|USB|IPP Everywhere))$)"),
+        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression separators(QStringLiteral(R"([^\p{L}\p{N}]+)"));
+    name = name.trimmed();
+    name.remove(driverSuffix);
+    return name.remove(separators).toCaseFolded();
+}
+
+PrinterConnection checkDiscoveredUsbPrinter(const QList<UsbPrinter> &printers,
+                                            const QStringList &printerNames)
+{
+    for (const QString &name : printerNames) {
+        const QString model = normalizePrinterModel(name);
+        if (model.isEmpty())
+            continue;
+        for (const UsbPrinter &printer : printers) {
+            if (printer.model.isEmpty())
+                continue;
+            if (model == normalizePrinterModel(printer.model) ||
+                model == normalizePrinterModel(printer.manufacturer + printer.model))
+                return PrinterConnection::MatchingUsbPrinter;
+        }
+    }
+    return PrinterConnection::Unknown;
 }
 
 QJsonObject pageToJson(const PageSizeCapability &page)
@@ -151,6 +218,82 @@ LookupAnswer classifyDestinationLookup(int count, int lastError)
     if (count < 0 || lastError != IPP_STATUS_OK)
         return LookupAnswer::Unavailable;
     return LookupAnswer::NoPrinters;
+}
+
+PrinterConnection PrinterCatalog::checkConnection(const QString &queue)
+{
+    const QString server = QString::fromLocal8Bit(cupsServer());
+    const bool usesLocalServer = server.startsWith(QLatin1Char('/')) ||
+                                 server == QLatin1String("localhost") ||
+                                 QHostAddress(server).isLoopback();
+    if (!usesLocalServer)
+        return PrinterConnection::Unknown;
+
+    // Instances share the same physical device as the base queue.
+    const QByteArray queueName = queue.section(QLatin1Char('/'), 0, 0).toUtf8();
+    if (queueName.isEmpty())
+        return PrinterConnection::Unknown;
+
+    // Suppress password prompts during the check, then restore the thread's default callback.
+    const auto skipPasswordPrompt = [](const char *, http_t *, const char *, const char *,
+                                       void *) -> const char * { return nullptr; };
+    cupsSetPasswordCB2(skipPasswordPrompt, nullptr);
+    const auto restorePasswordCallback = qScopeGuard([] { cupsSetPasswordCB2(nullptr, nullptr); });
+    cups_dest_t *destination = cupsGetNamedDest(CUPS_HTTP_DEFAULT, queueName.constData(), nullptr);
+    if (!destination)
+        return PrinterConnection::Unknown;
+    const auto freeDestination = qScopeGuard([destination] { cupsFreeDests(1, destination); });
+
+    const QString deviceUri = optionValue(destination, "device-uri");
+    const QStringList printerNames{optionValue(destination, "printer-make-and-model"),
+                                   optionValue(destination, "printer-info"),
+                                   QString::fromUtf8(queueName)};
+    return checkUsbConnection(deviceUri, printerNames, QStringLiteral("/sys/bus/usb/devices"));
+}
+
+PrinterConnection PrinterCatalog::checkUsbConnection(const QString &deviceUri,
+                                                     const QStringList &printerNames,
+                                                     const QString &devicesPath)
+{
+    const QDir devices(devicesPath);
+    if (!devices.isReadable())
+        return PrinterConnection::Unknown;
+
+    // cups-browsed picks the destination when printing. The queue gives us the model to look for.
+    if (deviceUri.startsWith(QLatin1String("implicitclass://")))
+        return checkDiscoveredUsbPrinter(usbPrinters(devices), printerNames);
+    constexpr auto usbPrefix = QLatin1String("usb://");
+    if (!deviceUri.startsWith(usbPrefix))
+        return PrinterConnection::Unknown;
+
+    // The manufacturer can contain escaped spaces, which a URL hostname parser would reject.
+    const QString device = deviceUri.mid(usbPrefix.size()).section(QLatin1Char('?'), 0, 0);
+    const QString manufacturer =
+        QUrl::fromPercentEncoding(device.section(QLatin1Char('/'), 0, 0).toUtf8());
+    const QString model = QUrl::fromPercentEncoding(device.section(QLatin1Char('/'), 1).toUtf8());
+    if (manufacturer.isEmpty() || model.isEmpty())
+        return PrinterConnection::Unknown;
+    const QUrlQuery query(deviceUri.section(QLatin1Char('?'), 1));
+    const QByteArray serial =
+        query.queryItemValue(QStringLiteral("serial"), QUrl::FullyDecoded).toUtf8();
+
+    bool matchingPrinterWithoutSerial = false;
+    for (const UsbPrinter &printer : usbPrinters(devices)) {
+        if (!serial.isEmpty() && printer.serial == serial)
+            return PrinterConnection::Connected;
+
+        const bool sameModel =
+            printer.manufacturer.compare(manufacturer, Qt::CaseInsensitive) == 0 &&
+            printer.model.compare(model, Qt::CaseInsensitive) == 0;
+        if (!sameModel)
+            continue;
+        if (serial.isEmpty())
+            return PrinterConnection::Connected;
+        if (printer.serial.isEmpty())
+            matchingPrinterWithoutSerial = true;
+    }
+    return matchingPrinterWithoutSerial ? PrinterConnection::Unknown
+                                        : PrinterConnection::NotDetected;
 }
 
 Result<QList<PrinterCapabilities>> PrinterCatalog::refresh(std::stop_token token) const

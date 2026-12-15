@@ -4,7 +4,9 @@
 
 #include <cups/cups.h>
 
+#include <QDir>
 #include <QFile>
+#include <QTemporaryDir>
 #include <QtTest>
 
 // The same declaration PrinterCatalog.cpp uses, at global scope for the same
@@ -126,6 +128,7 @@ private slots:
     void toleranceMatchedNamedPageKeepsTheDeclaredSheet();
     void destinationLookupNeedsTheStatus();
     void stickyCupsErrorIsClearedBeforeTheLookup();
+    void usbConnectionTracksTheSelectedDevice();
 };
 
 void TestPrinterOptions::initTestCase()
@@ -997,6 +1000,45 @@ void TestPrinterOptions::stickyCupsErrorIsClearedBeforeTheLookup()
     QCOMPARE(int(cupsLastError()), int(IPP_STATUS_OK));
     QCOMPARE(int(classifyDestinationLookup(0, int(cupsLastError()))),
              int(LookupAnswer::NoPrinters));
+}
+
+void TestPrinterOptions::usbConnectionTracksTheSelectedDevice()
+{
+    QTemporaryDir temporary;
+    QVERIFY(temporary.isValid());
+    QDir devices(temporary.path());
+    QVERIFY(devices.mkdir(QStringLiteral("1-2")));
+    QVERIFY(devices.mkdir(QStringLiteral("1-2:1.0")));
+    const auto writeAttribute = [&devices](const QString &path, const QByteArray &value) {
+        QFile file(devices.filePath(path));
+        return file.open(QIODevice::WriteOnly) && file.write(value) == value.size();
+    };
+    QVERIFY(writeAttribute(QStringLiteral("1-2:1.0/bInterfaceClass"), "07\n"));
+    QVERIFY(writeAttribute(QStringLiteral("1-2/manufacturer"), "Example Corp\n"));
+    QVERIFY(writeAttribute(QStringLiteral("1-2/product"), "Photo Printer\n"));
+    QVERIFY(writeAttribute(QStringLiteral("1-2/serial"), "ABC 123\n"));
+
+    const QString uri = QStringLiteral("usb://Example%20Corp/Photo%20Printer");
+    const auto check = [&devices](const QString &deviceUri, const QStringList &names = {}) {
+        return PrinterCatalog::checkUsbConnection(deviceUri, names, devices.path());
+    };
+    QCOMPARE(check(uri), PrinterConnection::Connected);
+    QCOMPARE(check(uri + QStringLiteral("?serial=ABC%20123")), PrinterConnection::Connected);
+    QCOMPARE(check(uri + QStringLiteral("?serial=ABC124")), PrinterConnection::NotDetected);
+
+    const QString discovered = QStringLiteral("implicitclass://Example_Corp_Photo_Printer_USB/");
+    const QStringList driverlessName{QStringLiteral("Example Corp Photo Printer, driverless")};
+    QCOMPARE(check(discovered, driverlessName), PrinterConnection::MatchingUsbPrinter);
+    QCOMPARE(check(discovered, {QStringLiteral("Photo_Printer_USB")}),
+             PrinterConnection::MatchingUsbPrinter);
+    QCOMPARE(check(discovered, {QStringLiteral("Photo Printer Pro")}), PrinterConnection::Unknown);
+
+    QVERIFY(devices.rename(QStringLiteral("1-2:1.0"), QStringLiteral("unplugged")));
+    QCOMPARE(check(uri + QStringLiteral("?serial=ABC%20123")), PrinterConnection::NotDetected);
+    QCOMPARE(check(discovered, driverlessName), PrinterConnection::Unknown);
+    const QString missingDevices = devices.filePath(QStringLiteral("missing"));
+    QCOMPARE(PrinterCatalog::checkUsbConnection(uri, {}, missingDevices),
+             PrinterConnection::Unknown);
 }
 
 QTEST_GUILESS_MAIN(TestPrinterOptions)

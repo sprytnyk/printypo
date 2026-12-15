@@ -79,6 +79,7 @@
 #include <QSyntaxHighlighter>
 #include <QTabBar>
 #include <QTabWidget>
+#include <QTextCursor>
 #include <QThread>
 #include <QThreadPool>
 #include <QTimer>
@@ -418,6 +419,21 @@ void setMenuIcon(QAction *action, const QString &name, const QColor &color)
     action->setProperty("menuIcon", name);
     action->setIcon(menuIcon(name, color));
     action->setIconVisibleInMenu(true);
+}
+
+QString printerConnectionText(PrinterConnection connection)
+{
+    switch (connection) {
+    case PrinterConnection::Connected:
+        return QStringLiteral("connected");
+    case PrinterConnection::MatchingUsbPrinter:
+        return QStringLiteral("matching USB printer detected");
+    case PrinterConnection::NotDetected:
+        return QStringLiteral("not detected");
+    case PrinterConnection::Unknown:
+        return QStringLiteral("unable to check");
+    }
+    return {};
 }
 
 class DiagnosticsHighlighter final : public QSyntaxHighlighter
@@ -7021,8 +7037,7 @@ QString MainWindow::printSettingsReport(const DocumentSnapshot &document) const
         if (!m_queue.isEmpty())
             text += QStringLiteral("  saved print queue  %1 (unavailable)\n").arg(m_queue);
     } else {
-        text = QStringLiteral("  selected print queue  %1\n  printer connection  not checked\n")
-                   .arg(selectedQueue);
+        text = QStringLiteral("  selected print queue  %1\n").arg(selectedQueue);
     }
     if (!document.pages.isEmpty())
         text +=
@@ -7048,6 +7063,17 @@ void MainWindow::showDiagnostics()
         text += QStringLiteral("Frames: %1\n\n").arg(page.frames.size());
     }
     text += QStringLiteral("Current print settings\n") + printSettingsReport(document);
+    const QString queue = m_printerCombo->currentData().toString();
+    const bool canCheckConnection =
+        !queue.isEmpty() && !qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS");
+    const QString checking = QStringLiteral("checking…");
+    int connectionPosition = 0;
+    if (!queue.isEmpty()) {
+        text += QStringLiteral("  printer connection  ");
+        connectionPosition = static_cast<int>(text.size());
+        text += canCheckConnection ? checking : printerConnectionText(PrinterConnection::Unknown);
+        text += QLatin1Char('\n');
+    }
     text += QStringLiteral("\nLast print attempt this session\n");
     if (m_lastPrintResult.isEmpty())
         text += QStringLiteral("  No print attempted.\n");
@@ -7118,6 +7144,20 @@ void MainWindow::showDiagnostics()
             [edit] { QApplication::clipboard()->setText(edit->toPlainText()); });
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     layout->addWidget(buttons);
+
+    if (canCheckConnection) {
+        auto *watcher = new QFutureWatcher<PrinterConnection>(&dialog);
+        const int connectionEnd = connectionPosition + static_cast<int>(checking.size());
+        connect(watcher, &QFutureWatcherBase::finished, edit,
+                [edit, watcher, connectionPosition, connectionEnd] {
+                    QTextCursor cursor(edit->document());
+                    cursor.setPosition(connectionPosition);
+                    cursor.setPosition(connectionEnd, QTextCursor::KeepAnchor);
+                    cursor.insertText(printerConnectionText(watcher->result()));
+                });
+        watcher->setFuture(
+            QtConcurrent::run([queue] { return PrinterCatalog::checkConnection(queue); }));
+    }
     dialog.exec();
 }
 

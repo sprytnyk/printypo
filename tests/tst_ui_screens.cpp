@@ -282,26 +282,33 @@ void TestUiScreens::diagnosticsDistinguishesSavedAndSelectedQueues()
     printers->addItem(queue, queue);
     printers->setCurrentIndex(printers->count() - 1);
     QVERIFY(QMetaObject::invokeMethod(&window, "printNow"));
-    QVERIFY(QMetaObject::invokeMethod(&window, "refreshPrinters"));
 
     QString report;
-    QTimer::singleShot(0, &window, [&] {
-        auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
-        if (!dialog)
-            return;
-        auto *output = dialog->findChild<QPlainTextEdit *>(QStringLiteral("diagnosticsOutput"));
-        if (output)
-            report = output->toPlainText();
-        dialog->reject();
-    });
-    QVERIFY(QMetaObject::invokeMethod(&window, "showDiagnostics"));
+    const auto readDiagnostics = [&window, &report] {
+        report.clear();
+        QTimer::singleShot(0, &window, [&report] {
+            auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!dialog)
+                return;
+            auto *output = dialog->findChild<QPlainTextEdit *>(QStringLiteral("diagnosticsOutput"));
+            if (output)
+                report = output->toPlainText();
+            dialog->reject();
+        });
+        return QMetaObject::invokeMethod(&window, "showDiagnostics");
+    };
+    QVERIFY(readDiagnostics());
+    QVERIFY(report.contains(QStringLiteral("printer connection  unable to check\n")));
+
+    QVERIFY(QMetaObject::invokeMethod(&window, "refreshPrinters"));
+    QVERIFY(readDiagnostics());
     const QStringList sections = report.split(QStringLiteral("Last print attempt this session\n"));
     QCOMPARE(sections.size(), 2);
     QVERIFY(sections.first().contains(QStringLiteral("selected print queue  none\n")));
     QVERIFY(
         sections.first().contains(QStringLiteral("saved print queue  Test_USB (unavailable)\n")));
     QVERIFY(sections.last().contains(QStringLiteral("selected print queue  Test_USB\n")));
-    QVERIFY(sections.last().contains(QStringLiteral("printer connection  not checked\n")));
+    QVERIFY(!report.contains(QStringLiteral("printer connection")));
 }
 
 void TestUiScreens::captureStates()
