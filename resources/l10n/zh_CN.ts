@@ -1017,6 +1017,10 @@
         </translation>
     </message>
     <message>
+        <source>Split cell</source>
+        <translation>拆分单元格</translation>
+    </message>
+    <message>
         <source>Delete cell</source>
         <translation>删除单元格</translation>
     </message>

@@ -1017,6 +1017,10 @@
             </translation>
         </message>
         <message>
+            <source>Split cell</source>
+            <translation>Cella felosztása</translation>
+        </message>
+        <message>
             <source>Delete cell</source>
             <translation>Hely törlése</translation>
         </message>

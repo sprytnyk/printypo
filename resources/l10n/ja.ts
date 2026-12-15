@@ -1017,6 +1017,10 @@
         </translation>
     </message>
     <message>
+        <source>Split cell</source>
+        <translation>セルを分割</translation>
+    </message>
+    <message>
         <source>Delete cell</source>
         <translation>セルを削除</translation>
     </message>

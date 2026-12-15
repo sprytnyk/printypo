@@ -1023,6 +1023,10 @@
         </translation>
     </message>
     <message>
+        <source>Split cell</source>
+        <translation>Zelle teilen</translation>
+    </message>
+    <message>
         <source>Delete cell</source>
         <translation>Zelle löschen</translation>
     </message>

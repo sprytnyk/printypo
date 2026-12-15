@@ -1023,6 +1023,10 @@
         </translation>
     </message>
     <message>
+        <source>Split cell</source>
+        <translation>Diviser la cellule</translation>
+    </message>
+    <message>
         <source>Delete cell</source>
         <translation>Supprimer la case</translation>
     </message>

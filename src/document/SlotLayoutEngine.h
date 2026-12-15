@@ -127,11 +127,9 @@ Page dissolve(const Page &page);
 /// cell, so the composition inside a section survives a margin or gap change.
 Result<Page> setStyle(Page page, const SlotStyle &style);
 
-/// Splits one slot in two along its longer physical axis, in unit space, so the
-/// split survives a paper change. The slot named by `afterSlotId` is split, or
-/// the largest slot when the id is empty or unknown; the new slot follows it in
-/// fill order. Refused above 12 slots and when a half would be under 15 mm on
-/// this paper.
+/// With no target, fill the largest usable gap first. Otherwise split the named
+/// cell, or the largest cell if the target is absent or unknown. Split along
+/// the longer physical axis. Each new cell needs 15 mm per side, up to 12 cells per page.
 Result<Page> addSlot(Page page, const QString &afterSlotId = QString());
 
 /// Removes a slot and the frame assigned to it. Removing the last slot dissolves

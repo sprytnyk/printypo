@@ -1023,6 +1023,10 @@
         </translation>
     </message>
     <message>
+        <source>Split cell</source>
+        <translation>सेल विभाजित करें</translation>
+    </message>
+    <message>
         <source>Delete cell</source>
         <translation>सेल हटाएँ</translation>
     </message>

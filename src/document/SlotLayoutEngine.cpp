@@ -1,7 +1,9 @@
 #include "SlotLayoutEngine.h"
 
 #include "CollageTemplates.h"
+#include "PhotoItem.h"
 #include "SlotGeometry.h"
+#include "TextGeometry.h"
 
 #include <QCoreApplication>
 #include <QSet>
@@ -91,6 +93,118 @@ int largestSlotIndex(const Page &page)
         if (area > bestArea) {
             bestArea = area;
             best = i;
+        }
+    }
+    return best;
+}
+
+void keepMaximalRectangle(QList<QRectF> &rectangles, const QRectF &candidate)
+{
+    if (!SlotGeometry::unitRectIsValid(candidate))
+        return;
+    for (const QRectF &existing : std::as_const(rectangles)) {
+        if (existing.contains(candidate))
+            return;
+    }
+    rectangles.removeIf(
+        [&candidate](const QRectF &existing) { return candidate.contains(existing); });
+    rectangles.append(candidate);
+}
+
+// A vacancy may span several deleted cells. Keep all maximal rectangles around each obstacle.
+void subtractOccupied(QList<QRectF> &vacancies, const QRectF &obstacle)
+{
+    QList<QRectF> remaining;
+    for (const QRectF &vacancy : std::as_const(vacancies)) {
+        const QRectF covered = vacancy.intersected(obstacle);
+        if (covered.isEmpty()) {
+            keepMaximalRectangle(remaining, vacancy);
+            continue;
+        }
+        keepMaximalRectangle(remaining,
+                             QRectF(vacancy.topLeft(), QPointF(covered.left(), vacancy.bottom())));
+        keepMaximalRectangle(
+            remaining, QRectF(QPointF(covered.right(), vacancy.top()), vacancy.bottomRight()));
+        keepMaximalRectangle(remaining,
+                             QRectF(vacancy.topLeft(), QPointF(vacancy.right(), covered.top())));
+        keepMaximalRectangle(
+            remaining, QRectF(QPointF(vacancy.left(), covered.bottom()), vacancy.bottomRight()));
+    }
+    vacancies = std::move(remaining);
+}
+
+bool precedesOnPage(const QRectF &a, const QRectF &b)
+{
+    if (a.top() != b.top())
+        return a.top() < b.top();
+    return a.left() < b.left();
+}
+
+qsizetype fillIndexForVacancy(const Page &page, const QRectF &vacancy)
+{
+    if (const auto *layout = CollageTemplates::instance().find(page.layoutId)) {
+        // Use the template's fill order only if every surviving cell still matches it.
+        qsizetype nextPageCell = 0;
+        qsizetype vacancyIndex = -1;
+        for (const CollageSlot &templateCell : layout->slotList) {
+            if (templateCell.rect == vacancy) {
+                vacancyIndex = nextPageCell;
+                continue;
+            }
+            if (nextPageCell < page.slotList.size() &&
+                page.slotList[nextPageCell].unitRect == templateCell.rect)
+                ++nextPageCell;
+        }
+        if (nextPageCell == page.slotList.size() && vacancyIndex >= 0)
+            return vacancyIndex;
+    }
+
+    for (qsizetype i = 0; i < page.slotList.size(); ++i) {
+        if (precedesOnPage(vacancy, page.slotList[i].unitRect))
+            return i;
+    }
+    return page.slotList.size();
+}
+
+QRectF largestVacantCell(const Page &page)
+{
+    QList<QRectF> vacancies{QRectF(0, 0, 1, 1)};
+    for (const Slot &slot : page.slotList)
+        subtractOccupied(vacancies, slot.unitRect);
+    if (vacancies.isEmpty())
+        return {};
+
+    // Expand the visible page area by half a gutter to map object bounds
+    // from millimetres into the same coordinates as the cells.
+    const double halfGap = SlotGeometry::effectiveGutterMm(page.slotStyle, pageSizeMm(page)) / 2;
+    const QRectF box =
+        SlotGeometry::slotCellMm(page, Slot{}).adjusted(-halfGap, -halfGap, halfGap, halfGap);
+    if (box.isEmpty())
+        return {};
+    const auto reserveObject = [&](const QRectF &boundsMm) {
+        const QRectF unitBounds((boundsMm.left() - box.left()) / box.width(),
+                                (boundsMm.top() - box.top()) / box.height(),
+                                boundsMm.width() / box.width(), boundsMm.height() / box.height());
+        subtractOccupied(vacancies, unitBounds);
+    };
+    for (const Frame &frame : page.frames) {
+        if (frame.slotId.isEmpty())
+            reserveObject(PhotoItem::frameQuadMm(frame).boundingRect());
+    }
+    for (const TextItem &text : page.texts)
+        reserveObject(TextGeometry::textQuadMm(text).boundingRect());
+
+    QRectF best;
+    double bestArea = 0;
+    for (const QRectF &rect : vacancies) {
+        const QRectF mm = SlotGeometry::slotCellMm(page, Slot{QString(), rect});
+        if (std::min(mm.width(), mm.height()) < kMinPickerSlotMm - 1e-6)
+            continue;
+        const double area = mm.width() * mm.height();
+        if (area > bestArea + 1e-6 ||
+            (std::abs(area - bestArea) <= 1e-6 && precedesOnPage(rect, best))) {
+            best = rect;
+            bestArea = area;
         }
     }
     return best;
@@ -521,6 +635,15 @@ Result<Page> addSlot(Page page, const QString &afterSlotId)
     if (page.slotList.size() >= SlotGeometry::kMaxSlotsPerPage)
         return translated(QStringLiteral("slot-cap"),
                           QT_TRANSLATE_NOOP("Printypo", "A page can hold at most 12 slots."));
+
+    if (afterSlotId.isEmpty()) {
+        const QRectF vacancy = largestVacantCell(page);
+        if (!vacancy.isEmpty()) {
+            const qsizetype index = fillIndexForVacancy(page, vacancy);
+            page.slotList.insert(index, Slot{makeId(QStringLiteral("slot")), vacancy});
+            return page;
+        }
+    }
 
     int index = SlotGeometry::slotIndexOf(page, afterSlotId);
     if (index < 0)

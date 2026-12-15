@@ -646,6 +646,7 @@ private slots:
     void gapControlReplacesTheMatControls();
     void oneUndoPerStyleChange();
     void addSlotSplitsAndRefusesAtTheCap();
+    void addCellRestoresVacantQuarter();
     void removeSlotLeavesTheGap();
     void dissolveKeepsThePhotographs();
     void gapPrintsAndTheCanvasAgrees();
@@ -4525,23 +4526,26 @@ void TestSlotUi::addSlotSplitsAndRefusesAtTheCap()
     const DocumentSnapshot before = window.document();
     const Page page = before.pages.first();
     QCOMPARE(page.slotList.size(), 2);
-    const QString splitId = page.slotList.at(0).id;
+    const QString splitId = page.slotList.at(1).id;
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(splitId).center().toPoint());
     QCOMPARE(view->selectedSlot(), splitId);
     QVERIFY(removeButton->isEnabled());
 
-    QVERIFY(QMetaObject::invokeMethod(&window, "addSlotToPage", Qt::DirectConnection));
+    auto *split = window.findChild<QPushButton *>(QStringLiteral("splitSlotButton"));
+    QVERIFY(split && split->isEnabled());
+    inspectorTabs(window)->setCurrentIndex(1);
+    split->click();
     QTest::qWait(50);
     const Page added = window.document().pages.first();
     QCOMPARE(added.slotList.size(), 3);
     QVERIFY(SlotGeometry::layoutConsistent(added));
     // The new cell follows the split one in fill order, so the order the panel
     // fills and lists is still the order on the paper.
-    QCOMPARE(added.slotList.at(0).id, splitId);
-    QCOMPARE(added.slotList.at(2).id, page.slotList.at(1).id);
-    QVERIFY(added.slotList.at(1).id != splitId);
-    QVERIFY(added.slotList.at(1).id != page.slotList.at(1).id);
+    QCOMPARE(added.slotList.at(1).id, splitId);
+    QCOMPARE(added.slotList.at(0), page.slotList.at(0));
+    QVERIFY(added.slotList.at(2).id != splitId);
+    QVERIFY(added.slotList.at(2).id != page.slotList.at(0).id);
     // Both halves are still big enough to read a photograph in.
     const QSizeF sheet = pageSizeMm(added);
     const double margin = SlotGeometry::effectiveMarginMm(added.slotStyle, sheet);
@@ -4554,7 +4558,7 @@ void TestSlotUi::addSlotSplitsAndRefusesAtTheCap()
     }
     QAction *undo = undoAction(window);
     QVERIFY(undo);
-    QVERIFY2(undoLabelIs(window, QStringLiteral("Add cell")), qPrintable(undo->text()));
+    QVERIFY2(undoLabelIs(window, QStringLiteral("Split cell")), qPrintable(undo->text()));
     undo->trigger();
     QTest::qWait(50);
     QVERIFY(window.document() == before);
@@ -4586,12 +4590,46 @@ void TestSlotUi::addSlotSplitsAndRefusesAtTheCap()
     auto *capAdd = capWindow.findChild<QPushButton *>(QStringLiteral("addSlotButton"));
     QVERIFY(capAdd);
     QVERIFY2(!capAdd->isEnabled(), "the thirteenth cell was offered");
+    const auto *limit = capWindow.findChild<QLabel *>(QStringLiteral("layoutCountLabel"));
+    QVERIFY(limit);
+    QVERIFY2(limit->text().contains(QStringLiteral("12 / 12")), qPrintable(limit->text()));
     const DocumentSnapshot capBefore = capWindow.document();
     QVERIFY(QMetaObject::invokeMethod(&capWindow, "addSlotToPage", Qt::DirectConnection));
     QTest::qWait(30);
     QVERIFY(capWindow.document() == capBefore);
     QCOMPARE(capWindow.statusBar()->currentMessage(),
              QStringLiteral("A page can hold at most 12 slots."));
+}
+
+void TestSlotUi::addCellRestoresVacantQuarter()
+{
+    QTemporaryDir dir;
+    MainWindow window;
+    window.show();
+    QVERIFY(loadDocument(window, dir, documentWithLayout({}, 4), QStringLiteral("gap.ppj")));
+    auto *view = window.findChild<PageView *>();
+    auto *remove = window.findChild<QPushButton *>(QStringLiteral("slotRemoveButton"));
+    auto *add = window.findChild<QPushButton *>(QStringLiteral("addSlotButton"));
+    auto *tabs = inspectorTabs(window);
+    QVERIFY(view && remove && add && tabs);
+    const Page before = window.document().pages.first();
+    const Slot removed = before.slotList.first();
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                      view->slotRect(removed.id).center().toPoint());
+    remove->click();
+    const Page gap = window.document().pages.first();
+    QCOMPARE(gap.slotList.size(), 3);
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                      view->slotRect(gap.slotList.last().id).center().toPoint());
+    tabs->setCurrentIndex(2);
+    add->click();
+    const Page restored = window.document().pages.first();
+    QCOMPARE(restored.slotList.size(), 4);
+    QCOMPARE(restored.slotList.first().unitRect, removed.unitRect);
+    QCOMPARE(restored.slotList.mid(1), gap.slotList);
+    QCOMPARE(SlotGeometry::firstEmptySlot(restored)->id, restored.slotList.first().id);
+    undoAction(window)->trigger();
+    QCOMPARE(window.document().pages.first(), gap);
 }
 
 void TestSlotUi::removeSlotLeavesTheGap()

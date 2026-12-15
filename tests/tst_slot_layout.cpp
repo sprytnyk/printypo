@@ -6,11 +6,13 @@
 #include "PageRenderer.h"
 #include "PaperCatalog.h"
 #include "PaperGeometry.h"
+#include "PhotoItem.h"
 #include "ProjectStore.h"
 #include "SheetLayout.h"
 #include "SlotGeometry.h"
 #include "SlotLayoutEngine.h"
 #include "TemplateBrowserDialog.h"
+#include "TextGeometry.h"
 
 #include <QColor>
 #include <QDir>
@@ -275,6 +277,8 @@ private slots:
     void applyCropAndRotationPolicy();
 
     void addSlotSplitsTheLongerAxis();
+    void addRestoresDeletedTemplateCell();
+    void addAvoidsFreeObjects();
     void addSlotStopsAtThePickerFloor();
     void slotCountIsCapped();
     void removeSlotTakesItsPhoto();
@@ -667,6 +671,79 @@ void TestSlotLayout::addSlotSplitsTheLongerAxis()
         QVERIFY(cell.height() >= SlotLayoutEngine::kMinPickerSlotMm - 1e-9);
     }
     QVERIFY(SlotGeometry::layoutConsistent(result));
+}
+
+void TestSlotLayout::addRestoresDeletedTemplateCell()
+{
+    for (const auto &layout : CollageTemplates::instance().catalogue()) {
+        if (layout.photoCount < 2)
+            continue;
+        for (bool landscape : {false, true}) {
+            const Page before = layoutPage(layout, a4Paper(), landscape, 0);
+            QList<Frame> photos;
+            for (int i = 0; i < layout.photoCount; ++i)
+                photos.append(photoFrame(i));
+            for (const Slot &removed : before.slotList) {
+                const auto gap = SlotLayoutEngine::removeSlot(before, removed.id);
+                QVERIFY(gap.ok());
+                const auto added = SlotLayoutEngine::addSlot(gap.value());
+                QVERIFY(added.ok());
+                const Page &restored = added.value();
+                QCOMPARE(restored.slotList.size(), before.slotList.size());
+                for (qsizetype i = 0; i < before.slotList.size(); ++i) {
+                    const Slot &cell = restored.slotList.at(i);
+                    const Slot &original = before.slotList.at(i);
+                    if (original.id == removed.id) {
+                        QVERIFY(!SlotGeometry::slotById(before, cell.id));
+                        QVERIFY2(nearRect(cell.unitRect, original.unitRect), qPrintable(layout.id));
+                    } else {
+                        QCOMPARE(cell, original);
+                    }
+                }
+
+                const auto filled = SlotLayoutEngine::placePhotos(restored, {}, photos);
+                QVERIFY(filled.ok());
+                QCOMPARE(filled.value().frames.size(), photos.size());
+                for (int i = 0; i < photos.size(); ++i) {
+                    const Frame &photo = filled.value().frames.at(i);
+                    QCOMPARE(photo.id, photos[i].id);
+                    const Slot *cell = SlotGeometry::slotById(filled.value(), photo.slotId);
+                    QVERIFY(cell);
+                    QCOMPARE(cell->unitRect, before.slotList[i].unitRect);
+                }
+            }
+        }
+    }
+}
+
+void TestSlotLayout::addAvoidsFreeObjects()
+{
+    Page page = layoutPage(templateNamed(QStringLiteral("n04-grid-2x2")), a4Paper(), false, 0);
+    page.slotList.removeFirst();
+    page.slotList.removeFirst();
+    Frame photo = photoFrame(0);
+    photo.cx = 50;
+    photo.cy = 80;
+    photo.angleDeg = 35;
+    page.frames.append(photo);
+    TextItem text;
+    text.id = QStringLiteral("caption");
+    text.text = QStringLiteral("Caption");
+    text.cx = 153;
+    text.cy = 60;
+    text.angleDeg = 60;
+    page.texts.append(text);
+
+    const auto added = SlotLayoutEngine::addSlot(page);
+    QVERIFY(added.ok());
+    const Page &result = added.value();
+    QCOMPARE(result.frames, page.frames);
+    QCOMPARE(result.texts, page.texts);
+    QCOMPARE(result.slotList.mid(1), page.slotList);
+    const QRectF cell = SlotGeometry::slotCellMm(result, result.slotList.first());
+    QVERIFY(cell.width() >= 15 && cell.height() >= 15);
+    QVERIFY(!cell.intersects(PhotoItem::frameQuadMm(photo).boundingRect()));
+    QVERIFY(!cell.intersects(TextGeometry::textQuadMm(text).boundingRect()));
 }
 
 void TestSlotLayout::addSlotStopsAtThePickerFloor()

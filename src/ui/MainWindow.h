@@ -533,6 +533,7 @@ private slots:
     void cancelPendingStyle();
     void applySlotStyleField(SlotStyleField field);
     void addSlotToPage();
+    void insertLayoutCell(const QString &splitId);
     void removeSlotFromPage();
     void dissolvePageLayout();
     void showDiagnostics();
@@ -795,6 +796,7 @@ private:
     QLabel *m_slotStateValue = nullptr;
     QLabel *m_slotClipValue = nullptr;
     QPushButton *m_slotFillButton = nullptr;
+    QPushButton *m_splitSlotButton = nullptr;
     QPushButton *m_slotRemoveButton = nullptr;
     /// What the inspector was showing last: the selected photograph, the
     /// selected empty section, or nothing. A change re-opens the matching tab;

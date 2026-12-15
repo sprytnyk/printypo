@@ -3242,8 +3242,13 @@ void MainWindow::buildUi()
     slotLayout->addWidget(m_slotFillButton);
     connect(m_slotFillButton, &QPushButton::clicked, this, &MainWindow::addPhotosToSelectedSlot);
 
-    // Removing a section needs a selected section, so this is the only place the
-    // action lives. The Page tab adds sections; it does not repeat this one.
+    m_splitSlotButton =
+        new QPushButton(QCoreApplication::translate("Printypo", "Split cell"), slotTab);
+    m_splitSlotButton->setObjectName(QStringLiteral("splitSlotButton"));
+    slotLayout->addWidget(m_splitSlotButton);
+    connect(m_splitSlotButton, &QPushButton::clicked, this,
+            [this] { insertLayoutCell(m_selectedSlotId); });
+
     m_slotRemoveButton =
         new QPushButton(QCoreApplication::translate("Printypo", "Delete cell"), slotTab);
     m_slotRemoveButton->setObjectName(QStringLiteral("slotRemoveButton"));
@@ -3864,6 +3869,7 @@ void MainWindow::rebuildUi()
     m_slotPositionValue = nullptr;
     m_slotStateValue = nullptr;
     m_slotClipValue = nullptr;
+    m_splitSlotButton = nullptr;
     m_slotRemoveButton = nullptr;
     m_inspectorContext.clear();
     m_inspectorTabChosen = false;
@@ -5342,6 +5348,10 @@ void MainWindow::syncFrameControls()
     updateInspectorTabs(hasSelection ? frame->id : QString(), selectedSlotId, emptySection);
     if (currentPage)
         syncSlotFacts(*currentPage, selectedSlotId);
+    if (m_splitSlotButton)
+        m_splitSlotButton->setEnabled(!selectedSlotId.isEmpty() && currentPage &&
+                                      currentPage->slotList.size() <
+                                          SlotGeometry::kMaxSlotsPerPage);
     if (m_slotRemoveButton)
         m_slotRemoveButton->setEnabled(!selectedSlotId.isEmpty());
     const bool inCell = frame && !frame->slotId.isEmpty();
@@ -5568,8 +5578,17 @@ void MainWindow::syncLayoutPanel()
     // interface language: "Layout: Four equal photos in a 2x2 grid".
     m_layoutNameLabel->setText(
         QCoreApplication::translate("Printypo", "Layout: %1").arg(layoutDisplayName(*page)));
-    m_layoutCountLabel->setText(
-        QCoreApplication::translate("Printypo", "%n cell", nullptr, page->slotList.size()));
+    const int count = page->slotList.size();
+    const bool atLimit = count >= SlotGeometry::kMaxSlotsPerPage;
+    QString countLabel = QCoreApplication::translate("Printypo", "%n cell", nullptr, count);
+    QString limitHint;
+    if (atLimit) {
+        countLabel = QStringLiteral("%1 / %2").arg(count).arg(countLabel);
+        limitHint = QCoreApplication::translate("Printypo", "A page can hold at most 12 slots.");
+    }
+    m_layoutCountLabel->setText(countLabel);
+    m_addSlotButton->setToolTip(limitHint);
+    m_splitSlotButton->setToolTip(limitHint);
 
     const bool automaticMargin = !style.marginMm.has_value();
     m_marginAutoCheck->setChecked(automaticMargin);
@@ -5583,7 +5602,7 @@ void MainWindow::syncLayoutPanel()
     m_gutterSpin->setMaximum(gutterLimit);
     m_gutterSpin->setValue(style.gutterMm.value_or(SlotGeometry::effectiveGutterMm(style, sheet)));
 
-    m_addSlotButton->setEnabled(page->slotList.size() < SlotGeometry::kMaxSlotsPerPage);
+    m_addSlotButton->setEnabled(!atLimit);
     m_syncing = wasSyncing;
 }
 
@@ -5715,7 +5734,9 @@ void MainWindow::applySlotStyleField(SlotStyleField field)
     }
 }
 
-void MainWindow::addSlotToPage()
+void MainWindow::addSlotToPage() { insertLayoutCell(QString()); }
+
+void MainWindow::insertLayoutCell(const QString &splitId)
 {
     const DocumentSnapshot document = m_controller.document();
     if (document.pages.isEmpty())
@@ -5723,16 +5744,14 @@ void MainWindow::addSlotToPage()
     const Page &page = document.pages.at(document.currentPage);
     if (!page.hasLayout())
         return;
-    // The selected cell is split; without a selection the largest cell is. The
-    // engine owns the 15 mm floor and the 12-cell cap, so the refusal is the same
-    // sentence wherever it is attempted.
-    auto added = SlotLayoutEngine::addSlot(page, m_selectedSlotId);
+    auto added = SlotLayoutEngine::addSlot(page, splitId);
     if (!added) {
         showProblem(added.error().message);
         return;
     }
     const auto published = m_controller.publishPage(
-        added.value(), QCoreApplication::translate("Printypo", "Add cell"));
+        added.value(), splitId.isEmpty() ? QCoreApplication::translate("Printypo", "Add cell")
+                                         : QCoreApplication::translate("Printypo", "Split cell"));
     if (!published)
         showProblem(published.error().message);
 }

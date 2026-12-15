@@ -1029,6 +1029,10 @@
         </translation>
     </message>
     <message>
+        <source>Split cell</source>
+        <translation>Розділити комірку</translation>
+    </message>
+    <message>
         <source>Delete cell</source>
         <translation>Видалити комірку</translation>
     </message>
