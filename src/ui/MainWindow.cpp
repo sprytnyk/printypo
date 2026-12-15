@@ -4179,11 +4179,6 @@ void MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
             continue;
         Frame frame = *payload;
         const PhotoSource loaded{frame.sourcePath, frame.sourceSha256};
-        const auto isSamePhoto = [&loaded](const Frame &pending) {
-            return samePhotoSource({pending.sourcePath, pending.sourceSha256}, loaded);
-        };
-        if (pageUsesSource(built, loaded) || std::ranges::any_of(payloads, isSamePhoto))
-            continue;
 
         // Remove the library entry even if the photo goes on a new page.
         built.unusedPhotos.removeIf([&](const PhotoSource &entry) {

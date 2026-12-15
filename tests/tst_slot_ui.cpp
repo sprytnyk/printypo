@@ -2,6 +2,7 @@
 #include "Document.h"
 #include "ImageSource.h"
 #include "MainWindow.h"
+#include "PageRenderer.h"
 #include "ProjectStore.h"
 #include "SlotGeometry.h"
 #include "SlotLayoutEngine.h"
@@ -33,6 +34,7 @@
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSet>
 #include <QSettings>
 #include <QSlider>
 #include <QStatusBar>
@@ -610,7 +612,8 @@ private slots:
     void canvasSelectAllDeletesPhotosAndText();
     void librarySelectAllDeletesPhotos();
     void librarySelectAllAndDoubleClickPlacePhotos();
-    void importingTheSamePhotoTwiceIsIgnored();
+    void repeatedImportsKeepIndependentPhotos_data();
+    void repeatedImportsKeepIndependentPhotos();
     void fullLibraryRefusesRemoval();
     void libraryShowsARealPhotoAfterLoad();
     void libraryListAndMenuFitALargeFont();
@@ -2760,31 +2763,105 @@ void TestSlotUi::librarySelectAllAndDoubleClickPlacePhotos()
     QCOMPARE(window.document(), clicked);
 }
 
-void TestSlotUi::importingTheSamePhotoTwiceIsIgnored()
+void TestSlotUi::repeatedImportsKeepIndependentPhotos_data()
 {
+    QTest::addColumn<bool>("withTemplate");
+    QTest::newRow("free-page") << false;
+    QTest::newRow("template") << true;
+}
+
+void TestSlotUi::repeatedImportsKeepIndependentPhotos()
+{
+    QFETCH(bool, withTemplate);
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString photo = makePhoto(dir.path(), QStringLiteral("photo.png"), Qt::red);
+    const QString photo = makePhoto(dir.path(), QStringLiteral("photo.png"), QColor(128, 128, 128));
+    QVERIFY(!photo.isEmpty());
 
     MainWindow window;
+    window.resize(1280, 800);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     auto *list = photoListOf(window);
     QVERIFY(list);
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
-    const QPointF target = view->rect().center();
 
+    QPointF target = view->rect().center();
+    if (withTemplate) {
+        bool applied = false;
+        QVERIFY(QMetaObject::invokeMethod(&window, "applyTemplate", Qt::DirectConnection,
+                                          Q_RETURN_ARG(bool, applied),
+                                          Q_ARG(QString, QStringLiteral("n04-grid-2x2"))));
+        QVERIFY(applied);
+        const Page page = window.document().pages.first();
+        QCOMPARE(page.slotList.size(), 4);
+        target = view->slotRect(page.slotList.first().id).center();
+    }
     dropFiles(*view, target, {photo, photo});
-    const DocumentSnapshot imported = window.document();
-    QCOMPARE(imported.pages.first().frames.size(), 1);
-    QCOMPARE(list->count(), 1);
-
-    dropFiles(*view, target, {photo});
-    QCOMPARE(window.document(), imported);
-    QCOMPARE(list->count(), 1);
+    QCOMPARE(list->count(), 2);
+    const DocumentSnapshot afterBatch = window.document();
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                      Q_ARG(QStringList, QStringList{photo})));
+    const Page imported = window.document().pages.first();
+    QCOMPARE(imported.frames.size(), 3);
+    QCOMPARE(list->count(), imported.frames.size());
+    QSet<QString> frameIds;
+    for (int i = 0; i < imported.frames.size(); ++i) {
+        const Frame &frame = imported.frames.at(i);
+        QCOMPARE(frame.sourcePath, photo);
+        QVERIFY(!frame.id.isEmpty());
+        QCOMPARE(list->item(i)->data(FrameIdRole).toString(), frame.id);
+        if (withTemplate)
+            QCOMPARE(frame.slotId, imported.slotList.at(i).id);
+        frameIds.insert(frame.id);
+    }
+    QCOMPARE(frameIds.size(), imported.frames.size());
     window.undoStackForTest()->undo();
-    QVERIFY(window.document().pages.first().frames.isEmpty());
+    QCOMPARE(window.document(), afterBatch);
+    window.undoStackForTest()->redo();
+
+    list->setCurrentRow(0);
+    auto *brightness = window.findChild<QSlider *>(QStringLiteral("brightnessSlider"));
+    QVERIFY(brightness);
+    brightness->setValue(kBrightnessSliderNeutral + 25);
+    const DocumentSnapshot edited = window.document();
+    const QList<Frame> &editedFrames = edited.pages.first().frames;
+    QCOMPARE(editedFrames.first().brightness, 0.25);
+    QCOMPARE(editedFrames.at(1), imported.frames.at(1));
+    QCOMPARE(editedFrames.at(2), imported.frames.at(2));
+
+    QVERIFY(loadDocument(window, dir, edited, QStringLiteral("copies.ppj")));
+    const DocumentSnapshot reopened = window.document();
+    QCOMPARE(reopened.pages.first().frames, editedFrames);
+    QCOMPARE(list->count(), editedFrames.size());
+
+    ImageStore images;
+    PageRenderer renderer(images);
+    constexpr double pixelsPerMm = 2.0;
+    RenderOptions options;
+    options.verifySources = true;
+    const auto rendered = renderer.renderPage(reopened, 0, pixelsPerMm * 25.4, {}, options);
+    QVERIFY(rendered);
+    QCOMPARE(renderer.verificationCount(), 1);
+    const QImage &printedPage = rendered.value();
+    const auto grayAtCenter = [&printedPage](const Frame &frame) {
+        const QPoint center(qRound(frame.cx * pixelsPerMm), qRound(frame.cy * pixelsPerMm));
+        return printedPage.pixelColor(center).red();
+    };
+    const int brightened = grayAtCenter(editedFrames.first());
+    const int original = grayAtCenter(editedFrames.at(1));
+    QVERIFY(brightened > original);
+    QVERIFY(brightened < 255);
+    QCOMPARE(grayAtCenter(editedFrames.at(2)), original);
+
+    list->setCurrentRow(0);
+    list->setFocus();
+    QTest::keyClick(list, Qt::Key_Delete);
+    QCOMPARE(window.document().pages.first().frames, editedFrames.mid(1));
+    QCOMPARE(list->count(), 2);
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document(), reopened);
 }
 
 void TestSlotUi::fullLibraryRefusesRemoval()
@@ -3413,13 +3490,11 @@ void TestSlotUi::surplusFilesGoToANewPage()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QStringList photos = {
-        makePhoto(dir.path(), QStringLiteral("s1.png"), QColor(200, 60, 60)),
-        makePhoto(dir.path(), QStringLiteral("s2.png"), QColor(60, 200, 60)),
-        makePhoto(dir.path(), QStringLiteral("s3.png"), QColor(60, 60, 200)),
-    };
-    for (const QString &photo : photos)
-        QVERIFY(!photo.isEmpty());
+    const QString firstPhoto = makePhoto(dir.path(), QStringLiteral("s1.png"), QColor(200, 60, 60));
+    const QString secondPhoto =
+        makePhoto(dir.path(), QStringLiteral("s2.png"), QColor(60, 200, 60));
+    QVERIFY(!firstPhoto.isEmpty());
+    QVERIFY(!secondPhoto.isEmpty());
 
     MainWindow window;
     window.resize(1280, 800);
@@ -3432,9 +3507,9 @@ void TestSlotUi::surplusFilesGoToANewPage()
     const Page page = before.pages.first();
     QCOMPARE(page.slotList.size(), 2);
 
-    // Three files into two cells: the first two fill the page, the third goes to
-    // a new page with the same layout. Nothing overlaps the sections.
-    dropFiles(*view, view->slotRect(page.slotList.at(0).id).center(), photos + photos.mid(0, 1));
+    // The extra copy goes to a new page with the same layout.
+    dropFiles(*view, view->slotRect(page.slotList.at(0).id).center(),
+              {firstPhoto, secondPhoto, firstPhoto});
     QVERIFY(window.waitForPreview(15000));
 
     const DocumentSnapshot after = window.document();
@@ -3448,6 +3523,8 @@ void TestSlotUi::surplusFilesGoToANewPage()
     QCOMPARE(second.layoutId, first.layoutId);
     QCOMPARE(second.slotList.size(), first.slotList.size());
     QCOMPARE(second.frames.size(), 1);
+    QCOMPARE(second.frames.first().sourcePath, first.frames.first().sourcePath);
+    QVERIFY(second.frames.first().id != first.frames.first().id);
     QVERIFY(SlotGeometry::layoutConsistent(second));
     QVERIFY2(window.statusBar()->currentMessage().contains(
                  QStringLiteral("The remaining photos were placed on a new page.")),

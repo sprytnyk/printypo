@@ -784,7 +784,7 @@ void TestTemplateBrowser::pageChangeWhileOpenFollowsThePage()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QStringList photos = makePhotos(dir.path(), 5);
+    const QStringList photos = makePhotos(dir.path(), 4);
 
     MainWindow window;
     window.resize(1280, 800);
@@ -804,9 +804,9 @@ void TestTemplateBrowser::pageChangeWhileOpenFollowsThePage()
     QCOMPARE(picker->selectedCount(), 4);
     QCOMPARE(picker->templateTileCount(), 2);
 
-    // Fifth photo: the chip follows again, and a smaller layout still applies,
-    // naming the two photographs it cannot hold.
-    QVERIFY(addPhotos(window, QStringList{photos.at(4)}));
+    // A second copy counts as the fifth photo. A smaller layout still applies
+    // and names the two photos that will stay free.
+    QVERIFY(addPhotos(window, QStringList{photos.first()}));
     QVERIFY(picker->waitForPendingSync());
     QCOMPARE(picker->selectedCount(), 5);
     picker->selectCount(3);
