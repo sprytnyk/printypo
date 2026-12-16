@@ -4564,13 +4564,20 @@ void MainWindow::addFilesToSelectedSlot(const QStringList &paths)
 
 void MainWindow::addDroppedFiles(const QStringList &paths) { addFilesAt(paths, QString()); }
 
-std::optional<Frame> MainWindow::photoPayload(const QString &path, const Page &page)
+bool MainWindow::shouldOrientPage(const Page &page) const
+{
+    return m_autoOrientation && !page.hasLayout() && page.frames.isEmpty() && page.texts.isEmpty();
+}
+
+std::optional<Frame> MainWindow::photoPayload(const QString &path, Page &page)
 {
     Result<SourceImage> loaded = m_store.load(path, ImportPolicy{});
     if (!loaded) {
         showProblem(loaded.error().message);
         return std::nullopt;
     }
+    if (shouldOrientPage(page) && loaded->size().width() != loaded->size().height())
+        page.landscape = loaded->size().width() > loaded->size().height();
     return makeInitialFrame(loaded.value(), page);
 }
 
@@ -4605,7 +4612,13 @@ void MainWindow::pastePhoto(Frame frame, const QPointF &sourceCellOffset)
         frame.slotId = destinationCell->id;
     } else {
         frame.slotId.clear();
-        offsetPastedItem(frame, page.frames, sheetSizeMm(page));
+        if (shouldOrientPage(page)) {
+            const auto source = m_store.load(frame.sourcePath, ImportPolicy{});
+            if (source && source->size().width() != source->size().height())
+                page.landscape = source->size().width() > source->size().height();
+        } else {
+            offsetPastedItem(frame, page.frames, sheetSizeMm(page));
+        }
     }
 
     const auto occupant = destinationCell
@@ -4672,13 +4685,6 @@ bool MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
             continue;
         }
 
-        if (m_autoOrientation && page.frames.isEmpty() && page.texts.isEmpty()) {
-            const auto source = m_store.cached(frame.sourcePath);
-            if (source && source->size().width() != source->size().height()) {
-                page.landscape = source->size().width() > source->size().height();
-                frame = makeInitialFrame(*source, page);
-            }
-        }
         bool placed = false;
         if (keepPositions) {
             placed = SlotLayoutEngine::fitInFreeSpace(page, frame);

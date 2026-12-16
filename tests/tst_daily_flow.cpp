@@ -108,6 +108,7 @@ private slots:
     void keyboardNudgeAndUndoWork();
     void automaticPresetKeepsMixedPages();
     void oversizedCaptionShowsWarning();
+    void pasteUsesAutomaticOrientationOnBlankPage();
     void immediateUndoRevertsWheelCrop();
     void mixedOrientationsCanPrintAndExport();
     void projectRoundTripKeepsTheComposition();
@@ -706,6 +707,38 @@ void TestDailyFlow::oversizedCaptionShowsWarning()
     auto *warning = window.findChild<QLabel *>(QStringLiteral("textOverflowLabel"));
     QVERIFY(warning && warning->isVisible());
     QVERIFY(!window.findChild<QPushButton *>(QStringLiteral("fitPageButton"))->isVisible());
+}
+
+void TestDailyFlow::pasteUsesAutomaticOrientationOnBlankPage()
+{
+    QTemporaryDir dir;
+    const auto photos = makePhotos(dir.path());
+    QCOMPARE(photos.size(), 3);
+    MainWindow window;
+    window.show();
+    auto *orientation = window.findChild<QComboBox *>(QStringLiteral("pageOrientation"));
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(orientation && view);
+    orientation->setCurrentText(QStringLiteral("Automatic"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{photos.first()})));
+    QVERIFY(window.waitForPreview());
+    const auto original = window.document().pages.first().frames.first();
+    QTest::keyClick(view, Qt::Key_C, Qt::ControlModifier);
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{photos.at(1)})));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage"));
+    QVERIFY(!window.document().pages.last().landscape);
+    QTest::keyClick(view, Qt::Key_V, Qt::ControlModifier);
+    const auto pasted = window.document().pages.last();
+    QCOMPARE(pasted.frames.size(), 1);
+    QVERIFY(pasted.landscape);
+    QCOMPARE(pasted.frames.first().cx, original.cx);
+    QCOMPARE(pasted.frames.first().cy, original.cy);
+    window.undoStackForTest()->undo();
+    QVERIFY(!window.document().pages.last().landscape);
+    QVERIFY(window.document().pages.last().frames.isEmpty());
 }
 
 void TestDailyFlow::immediateUndoRevertsWheelCrop()

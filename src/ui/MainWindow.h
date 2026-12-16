@@ -466,7 +466,8 @@ private:
     QString unusedThumbnailKey(const PhotoSource &source) const;
     QPixmap missingThumbnail() const;
     void selectSlot(const QString &slotId);
-    std::optional<Frame> photoPayload(const QString &path, const Page &page);
+    bool shouldOrientPage(const Page &page) const;
+    std::optional<Frame> photoPayload(const QString &path, Page &page);
     void refreshPhotoList();
     void refreshPhotoThumbnails(const Page &page, const QList<int> &frameOrder,
                                 const ColorRecipe &recipe);
