@@ -616,6 +616,8 @@ Result<QList<Frame>> alignFrames(const QList<Frame> &frames, const Sheet &sheet,
         if (!spec.fill) {
             frame.cropCenter = QPointF(0.5, 0.5);
             frame.zoom = 1.0;
+        } else if (!pixels.isEmpty()) {
+            frame = PhotoItem::adjustCropAfterResize(frame, pixels);
         }
     }
     return result;

@@ -300,6 +300,7 @@ private slots:
     void alignScoresMatchTheResearch();
     void alignIsSaneForTwoToTwelve();
     void alignPreservesEveryNonGeometryField();
+    void alignFillKeepsTheImageAcrossTheCell();
     void alignFullPhotoKeepsTheSameCells();
     void arrangementRequiresTwoPhotos();
     void alignRefusesOverCapacity();
@@ -1077,6 +1078,22 @@ void TestSheetLayout::alignPreservesEveryNonGeometryField()
         QVERIFY(near(after.width, plan.value().cellWidthMm));
         QVERIFY(near(after.height, plan.value().cellHeightMm));
     }
+}
+
+void TestSheetLayout::alignFillKeepsTheImageAcrossTheCell()
+{
+    auto frames = framesWithAspect(2, 60.0, 90.0);
+    frames[0].zoom = 1.0;
+    frames[1].zoom = 1.0;
+    frames[0].imageRotationDeg = 90.0;
+    frames[1].cropCenter = QPointF(0.5, 0.25);
+    AlignSpec spec;
+    spec.columns = 2;
+    const auto arranged =
+        alignFrames(frames, sheetOfSize(210.0, 297.0), spec, {QSize(600, 900), QSize(600, 900)});
+    QVERIFY(arranged);
+    QVERIFY(arranged->first().zoom > 1.0);
+    QCOMPARE(arranged->last().cropCenter.y(), 0.5);
 }
 
 void TestSheetLayout::alignFullPhotoKeepsTheSameCells()

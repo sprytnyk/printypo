@@ -900,7 +900,14 @@ void TestSheetUi::alignGridPreservesFieldsAndCentres()
         QCOMPARE(after.sourceSha256, before.sourceSha256);
         QCOMPARE(after.tone, before.tone);
         QCOMPARE(after.label, before.label);
-        QCOMPARE(after.cropCenter, before.cropCenter);
+        const double halfWidth = 90.0 / (2.0 * 133.5 * before.zoom);
+        const double halfHeight = 0.5 / before.zoom;
+        if (i == 0)
+            QCOMPARE(after.cropCenter, QPointF(halfWidth, halfHeight));
+        else if (i == 1)
+            QCOMPARE(after.cropCenter, QPointF(before.cropCenter.x(), halfHeight));
+        else
+            QCOMPARE(after.cropCenter, before.cropCenter);
         QCOMPARE(after.zoom, before.zoom);
         QCOMPARE(after.imageRotationDeg, before.imageRotationDeg);
         QCOMPARE(after.paperOverride, before.paperOverride);
