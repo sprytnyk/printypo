@@ -1070,12 +1070,18 @@ void PageView::setDocument(const DocumentSnapshot &document)
     m_document = document;
 
     const Page *page = currentPage();
-    if (pageIndexChanged || !page || page->id != previousPageId) {
+    const bool pageChanged = !page || page->id != previousPageId;
+    if (pageIndexChanged || pageChanged) {
         // A page of the same size can still belong to a different sheet.
         m_composed = QImage();
         m_composedPageMm = QSizeF();
         m_allSelected = false;
         m_selectedCellIds.clear();
+    }
+    if (pageChanged) {
+        m_selectedId.clear();
+        m_selectedSlotId.clear();
+        m_cropMode = false;
     }
     if (page && page->frames.isEmpty() && page->texts.isEmpty())
         m_allSelected = false;
@@ -3133,7 +3139,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     statusBar()->setSizeGripEnabled(false);
     statusBar()->hide();
     connect(&m_controller, &CanvasController::documentChanged, this,
-            &MainWindow::onDocumentChanged);
+            [this](const DocumentSnapshot &, CanvasController::Change change) {
+                if (change == CanvasController::Change::Edit) {
+                    m_dirty = true;
+                    updateTitle();
+                    m_checkpointTimer->start();
+                }
+                onDocumentChanged();
+            });
 
     JobConfig jobConfig;
     jobConfig.workDir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
@@ -4431,10 +4444,7 @@ void MainWindow::rebuildUi()
 
     refreshPrinters();
 
-    const bool wasRestoring = m_restoringProject;
-    m_restoringProject = true;
     onDocumentChanged();
-    m_restoringProject = wasRestoring;
     // The rebuilt tabs start on the auto-selected page. Put the one the user was
     // reading back, when it still has content; a manual choice survives the
     // language change just like it survives a slider drag.
@@ -5120,20 +5130,20 @@ bool MainWindow::appendUnusedSource(Page &page, const Frame &frame) const
 
 void MainWindow::onDocumentChanged()
 {
-    // A change from outside the panel (an undo, a project load, another page)
-    // makes a pending style burst stale: landing it afterwards would write a
-    // value into a document the user is no longer looking at.
+    // A pending style change belongs to the previous document state.
     cancelPendingStyle();
-    if (!m_restoringProject) {
-        m_dirty = true;
-        if (m_checkpointTimer)
-            m_checkpointTimer->start();
-    }
-    updateTitle();
     rebuildPreviewImages();
     const DocumentSnapshot document = m_controller.document();
     const Page *page =
         document.pages.isEmpty() ? nullptr : &document.pages.at(document.currentPage);
+    // Undo can switch pages. Copied pages reuse cell IDs, so checking
+    // the cell ID alone could select a different photo.
+    if (!page || page->id != m_currentPageId) {
+        m_currentPageId = page ? page->id : QString();
+        m_selectedId.clear();
+        m_selectedSlotId.clear();
+        m_cropButton->setChecked(false);
+    }
     if (page) {
         m_landscape = page->landscape;
         const QSignalBlocker blocker(m_orientationCombo);
@@ -8114,10 +8124,8 @@ void MainWindow::openProject()
 
 void MainWindow::applyLoadedProject(const LoadedProject &loaded, bool recovery)
 {
-    m_restoringProject = true;
     m_pageView->clearSelection();
     m_controller.setDocument(loaded.document);
-    m_restoringProject = false;
     m_sourceIssues = loaded.issues;
     m_recoveryEnabled = !qEnvironmentVariableIsSet("PRINTYPO_NO_RECOVERY");
     if (recovery) {

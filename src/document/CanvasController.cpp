@@ -413,7 +413,7 @@ void CanvasController::setDocument(const DocumentSnapshot &document)
     m_document = document;
     repairDocument();
     m_undo->clear();
-    emit documentChanged(m_document);
+    emit documentChanged(m_document, Change::Load);
 }
 
 Result<void> CanvasController::apply(const DocumentEdit &edit)
@@ -737,8 +737,7 @@ void CanvasController::applyFrame(const QString &frameId, const Frame &frame)
     if (!target)
         return;
     *target = frame;
-    repairDocument();
-    emit documentChanged(m_document);
+    finishEdit();
 }
 
 void CanvasController::removeFrame(const QString &frameId)
@@ -748,8 +747,7 @@ void CanvasController::removeFrame(const QString &frameId)
         for (int f = 0; f < page.frames.size(); ++f) {
             if (page.frames.at(f).id == frameId) {
                 page.frames.removeAt(f);
-                repairDocument();
-                emit documentChanged(m_document);
+                finishEdit();
                 return;
             }
         }
@@ -761,20 +759,21 @@ void CanvasController::setCurrentPage(int index)
     if (index < 0 || index >= m_document.pages.size() || index == m_document.currentPage)
         return;
     m_document.currentPage = index;
-    emit documentChanged(m_document);
+    emit documentChanged(m_document, Change::Navigation);
 }
 
 void CanvasController::replaceSnapshot(const DocumentSnapshot &snapshot)
 {
+    // Undoing a colour or quality change should keep the current page in view.
+    const int currentPage = m_document.currentPage;
+    const bool keepPage = currentPage != snapshot.currentPage && m_document.pages == snapshot.pages;
     m_document = snapshot;
+    if (keepPage)
+        m_document.currentPage = currentPage;
     if (m_document.currentPage < 0 || m_document.currentPage >= m_document.pages.size())
         m_document.currentPage =
             std::clamp(m_document.currentPage, 0, std::max(0, int(m_document.pages.size()) - 1));
-    // Undo and redo land here. Repairing keeps the slot invariant (at most one
-    // frame per slot, no dangling id) without touching the frame geometry a
-    // person composed inside a cell.
-    repairDocument();
-    emit documentChanged(m_document);
+    finishEdit();
 }
 
 void CanvasController::replacePage(int pageIndex, const Page &page)
@@ -782,8 +781,7 @@ void CanvasController::replacePage(int pageIndex, const Page &page)
     if (pageIndex < 0 || pageIndex >= m_document.pages.size())
         return;
     m_document.pages[pageIndex] = page;
-    repairDocument();
-    emit documentChanged(m_document);
+    finishEdit();
 }
 
 void CanvasController::insertFrameAt(int pageIndex, const Frame &frame)
@@ -793,8 +791,13 @@ void CanvasController::insertFrameAt(int pageIndex, const Frame &frame)
     const int index =
         pageIndex >= 0 && pageIndex < m_document.pages.size() ? pageIndex : m_document.currentPage;
     m_document.pages[index].frames.append(frame);
+    finishEdit();
+}
+
+void CanvasController::finishEdit()
+{
     repairDocument();
-    emit documentChanged(m_document);
+    emit documentChanged(m_document, Change::Edit);
 }
 
 void CanvasController::repairDocument()

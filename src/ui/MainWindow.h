@@ -862,6 +862,7 @@ private:
     QTimer *m_resizeTimer = nullptr;
 
     bool m_syncing = false;
+    QString m_currentPageId;
     QString m_selectedId;
     QString m_selectedSlotId;
     QHash<QString, QImage> m_previewImages;
@@ -890,7 +891,6 @@ private:
     QList<PrinterCapabilities> m_printers;
     QString m_queue;
     bool m_restoring = false;
-    bool m_restoringProject = false;
     bool m_dirty = false;
     bool m_showOriginal = false;
     bool m_recoveryEnabled = true;

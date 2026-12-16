@@ -608,6 +608,10 @@ private slots:
     void nudgeAfterCropIsASeparateEdit();
     void saveIncludesPendingEdit_data();
     void saveIncludesPendingEdit();
+    void pageNavigationKeepsSavedProjectClean();
+    void undoCannotEditAnOffscreenPhoto_data();
+    void undoCannotEditAnOffscreenPhoto();
+    void undoPrintSettingsKeepsCurrentPage();
     void widthHeightAndAngleSpinsEditASlottedFrame();
     void canvasHandlesResizeAndTurnASlottedFrame();
     void smallerPhotoShowsPaperInsideTheCell();
@@ -1821,6 +1825,93 @@ void TestSlotUi::saveIncludesPendingEdit()
         QCOMPARE(frame.width, 50.0);
     QCOMPARE(window.document(), saved.value().document);
     QVERIFY(!window.windowTitle().endsWith('*'));
+}
+
+void TestSlotUi::pageNavigationKeepsSavedProjectClean()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    MainWindow window;
+    DocumentSnapshot document = documentWithFreeFrames({});
+    Page second = document.pages.first();
+    second.id = QStringLiteral("second");
+    document.pages.append(second);
+    QVERIFY(loadDocument(window, dir, document, QStringLiteral("pages.ppj")));
+    QVERIFY(QMetaObject::invokeMethod(&window, "pageSelected", Q_ARG(int, 1)));
+    QCOMPARE(window.document().currentPage, 1);
+    QVERIFY(!window.windowTitle().endsWith('*'));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage"));
+    QVERIFY(window.windowTitle().endsWith('*'));
+    QVERIFY(QMetaObject::invokeMethod(&window, "pageSelected", Q_ARG(int, 0)));
+    QVERIFY(window.windowTitle().endsWith('*'));
+}
+
+void TestSlotUi::undoCannotEditAnOffscreenPhoto_data()
+{
+    QTest::addColumn<QString>("setting");
+    QTest::newRow("project quality") << QStringLiteral("qualityCombo");
+    QTest::newRow("page borderless") << QStringLiteral("borderlessCombo");
+}
+
+void TestSlotUi::undoCannotEditAnOffscreenPhoto()
+{
+    QFETCH(QString, setting);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("one.png"), Qt::red);
+    MainWindow window;
+    window.show();
+    QVERIFY(addPhoto(window, photo));
+    QVERIFY(QMetaObject::invokeMethod(&window, "duplicatePage"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "pageSelected", Q_ARG(int, 0)));
+    auto *combo = window.findChild<QComboBox *>(setting);
+    auto *view = window.findChild<PageView *>();
+    auto *brightness = window.findChild<QSlider *>(QStringLiteral("brightnessSlider"));
+    QVERIFY(combo && view && brightness);
+    const DocumentSnapshot original = window.document();
+    combo->setCurrentIndex(2);
+    QVERIFY(window.document() != original);
+    QVERIFY(QMetaObject::invokeMethod(&window, "pageSelected", Q_ARG(int, 1)));
+    QVERIFY(window.waitForPreview());
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, view->pageRect().center().toPoint());
+    QVERIFY(brightness->isEnabled());
+
+    window.undoStackForTest()->undo();
+    const DocumentSnapshot restored = window.document();
+    QCOMPARE(restored.pages, original.pages);
+    if (restored.currentPage == 1) {
+        QVERIFY(brightness->isEnabled());
+        QTest::keyClick(brightness, Qt::Key_Right);
+        QVERIFY(window.document().pages.last() != restored.pages.last());
+        QCOMPARE(window.document().pages.first(), restored.pages.first());
+    } else {
+        QVERIFY(view->selectedFrame().isEmpty());
+        QVERIFY(!brightness->isEnabled());
+        QCOMPARE(window.document().pages.last(), restored.pages.last());
+    }
+}
+
+void TestSlotUi::undoPrintSettingsKeepsCurrentPage()
+{
+    MainWindow window;
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage"));
+    auto *quality = window.findChild<QComboBox *>(QStringLiteral("qualityCombo"));
+    auto *colour = window.findChild<QComboBox *>(QStringLiteral("colorCombo"));
+    QVERIFY(quality && colour);
+    quality->setCurrentIndex(2);
+    colour->setCurrentIndex(1);
+    QVERIFY(QMetaObject::invokeMethod(&window, "pageSelected", Q_ARG(int, 0)));
+
+    auto *undo = window.undoStackForTest();
+    undo->undo();
+    QVERIFY(!window.document().recipe.grayscale);
+    QCOMPARE(window.document().currentPage, 0);
+    undo->undo();
+    QVERIFY(!window.document().draftQuality);
+    QCOMPARE(window.document().currentPage, 0);
+    undo->redo();
+    QVERIFY(window.document().draftQuality);
+    QCOMPARE(window.document().currentPage, 0);
 }
 
 void TestSlotUi::widthHeightAndAngleSpinsEditASlottedFrame()

@@ -168,8 +168,10 @@ public:
     bool canUndo() const { return m_undo->canUndo(); }
     bool canRedo() const { return m_undo->canRedo(); }
 
+    enum class Change { Edit, Navigation, Load };
+
 signals:
-    void documentChanged(const DocumentSnapshot &document);
+    void documentChanged(const DocumentSnapshot &document, Change change);
 
 private:
     friend class FrameChangeCommand;
@@ -184,11 +186,8 @@ private:
     void insertFrameAt(int pageIndex, const Frame &frame);
     void replacePage(int pageIndex, const Page &page);
     void replaceSnapshot(const DocumentSnapshot &snapshot);
-    /// The single repair point. Every mutation below calls it before emitting,
-    /// so no other writer (an align, a paper setter, an undo) can leave a
-    /// dangling or duplicated slot assignment behind. It never rewrites a
-    /// slotted frame's geometry: the slot clips the photograph, it does not own
-    /// its rectangle.
+    void finishEdit();
+    /// Remove invalid and duplicate slot assignments without moving the photos.
     void repairDocument();
 
     DocumentSnapshot m_document;
