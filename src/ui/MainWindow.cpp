@@ -277,6 +277,45 @@ public:
     const QPointF sourceCellOffset;
 };
 
+// Check the centres on the page so moving or undoing a paste frees its spot.
+template <typename Item>
+void offsetPastedItem(Item &copy, const QList<Item> &items, const QSizeF &sheet)
+{
+    const auto centreIsUsed = [&items](const QPointF &centre) {
+        for (const Item &item : items) {
+            if (QPointF(item.cx, item.cy) == centre)
+                return true;
+        }
+        return false;
+    };
+
+    constexpr double stepMm = 6.0;
+    const QPointF step(stepMm, stepMm);
+    const QRectF paper(QPointF(), sheet);
+    QPointF centre = QPointF(copy.cx, copy.cy) + step;
+    while (paper.contains(centre) && centreIsUsed(centre))
+        centre += step;
+
+    // At the edge, start again at the top left. Use a finer grid if it fills up.
+    if (!paper.contains(centre)) {
+        double spacing = stepMm;
+        centre = step;
+        while (centreIsUsed(centre)) {
+            centre.rx() += spacing;
+            if (centre.x() >= sheet.width()) {
+                centre.setX(spacing);
+                centre.ry() += spacing;
+            }
+            if (centre.y() >= sheet.height()) {
+                spacing /= 2;
+                centre = QPointF(spacing, spacing);
+            }
+        }
+    }
+    copy.cx = centre.x();
+    copy.cy = centre.y();
+}
+
 /// Draws a ring that stays visible on white paper and on a dark or busy
 /// background: a light underlay and the coloured line on top. The underlay is
 /// invisible on white and provides the contrast on a dark page, so the same
@@ -4777,10 +4816,8 @@ void MainWindow::pastePhoto(Frame frame, const QPointF &sourceCellOffset)
         frame.cy = centre.y();
         frame.slotId = destinationCell->id;
     } else {
-        constexpr double pasteOffsetMm = 6.0;
         frame.slotId.clear();
-        frame.cx += pasteOffsetMm;
-        frame.cy += pasteOffsetMm;
+        offsetPastedItem(frame, page.frames, pageSizeMm(page));
     }
 
     const auto occupant = destinationCell

@@ -3653,6 +3653,18 @@ void TestSlotUi::canvasCopiesAndPastesPhoto()
     QCOMPARE(list->count(), originalRows + 1);
     QVERIFY(list->currentItem());
     QCOMPARE(list->currentItem()->data(FrameIdRole).toString(), copy->id);
+    if (!hasLayout) {
+        QTest::keyClick(view, Qt::Key_V, Qt::ControlModifier);
+        const DocumentSnapshot twice = window.document();
+        QCOMPARE(twice.pages.first().frames.size(), 3);
+        const Frame &second = twice.pages.first().frames.last();
+        QCOMPARE(view->selectedFrame(), second.id);
+        QVERIFY(second.id != copy->id);
+        QCOMPARE(second.cx, source.cx + 12.0);
+        QCOMPARE(second.cy, source.cy + 12.0);
+        window.undoStackForTest()->undo();
+        QCOMPARE(window.document(), pasted);
+    }
     if (replacePhoto)
         QCOMPARE(after.unusedPhotos.size(), 1);
     window.undoStackForTest()->undo();
