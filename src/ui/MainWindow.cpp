@@ -5304,12 +5304,8 @@ void MainWindow::onDocumentChanged()
     syncFrameControls();
     syncPageTools();
     syncPrintControls();
-    if (m_templateDialog && !document.pages.isEmpty()) {
-        const Page &page = document.pages.at(document.currentPage);
-        m_templateDialog->setPage(page.paper, page.landscape, page.frames,
-                                  templatePhotoThumbnails(page), page.slotList, page.slotStyle,
-                                  page.layoutId);
-    }
+    if (page)
+        syncTemplateDialog(*page);
 }
 
 void MainWindow::rebuildPreviewImages()
@@ -5323,6 +5319,7 @@ void MainWindow::rebuildPreviewImages()
     if (document.pages.isEmpty()) {
         m_previewDirty = false;
         m_previewImages.clear();
+        m_photoThumbnails.clear();
         m_originalPreviews.clear();
         m_previewJobActive = false;
         updateBusyOverlay();
@@ -5374,6 +5371,11 @@ void MainWindow::startPreviewJob()
             Result<SourceImage> source = store->load(frame.sourcePath, ImportPolicy{}, token);
             if (!source)
                 continue;
+            // The cache may drop this original before the page preview finishes.
+            const auto thumb =
+                store->srgb(source.value(), job->document.recipe, libraryThumbnailSize, token);
+            if (thumb)
+                result.thumbnails.insert(frame.id, thumb.value());
             const ColorRecipe recipe = colorRecipeForFrame(frame, job->document.recipe);
             Result<QImage> converted = store->linear(source.value(), recipe, 1600, token);
             if (converted)
@@ -5400,6 +5402,7 @@ void MainWindow::handlePreviewFinished()
     if (result.pageIndex != document.currentPage)
         return;
     m_previewImages = result.images;
+    m_photoThumbnails = result.thumbnails;
     // What the pass could not decode is exactly the set that may say "not
     // found". Everything else that is merely absent is still loading.
     const Page &page = document.pages.at(document.currentPage);
@@ -5418,6 +5421,7 @@ void MainWindow::handlePreviewFinished()
     updateCutOffWarning();
     refreshPhotoThumbnails(page, SlotLayoutEngine::frameIndicesInDisplayOrder(page),
                            document.recipe);
+    syncTemplateDialog(page);
 }
 
 QString MainWindow::sourceKeyFor(const Frame &frame) const
@@ -5566,17 +5570,22 @@ bool MainWindow::waitForPreview(int timeoutMs)
     return !previewPending();
 }
 
+void MainWindow::syncTemplateDialog(const Page &page)
+{
+    if (m_templateDialog)
+        m_templateDialog->setPage(page.paper, page.landscape, page.frames,
+                                  templatePhotoThumbnails(page), page.slotList, page.slotStyle,
+                                  page.layoutId);
+}
+
 void MainWindow::openTemplateBrowser()
 {
     const DocumentSnapshot document = m_controller.document();
     if (document.pages.isEmpty())
         return;
     const Page &page = document.pages.at(document.currentPage);
-    const QList<QImage> photos = templatePhotoThumbnails(page);
-
     if (m_templateDialog) {
-        m_templateDialog->setPage(page.paper, page.landscape, page.frames, photos, page.slotList,
-                                  page.slotStyle, page.layoutId);
+        syncTemplateDialog(page);
         m_templateDialog->raise();
         m_templateDialog->activateWindow();
         return;
@@ -5589,7 +5598,7 @@ void MainWindow::openTemplateBrowser()
     request.slotList = page.slotList;
     request.slotStyle = page.slotStyle;
     request.layoutId = page.layoutId;
-    request.photos = photos;
+    request.photos = templatePhotoThumbnails(page);
 
     auto *dialog = new TemplateBrowserDialog(request, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
@@ -5651,38 +5660,23 @@ bool MainWindow::applyTemplate(const QString &templateId)
     return true;
 }
 
+QImage MainWindow::photoThumbnail(const Frame &frame, const ColorRecipe &recipe)
+{
+    // A newly imported photo can appear before the first preview finishes.
+    if (const auto source = m_store.cached(frame.sourcePath)) {
+        if (const auto thumb = m_store.srgb(*source, recipe, libraryThumbnailSize))
+            return thumb.value();
+    }
+    return m_photoThumbnails.value(frame.id);
+}
+
 QList<QImage> MainWindow::templatePhotoThumbnails(const Page &page)
 {
-    // The picker follows the page on every document change, and a change arrives
-    // for a nudge and for a selection as well. The pixels only depend on which
-    // photographs are on the page, so the decode is cached by their identity.
     const ColorRecipe recipe = sanitiseRecipe(m_controller.document().recipe);
-    QStringList keys;
-    keys.reserve(page.frames.size() + 1);
-    // The recipe is part of the identity: a grayscale page shows grey thumbnails.
-    keys.append(QString::fromLatin1(recipe.digest().toHex()));
-    for (const Frame &frame : page.frames) {
-        keys.append(frame.id + QLatin1Char('|') + QString::fromLatin1(frame.sourceSha256.toHex()) +
-                    QLatin1Char('|') + frame.sourcePath);
-    }
-    if (keys == m_templatePhotoKeys && m_templatePhotos.size() == page.frames.size())
-        return m_templatePhotos;
-
-    // Only what the preview job already decoded: opening the picker must not
-    // block the window on ten photographs. A slot without a thumbnail keeps its
-    // number, so the fill order is still readable.
     QList<QImage> photos;
     photos.reserve(page.frames.size());
-    for (const Frame &frame : page.frames) {
-        QImage image;
-        if (const std::optional<SourceImage> source = m_store.cached(frame.sourcePath)) {
-            if (const Result<QImage> small = m_store.srgb(*source, recipe, 96))
-                image = small.value();
-        }
-        photos.append(image);
-    }
-    m_templatePhotoKeys = keys;
-    m_templatePhotos = photos;
+    for (const Frame &frame : page.frames)
+        photos.append(photoThumbnail(frame, recipe));
     return photos;
 }
 
@@ -5762,12 +5756,9 @@ void MainWindow::refreshPhotoThumbnails(const Page &page, const QList<int> &fram
     const ColorRecipe previewRecipe = sanitiseRecipe(recipe);
     for (int row = 0; row < frameOrder.size(); ++row) {
         const Frame &frame = page.frames.at(frameOrder.at(row));
-        const std::optional<SourceImage> source = m_store.cached(frame.sourcePath);
-        if (!source)
-            continue;
-        const Result<QImage> thumbnail = m_store.srgb(*source, previewRecipe, libraryThumbnailSize);
-        if (thumbnail)
-            m_photoList->item(row)->setIcon(QIcon(libraryThumbnail(thumbnail.value())));
+        const QImage thumbnail = photoThumbnail(frame, previewRecipe);
+        if (!thumbnail.isNull())
+            m_photoList->item(row)->setIcon(QIcon(libraryThumbnail(thumbnail)));
     }
     m_unusedDecodeBudget = 8;
     for (int index = 0; index < page.unusedPhotos.size(); ++index) {

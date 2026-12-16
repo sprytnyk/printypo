@@ -705,11 +705,9 @@ private:
     void syncProjectPrintOptions();
     void markProjectDirty();
     Frame makeInitialFrame(const SourceImage &source, const Page &page) const;
-    /// Small sRGB thumbnails in frame order, for the template previews. A photo
-    /// that is not cached yet is left null rather than loaded on the GUI thread.
-    /// The list is cached by frame identity, because a document change arrives
-    /// for every nudge and every selection and the pixels did not change.
+    QImage photoThumbnail(const Frame &frame, const ColorRecipe &recipe);
     QList<QImage> templatePhotoThumbnails(const Page &page);
+    void syncTemplateDialog(const Page &page);
     bool pageCutsOffPhoto(const Page &page) const;
     PrintSelection printSelection(const DocumentSnapshot &document) const;
     bool projectPaperConsistent(const DocumentSnapshot &document) const;
@@ -733,6 +731,7 @@ private:
         quint64 generation = 0;
         int pageIndex = -1;
         QHash<QString, QImage> images;
+        QHash<QString, QImage> thumbnails;
     };
 
     /// One untouched layer, rendered only when the user first asks for it and
@@ -882,8 +881,7 @@ private:
     QSet<QString> m_unavailableFrames;
     QHash<QString, QImage> m_originalPreviews;
     QPointer<TemplateBrowserDialog> m_templateDialog;
-    QStringList m_templatePhotoKeys;
-    QList<QImage> m_templatePhotos;
+    QHash<QString, QImage> m_photoThumbnails;
     QFutureWatcher<PreviewResult> *m_previewWatcher = nullptr;
     std::shared_ptr<std::stop_source> m_previewStop;
     quint64 m_previewGeneration = 0;
