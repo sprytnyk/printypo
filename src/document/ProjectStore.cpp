@@ -695,9 +695,26 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
 {
     const QHash<QString, QString> names = portableFileNames(document);
     const QString projectPath = lexicalPath(projectFile.absoluteFilePath());
-    QSet<QString> handled;
+    const auto hashMismatch = [] {
+        return error(
+            QStringLiteral("portable-hash"),
+            QCoreApplication::translate("Printypo", "The photo copy does not match the original."));
+    };
 
-    const auto copySource = [&](const QString &path, const QByteArray &sha256,
+    QHash<QString, QByteArray> requiredHashes;
+    for (const Page &page : document.pages) {
+        for (const Frame &frame : page.frames) {
+            if (frame.sourceSha256.isEmpty())
+                continue;
+            auto &expected = requiredHashes[lexicalPath(frame.sourcePath)];
+            if (!expected.isEmpty() && expected != frame.sourceSha256)
+                return hashMismatch();
+            expected = frame.sourceSha256;
+        }
+    }
+
+    QSet<QString> handled;
+    const auto copySource = [&](const QString &path, const QByteArray &unusedHash,
                                 bool required) -> Result<void> {
         if (path.isEmpty()) {
             if (!required)
@@ -709,6 +726,7 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
         if (handled.contains(source))
             return Result<void>();
         handled.insert(source);
+        const QByteArray sha256 = required ? requiredHashes.value(source) : unusedHash;
 
         const QFileInfo info(source);
         if (!info.exists() || !info.isFile()) {
@@ -751,17 +769,14 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
                                                      "The photo could not be put into the copy."));
         }
         changes->added.append(target);
-        if (required && !sha256.isEmpty() && fileSha256(target) != sha256) {
-            return error(QStringLiteral("portable-hash"),
-                         QCoreApplication::translate(
-                             "Printypo", "The photo copy does not match the original."));
-        }
+        if (required && !sha256.isEmpty() && fileSha256(target) != sha256)
+            return hashMismatch();
         return Result<void>();
     };
 
     for (const Page &page : document.pages) {
         for (const Frame &frame : page.frames) {
-            const auto copied = copySource(frame.sourcePath, frame.sourceSha256, true);
+            const auto copied = copySource(frame.sourcePath, {}, true);
             if (!copied)
                 return copied;
         }
