@@ -4579,8 +4579,8 @@ std::optional<Frame> MainWindow::photoPayload(const QString &path, Page &page)
         showProblem(loaded.error().message);
         return std::nullopt;
     }
-    if (shouldOrientPage(page) && loaded->size().width() != loaded->size().height())
-        page.landscape = loaded->size().width() > loaded->size().height();
+    if (shouldOrientPage(page))
+        page.landscape = page.paper.landscapeForPhoto(loaded->size(), page.landscape);
     return makeInitialFrame(loaded.value(), page);
 }
 
@@ -4617,8 +4617,8 @@ void MainWindow::pastePhoto(Frame frame, const QPointF &sourceCellOffset)
         frame.slotId.clear();
         if (shouldOrientPage(page)) {
             const auto source = m_store.load(frame.sourcePath, ImportPolicy{});
-            if (source && source->size().width() != source->size().height())
-                page.landscape = source->size().width() > source->size().height();
+            if (source)
+                page.landscape = page.paper.landscapeForPhoto(source->size(), page.landscape);
         } else {
             offsetPastedItem(frame, page.frames, sheetSizeMm(page));
         }

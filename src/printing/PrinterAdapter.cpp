@@ -480,17 +480,20 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
     ticket.scaleToFit = selection.scaleToFit;
 
     ticket.geometry = PaperGeometry::forPaper(paper, selection.landscape);
+    const bool wideMedia = chosen.page.widthMm > chosen.page.heightMm;
     if (chosen.useOptionDimensions) {
-        ticket.geometry.paper.driverPageWidthMm =
-            std::min(chosen.page.widthMm, chosen.page.heightMm);
-        ticket.geometry.paper.driverPageHeightMm =
-            std::max(chosen.page.widthMm, chosen.page.heightMm);
+        QSizeF media(chosen.page.widthMm, chosen.page.heightMm);
+        if (wideMedia != (paper.sheetWidthMm > paper.sheetHeightMm))
+            media.transpose();
+        ticket.geometry.paper.driverPageWidthMm = media.width();
+        ticket.geometry.paper.driverPageHeightMm = media.height();
     }
     ticket.geometry.driverPageSizeOption = chosen.page.option;
     ticket.geometry.borderless = chosen.page.borderless;
     QRectF area = chosen.page.imageableMm;
+    const QSizeF sheet = ticket.geometry.sheetSizeMm();
     if (chosen.page.imageableKnown && chosen.page.widthMm != chosen.page.heightMm &&
-        (chosen.page.widthMm > chosen.page.heightMm) != selection.landscape) {
+        wideMedia != (sheet.width() > sheet.height())) {
         area =
             QRectF(chosen.page.heightMm - area.bottom(), area.left(), area.height(), area.width());
     }

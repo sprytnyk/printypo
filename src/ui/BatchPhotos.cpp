@@ -72,7 +72,7 @@ QRectF batchPhotoArea(const SheetLayout::Sheet &sheet, bool borderless)
     return QRectF(margin, margin, sheet.width - 2.0 * margin, sheet.height - 2.0 * margin);
 }
 
-Frame makeBatchFrame(const BatchPhoto &photo, const QRectF &area, bool landscape)
+Frame makeBatchFrame(const BatchPhoto &photo, const QRectF &area)
 {
     Frame frame;
     frame.sourcePath = photo.source.path;
@@ -84,7 +84,8 @@ Frame makeBatchFrame(const BatchPhoto &photo, const QRectF &area, bool landscape
     frame.cy = area.center().y();
     const QSize pixels = photo.pixels;
     const bool photoIsLandscape = pixels.width() > pixels.height();
-    const bool rotate = pixels.width() != pixels.height() && photoIsLandscape != landscape;
+    const bool rotate = pixels.width() != pixels.height() && area.width() != area.height() &&
+                        photoIsLandscape != (area.width() > area.height());
     frame.width = rotate ? area.height() : area.width();
     frame.height = rotate ? area.width() : area.height();
     frame.angleDeg = rotate ? 90.0 : 0.0;
@@ -203,6 +204,8 @@ void MainWindow::createPhotoBatch(QStringList paths)
     bool landscape = m_landscape;
     const auto updatePreview = [&] {
         const PaperSpec &paper = papers.at(paperChoice->currentIndex());
+        if (!photos.isEmpty())
+            landscape = paper.landscapeForPhoto(photos.first().pixels, m_landscape);
         const auto *printer = printerByQueue(m_queue);
         const bool borderlessAvailable =
             !printer || PrinterAdapter::supportsBorderless(
@@ -231,7 +234,7 @@ void MainWindow::createPhotoBatch(QStringList paths)
             return;
         }
         const BatchPhoto &photo = photos.at(previewIndex);
-        preview->setFrames({makeBatchFrame(photo, area, landscape)}, {photo.preview});
+        preview->setFrames({makeBatchFrame(photo, area)}, {photo.preview});
         status->setText(QFileInfo(photo.source.path).fileName());
     };
     connect(paperChoice, &QComboBox::currentIndexChanged, &dialog, updatePreview);
@@ -254,9 +257,6 @@ void MainWindow::createPhotoBatch(QStringList paths)
             return;
         }
         photos = std::move(result.value());
-        const QSize first = photos.first().pixels;
-        if (first.width() != first.height())
-            landscape = first.width() > first.height();
         updatePreview();
     });
     watcher.setFuture(QtConcurrent::run(readBatchPhotos, paths, batch.recipe));
@@ -273,7 +273,7 @@ void MainWindow::createPhotoBatch(QStringList paths)
     const bool borderless = layoutChoice->currentData().toBool();
     const QRectF area = batchPhotoArea(SheetLayout::sheetOf(selected, landscape), borderless);
     for (const BatchPhoto &photo : std::as_const(photos)) {
-        Frame frame = makeBatchFrame(photo, area, landscape);
+        Frame frame = makeBatchFrame(photo, area);
         frame.id = makeId(QStringLiteral("frame"));
         Page page;
         page.id = makeId(QStringLiteral("page"));

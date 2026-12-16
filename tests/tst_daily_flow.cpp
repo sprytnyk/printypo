@@ -105,6 +105,7 @@ private slots:
     void autoExposureIsCalculatedOnDemand_data();
     void autoExposureIsCalculatedOnDemand();
     void automaticOrientationUsesTheFirstPhoto();
+    void automaticOrientationOnWidePaper();
     void keyboardNudgeAndUndoWork();
     void automaticPresetKeepsMixedPages();
     void oversizedCaptionShowsWarning();
@@ -626,6 +627,31 @@ void TestDailyFlow::automaticOrientationUsesTheFirstPhoto()
     window.undoStackForTest()->redo();
     QCOMPARE(orientation->currentText(), QStringLiteral("Landscape"));
     QCOMPARE(window.document().pages.first().frames.size(), 1);
+}
+
+void TestDailyFlow::automaticOrientationOnWidePaper()
+{
+    QTemporaryDir dir;
+    const auto photos = makePhotos(dir.path());
+    QCOMPARE(photos.size(), 3);
+    MainWindow window;
+    LoadedProject project;
+    project.document = window.document();
+    auto &paper = project.document.pages.first().paper;
+    paper = PaperSpec{QStringLiteral("Wide"), 150, 100};
+    paper.custom = true;
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject",
+                                      Q_ARG(pp::LoadedProject, project)));
+    auto *orientation = window.findChild<QComboBox *>(QStringLiteral("pageOrientation"));
+    QVERIFY(orientation);
+    orientation->setCurrentText(QStringLiteral("Automatic"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{photos.first()})));
+    QCOMPARE(sheetSizeMm(window.document().pages.first()), QSizeF(150, 100));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{photos.at(1)})));
+    QCOMPARE(sheetSizeMm(window.document().pages.last()), QSizeF(100, 150));
 }
 
 void TestDailyFlow::automaticPresetKeepsMixedPages()

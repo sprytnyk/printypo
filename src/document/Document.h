@@ -138,6 +138,13 @@ struct PaperSpec {
 
     bool isPhotoPaper() const { return type != PaperType::Plain; }
 
+    bool landscapeForPhoto(const QSize &pixels, bool current) const
+    {
+        if (pixels.width() == pixels.height() || sheetWidthMm == sheetHeightMm)
+            return current;
+        return (pixels.width() > pixels.height()) != (sheetWidthMm > sheetHeightMm);
+    }
+
     bool operator==(const PaperSpec &) const = default;
 };
 

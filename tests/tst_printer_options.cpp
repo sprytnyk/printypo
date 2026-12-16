@@ -125,6 +125,7 @@ private slots:
     void landscapeCustomPageMatchesTheMediaBox();
     void namedModeIsReconciledWithTheMediaBox();
     void landscapeOrderedDriverPageIsNormalised();
+    void wideCustomPaperUsesMatchingDriverOrientation();
     void toleranceMatchedNamedPageKeepsTheDeclaredSheet();
     void destinationLookupNeedsTheStatus();
     void stickyCupsErrorIsClearedBeforeTheLookup();
@@ -994,6 +995,37 @@ void TestPrinterOptions::landscapeOrderedDriverPageIsNormalised()
         QFAIL(qPrintable(landscape.error().message));
     QVERIFY(landscape.value().geometry.landscape);
     QCOMPARE(landscape.value().geometry.driverPageSizeMm(), QSizeF(152.4, 101.6));
+}
+
+void TestPrinterOptions::wideCustomPaperUsesMatchingDriverOrientation()
+{
+    PrinterCapabilities capabilities;
+    capabilities.queueName = QStringLiteral("Test");
+    PageSizeCapability media;
+    media.option = QStringLiteral("4x6.Borderless");
+    media.widthMm = 101.6;
+    media.heightMm = 152.4;
+    media.borderless = true;
+    media.imageableKnown = true;
+    media.imageableMm = QRectF(0, 0, 101.6, 152.4);
+    capabilities.pageSizes.append(media);
+
+    PrintSelection selection;
+    selection.paper = PaperSpec{QStringLiteral("Wide"), 150, 100};
+    selection.paper.custom = true;
+    selection.paper.type = PaperType::Glossy;
+    selection.borderless = true;
+    const auto wide = PrinterAdapter::resolve(capabilities, selection);
+    QVERIFY(wide);
+    QCOMPARE(wide->geometry.sheetSizeMm(), QSizeF(150, 100));
+    QCOMPARE(wide->geometry.driverPageSizeMm(), QSizeF(152.4, 101.6));
+    QCOMPARE(wide->geometry.imageableMm.size(), QSizeF(152.4, 101.6));
+    selection.landscape = true;
+    const auto tall = PrinterAdapter::resolve(capabilities, selection);
+    QVERIFY(tall);
+    QCOMPARE(tall->geometry.sheetSizeMm(), QSizeF(100, 150));
+    QCOMPARE(tall->geometry.driverPageSizeMm(), QSizeF(101.6, 152.4));
+    QCOMPARE(tall->geometry.imageableMm.size(), QSizeF(101.6, 152.4));
 }
 
 void TestPrinterOptions::toleranceMatchedNamedPageKeepsTheDeclaredSheet()
