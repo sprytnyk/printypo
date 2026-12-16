@@ -270,6 +270,8 @@ private slots:
     void morePhotosThanSlots();
     void applyingTwiceChangesNothing();
     void applyCropAndRotationPolicy();
+    void rotatedPhotoFillsTemplateCell_data();
+    void rotatedPhotoFillsTemplateCell();
 
     void addSlotSplitsTheLongerAxis();
     void addRestoresDeletedTemplateCell();
@@ -649,6 +651,35 @@ void TestSlotLayout::applyCropAndRotationPolicy()
         QVERIFY(near(frame.cropCenter.y(), 0.5));
         QCOMPARE(frame.zoom, 1.0);
     }
+}
+
+void TestSlotLayout::rotatedPhotoFillsTemplateCell_data()
+{
+    QTest::addColumn<QString>("layout");
+    QTest::addColumn<double>("rotation");
+    QTest::newRow("straighten") << QStringLiteral("n02-equal-side") << 5.0;
+    QTest::newRow("quarter turn") << QStringLiteral("n02-equal-stack") << 90.0;
+}
+
+void TestSlotLayout::rotatedPhotoFillsTemplateCell()
+{
+    QFETCH(QString, layout);
+    QFETCH(double, rotation);
+    QTemporaryDir dir;
+    const auto path = writePhoto(dir, QStringLiteral("landscape.png"), Qt::red);
+    QVERIFY(!path.isEmpty());
+    Page page = pageWith(a4Paper(), false);
+    Frame frame = sourceFrame(QStringLiteral("photo"), path);
+    frame.imageRotationDeg = rotation;
+    page.frames.append(frame);
+    const auto applied = SlotLayoutEngine::applyTemplate(page, templateNamed(layout));
+    QVERIFY(applied);
+    const Frame &placed = applied->frames.first();
+    QCOMPARE(placed.imageRotationDeg, rotation);
+    const QSize pixels = QImage(path).size();
+    const auto cell = SlotGeometry::slotCellMm(applied.value(), applied->slotList.first());
+    const auto crop = LayoutEngine::pageToImage(placed, pixels).mapRect(cell);
+    QVERIFY(QRectF(QPointF(), pixels).adjusted(-0.01, -0.01, 0.01, 0.01).contains(crop));
 }
 
 void TestSlotLayout::addSlotSplitsTheLongerAxis()

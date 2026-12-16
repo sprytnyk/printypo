@@ -297,6 +297,8 @@ Result<void> assignFrame(Page &page, const QString &slotId, Frame payload, bool 
     frame.slotId = slotId;
     frame.autoPlaced = false;
     SlotGeometry::initialiseFrameInSlot(page, *slot, frame);
+    if (forceFill && frame.imageRotationDeg != 0.0)
+        frame = PhotoItem::adjustCropAfterResize(frame);
     return Result<void>();
 }
 
