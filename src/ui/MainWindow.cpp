@@ -7006,11 +7006,6 @@ void MainWindow::exportPdf(bool allPages)
             QCoreApplication::translate("Printypo", "Choose the same paper size for all pages."));
         return;
     }
-    if (allPages && !projectBorderlessConsistent(document)) {
-        showProblem(QCoreApplication::translate(
-            "Printypo", "The pages differ in borderless printing. Make them the same."));
-        return;
-    }
     QList<int> guardedPages;
     if (allPages) {
         guardedPages = pagesPrintingCutGuides(document);
@@ -7031,28 +7026,9 @@ void MainWindow::exportPdf(bool allPages)
         single.currentPage = 0;
         document = single;
     }
-    const PrintSelection selection = printSelection(document);
     RenderOptions options;
     options.verifySources = true;
-    options.printPpi = selection.fineQuality && !selection.draftQuality ? 600.0 : 300.0;
-    if (const PrinterCapabilities *capabilities = printerByQueue(selection.queueName)) {
-        auto sheet = selection;
-        if (sheet.borderless &&
-            !PrinterAdapter::supportsBorderless(*capabilities, sheet.paper, sheet.landscape,
-                                                sheet.mediaTypeOption))
-            sheet.borderless = false;
-        auto ticket = PrinterAdapter::resolve(*capabilities, sheet);
-        if (!ticket) {
-            showProblem(ticket.error().message);
-            return;
-        }
-        ticket->geometry.borderless = selection.borderless;
-        options = printRenderOptions(ticket.value());
-        options.printLandscape.reset();
-    } else if (selection.borderless) {
-        showProblem(QCoreApplication::translate("Printypo", "Choose a printer."));
-        return;
-    }
+    options.printPpi = document.fineQuality && !document.draftQuality ? 600.0 : 300.0;
     if (!confirmCutGuides(document, guardedPages))
         return;
     const QString path = QFileDialog::getSaveFileName(

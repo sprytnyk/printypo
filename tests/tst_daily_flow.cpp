@@ -149,6 +149,7 @@ private slots:
     void saveAsConfirmsReplacementAfterAddingExtension_data();
     void saveAsConfirmsReplacementAfterAddingExtension();
     void ctrlPTriggersPrint();
+    void pdfUsesProjectDimensionsWithPhotoPrinter();
     void exportPdfFromPrintBarWithoutPrinter();
     void keyboardOpensFileMenuAndExportsPdf();
     void saveConfirmationFitsItsButtons();
@@ -2322,6 +2323,47 @@ void TestDailyFlow::ctrlPTriggersPrint()
     QTRY_COMPARE(clicked.size(), 1);
 }
 
+void TestDailyFlow::pdfUsesProjectDimensionsWithPhotoPrinter()
+{
+    QTemporaryDir dir;
+    const auto photos = makePhotos(dir.path());
+    QVERIFY(!photos.isEmpty());
+    MainWindow window;
+    window.show();
+    PrinterCapabilities printer;
+    printer.queueName = QStringLiteral("Photo");
+    printer.pageSizes.append({QStringLiteral("4x6"), QStringLiteral("4x6"), 101.6, 152.4});
+    const QList<PrinterCapabilities> printers{printer};
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters",
+                                      Q_ARG(QList<pp::PrinterCapabilities>, printers)));
+    for (auto *combo : window.findChildren<QComboBox *>()) {
+        const int metric = combo->findText(QStringLiteral("10 × 15 cm"));
+        if (metric >= 0)
+            combo->setCurrentIndex(metric);
+    }
+    QCOMPARE(sheetSizeMm(window.document().pages.first()), QSizeF(100, 150));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{photos.first()})));
+    const QString path = dir.filePath(QStringLiteral("metric.pdf"));
+    QTimer::singleShot(0, &window, [path] {
+        if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+            dialog->selectFile(path);
+            QMetaObject::invokeMethod(dialog, "accept", Qt::QueuedConnection);
+        }
+    });
+    QVERIFY(QMetaObject::invokeMethod(&window, "savePdfAll"));
+    QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(path), 10000);
+    QProcess info;
+    info.start(QStringLiteral("pdfinfo"), {path});
+    QVERIFY(info.waitForFinished());
+    const auto output = QString::fromLatin1(info.readAllStandardOutput());
+    const QRegularExpression size(QStringLiteral(R"(Page size:\s+([\d.]+) x ([\d.]+))"));
+    const auto match = size.match(output);
+    QVERIFY2(match.hasMatch(), qPrintable(output));
+    QVERIFY(std::abs(match.captured(1).toDouble() * 25.4 / 72 - 100) < 0.01);
+    QVERIFY(std::abs(match.captured(2).toDouble() * 25.4 / 72 - 150) < 0.01);
+}
+
 void TestDailyFlow::exportPdfFromPrintBarWithoutPrinter()
 {
     QTemporaryDir directory;
@@ -2361,12 +2403,15 @@ void TestDailyFlow::exportPdfFromPrintBarWithoutPrinter()
     auto *borderless = window.findChild<QComboBox *>(QStringLiteral("borderlessCombo"));
     QVERIFY(borderless);
     borderless->setCurrentIndex(borderless->findData(int(BorderlessOverride::On)));
-    QTimer::singleShot(0, &window, [] {
-        if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget()))
-            dialog->reject();
+    const QString borderlessOutput = directory.filePath(QStringLiteral("borderless.pdf"));
+    QTimer::singleShot(0, &window, [borderlessOutput] {
+        if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+            dialog->selectFile(borderlessOutput);
+            QMetaObject::invokeMethod(dialog, "accept", Qt::QueuedConnection);
+        }
     });
     QTest::mouseClick(save, Qt::LeftButton);
-    QCOMPARE(window.statusBar()->currentMessage(), QStringLiteral("Choose a printer."));
+    QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(borderlessOutput), 5000);
 }
 
 void TestDailyFlow::keyboardOpensFileMenuAndExportsPdf()

@@ -58,8 +58,10 @@ The shaded edges on the canvas show where the printer cannot print. If a
 photo or text reaches those edges, Printypo asks before printing. The page
 stays at its original size.
 
-Use **Save PDF…** beside **Print** to export all pages. To export without a
-printer, set **Borderless printing** to **Automatic** or **Off**.
+Use **Save PDF…** beside **Print** to export all pages. You can export without
+selecting a printer or changing **Borderless printing**. The PDF keeps the
+project's paper size.
+
 In the English interface, **Alt+F** opens **File**. Use **Ctrl+E** to export
 all pages or **Ctrl+Shift+E** to export the current page.
 
