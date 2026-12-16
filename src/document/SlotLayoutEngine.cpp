@@ -422,6 +422,23 @@ Result<Page> applyTemplate(const Page &page, const CollageTemplate &t, Report *r
     return result;
 }
 
+bool matchesTemplate(const QList<Slot> &cells, const CollageTemplate &layout)
+{
+    if (cells.size() != layout.slotList.size())
+        return false;
+    constexpr double epsilon = 1e-6;
+    for (qsizetype i = 0; i < cells.size(); ++i) {
+        const QRectF &stored = cells.at(i).unitRect;
+        const QRectF &expected = layout.slotList.at(i).rect;
+        if (std::abs(stored.x() - expected.x()) > epsilon ||
+            std::abs(stored.y() - expected.y()) > epsilon ||
+            std::abs(stored.width() - expected.width()) > epsilon ||
+            std::abs(stored.height() - expected.height()) > epsilon)
+            return false;
+    }
+    return true;
+}
+
 Result<Page> applyTemplateKeeping(const Page &page, const CollageTemplate &t, Report *report)
 {
     if (!page.hasLayout())
@@ -431,6 +448,8 @@ Result<Page> applyTemplateKeeping(const Page &page, const CollageTemplate &t, Re
             QStringLiteral("layout-mismatch"),
             QT_TRANSLATE_NOOP("Printypo", "This page already uses a different layout."));
     }
+    if (!matchesTemplate(page.slotList, t))
+        return applyTemplate(page, t, report);
     return fillEmptySlots(page, report);
 }
 

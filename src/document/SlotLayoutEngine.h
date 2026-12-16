@@ -28,6 +28,8 @@ QList<int> frameIndicesInDisplayOrder(const Page &page);
 
 QList<Frame> photographsInDisplayOrder(const Page &page);
 
+bool matchesTemplate(const QList<Slot> &cells, const CollageTemplate &layout);
+
 Result<Page> applyTemplate(const Page &page, const CollageTemplate &t, Report *report = nullptr);
 
 Result<Page> applyTemplateKeeping(const Page &page, const CollageTemplate &t,

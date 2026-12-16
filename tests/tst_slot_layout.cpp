@@ -2039,6 +2039,13 @@ void TestSlotLayout::topUpKeepsExistingPhotos()
     QVERIFY(built.ok());
     QVERIFY(built.value().hasLayout());
     QCOMPARE(built.value().slotList.size(), 6);
+
+    const auto split = SlotLayoutEngine::addSlot(page, slotIds.first());
+    QVERIFY(split);
+    const auto restored = SlotLayoutEngine::applyTemplateKeeping(split.value(), t);
+    QVERIFY(restored);
+    QCOMPARE(restored->slotList, page.slotList);
+    QCOMPARE(restored->frames.size(), page.frames.size());
 }
 
 void TestSlotLayout::fillEmptySlotsWithoutATemplate()

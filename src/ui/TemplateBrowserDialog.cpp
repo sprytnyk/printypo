@@ -260,19 +260,8 @@ QString TemplateBrowserDialog::effectiveLayoutId() const
     if (m_request.layoutId.isEmpty())
         return QString();
     const CollageTemplate *layout = templateFor(m_request.layoutId);
-    if (!layout || m_request.slotList.size() != layout->slotList.size())
+    if (!layout || !SlotLayoutEngine::matchesTemplate(m_request.slotList, *layout))
         return QString();
-    constexpr double epsilon = 1e-6;
-    for (int i = 0; i < layout->slotList.size(); ++i) {
-        const QRectF &stored = m_request.slotList.at(i).unitRect;
-        const QRectF &catalogue = layout->slotList.at(i).rect;
-        if (std::abs(stored.x() - catalogue.x()) > epsilon ||
-            std::abs(stored.y() - catalogue.y()) > epsilon ||
-            std::abs(stored.width() - catalogue.width()) > epsilon ||
-            std::abs(stored.height() - catalogue.height()) > epsilon) {
-            return QString();
-        }
-    }
     return m_request.layoutId;
 }
 

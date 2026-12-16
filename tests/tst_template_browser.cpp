@@ -490,6 +490,10 @@ void TestTemplateBrowser::staleLayoutIdIsNotClaimed()
     QVERIFY(!dialog.templateIsCurrent(id));
     QVERIFY(dialog.currentLayoutText().isEmpty());
     QCOMPARE(dialog.selectedCount(), 2);
+    dialog.selectCount(4);
+    dialog.selectTemplate(id);
+    QVERIFY(!dialog.positionNoticeText().isEmpty());
+    QVERIFY(dialog.positionNoticeText() != QStringLiteral("This layout is already on the page."));
 
     dialog.setPage(paper, false, laidOut.value().frames, {}, laidOut.value().slotList,
                    laidOut.value().slotStyle, id);
