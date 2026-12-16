@@ -1724,8 +1724,12 @@
         <translation>Coller</translation>
     </message>
     <message>
-        <source>Move photo by 0.1 mm</source>
-        <translation>Déplacer la photo de 0,1 mm</translation>
+        <source>Move photo or text</source>
+        <translation>Déplacer la photo ou le texte</translation>
+    </message>
+    <message>
+        <source>Move photo or text by 0.1 mm</source>
+        <translation>Déplacer la photo ou le texte de 0,1 mm</translation>
     </message>
     <message>
         <source>Clear selection or exit crop</source>

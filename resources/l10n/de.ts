@@ -1724,8 +1724,12 @@
         <translation>Einfügen</translation>
     </message>
     <message>
-        <source>Move photo by 0.1 mm</source>
-        <translation>Foto um 0,1 mm verschieben</translation>
+        <source>Move photo or text</source>
+        <translation>Foto oder Text verschieben</translation>
+    </message>
+    <message>
+        <source>Move photo or text by 0.1 mm</source>
+        <translation>Foto oder Text um 0,1 mm verschieben</translation>
     </message>
     <message>
         <source>Clear selection or exit crop</source>

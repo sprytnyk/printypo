@@ -1724,8 +1724,12 @@
         <translation>पेस्ट करें</translation>
     </message>
     <message>
-        <source>Move photo by 0.1 mm</source>
-        <translation>फ़ोटो 0.1 मिमी खिसकाएँ</translation>
+        <source>Move photo or text</source>
+        <translation>फ़ोटो या टेक्स्ट खिसकाएँ</translation>
+    </message>
+    <message>
+        <source>Move photo or text by 0.1 mm</source>
+        <translation>फ़ोटो या टेक्स्ट 0.1 मिमी खिसकाएँ</translation>
     </message>
     <message>
         <source>Clear selection or exit crop</source>

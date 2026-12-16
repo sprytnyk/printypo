@@ -1711,8 +1711,12 @@
             <translation>Beillesztés</translation>
         </message>
         <message>
-            <source>Move photo by 0.1 mm</source>
-            <translation>Fotó mozgatása 0,1 mm-rel</translation>
+            <source>Move photo or text</source>
+            <translation>Fotó vagy szöveg mozgatása</translation>
+        </message>
+        <message>
+            <source>Move photo or text by 0.1 mm</source>
+            <translation>Fotó vagy szöveg mozgatása 0,1 mm-rel</translation>
         </message>
         <message>
             <source>Clear selection or exit crop</source>

@@ -1724,8 +1724,12 @@
         <translation>Incolla</translation>
     </message>
     <message>
-        <source>Move photo by 0.1 mm</source>
-        <translation>Sposta la foto di 0,1 mm</translation>
+        <source>Move photo or text</source>
+        <translation>Sposta foto o testo</translation>
+    </message>
+    <message>
+        <source>Move photo or text by 0.1 mm</source>
+        <translation>Sposta la foto o il testo di 0,1 mm</translation>
     </message>
     <message>
         <source>Clear selection or exit crop</source>

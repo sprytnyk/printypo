@@ -1724,8 +1724,12 @@
         <translation>Colar</translation>
     </message>
     <message>
-        <source>Move photo by 0.1 mm</source>
-        <translation>Mover a foto 0,1 mm</translation>
+        <source>Move photo or text</source>
+        <translation>Mover foto ou texto</translation>
+    </message>
+    <message>
+        <source>Move photo or text by 0.1 mm</source>
+        <translation>Mover a foto ou o texto 0,1 mm</translation>
     </message>
     <message>
         <source>Clear selection or exit crop</source>

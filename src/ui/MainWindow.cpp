@@ -1407,7 +1407,6 @@ void PageView::cancelInteraction(bool commitEdit)
         if (drag.kind == DragKind::MoveText) {
             if (!commitEdit) {
                 moveText(drag.startText);
-                m_drag = DragState{};
             } else if (const TextItem *item = selectedTextPtr(); item && onTextMoved) {
                 onTextMoved(*item);
             }
@@ -1482,7 +1481,8 @@ void PageView::moveText(const TextItem &item)
     for (TextItem &target : m_document.pages[m_document.currentPage].texts) {
         if (target.id == item.id && target != item) {
             target = item;
-            m_drag.changed = true;
+            if (m_drag.kind == DragKind::MoveText)
+                m_drag.changed = true;
             contentChanged(false);
             scheduleSettle();
             return;
@@ -2905,15 +2905,28 @@ void PageView::keyPressEvent(QKeyEvent *event)
         event->accept();
         return;
     }
+    const double stepMm = modifiers.testFlag(Qt::ShiftModifier) ? 0.1 : 1.0;
+    const QPointF delta = arrowDirection * stepMm;
+    if (const TextItem *text = selectedTextPtr()) {
+        event->accept();
+        const TextItem moved = TextGeometry::movedText(*text, delta, pageMm());
+        if (moved == *text)
+            return;
+
+        m_nudgePulse.start();
+        moveText(moved);
+        if (onTextMoved)
+            onTextMoved(moved);
+        return;
+    }
     const Frame *frame = selectedFramePtr();
     if (!frame) {
         QWidget::keyPressEvent(event);
         return;
     }
-    const double stepMm = modifiers.testFlag(Qt::ShiftModifier) ? 0.1 : 1.0;
     Frame moved = *frame;
-    moved.cx += arrowDirection.x() * stepMm;
-    moved.cy += arrowDirection.y() * stepMm;
+    moved.cx += delta.x();
+    moved.cy += delta.y();
     if (const Page *page = currentPage())
         moved = SlotGeometry::clampFrameToCell(*page, moved);
     // Rebuild the preview after the last nudge.
@@ -4480,6 +4493,7 @@ void MainWindow::addText()
     }
     selectFrame(QString(), false);
     m_pageView->setSelectedText(item.id);
+    m_pageView->setFocus();
 }
 
 void MainWindow::editSelectedText()

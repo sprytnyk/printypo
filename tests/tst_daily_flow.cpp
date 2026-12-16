@@ -332,6 +332,18 @@ void TestDailyFlow::helpListsKeyboardShortcuts()
         const auto pan = tree->findItems(QStringLiteral("Move the zoomed page"), Qt::MatchExactly);
         QCOMPARE(pan.size(), 1);
         QCOMPARE(pan.first()->text(1), QStringLiteral("Space + arrow keys, Space + drag"));
+        const auto move = tree->findItems(QStringLiteral("Move photo or text"), Qt::MatchExactly);
+        QCOMPARE(move.size(), 1);
+        const auto fineMove =
+            tree->findItems(QStringLiteral("Move photo or text by 0.1 mm"), Qt::MatchExactly);
+        QCOMPARE(fineMove.size(), 1);
+        const auto keys = move.first()->text(1).split(QStringLiteral(", "));
+        const auto fineKeys = fineMove.first()->text(1).split(QStringLiteral(", "));
+        for (const auto key : {Qt::Key_Left, Qt::Key_Right, Qt::Key_Up, Qt::Key_Down}) {
+            QVERIFY(keys.contains(QKeySequence(key).toString(QKeySequence::NativeText)));
+            const QKeySequence shifted(Qt::SHIFT | key);
+            QVERIFY(fineKeys.contains(shifted.toString(QKeySequence::NativeText)));
+        }
         QCOMPARE(tree->findItems(QStringLiteral("Select all"), Qt::MatchExactly).size(), 2);
 #ifdef PRINTYPO_EVIDENCE_DIR
         const QDir evidence(QStringLiteral(PRINTYPO_EVIDENCE_DIR));

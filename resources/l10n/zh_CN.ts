@@ -1711,8 +1711,12 @@
         <translation>粘贴</translation>
     </message>
     <message>
-        <source>Move photo by 0.1 mm</source>
-        <translation>移动照片 0.1 毫米</translation>
+        <source>Move photo or text</source>
+        <translation>移动照片或文字</translation>
+    </message>
+    <message>
+        <source>Move photo or text by 0.1 mm</source>
+        <translation>移动照片或文字 0.1 毫米</translation>
     </message>
     <message>
         <source>Clear selection or exit crop</source>

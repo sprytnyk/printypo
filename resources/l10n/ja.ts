@@ -1711,8 +1711,12 @@
         <translation>貼り付け</translation>
     </message>
     <message>
-        <source>Move photo by 0.1 mm</source>
-        <translation>写真を 0.1 mm 移動</translation>
+        <source>Move photo or text</source>
+        <translation>写真またはテキストを移動</translation>
+    </message>
+    <message>
+        <source>Move photo or text by 0.1 mm</source>
+        <translation>写真またはテキストを 0.1 mm 移動</translation>
     </message>
     <message>
         <source>Clear selection or exit crop</source>

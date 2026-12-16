@@ -1737,8 +1737,12 @@
         <translation>Вставити</translation>
     </message>
     <message>
-        <source>Move photo by 0.1 mm</source>
-        <translation>Перемістити фото на 0,1 мм</translation>
+        <source>Move photo or text</source>
+        <translation>Перемістити фото або текст</translation>
+    </message>
+    <message>
+        <source>Move photo or text by 0.1 mm</source>
+        <translation>Перемістити фото або текст на 0,1 мм</translation>
     </message>
     <message>
         <source>Clear selection or exit crop</source>

@@ -135,6 +135,7 @@ class TestPageText : public QObject
 private slots:
     void initTestCase() { QVERIFY(i18n::installLanguage(QStringLiteral("en"))); }
     void textCanBeAddedAndRemovedFromTheWindow();
+    void arrowsMoveSelectedTextWithinThePage();
     void textRendersInThePickedColour();
     void lightTextHasAnOptionalOutline();
     void dialogAddsEditsAndRefusesEmpty();
@@ -180,6 +181,16 @@ void TestPageText::textCanBeAddedAndRemovedFromTheWindow()
     QCOMPARE(window.document().pages.first().texts.size(), 1);
     QCOMPARE(window.document().pages.first().texts.first().text, QStringLiteral("First caption"));
     QVERIFY(edit->isEnabled());
+
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+    QCOMPARE(window.focusWidget(), view);
+    const TextItem added = window.document().pages.first().texts.first();
+    QTest::keyClick(view, Qt::Key_Right);
+    QCOMPARE(window.document().pages.first().texts.first().cx, added.cx + 1.0);
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document().pages.first().texts.first(), added);
+
     setDialogText(QStringLiteral("Updated caption"));
     edit->trigger();
     QCOMPARE(window.document().pages.first().texts.first().text, QStringLiteral("Updated caption"));
@@ -187,6 +198,55 @@ void TestPageText::textCanBeAddedAndRemovedFromTheWindow()
     QVERIFY(window.document().pages.first().texts.isEmpty());
     window.undoStackForTest()->undo();
     QCOMPARE(window.document().pages.first().texts.first().text, QStringLiteral("Updated caption"));
+}
+
+void TestPageText::arrowsMoveSelectedTextWithinThePage()
+{
+    const TextItem item = makeText(QStringLiteral("Caption"), 0.5, 10.0);
+    Frame photo;
+    photo.id = QStringLiteral("photo");
+    photo.cx = 20.0;
+    photo.cy = 10.0;
+    photo.width = 40.0;
+    photo.height = 20.0;
+    DocumentSnapshot document = textDocument({item});
+    document.pages.first().frames.append(photo);
+
+    PageView view;
+    view.resize(700, 900);
+    view.setDocument(document);
+    view.setSelectedFrame(photo.id);
+    view.show();
+    QList<TextItem> moves;
+    view.onTextMoved = [&](const TextItem &moved) { moves.append(moved); };
+    view.onFrameCommitted = [](const Frame &) { QFAIL("Moving the caption moved the photo"); };
+
+    const QRectF page = view.pageRect();
+    const double pixelsPerMm = page.width() / view.pageMm().width();
+    const QPointF caption = page.topLeft() + QPointF(item.cx, item.cy) * pixelsPerMm;
+    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, caption.toPoint());
+    QCOMPARE(view.selectedText(), item.id);
+    QVERIFY(view.selectedFrame().isEmpty());
+
+    QTest::keyPress(&view, Qt::Key_Space);
+    QTest::keyClick(&view, Qt::Key_Right);
+    QTest::keyRelease(&view, Qt::Key_Space);
+    QVERIFY(moves.isEmpty());
+
+    QTest::keyClick(&view, Qt::Key_Up);
+    QTest::keyClick(&view, Qt::Key_Down, Qt::ShiftModifier);
+    QTest::keyClick(&view, Qt::Key_Right, Qt::ShiftModifier);
+    QCOMPARE(moves.size(), 3);
+    QCOMPARE(moves.at(0).cy, 9.0);
+    QCOMPARE(moves.at(1).cy, 9.1);
+    QCOMPARE(moves.at(2).cx, 0.6);
+
+    QTest::keyClick(&view, Qt::Key_Left);
+    QTest::keyClick(&view, Qt::Key_Left);
+    QCOMPARE(moves.size(), 4);
+    QCOMPARE(moves.last().cx, 0.0);
+    QCOMPARE(moves.last().cy, 9.1);
+    QCOMPARE(view.selectedText(), item.id);
 }
 
 void TestPageText::textRendersInThePickedColour()
