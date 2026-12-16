@@ -21,6 +21,7 @@
 #include <QDragMoveEvent>
 #include <QDropEvent>
 #include <QFile>
+#include <QFileDialog>
 #include <QFontMetrics>
 #include <QImage>
 #include <QImageWriter>
@@ -605,6 +606,8 @@ private slots:
     void importPreservesManualPhotoEdit();
     void importPreservesPreviouslySavedCrop();
     void nudgeAfterCropIsASeparateEdit();
+    void saveIncludesPendingEdit_data();
+    void saveIncludesPendingEdit();
     void widthHeightAndAngleSpinsEditASlottedFrame();
     void canvasHandlesResizeAndTurnASlottedFrame();
     void smallerPhotoShowsPaperInsideTheCell();
@@ -1760,6 +1763,64 @@ void TestSlotUi::nudgeAfterCropIsASeparateEdit()
     QCOMPARE(cropped.cx, original.cx);
     undo->undo();
     QCOMPARE(window.document(), before);
+}
+
+void TestSlotUi::saveIncludesPendingEdit_data()
+{
+    QTest::addColumn<bool>("crop");
+    QTest::newRow("width") << false;
+    QTest::newRow("crop") << true;
+}
+
+void TestSlotUi::saveIncludesPendingEdit()
+{
+    QFETCH(bool, crop);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("photo.png"), Qt::red);
+    const QString path = dir.filePath(QStringLiteral("pending.ppj"));
+    MainWindow window;
+    window.show();
+    QVERIFY(addPhoto(window, photo));
+    QVERIFY(window.waitForPreview());
+
+    // Give Ctrl+S a file to update without opening another dialog.
+    QTimer::singleShot(0, &window, [path] {
+        auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        QVERIFY(dialog);
+        dialog->selectFile(path);
+        QMetaObject::invokeMethod(dialog, "accept", Qt::QueuedConnection);
+    });
+    QVERIFY(QMetaObject::invokeMethod(&window, "saveProjectAs"));
+    QVERIFY(QFile::exists(path));
+
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    if (crop) {
+        auto *view = window.findChild<PageView *>();
+        QVERIFY(view);
+        view->setFocus();
+        view->setCropMode(true);
+        sendWheel(*view, view->pageRect().center(), 120);
+    } else {
+        auto *width = spinNamed(window, "widthSpin");
+        QVERIFY(width);
+        width->setFocus();
+        width->selectAll();
+        QTest::keyClicks(width, "5");
+        QCOMPARE(width->value(), 5.0);
+    }
+
+    QTest::keyClick(window.windowHandle(), Qt::Key_S, Qt::ControlModifier);
+    const auto saved = ProjectStore().load(path);
+    QVERIFY(saved);
+    const Frame &frame = saved.value().document.pages.first().frames.first();
+    if (crop)
+        QVERIFY(frame.zoom > 1.0);
+    else
+        QCOMPARE(frame.width, 50.0);
+    QCOMPARE(window.document(), saved.value().document);
+    QVERIFY(!window.windowTitle().endsWith('*'));
 }
 
 void TestSlotUi::widthHeightAndAngleSpinsEditASlottedFrame()

@@ -595,6 +595,7 @@ private:
     QList<PaperSpec> papersForQueue(const QString &queue) const;
     void buildUi();
     bool zoomMenuOpen() const;
+    void finishPendingEdits();
     void addPrintSettings(QToolBar &toolbar);
     void buildMenus();
     void buildLanguageMenu(QMenu *parent);

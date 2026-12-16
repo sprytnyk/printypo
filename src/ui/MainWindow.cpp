@@ -7243,6 +7243,7 @@ void MainWindow::exportPdf(bool allPages)
 {
     if (m_pdfWatcher)
         return;
+    finishPendingEdits();
     DocumentSnapshot document = m_controller.document();
     if (document.pages.isEmpty())
         return;
@@ -7642,6 +7643,7 @@ void MainWindow::printNow()
 {
     if (m_printInProgress)
         return;
+    finishPendingEdits();
     const DocumentSnapshot document = m_controller.document();
     const auto reportFailure = [this, &document](const QString &message) {
         m_lastPrintSettings = printSettingsReport(document);
@@ -7985,6 +7987,20 @@ QString MainWindow::suggestedFileBaseName(const DocumentSnapshot &document) cons
     return QCoreApplication::translate("Printypo", "Untitled");
 }
 
+void MainWindow::finishPendingEdits()
+{
+    // Ctrl+S can run before the active field loses focus.
+    for (auto *spin : {m_widthSpin, m_heightSpin, m_angleSpin}) {
+        if (!spin->hasFocus())
+            continue;
+        spin->interpretText();
+        applySizeFromControls();
+        break;
+    }
+    flushSlotStyle();
+    m_pageView->flushWheelBurst();
+}
+
 void MainWindow::saveProject()
 {
     if (m_projectPath.isEmpty())
@@ -7995,6 +8011,7 @@ void MainWindow::saveProject()
 
 void MainWindow::saveProjectTo(const QString &path)
 {
+    finishPendingEdits();
     ProjectStore store;
     const auto saved = store.save(path, m_controller.document(), SaveMode::Normal);
     if (!saved) {
@@ -8045,6 +8062,7 @@ void MainWindow::saveProjectAs()
 
 void MainWindow::savePortableCopy()
 {
+    finishPendingEdits();
     QString path = QFileDialog::getSaveFileName(
         this, QCoreApplication::translate("Printypo", "Portable copy"),
         suggestedFileBaseName(m_controller.document()) + QStringLiteral("-portable.ppj"),
@@ -8064,6 +8082,7 @@ void MainWindow::savePortableCopy()
 
 void MainWindow::openProject()
 {
+    finishPendingEdits();
     if (m_dirty) {
         const auto answer = askQuestion(
             this, QStringLiteral("Printypo"),
@@ -8226,10 +8245,7 @@ void MainWindow::checkpointNow()
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    // Finish edits still in a focused field before checking whether to save.
-    if (QWidget *editor = focusWidget())
-        editor->clearFocus();
-    flushSlotStyle();
+    finishPendingEdits();
     if (!m_dirty) {
         event->accept();
         return;
