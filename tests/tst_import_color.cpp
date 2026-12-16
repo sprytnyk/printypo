@@ -40,9 +40,7 @@ QImage makePatchImage(const QColorSpace &space)
 bool savePng(const QImage &image, const QString &path)
 {
     QImageWriter writer(path, "png");
-    if (!writer.write(image))
-        return false;
-    return true;
+    return writer.write(image);
 }
 
 QImage readImage(const QString &path) { return QImage(path); }
@@ -175,7 +173,7 @@ void TestImportColor::brokenProfileStillOpens()
     QByteArray segment;
     segment.append('\xFF');
     segment.append('\xE2');
-    const int length = payload.size() + 2;
+    const qsizetype length = payload.size() + 2;
     segment.append(static_cast<char>((length >> 8) & 0xFF));
     segment.append(static_cast<char>(length & 0xFF));
     segment.append(payload);

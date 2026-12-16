@@ -51,7 +51,7 @@ public:
     ImageStore &operator=(const ImageStore &) = delete;
 
     Result<SourceImage> load(const QString &path, const ImportPolicy &policy,
-                             std::stop_token token = {});
+                             const std::stop_token &token = {});
     /// A copy of the cached entry, or nothing when the path was never loaded.
     /// The copy is taken under the lock, so it stays valid when another thread
     /// loads or clears the store; the pixels are shared copy-on-write.
@@ -60,17 +60,17 @@ public:
     /// Re-reads the file and checks that the content still has the recorded
     /// identity. A changed or missing file never silently reuses a cache entry.
     Result<SourceImage> reloadVerified(const QString &path, const QByteArray &sha256,
-                                       std::stop_token token = {});
+                                       const std::stop_token &token = {});
 
     /// sRGB pixels for screen or print. `maxDimension` 0 keeps the full source
     /// resolution; a positive bound produces a smaller preview. Cached by file
     /// identity, recipe and bound.
     Result<QImage> srgb(const SourceImage &source, const ColorRecipe &recipe, int maxDimension,
-                        std::stop_token token = {});
+                        const std::stop_token &token = {});
 
     /// Linear Rec.2020 premultiplied layer for page compositing.
     Result<QImage> linear(const SourceImage &source, const ColorRecipe &recipe, int maxDimension,
-                          std::stop_token token = {});
+                          const std::stop_token &token = {});
 
     void clear();
 

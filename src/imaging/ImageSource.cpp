@@ -17,12 +17,14 @@ namespace pp {
 
 namespace {
 
+constexpr qsizetype kKiB = 1024;
+
 QByteArray markerScan(const QString &path)
 {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly))
         return {};
-    const QByteArray head = file.read(1024 * 1024);
+    const QByteArray head = file.read(1024 * kKiB);
     return head;
 }
 
@@ -49,11 +51,11 @@ QByteArray fileSha256(const QString &path)
 }
 
 struct ImageStore::Private {
-    QHash<QString, SourceImage> originals;
+    QCache<QString, SourceImage> originals;
     QCache<QString, QImage> previews;
     QMutex mutex;
 
-    Private() : previews(320 * 1024) {} // cost unit is 1 KiB
+    Private() : originals(256 * kKiB), previews(320 * kKiB) {} // cost unit is 1 KiB
 };
 
 ImageStore::ImageStore() : d(std::make_unique<Private>()) {}
@@ -61,19 +63,19 @@ ImageStore::ImageStore() : d(std::make_unique<Private>()) {}
 ImageStore::~ImageStore() = default;
 
 Result<SourceImage> ImageStore::load(const QString &path, const ImportPolicy &policy,
-                                     std::stop_token token)
+                                     const std::stop_token &token)
 {
     const QFileInfo info(path);
     const QString canonical =
         info.canonicalFilePath().isEmpty() ? info.absoluteFilePath() : info.canonicalFilePath();
     {
         QMutexLocker locker(&d->mutex);
-        auto it = d->originals.constFind(canonical);
-        if (it != d->originals.constEnd()) {
+        if (const SourceImage *cached = d->originals.object(canonical)) {
             const QFileInfo current(canonical);
-            if (current.exists() && current.lastModified().toMSecsSinceEpoch() == it->fileMtimeMs &&
-                current.size() == it->fileSize)
-                return *it;
+            if (current.exists() &&
+                current.lastModified().toMSecsSinceEpoch() == cached->fileMtimeMs &&
+                current.size() == cached->fileSize)
+                return *cached;
             d->originals.remove(canonical);
         }
     }
@@ -137,7 +139,8 @@ Result<SourceImage> ImageStore::load(const QString &path, const ImportPolicy &po
 
     {
         QMutexLocker locker(&d->mutex);
-        d->originals.insert(canonical, source);
+        d->originals.insert(canonical, new SourceImage(source),
+                            std::max(qsizetype{1}, pixels.sizeInBytes() / 1024));
     }
     return source;
 }
@@ -148,14 +151,13 @@ std::optional<SourceImage> ImageStore::cached(const QString &path) const
     const QString canonical =
         info.canonicalFilePath().isEmpty() ? info.absoluteFilePath() : info.canonicalFilePath();
     QMutexLocker locker(&d->mutex);
-    auto it = d->originals.constFind(canonical);
-    if (it == d->originals.constEnd())
-        return std::nullopt;
-    return *it;
+    if (const SourceImage *source = d->originals.object(canonical))
+        return *source;
+    return std::nullopt;
 }
 
 Result<SourceImage> ImageStore::reloadVerified(const QString &path, const QByteArray &sha256,
-                                               std::stop_token token)
+                                               const std::stop_token &token)
 {
     const QFileInfo info(path);
     const QString canonical =
@@ -178,7 +180,7 @@ Result<SourceImage> ImageStore::reloadVerified(const QString &path, const QByteA
 }
 
 Result<QImage> ImageStore::srgb(const SourceImage &source, const ColorRecipe &recipe,
-                                int maxDimension, std::stop_token token)
+                                int maxDimension, const std::stop_token &token)
 {
     const QString key =
         cacheKey(QStringLiteral("s"), source.path, source.sha256, recipe, maxDimension);
@@ -203,7 +205,7 @@ Result<QImage> ImageStore::srgb(const SourceImage &source, const ColorRecipe &re
 }
 
 Result<QImage> ImageStore::linear(const SourceImage &source, const ColorRecipe &recipe,
-                                  int maxDimension, std::stop_token token)
+                                  int maxDimension, const std::stop_token &token)
 {
     const QString key =
         cacheKey(QStringLiteral("l"), source.path, source.sha256, recipe, maxDimension);

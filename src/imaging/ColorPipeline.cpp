@@ -80,6 +80,11 @@ struct RowBand {
     qsizetype targetStride = 0;
 };
 
+struct RowRange {
+    int first;
+    int end;
+};
+
 constexpr int kMaxBands = 16;
 constexpr int kMinRowsPerBand = 64;
 // Banding has fixed costs (thread start-up plus one lcms transform per band,
@@ -95,12 +100,12 @@ int availableBands()
     return std::clamp(hardware - 1, 1, kMaxBands);
 }
 
-/// Converts rows [y0, y1) of the band. Each call owns its lcms transform: a
+/// Converts the given rows. Each call owns its lcms transform: a
 /// transform holds per-conversion state and must never be shared by threads.
 /// The per-pixel maths is the serial path unchanged, so the result is bit
 /// identical whatever the banding.
-bool convertLinearRows(const RowBand &band, int width, int y0, int y1, bool grayscale,
-                       std::stop_token token)
+bool convertLinearRows(const RowBand &band, int width, RowRange rows, bool grayscale,
+                       const std::stop_token &token)
 {
     WorkingSpace &space = workingSpace();
     cmsHTRANSFORM transform =
@@ -112,7 +117,7 @@ bool convertLinearRows(const RowBand &band, int width, int y0, int y1, bool gray
     std::vector<quint16> straightened(static_cast<size_t>(width) * 3);
     std::vector<uchar> srgb(static_cast<size_t>(width) * 3);
     bool complete = true;
-    for (int y = y0; y < y1; ++y) {
+    for (int y = rows.first; y < rows.end; ++y) {
         if (token.stop_requested()) {
             complete = false;
             break;
@@ -120,37 +125,40 @@ bool convertLinearRows(const RowBand &band, int width, int y0, int y1, bool gray
         const QRgba64 *src = reinterpret_cast<const QRgba64 *>(
             band.source + static_cast<qsizetype>(y) * band.sourceStride);
         for (int x = 0; x < width; ++x) {
+            const size_t offset = static_cast<size_t>(x) * 3;
             const quint16 a = src[x].alpha();
             // The page is flattened onto white paper: premultiplied colour plus
             // the remaining white share is the straight linear value.
             const double remaining = 1.0 - a / 65535.0;
-            straightened[x * 3] = static_cast<quint16>(
+            straightened[offset] = static_cast<quint16>(
                 std::min<quint32>(65535, static_cast<quint32>(src[x].red()) +
                                              static_cast<quint32>(remaining * 65535.0)));
-            straightened[x * 3 + 1] = static_cast<quint16>(
+            straightened[offset + 1] = static_cast<quint16>(
                 std::min<quint32>(65535, static_cast<quint32>(src[x].green()) +
                                              static_cast<quint32>(remaining * 65535.0)));
-            straightened[x * 3 + 2] = static_cast<quint16>(
+            straightened[offset + 2] = static_cast<quint16>(
                 std::min<quint32>(65535, static_cast<quint32>(src[x].blue()) +
                                              static_cast<quint32>(remaining * 65535.0)));
             if (grayscale) {
                 // Rec.709 luma on the linear values. Neutral input survives the
                 // Rec.2020 -> sRGB transform unchanged, so the result is grey.
                 const double luminance =
-                    (0.2126 * straightened[x * 3] + 0.7152 * straightened[x * 3 + 1] +
-                     0.0722 * straightened[x * 3 + 2]) /
+                    (0.2126 * straightened[offset] + 0.7152 * straightened[offset + 1] +
+                     0.0722 * straightened[offset + 2]) /
                     65535.0;
                 const quint16 value = to16(luminance);
-                straightened[x * 3] = value;
-                straightened[x * 3 + 1] = value;
-                straightened[x * 3 + 2] = value;
+                straightened[offset] = value;
+                straightened[offset + 1] = value;
+                straightened[offset + 2] = value;
             }
         }
         cmsDoTransform(transform, straightened.data(), srgb.data(), width);
         QRgb *dst =
             reinterpret_cast<QRgb *>(band.target + static_cast<qsizetype>(y) * band.targetStride);
-        for (int x = 0; x < width; ++x)
-            dst[x] = qRgb(srgb[x * 3], srgb[x * 3 + 1], srgb[x * 3 + 2]);
+        for (int x = 0; x < width; ++x) {
+            const size_t offset = static_cast<size_t>(x) * 3;
+            dst[x] = qRgb(srgb[offset], srgb[offset + 1], srgb[offset + 2]);
+        }
     }
 
     cmsDeleteTransform(transform);
@@ -166,7 +174,7 @@ bool ColorPipeline::recipeIsIdentity(const ColorRecipe &recipe)
 }
 
 QImage ColorPipeline::toLinear(const SourceImage &source, const ColorRecipe &recipe,
-                               int maxDimension, std::stop_token token)
+                               int maxDimension, const std::stop_token &token)
 {
     QImage input = source.pixels;
     if (input.isNull())
@@ -226,8 +234,9 @@ QImage ColorPipeline::toLinear(const SourceImage &source, const ColorRecipe &rec
             hasAlpha ? reinterpret_cast<const QRgb *>(alphaInput.constScanLine(y)) : nullptr;
         QRgba64 *dst = reinterpret_cast<QRgba64 *>(output.scanLine(y));
         for (int x = 0; x < width; ++x) {
-            double rgb[3] = {linear[x * 3] / 65535.0, linear[x * 3 + 1] / 65535.0,
-                             linear[x * 3 + 2] / 65535.0};
+            const size_t offset = static_cast<size_t>(x) * 3;
+            double rgb[3] = {linear[offset] / 65535.0, linear[offset + 1] / 65535.0,
+                             linear[offset + 2] / 65535.0};
             applyTone(rgb, recipe);
             if (recipe.paperStrength != 0.0) {
                 const double paperExposure = std::pow(2.0, recipe.paperStrength);
@@ -251,7 +260,7 @@ QImage ColorPipeline::toLinear(const SourceImage &source, const ColorRecipe &rec
 }
 
 QImage ColorPipeline::linearToSrgb(const QImage &linearPremultiplied, bool grayscale,
-                                   std::stop_token token)
+                                   const std::stop_token &token)
 {
     return linearToSrgbBanded(linearPremultiplied, grayscale, 0, token);
 }
@@ -264,7 +273,7 @@ int ColorPipeline::bandsFor(const QSize &size)
 }
 
 QImage ColorPipeline::linearToSrgbBanded(const QImage &linearPremultiplied, bool grayscale,
-                                         int bands, std::stop_token token)
+                                         int bands, const std::stop_token &token)
 {
     if (linearPremultiplied.isNull())
         return {};
@@ -290,7 +299,7 @@ QImage ColorPipeline::linearToSrgbBanded(const QImage &linearPremultiplied, bool
     const int count = bands > 0 ? std::clamp(bands, 1, std::max(1, height / kMinRowsPerBand))
                                 : bandsFor(QSize(width, height));
     if (count <= 1) {
-        if (!convertLinearRows(band, width, 0, height, grayscale, token))
+        if (!convertLinearRows(band, width, {0, height}, grayscale, token))
             return {};
         return output;
     }
@@ -300,24 +309,24 @@ QImage ColorPipeline::linearToSrgbBanded(const QImage &linearPremultiplied, bool
     // the hardware and by the band count, and no band ever waits on another, so
     // the conversion cannot deadlock behind a busy thread pool.
     std::atomic<bool> failed{false};
-    const auto runBand = [&](int y0, int y1) {
-        if (!convertLinearRows(band, width, y0, y1, grayscale, token))
+    const auto runBand = [&](RowRange range) {
+        if (!convertLinearRows(band, width, range, grayscale, token))
             failed.store(true, std::memory_order_relaxed);
     };
     std::vector<std::thread> workers;
     workers.reserve(static_cast<size_t>(count - 1));
     for (int index = 0; index < count; ++index) {
         const int y0 = index * rows;
-        const int y1 = std::min(height, y0 + rows);
+        const RowRange range{y0, std::min(height, y0 + rows)};
         if (index + 1 == count) {
-            runBand(y0, y1); // the calling thread converts the last band
+            runBand(range); // the calling thread converts the last band
             break;
         }
         try {
-            workers.emplace_back([&runBand, y0, y1] { runBand(y0, y1); });
+            workers.emplace_back([&runBand, range] { runBand(range); });
         } catch (const std::system_error &) {
             // The machine cannot give us another thread: convert here instead.
-            runBand(y0, y1);
+            runBand(range);
         }
     }
     for (std::thread &worker : workers)
@@ -364,7 +373,7 @@ QColor ColorPipeline::linearColor(QRgb srgb)
     return QColor::fromRgba64(value);
 }
 
-QImage ColorPipeline::srgbToLinear(const QImage &srgbArgb, std::stop_token token)
+QImage ColorPipeline::srgbToLinear(const QImage &srgbArgb, const std::stop_token &token)
 {
     if (srgbArgb.isNull())
         return {};
@@ -393,21 +402,23 @@ QImage ColorPipeline::srgbToLinear(const QImage &srgbArgb, std::stop_token token
         }
         const QRgb *src = reinterpret_cast<const QRgb *>(input.constScanLine(y));
         for (int x = 0; x < width; ++x) {
-            rgb[x * 3] = static_cast<uchar>(qRed(src[x]));
-            rgb[x * 3 + 1] = static_cast<uchar>(qGreen(src[x]));
-            rgb[x * 3 + 2] = static_cast<uchar>(qBlue(src[x]));
+            const size_t offset = static_cast<size_t>(x) * 3;
+            rgb[offset] = static_cast<uchar>(qRed(src[x]));
+            rgb[offset + 1] = static_cast<uchar>(qGreen(src[x]));
+            rgb[offset + 2] = static_cast<uchar>(qBlue(src[x]));
         }
         cmsDoTransform(transform, rgb.data(), linear.data(), width);
         QRgba64 *dst = reinterpret_cast<QRgba64 *>(output.scanLine(y));
         for (int x = 0; x < width; ++x) {
+            const size_t offset = static_cast<size_t>(x) * 3;
             const quint16 a = static_cast<quint16>(qAlpha(src[x]) * 257);
             const quint32 alpha = a;
-            const quint16 r =
-                static_cast<quint16>((static_cast<quint32>(linear[x * 3]) * alpha + 32767) / 65535);
+            const quint16 r = static_cast<quint16>(
+                (static_cast<quint32>(linear[offset]) * alpha + 32767) / 65535);
             const quint16 g = static_cast<quint16>(
-                (static_cast<quint32>(linear[x * 3 + 1]) * alpha + 32767) / 65535);
+                (static_cast<quint32>(linear[offset + 1]) * alpha + 32767) / 65535);
             const quint16 b = static_cast<quint16>(
-                (static_cast<quint32>(linear[x * 3 + 2]) * alpha + 32767) / 65535);
+                (static_cast<quint32>(linear[offset + 2]) * alpha + 32767) / 65535);
             dst[x] = qRgba64(r, g, b, a);
         }
     }
@@ -417,7 +428,7 @@ QImage ColorPipeline::srgbToLinear(const QImage &srgbArgb, std::stop_token token
 }
 
 QImage ColorPipeline::toSrgb(const SourceImage &source, const ColorRecipe &recipe, int maxDimension,
-                             std::stop_token token)
+                             const std::stop_token &token)
 {
     const QImage linear = toLinear(source, recipe, maxDimension, token);
     if (linear.isNull())

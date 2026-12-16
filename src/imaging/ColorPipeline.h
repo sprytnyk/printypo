@@ -17,7 +17,7 @@ public:
     /// Linear Rec.2020, premultiplied 16-bit RGBA. Alpha is retained so several
     /// layers can be composited before the page is flattened onto white.
     static QImage toLinear(const SourceImage &source, const ColorRecipe &recipe,
-                           int maxDimension = 0, std::stop_token token = {});
+                           int maxDimension = 0, const std::stop_token &token = {});
 
     /// Flattens a linear premultiplied layer set onto white paper and converts
     /// the finished page to sRGB 8-bit for screen or PDF. With `grayscale` the
@@ -25,7 +25,7 @@ public:
     /// conversion, so preview and export are neutral by construction. Rows are
     /// converted in parallel bands; the output is bit identical to a serial run.
     static QImage linearToSrgb(const QImage &linearPremultiplied, bool grayscale = false,
-                               std::stop_token token = {});
+                               const std::stop_token &token = {});
 
     /// Row band count used for a page of this size: 1 below the banding
     /// threshold where the fixed costs dominate, otherwise one band per
@@ -38,10 +38,10 @@ public:
     /// reentrant. Exists so tests can compare the serial and parallel paths;
     /// production code should call linearToSrgb().
     static QImage linearToSrgbBanded(const QImage &linearPremultiplied, bool grayscale, int bands,
-                                     std::stop_token token = {});
+                                     const std::stop_token &token = {});
 
     /// sRGB with alpha -> linear premultiplied, used for solid text colours.
-    static QImage srgbToLinear(const QImage &srgbArgb, std::stop_token token = {});
+    static QImage srgbToLinear(const QImage &srgbArgb, const std::stop_token &token = {});
 
     /// One sRGB colour (what the user picked) as the value QPainter must write
     /// into a linear Rec.2020 premultiplied canvas. Alpha is forced opaque: the
@@ -56,7 +56,7 @@ public:
 
     /// Convenience for single-image previews: toLinear followed by linearToSrgb.
     static QImage toSrgb(const SourceImage &source, const ColorRecipe &recipe, int maxDimension = 0,
-                         std::stop_token token = {});
+                         const std::stop_token &token = {});
 
     /// Neutral tone parameters produce the identity result.
     static bool recipeIsIdentity(const ColorRecipe &recipe);
