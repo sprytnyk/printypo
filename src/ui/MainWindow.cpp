@@ -7855,7 +7855,19 @@ void MainWindow::applyLoadedProject(const LoadedProject &loaded, bool recovery)
 
 void MainWindow::promptMissingSources(const QList<SourceIssue> &issues)
 {
-    for (const SourceIssue &issue : issues) {
+    auto pending = issues;
+    while (!pending.isEmpty()) {
+        const SourceIssue issue = pending.takeFirst();
+        QSet<QString> frameIds{issue.frameId};
+        if (!issue.path.isEmpty() || !issue.refusedPath.isEmpty()) {
+            pending.removeIf([&](const SourceIssue &other) {
+                if (other.path != issue.path || other.refusedPath != issue.refusedPath ||
+                    other.expectedSha256 != issue.expectedSha256)
+                    return false;
+                frameIds.insert(other.frameId);
+                return true;
+            });
+        }
         QMessageBox box(this);
         box.setWindowTitle(QStringLiteral("Printypo"));
         if (issue.changed)
@@ -7883,14 +7895,29 @@ void MainWindow::promptMissingSources(const QList<SourceIssue> &issues)
             continue;
         }
         auto document = m_controller.document();
-        int pageIndex = -1;
-        Frame *frame = findFrame(document, issue.frameId, &pageIndex);
-        if (!frame)
-            continue;
-        frame->unresolvedOriginal.clear();
-        frame->sourcePath = loaded->path;
-        frame->sourceSha256 = loaded->sha256;
-        m_controller.apply(SetFramesEdit{pageIndex, document.pages.at(pageIndex).frames});
+        ApplyLayoutEdit edit;
+        edit.selectPage = document.currentPage;
+        edit.actionText = findPhoto;
+        for (int index = 0; index < document.pages.size(); ++index) {
+            auto &frames = document.pages[index].frames;
+            bool changed = false;
+            for (Frame &frame : frames) {
+                if (!frameIds.contains(frame.id))
+                    continue;
+                frame.unresolvedOriginal.clear();
+                frame.sourcePath = loaded->path;
+                frame.sourceSha256 = loaded->sha256;
+                changed = true;
+            }
+            if (changed) {
+                PageLayout change;
+                change.pageIndex = index;
+                change.frames = frames;
+                edit.pages.append(change);
+            }
+        }
+        if (const auto applied = m_controller.apply(edit); !applied)
+            showProblem(applied.error().message);
     }
 }
 

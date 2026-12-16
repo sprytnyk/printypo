@@ -139,6 +139,7 @@ private slots:
     void primaryButtonReturnsToItsOriginalAppearance();
     void toolbarNoticesKeepCanvasSize();
     void printSettingsApplyWhenClosed();
+    void relinkRepairsDuplicatesTogether();
     void projectNamesAndReopenedThumbnail();
     void saveAsConfirmsReplacementAfterAddingExtension_data();
     void saveAsConfirmsReplacementAfterAddingExtension();
@@ -1941,6 +1942,56 @@ void TestDailyFlow::printSettingsApplyWhenClosed()
     QVERIFY(reopened.document().draftQuality);
     QVERIFY(reopened.document().recipe.grayscale);
     QCOMPARE(reopened.document().pages.first().borderlessOverride, BorderlessOverride::Off);
+}
+
+void TestDailyFlow::relinkRepairsDuplicatesTogether()
+{
+    QTemporaryDir dir;
+    const auto photos = makePhotos(dir.path());
+    QCOMPARE(photos.size(), 3);
+    MainWindow window;
+    window.show();
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{photos.first()})));
+    QVERIFY(QMetaObject::invokeMethod(&window, "duplicatePage"));
+    const QString path = dir.filePath(QStringLiteral("copies.ppj"));
+    QVERIFY(ProjectStore{}.save(path, window.document(), SaveMode::Normal));
+    const QString moved = dir.filePath(QStringLiteral("moved.png"));
+    QVERIFY(QFile::rename(photos.first(), moved));
+    const auto loaded = ProjectStore{}.load(path);
+    QVERIFY(loaded);
+    QCOMPARE(loaded->issues.size(), 2);
+
+    MainWindow reopened;
+    reopened.show();
+    int prompts = 0;
+    QTimer timer;
+    connect(&timer, &QTimer::timeout, &reopened, [&] {
+        auto *dialog = QApplication::activeModalWidget();
+        if (auto *box = qobject_cast<QMessageBox *>(dialog)) {
+            ++prompts;
+            for (auto *button : box->buttons()) {
+                if (button->text() == QStringLiteral("Find the photo")) {
+                    button->click();
+                    return;
+                }
+            }
+            box->reject();
+        } else if (auto *picker = qobject_cast<QFileDialog *>(dialog)) {
+            picker->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"))->setText(moved);
+            QMetaObject::invokeMethod(picker, "accept", Qt::QueuedConnection);
+        }
+    });
+    timer.start(20);
+    QVERIFY(QMetaObject::invokeMethod(&reopened, "applyLoadedProject",
+                                      Q_ARG(pp::LoadedProject, loaded.value())));
+    timer.stop();
+    QCOMPARE(prompts, 1);
+    QCOMPARE(reopened.document().currentPage, loaded->document.currentPage);
+    for (const auto &page : reopened.document().pages)
+        QCOMPARE(page.frames.first().sourcePath, moved);
+    reopened.undoStackForTest()->undo();
+    QCOMPARE(reopened.document(), loaded->document);
 }
 
 void TestDailyFlow::projectNamesAndReopenedThumbnail()
