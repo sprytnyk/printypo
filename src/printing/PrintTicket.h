@@ -8,6 +8,7 @@
 #include <QRectF>
 #include <QSizeF>
 #include <QString>
+#include <QStringList>
 
 #include <cmath>
 
@@ -22,6 +23,7 @@ struct PageSizeCapability {
     QRectF imageableMm; ///< physical coordinates, top-left origin
     bool imageableKnown = false;
     bool ippMedia = false;
+    QStringList borderlessMediaTypes{}; ///< Empty if the device does not distinguish paper types.
 };
 
 struct MediaTypeCapability {
@@ -40,6 +42,8 @@ struct PrinterCapabilities {
     QString ppdFileName;
     QString ppdFingerprint;
     QString deviceUri;
+    int localIppPort = 0; ///< Local IPP-over-USB endpoint from a driverless PPD.
+    bool borderlessUnverified = false;
     bool online = true;
 
     QList<PageSizeCapability> pageSizes;
@@ -125,7 +129,7 @@ public:
     static bool customSizeInRange(double widthMm, double heightMm);
 
     static bool supportsBorderless(const PrinterCapabilities &capabilities, const PaperSpec &paper,
-                                   bool landscape);
+                                   bool landscape, const QString &mediaType = {});
 
     static Result<PrintTicket> resolve(const PrinterCapabilities &capabilities,
                                        const PrintSelection &selection);

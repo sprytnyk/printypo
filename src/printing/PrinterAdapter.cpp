@@ -284,6 +284,18 @@ QString pickMedia(const PrinterCapabilities &capabilities, PaperType type)
     return {};
 }
 
+bool allowsMedia(const PageSizeCapability &page, const QString &media)
+{
+    if (page.borderlessMediaTypes.isEmpty())
+        return true;
+    // Driverless PPD keywords omit IPP hyphens (com.canon-mtglossy -> Com.canonMtglossy).
+    for (QString type : page.borderlessMediaTypes) {
+        if (type == media || type.remove(QLatin1Char('-')).compare(media, Qt::CaseInsensitive) == 0)
+            return true;
+    }
+    return false;
+}
+
 } // namespace
 
 QString PrinterAdapter::customPageSizeOption(double widthMm, double heightMm)
@@ -303,13 +315,17 @@ bool PrinterAdapter::customSizeInRange(double widthMm, double heightMm)
 }
 
 bool PrinterAdapter::supportsBorderless(const PrinterCapabilities &capabilities,
-                                        const PaperSpec &paper, bool landscape)
+                                        const PaperSpec &paper, bool landscape,
+                                        const QString &mediaType)
 {
     PrintSelection selection;
     selection.paper = paper;
     selection.landscape = landscape;
     selection.borderless = true;
-    return choosePrintPage(capabilities, selection).found;
+    const ChosenPage chosen = choosePrintPage(capabilities, selection);
+    return chosen.found &&
+           allowsMedia(chosen.page,
+                       mediaType.isEmpty() ? pickMedia(capabilities, paper.type) : mediaType);
 }
 
 Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilities,
@@ -344,6 +360,11 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
 
     const ChosenPage chosen = choosePrintPage(capabilities, selection);
     if (!chosen.found) {
+        if (selection.borderless && capabilities.borderlessUnverified)
+            return error(QStringLiteral("borderless-unverified"),
+                         QCoreApplication::translate(
+                             "Printypo",
+                             "The printer could not confirm the selected paper size and margins."));
         PrintSelection opposite = selection;
         opposite.borderless = !selection.borderless;
         if (!choosePrintPage(capabilities, opposite).found) {
@@ -379,6 +400,10 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
                      QCoreApplication::translate(
                          "Printypo", "This printer does not support the selected paper type."));
     }
+    if (!allowsMedia(chosen.page, ticket.mediaTypeOption))
+        return error(QStringLiteral("borderless-unsupported"),
+                     QCoreApplication::translate("Printypo",
+                                                 "This paper cannot be printed without a border."));
     QStringList qualityNames;
     if (selection.draftQuality) {
         ticket.ippPrintQuality = 3;

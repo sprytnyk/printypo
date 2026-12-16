@@ -4,6 +4,7 @@
 
 #include <QByteArray>
 #include <QCoreApplication>
+#include <QHash>
 #include <QUrl>
 
 #include <optional>
@@ -73,6 +74,49 @@ bool hasUnsupportedAttributes(ipp_t *response)
 }
 
 } // namespace
+
+void restrictBorderlessMedia(PrinterCapabilities &printer, ipp_t *attributes)
+{
+    auto *database =
+        attributes ? ippFindAttribute(attributes, "media-col-database", IPP_TAG_BEGIN_COLLECTION)
+                   : nullptr;
+    printer.borderlessUnverified = !database;
+    // An entry without media-type applies to every paper type at that size.
+    QHash<QSize, QStringList> bySize;
+    for (int i = 0; database && i < ippGetCount(database); ++i) {
+        auto *entry = ippGetCollection(database, i);
+        const auto media = mediaGeometry(entry);
+        if (!media || media->leftMargin || media->topMargin || media->rightMargin ||
+            media->bottomMargin)
+            continue;
+        const QSize size(media->width, media->height);
+        auto *types = ippFindAttribute(entry, "media-type", IPP_TAG_KEYWORD);
+        if (!types) {
+            bySize.insert(size, {});
+            continue;
+        }
+        if (bySize.contains(size) && bySize.value(size).isEmpty())
+            continue;
+        auto &allowed = bySize[size];
+        for (int j = 0; j < ippGetCount(types); ++j) {
+            const auto type = QString::fromUtf8(ippGetString(types, j, nullptr));
+            if (!allowed.contains(type))
+                allowed.append(type);
+        }
+    }
+    for (auto it = printer.pageSizes.begin(); it != printer.pageSizes.end();) {
+        if (it->borderless) {
+            const QSize size(qRound(it->widthMm * 100), qRound(it->heightMm * 100));
+            const auto match = bySize.constFind(size);
+            if (match == bySize.cend()) {
+                it = printer.pageSizes.erase(it);
+                continue;
+            }
+            it->borderlessMediaTypes = *match;
+        }
+        ++it;
+    }
+}
 
 RealCupsBackend::RealCupsBackend() : m_owned(new RealCupsCall), m_call(m_owned.get()) {}
 

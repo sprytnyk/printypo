@@ -28,6 +28,10 @@ Choose a printer, paper size and orientation at the top of the window. Press
 **Ctrl+R** or click the refresh button to update the printer list. Choose
 Automatic orientation to match the first photo on a blank page. Open
 **Print settings** to choose paper type, borderless printing, quality and colour.
+
+For IPP-over-USB printers, refresh the list after connecting the printer so
+Printypo can check which paper sizes and types support borderless printing.
+
 Use **Save PDF…** beside **Print** to export all pages. To export without a
 printer, set **Borderless printing** to **Automatic** or **Off**.
 In the English interface, **Alt+F** opens **File**. Use **Ctrl+E** to export

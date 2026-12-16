@@ -1,5 +1,6 @@
 #include "PrinterCatalog.h"
 
+#include "CupsBackend.h"
 #include "LegacyPpdReader.h"
 #include "PaperCatalog.h"
 
@@ -79,6 +80,58 @@ QString normalizePrinterModel(QString name)
     return name.remove(separators).toCaseFolded();
 }
 
+bool localScheduler()
+{
+    const QString server = QString::fromLocal8Bit(cupsServer());
+    return server.startsWith(QLatin1Char('/')) || server == QLatin1String("localhost") ||
+           QHostAddress(server).isLoopback();
+}
+
+void checkLocalMedia(PrinterCapabilities &printer)
+{
+    if (!localScheduler() || !printer.borderlessSupported())
+        return;
+    const QUrl device(printer.deviceUri);
+    int port = 0;
+    if (device.scheme() == QLatin1String("implicitclass"))
+        port = printer.localIppPort;
+    else if (device.scheme() == QLatin1String("ipp") &&
+             device.host() == QLatin1String("localhost") &&
+             device.path() == QLatin1String("/ipp/print"))
+        port = device.port();
+    if (port < 1024)
+        return;
+
+    // The scheduler can advertise zero margins for every size even when
+    // only a few photo sizes support them. Ask the local device once per queue.
+    std::unique_ptr<http_t, decltype(&httpClose)> connection(
+        httpConnect2("localhost", port, nullptr, AF_UNSPEC, HTTP_ENCRYPTION_NEVER, 1, 500, nullptr),
+        httpClose);
+    std::unique_ptr<ipp_t, decltype(&ippDelete)> response(nullptr, ippDelete);
+    if (connection) {
+        httpSetTimeout(connection.get(), 2.0, nullptr, nullptr);
+        auto *query = ippNewRequest(IPP_OP_GET_PRINTER_ATTRIBUTES);
+        const QByteArray uri = "ipp://localhost:" + QByteArray::number(port) + "/ipp/print";
+        ippAddString(query, IPP_TAG_OPERATION, IPP_TAG_URI, "printer-uri", nullptr,
+                     uri.constData());
+        const char *fields[] = {"printer-make-and-model", "media-col-database"};
+        ippAddStrings(query, IPP_TAG_OPERATION, IPP_TAG_KEYWORD, "requested-attributes", 2, nullptr,
+                      fields);
+        response.reset(cupsDoRequest(connection.get(), query, "/ipp/print"));
+    }
+    if (response) {
+        auto *model = ippFindAttribute(response.get(), "printer-make-and-model", IPP_TAG_TEXT);
+        const QString name =
+            normalizePrinterModel(QString::fromUtf8(ippGetString(model, 0, nullptr)));
+        if (ippGetStatusCode(response.get()) != IPP_STATUS_OK || name.isEmpty() ||
+            (name != normalizePrinterModel(printer.queueName) &&
+             name != normalizePrinterModel(printer.displayName) &&
+             name != normalizePrinterModel(printer.modelName)))
+            response.reset();
+    }
+    restrictBorderlessMedia(printer, response.get());
+}
+
 PrinterConnection checkDiscoveredUsbPrinter(const QList<UsbPrinter> &printers,
                                             const QStringList &printerNames)
 {
@@ -105,6 +158,9 @@ QJsonObject pageToJson(const PageSizeCapability &page)
     object.insert(QStringLiteral("widthMm"), page.widthMm);
     object.insert(QStringLiteral("heightMm"), page.heightMm);
     object.insert(QStringLiteral("borderless"), page.borderless);
+    if (!page.borderlessMediaTypes.isEmpty())
+        object.insert(QStringLiteral("borderlessMediaTypes"),
+                      QJsonArray::fromStringList(page.borderlessMediaTypes));
     object.insert(QStringLiteral("imageableKnown"), page.imageableKnown);
     if (page.ippMedia)
         object.insert(QStringLiteral("ippMedia"), true);
@@ -124,6 +180,8 @@ PageSizeCapability pageFromJson(const QJsonObject &object)
     page.widthMm = object.value(QStringLiteral("widthMm")).toDouble();
     page.heightMm = object.value(QStringLiteral("heightMm")).toDouble();
     page.borderless = object.value(QStringLiteral("borderless")).toBool();
+    for (const auto &type : object.value(QStringLiteral("borderlessMediaTypes")).toArray())
+        page.borderlessMediaTypes.append(type.toString());
     page.imageableKnown = object.value(QStringLiteral("imageableKnown")).toBool();
     page.ippMedia = object.value(QStringLiteral("ippMedia")).toBool();
     const QJsonArray area = object.value(QStringLiteral("imageableMm")).toArray();
@@ -205,6 +263,40 @@ void readIppCapabilities(cups_dest_t *dest, PrinterCapabilities &printer)
     }
 }
 
+PrinterCapabilities readQueue(cups_dest_t *dest, const QString &name)
+{
+    PrinterCapabilities capabilities;
+    capabilities.driverIdentity = QStringLiteral("unknown");
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+    const char *ppdPath = cupsGetPPD(dest->name);
+#pragma GCC diagnostic pop
+    if (ppdPath) {
+        const QString tempPpd = QString::fromLocal8Bit(ppdPath);
+        const auto parsed = LegacyPpdReader::readFile(tempPpd, name);
+        // CUPS leaves the temporary PPD for the caller to delete.
+        if (!QFile::remove(tempPpd))
+            qWarning("Could not remove the temporary PPD %s", qUtf8Printable(tempPpd));
+        if (parsed)
+            capabilities = parsed.value();
+    }
+    if (capabilities.pageSizes.isEmpty()) {
+        readIppCapabilities(dest, capabilities);
+        if (!capabilities.pageSizes.isEmpty())
+            capabilities.driverIdentity = QStringLiteral("ipp");
+    }
+
+    capabilities.queueName = name;
+    capabilities.displayName = optionValue(dest, "printer-info");
+    if (capabilities.displayName.isEmpty())
+        capabilities.displayName = name;
+    capabilities.deviceUri = optionValue(dest, "device-uri");
+    checkLocalMedia(capabilities);
+    capabilities.online = optionValue(dest, "printer-is-accepting-jobs") != QLatin1String("false");
+    return capabilities;
+}
+
 } // namespace
 
 void clearCupsError()
@@ -225,11 +317,7 @@ LookupAnswer classifyDestinationLookup(int count, int lastError)
 
 PrinterConnection PrinterCatalog::checkConnection(const QString &queue)
 {
-    const QString server = QString::fromLocal8Bit(cupsServer());
-    const bool usesLocalServer = server.startsWith(QLatin1Char('/')) ||
-                                 server == QLatin1String("localhost") ||
-                                 QHostAddress(server).isLoopback();
-    if (!usesLocalServer)
+    if (!localScheduler())
         return PrinterConnection::Unknown;
 
     // Instances share the same physical device as the base queue.
@@ -328,35 +416,9 @@ Result<QList<PrinterCapabilities>> PrinterCatalog::refresh(std::stop_token token
                          QCoreApplication::translate("Printypo", "The operation was cancelled."));
         cups_dest_t *dest = &dests[i];
         const QString name = QString::fromLocal8Bit(dest->name);
-        PrinterCapabilities capabilities;
-        capabilities.driverIdentity = QStringLiteral("unknown");
-
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-        const char *ppdPath = cupsGetPPD(dest->name);
-#pragma GCC diagnostic pop
-        if (ppdPath) {
-            const QString tempPpd = QString::fromLocal8Bit(ppdPath);
-            const auto parsed = LegacyPpdReader::readFile(tempPpd, name);
-            // CUPS leaves the temporary PPD for the caller to delete.
-            if (!QFile::remove(tempPpd))
-                qWarning("Could not remove the temporary PPD %s", qUtf8Printable(tempPpd));
-            if (parsed)
-                capabilities = parsed.value();
-        }
-        if (capabilities.pageSizes.isEmpty()) {
-            readIppCapabilities(dest, capabilities);
-            if (!capabilities.pageSizes.isEmpty())
-                capabilities.driverIdentity = QStringLiteral("ipp");
-        }
-
-        capabilities.queueName = name;
-        capabilities.displayName = optionValue(dest, "printer-info");
-        if (capabilities.displayName.isEmpty())
-            capabilities.displayName = name;
-        capabilities.deviceUri = optionValue(dest, "device-uri");
-        capabilities.online =
-            optionValue(dest, "printer-is-accepting-jobs") != QLatin1String("false");
+        const auto base = std::find_if(result.cbegin(), result.cend(),
+                                       [&](const auto &p) { return p.queueName == name; });
+        PrinterCapabilities capabilities = base == result.cend() ? readQueue(dest, name) : *base;
         if (dest->instance && dest->instance[0]) {
             const QString instance = QString::fromLocal8Bit(dest->instance);
             capabilities.queueName += QLatin1Char('/') + instance;
@@ -392,6 +454,8 @@ QJsonObject capabilitiesToJson(const PrinterCapabilities &capabilities)
     object.insert(QStringLiteral("ppdFingerprint"), capabilities.ppdFingerprint);
     object.insert(QStringLiteral("deviceUri"), capabilities.deviceUri);
     object.insert(QStringLiteral("online"), capabilities.online);
+    if (capabilities.borderlessUnverified)
+        object.insert(QStringLiteral("borderlessUnverified"), true);
 
     QJsonArray pages;
     for (const PageSizeCapability &page : capabilities.pageSizes)
@@ -446,6 +510,8 @@ PrinterCapabilities capabilitiesFromJson(const QJsonObject &object)
     capabilities.ppdFingerprint = object.value(QStringLiteral("ppdFingerprint")).toString();
     capabilities.deviceUri = object.value(QStringLiteral("deviceUri")).toString();
     capabilities.online = object.value(QStringLiteral("online")).toBool(true);
+    capabilities.borderlessUnverified =
+        object.value(QStringLiteral("borderlessUnverified")).toBool();
 
     for (const QJsonValue &value : object.value(QStringLiteral("pageSizes")).toArray())
         capabilities.pageSizes.append(pageFromJson(value.toObject()));

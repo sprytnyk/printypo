@@ -75,6 +75,7 @@
 #include <QShortcut>
 #include <QSlider>
 #include <QSpinBox>
+#include <QStandardItemModel>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QStyleHints>
@@ -110,11 +111,12 @@ void rememberPreference(const QString &key, const QVariant &value)
         appSettings().setValue(key, value);
 }
 
-bool automaticBorderless(const PrinterCapabilities *printer, const PaperSpec &paper, bool landscape)
+bool automaticBorderless(const PrinterCapabilities *printer, const PaperSpec &paper, bool landscape,
+                         const QString &mediaType)
 {
     return printer && paper.isPhotoPaper() && isFixedPhotoSize(paper) &&
            (!paper.custom || paper.borderlessSupported) &&
-           PrinterAdapter::supportsBorderless(*printer, paper, landscape);
+           PrinterAdapter::supportsBorderless(*printer, paper, landscape, mediaType);
 }
 
 QThreadPool *previewThreadPool()
@@ -3348,6 +3350,7 @@ void MainWindow::addPrintSettings(QToolBar &toolbar)
             return;
         const QVariant media = m_mediaTypeCombo->currentData();
         m_mediaByQueue.insert(m_queue, media);
+        syncPrinterMargins();
         if (qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS"))
             return;
         QSettings settings = appSettings();
@@ -5666,22 +5669,6 @@ void MainWindow::refreshPhotoList()
         }
         m_pageInfo->setText(paperLabel(page.paper, pageSizeMm(page)));
     }
-    QString hint;
-    if (!document.pages.isEmpty() && printerByQueue(m_queue)) {
-        const Page &page = document.pages.at(document.currentPage);
-        if (page.paper.type == PaperType::Matte) {
-            hint = QCoreApplication::translate("Printypo",
-                                               "The printer treats matte paper as inkjet paper.");
-        }
-        if (page.paper.isPhotoPaper() && !wantBorderless(page)) {
-            if (!hint.isEmpty())
-                hint += QLatin1Char(' ');
-            hint += QCoreApplication::translate(
-                "Printypo", "With this paper a narrow white border may remain.");
-        }
-    }
-    m_paperHint->setText(hint);
-    m_paperHint->setVisible(!hint.isEmpty());
     m_syncing = false;
     syncListSelection();
 }
@@ -6259,6 +6246,7 @@ void MainWindow::syncPageTools()
     if (m_borderlessCombo) {
         m_borderlessCombo->setCurrentIndex(borderlessIndex);
         m_borderlessCombo->setEnabled(page != nullptr);
+        syncPrinterMargins();
     }
     m_syncing = wasSyncing;
 }
@@ -6755,8 +6743,8 @@ bool MainWindow::wantBorderless(const Page &page) const
 {
     const bool useAutomaticMode = page.borderlessOverride == BorderlessOverride::Auto;
     const bool printerBorderless =
-        useAutomaticMode &&
-        automaticBorderless(printerByQueue(m_queue), page.paper, page.landscape);
+        useAutomaticMode && automaticBorderless(printerByQueue(m_queue), page.paper, page.landscape,
+                                                m_mediaTypeCombo->currentData().toString());
     return resolvedBorderless(page, printerBorderless);
 }
 
@@ -6868,7 +6856,8 @@ void MainWindow::managePrinterPresets()
         selection.landscape = preset.value(QStringLiteral("landscape")).toBool();
         selection.borderless = borderless == BorderlessOverride::On ||
                                (borderless == BorderlessOverride::Auto &&
-                                automaticBorderless(printer, selection.paper, selection.landscape));
+                                automaticBorderless(printer, selection.paper, selection.landscape,
+                                                    selection.mediaTypeOption));
         selection.fineQuality = quality == 0;
         selection.draftQuality = quality == 2;
         selection.color = !preset.value(QStringLiteral("grey")).toBool();
@@ -7115,6 +7104,38 @@ void MainWindow::syncMediaTypes()
     }
     m_mediaTypeCombo->setCurrentIndex(std::max(0, selected));
     m_mediaTypeCombo->setEnabled(m_mediaTypeCombo->count() > 1);
+    syncPrinterMargins();
+}
+
+void MainWindow::syncPrinterMargins()
+{
+    const auto document = m_controller.document();
+    const auto *printer = printerByQueue(m_queue);
+    QStringList hints;
+    bool supported = true;
+    if (printer && !document.pages.isEmpty()) {
+        auto selection = printSelection(document);
+        supported = PrinterAdapter::supportsBorderless(
+            *printer, selection.paper, selection.landscape, selection.mediaTypeOption);
+        if (selection.paper.type == PaperType::Matte)
+            hints << QCoreApplication::translate("Printypo",
+                                                 "The printer treats matte paper as inkjet paper.");
+        if (!supported) {
+            if (printer->borderlessUnverified)
+                hints << QCoreApplication::translate(
+                    "Printypo",
+                    "The printer could not confirm the selected paper size and margins.");
+            else
+                hints << QCoreApplication::translate(
+                    "Printypo", "This paper cannot be printed without a border.");
+        }
+    }
+    auto *model = qobject_cast<QStandardItemModel *>(m_borderlessCombo->model());
+    if (model)
+        model->item(m_borderlessCombo->findData(int(BorderlessOverride::On)))
+            ->setEnabled(supported);
+    m_paperHint->setText(hints.join(QLatin1Char('\n')));
+    m_paperHint->setVisible(!hints.isEmpty());
 }
 
 void MainWindow::showPrinterAvailability(const QString &detail)
@@ -7191,7 +7212,6 @@ void MainWindow::refreshPrinters()
                 : printer.displayName;
         m_printerCombo->addItem(label, printer.queueName);
     }
-    syncMediaTypes();
     int selected = -1;
     if (!m_queue.isEmpty() && printerByQueue(m_queue)) {
         for (int i = 0; i < m_printerCombo->count(); ++i) {
@@ -7211,6 +7231,7 @@ void MainWindow::refreshPrinters()
     if (selected >= 0) {
         printerChanged(selected);
     } else {
+        syncMediaTypes();
         showPrinterAvailability(QCoreApplication::translate("Printypo", "Printer unavailable."));
     }
 }
@@ -7331,11 +7352,18 @@ void MainWindow::exportPdf(bool allPages)
     options.verifySources = true;
     options.printPpi = selection.fineQuality && !selection.draftQuality ? 600.0 : 300.0;
     if (const PrinterCapabilities *capabilities = printerByQueue(selection.queueName)) {
-        const auto ticket = PrinterAdapter::resolve(*capabilities, selection);
+        // The PDF can cover the whole sheet even if the printer cannot.
+        auto sheet = selection;
+        if (sheet.borderless &&
+            !PrinterAdapter::supportsBorderless(*capabilities, sheet.paper, sheet.landscape,
+                                                sheet.mediaTypeOption))
+            sheet.borderless = false;
+        auto ticket = PrinterAdapter::resolve(*capabilities, sheet);
         if (!ticket) {
             showProblem(ticket.error().message);
             return;
         }
+        ticket->geometry.borderless = selection.borderless;
         options = printRenderOptions(ticket.value());
     } else if (selection.borderless) {
         showProblem(QCoreApplication::translate("Printypo", "Choose a printer."));

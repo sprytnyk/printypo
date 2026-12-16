@@ -11,6 +11,9 @@ struct _ipp_s;
 
 namespace pp {
 
+/// Keep only borderless size/type combinations confirmed by the device.
+void restrictBorderlessMedia(PrinterCapabilities &printer, _ipp_s *attributes);
+
 enum class SubmitStatus { KnownJob, Rejected, Uncertain };
 
 struct SubmitOutcome {

@@ -592,6 +592,7 @@ private:
     void syncTextActions();
     void managePrinterPresets();
     void syncMediaTypes();
+    void syncPrinterMargins();
     void showPrinterAvailability(const QString &detail = {});
     QList<PaperSpec> papersForQueue(const QString &queue) const;
     void buildUi();

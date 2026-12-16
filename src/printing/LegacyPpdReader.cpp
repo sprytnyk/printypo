@@ -7,6 +7,7 @@
 #include <QHash>
 #include <QRegularExpression>
 #include <QStringList>
+#include <QUrl>
 
 #include <algorithm>
 
@@ -124,7 +125,13 @@ Result<PrinterCapabilities> LegacyPpdReader::parse(const QByteArray &ppdText,
             capabilities.nickName = value;
         else if (key == QLatin1String("PCFileName"))
             capabilities.ppdFileName = value;
-        else if (key.startsWith(QLatin1String("Default"))) {
+        else if (key == QLatin1String("cupsStringsURI") && optionRaw.isEmpty()) {
+            // For cups-browsed queues the device URI names a class. The generated
+            // PPD points back to the local IPP-over-USB service.
+            const QUrl uri(value);
+            if (uri.host() == QLatin1String("localhost") && uri.port() >= 1024)
+                capabilities.localIppPort = uri.port();
+        } else if (key.startsWith(QLatin1String("Default"))) {
             const QString name = key.mid(7);
             if (!optionRaw.isEmpty())
                 defaults.insert(name, optionRaw);

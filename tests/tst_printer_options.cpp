@@ -1,3 +1,4 @@
+#include "CupsBackend.h"
 #include "LegacyPpdReader.h"
 #include "PrintTicket.h"
 #include "PrinterCatalog.h"
@@ -103,6 +104,7 @@ private slots:
     void unsupportedBorderlessIsRejected();
     void borderedChoiceIsRejectedWhenOnlyBorderlessIsAvailable();
     void advertisedA4BorderlessIsUsable();
+    void deviceLimitsBorderlessBySizeAndType();
     void driverlessOptionsPreservePaperAndMargins();
     void unknownPaperIsRejected();
     void unknownImageableAreaStaysUnknown();
@@ -330,6 +332,63 @@ void TestPrinterOptions::advertisedA4BorderlessIsUsable()
     QVERIFY2(ticket.ok(), ticket ? "" : qPrintable(ticket.error().message));
     QCOMPARE(ticket.value().pageSizeOption, borderless.option);
     QVERIFY(ticket.value().geometry.borderless);
+}
+
+void TestPrinterOptions::deviceLimitsBorderlessBySizeAndType()
+{
+    const auto parsed = PrinterCatalog::fromPpdText(QStringLiteral("Photo_USB"), R"(
+*cupsStringsURI: "http://localhost:60000/strings/en.txt"
+*PageSize A4: ""
+*PaperDimension A4: "595 842"
+*PageSize A4.Borderless: ""
+*PaperDimension A4.Borderless: "595 842"
+*PageSize 4x6: ""
+*PaperDimension 4x6: "288 432"
+*PageSize 4x6.Borderless: ""
+*PaperDimension 4x6.Borderless: "288 432"
+*MediaType Stationery: ""
+*MediaType Com.canonMtglossy: ""
+)");
+    QVERIFY(parsed);
+    QCOMPARE(parsed->localIppPort, 60000);
+    auto printer = parsed.value();
+    using Message = std::unique_ptr<ipp_t, decltype(&ippDelete)>;
+    const Message photo(
+        RealCupsCall::makePrintRequest(
+            "ipp://localhost/ipp/print", "test",
+            {QStringLiteral("media-col={media-size={x-dimension=10160 y-dimension=15240} "
+                            "media-left-margin=0 media-top-margin=0 media-right-margin=0 "
+                            "media-bottom-margin=0 media-type=com.canon-mtglossy}")}),
+        ippDelete);
+    Message device(ippNew(), ippDelete);
+    ippAddCollection(
+        device.get(), IPP_TAG_PRINTER, "media-col-database",
+        ippGetCollection(ippFindAttribute(photo.get(), "media-col", IPP_TAG_BEGIN_COLLECTION), 0));
+    restrictBorderlessMedia(printer, device.get());
+    printer = capabilitiesFromJson(capabilitiesToJson(printer));
+    auto selection = a4Selection();
+    selection.mediaTypeOption = QStringLiteral("Com.canonMtglossy");
+    selection.borderless = true;
+    QVERIFY(!PrinterAdapter::resolve(printer, selection));
+    selection.borderless = false;
+    QVERIFY(PrinterAdapter::resolve(printer, selection));
+    selection = photoSelection();
+    selection.borderless = true;
+    QVERIFY(PrinterAdapter::resolve(printer, selection));
+    selection.mediaTypeOption = QStringLiteral("Stationery");
+    QVERIFY(!PrinterAdapter::supportsBorderless(printer, selection.paper, true,
+                                                selection.mediaTypeOption));
+    const auto plain = PrinterAdapter::resolve(printer, selection);
+    QVERIFY(!plain);
+    QCOMPARE(plain.error().code, QStringLiteral("borderless-unsupported"));
+    selection.borderless = false;
+    QVERIFY(PrinterAdapter::resolve(printer, selection));
+
+    auto offline = parsed.value();
+    restrictBorderlessMedia(offline, nullptr);
+    QVERIFY(!offline.borderlessSupported());
+    QVERIFY(offline.borderlessUnverified);
+    QVERIFY(PrinterAdapter::resolve(offline, selection));
 }
 
 void TestPrinterOptions::driverlessOptionsPreservePaperAndMargins()
