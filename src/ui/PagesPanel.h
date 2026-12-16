@@ -7,6 +7,7 @@
 
 #include <functional>
 
+class QAction;
 class QListWidget;
 class QPushButton;
 
@@ -30,8 +31,10 @@ private:
     QListWidget *m_list = nullptr;
     QPushButton *m_duplicate = nullptr;
     QPushButton *m_remove = nullptr;
-    QPushButton *m_left = nullptr;
-    QPushButton *m_right = nullptr;
+    QPushButton *m_previous = nullptr;
+    QPushButton *m_next = nullptr;
+    QAction *m_moveEarlier = nullptr;
+    QAction *m_moveLater = nullptr;
 };
 
 } // namespace pp

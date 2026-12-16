@@ -1,5 +1,6 @@
 #include "PagesPanel.h"
 
+#include <QAction>
 #include <QCoreApplication>
 #include <QHBoxLayout>
 #include <QListWidget>
@@ -85,10 +86,8 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
     m_duplicate = makeButton(QCoreApplication::translate("Printypo", "Copy"));
     m_duplicate->setToolTip(QCoreApplication::translate("Printypo", "Copy the page"));
     m_remove = makeButton(QCoreApplication::translate("Printypo", "Delete"));
-    m_left = makeButton(QStringLiteral("‹"));
-    m_left->setToolTip(QCoreApplication::translate("Printypo", "Move the page earlier"));
-    m_right = makeButton(QStringLiteral("›"));
-    m_right->setToolTip(QCoreApplication::translate("Printypo", "Move the page later"));
+    m_previous = makeButton(QStringLiteral("‹"));
+    m_next = makeButton(QStringLiteral("›"));
 
     const auto bindButtonShortcut = [](QPushButton *button, const QKeySequence &key,
                                        const QString &description) {
@@ -101,22 +100,37 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
     bindButtonShortcut(m_remove, Qt::CTRL | Qt::Key_D,
                        QCoreApplication::translate("Printypo", "Delete page"));
 
-    const auto bindPageNavigation = [this](int offset, const QKeySequence &key,
-                                           const QString &description) {
-        auto *shortcut = new QShortcut(key, m_list);
-        shortcut->setWhatsThis(description);
-        shortcut->setAutoRepeat(false);
-        connect(shortcut, &QShortcut::activated, this, [this, offset] {
+    const auto bindPageNavigation = [this, &bindButtonShortcut](QPushButton *button, int offset,
+                                                                const QKeySequence &key,
+                                                                const QString &description) {
+        button->setToolTip(description);
+        button->setAccessibleName(description);
+        bindButtonShortcut(button, key, description);
+        connect(button, &QPushButton::clicked, this, [this, offset] {
             const int row = m_list->currentRow() + offset;
             // The document finishes the current edit before updating the list selection.
             if (m_list->item(row) && onSelect)
                 onSelect(row);
         });
     };
-    bindPageNavigation(-1, Qt::CTRL | Qt::Key_Left,
+    bindPageNavigation(m_previous, -1, Qt::CTRL | Qt::Key_Left,
                        QCoreApplication::translate("Printypo", "Previous page"));
-    bindPageNavigation(1, Qt::CTRL | Qt::Key_Right,
+    bindPageNavigation(m_next, 1, Qt::CTRL | Qt::Key_Right,
                        QCoreApplication::translate("Printypo", "Next page"));
+
+    m_list->setContextMenuPolicy(Qt::ActionsContextMenu);
+    const auto addMoveAction = [this](const QString &label, int offset) {
+        auto *action = new QAction(label, m_list);
+        m_list->addAction(action);
+        connect(action, &QAction::triggered, this, [this, offset] {
+            if (onMove)
+                onMove(offset);
+        });
+        return action;
+    };
+    m_moveEarlier =
+        addMoveAction(QCoreApplication::translate("Printypo", "Move the page earlier"), -1);
+    m_moveLater = addMoveAction(QCoreApplication::translate("Printypo", "Move the page later"), 1);
 
     connect(addButton, &QPushButton::clicked, this, [this] {
         if (onAdd)
@@ -130,14 +144,6 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
         if (onRemove)
             onRemove();
     });
-    connect(m_left, &QPushButton::clicked, this, [this] {
-        if (onMove)
-            onMove(-1);
-    });
-    connect(m_right, &QPushButton::clicked, this, [this] {
-        if (onMove)
-            onMove(1);
-    });
 }
 
 void PagesPanel::setPages(const QList<Page> &pages, int current)
@@ -149,13 +155,15 @@ void PagesPanel::setPages(const QList<Page> &pages, int current)
         auto *item = new QListWidgetItem(QString::number(i + 1));
         item->setTextAlignment(Qt::AlignCenter);
         item->setSizeHint(QSize(34, 30));
-        item->setToolTip(
-            QCoreApplication::translate("Printypo", "%1 · %n photo", nullptr, page.frames.size())
-                .arg(page.paper.name));
+        item->setToolTip(QCoreApplication::translate("Printypo", "%1 · %n photo", nullptr,
+                                                     int(page.frames.size()))
+                             .arg(page.paper.name));
         m_list->addItem(item);
     }
     const bool hasMultiplePages = pages.size() > 1;
     const bool hasPages = !pages.isEmpty();
+    const bool hasPrevious = current > 0;
+    const bool hasNext = current >= 0 && current < pages.size() - 1;
     m_list->setVisible(hasPages);
     if (auto *item = m_list->item(current)) {
         m_list->setCurrentItem(item);
@@ -163,12 +171,14 @@ void PagesPanel::setPages(const QList<Page> &pages, int current)
     }
     m_duplicate->setVisible(hasPages);
     m_remove->setVisible(hasMultiplePages);
-    m_left->setVisible(hasMultiplePages);
-    m_right->setVisible(hasMultiplePages);
+    m_previous->setVisible(hasMultiplePages);
+    m_next->setVisible(hasMultiplePages);
     m_remove->setEnabled(hasMultiplePages);
     m_duplicate->setEnabled(hasPages);
-    m_left->setEnabled(current > 0);
-    m_right->setEnabled(current >= 0 && current < pages.size() - 1);
+    m_previous->setEnabled(hasPrevious);
+    m_next->setEnabled(hasNext);
+    m_moveEarlier->setEnabled(hasPrevious);
+    m_moveLater->setEnabled(hasNext);
 }
 
 } // namespace pp
