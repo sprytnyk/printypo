@@ -306,6 +306,13 @@ void markSecondaryText(QLabel *label)
         label->setProperty("secondary", true);
 }
 
+bool canAutoArrange(const Frame &frame)
+{
+    // Older projects may still mark cropped or rotated photos as automatic.
+    return frame.autoPlaced && frame.zoom == 1.0 && frame.cropCenter == QPointF(0.5, 0.5) &&
+           frame.imageRotationDeg == 0.0;
+}
+
 Page emptyPage(const PaperSpec &paper)
 {
     Page page;
@@ -2910,6 +2917,8 @@ void PageView::keyPressEvent(QKeyEvent *event)
         event->accept();
         return;
     }
+    // A delayed crop would overwrite the nudge.
+    flushWheelZoom();
     const double stepMm = modifiers.testFlag(Qt::ShiftModifier) ? 0.1 : 1.0;
     const QPointF delta = arrowDirection * stepMm;
     if (const TextItem *text = selectedTextPtr()) {
@@ -2934,6 +2943,11 @@ void PageView::keyPressEvent(QKeyEvent *event)
     moved.cy += delta.y();
     if (const Page *page = currentPage())
         moved = SlotGeometry::clampFrameToCell(*page, moved);
+    if (moved == *frame) {
+        event->accept();
+        return;
+    }
+    moved.autoPlaced = false;
     // Rebuild the preview after the last nudge.
     m_nudgePulse.start();
     scheduleSettle();
@@ -4794,7 +4808,7 @@ bool MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
             }
         }
         frame.autoPlaced = true;
-        if (!built.frames.isEmpty() && std::ranges::all_of(built.frames, &Frame::autoPlaced)) {
+        if (!built.frames.isEmpty() && std::ranges::all_of(built.frames, canAutoArrange)) {
             QHash<QString, QSize> pixelSizes;
             for (const Frame &existing : built.frames) {
                 if (const auto source = m_store.cached(existing.sourcePath))

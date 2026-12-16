@@ -601,6 +601,10 @@ private slots:
     void middlePanKeepsWidthPending();
     void printSettingsLeaveUntouchedSizeAlone();
     void angleKeepsExactDimensions();
+    void importPreservesManualPhotoEdit_data();
+    void importPreservesManualPhotoEdit();
+    void importPreservesPreviouslySavedCrop();
+    void nudgeAfterCropIsASeparateEdit();
     void widthHeightAndAngleSpinsEditASlottedFrame();
     void canvasHandlesResizeAndTurnASlottedFrame();
     void smallerPhotoShowsPaperInsideTheCell();
@@ -1660,6 +1664,102 @@ void TestSlotUi::angleKeepsExactDimensions()
     QCOMPARE(after.angleDeg, 17.0);
     QCOMPARE(after.width, before.width);
     QCOMPARE(after.height, before.height);
+}
+
+void TestSlotUi::importPreservesManualPhotoEdit_data()
+{
+    QTest::addColumn<QString>("edit");
+    QTest::newRow("nudge") << QStringLiteral("nudge");
+    QTest::newRow("rotate") << QStringLiteral("rotate");
+    QTest::newRow("crop") << QStringLiteral("crop");
+}
+
+void TestSlotUi::importPreservesManualPhotoEdit()
+{
+    QFETCH(QString, edit);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("first.png"), Qt::red);
+    const QString second = makePhoto(dir.path(), QStringLiteral("second.png"), Qt::blue);
+    MainWindow window;
+    window.show();
+    QVERIFY(addPhoto(window, photo));
+    QVERIFY(window.waitForPreview());
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+    const DocumentSnapshot initial = window.document();
+
+    if (edit == QStringLiteral("nudge")) {
+        QTest::keyClick(view, Qt::Key_Right);
+    } else if (edit == QStringLiteral("rotate")) {
+        QVERIFY(QMetaObject::invokeMethod(&window, "rotateImageBy", Q_ARG(double, 90.0)));
+    } else {
+        view->setCropMode(true);
+        sendWheel(*view, view->pageRect().center(), 120);
+        view->flushWheelBurst();
+    }
+    const DocumentSnapshot edited = window.document();
+    QVERIFY(edited != initial);
+
+    QVERIFY(addPhoto(window, second));
+    QCOMPARE(window.document().pages.first().frames.size(), 2);
+    QCOMPARE(window.document().pages.first().frames.first(), edited.pages.first().frames.first());
+
+    auto *undo = window.undoStackForTest();
+    undo->undo();
+    QCOMPARE(window.document(), edited);
+    undo->undo();
+    QCOMPARE(window.document(), initial);
+}
+
+void TestSlotUi::importPreservesPreviouslySavedCrop()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("old.png"), Qt::red);
+    const QString next = makePhoto(dir.path(), QStringLiteral("next.png"), Qt::blue);
+    DocumentSnapshot document = documentWithFreeFrames({photo});
+    Frame &frame = document.pages.first().frames.first();
+    frame.autoPlaced = true;
+    frame.zoom = 1.5;
+    frame.imageRotationDeg = 90;
+    MainWindow window;
+    QVERIFY(loadDocument(window, dir, document, QStringLiteral("old.ppj")));
+    const Frame before = window.document().pages.first().frames.first();
+    QVERIFY(addPhoto(window, next));
+    QCOMPARE(window.document().pages.first().frames.size(), 2);
+    QCOMPARE(window.document().pages.first().frames.first(), before);
+}
+
+void TestSlotUi::nudgeAfterCropIsASeparateEdit()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("crop.png"), Qt::red);
+    MainWindow window;
+    window.show();
+    QVERIFY(addPhoto(window, photo));
+    QVERIFY(window.waitForPreview());
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+    const DocumentSnapshot before = window.document();
+    const Frame &original = before.pages.first().frames.first();
+
+    view->setCropMode(true);
+    sendWheel(*view, view->pageRect().center(), 120);
+    QTest::keyClick(view, Qt::Key_Right);
+    view->flushWheelBurst();
+    const Frame moved = window.document().pages.first().frames.first();
+    QVERIFY(moved.zoom > original.zoom);
+    QCOMPARE(moved.cx, original.cx + 1);
+
+    auto *undo = window.undoStackForTest();
+    undo->undo();
+    const Frame cropped = window.document().pages.first().frames.first();
+    QCOMPARE(cropped.zoom, moved.zoom);
+    QCOMPARE(cropped.cx, original.cx);
+    undo->undo();
+    QCOMPARE(window.document(), before);
 }
 
 void TestSlotUi::widthHeightAndAngleSpinsEditASlottedFrame()

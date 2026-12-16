@@ -183,6 +183,7 @@ Frame zoomAt(Frame frame, const QPointF &pagePoint, double factor, const QSize &
 
     Frame result = frame;
     result.zoom = targetZoom;
+    result.autoPlaced = false;
     const QSizeF after = LayoutEngine::imageSizeMm(result, pixels);
     if (after.width() <= 0.0 || after.height() <= 0.0)
         return frame;
@@ -197,8 +198,10 @@ Frame rotateImageTo(Frame frame, double degrees, const QSize &pixels)
         return frame;
     const double target = std::clamp(degrees, kMinImageRotationDeg, kMaxImageRotationDeg);
     const bool sameRotation = qFuzzyCompare(target + 360.0, frame.imageRotationDeg + 360.0);
-    if (!sameRotation)
+    if (!sameRotation) {
         frame.imageRotationDeg = target;
+        frame.autoPlaced = false;
+    }
     // A turn never changes the zoom: the photograph may show paper at the
     // corners, which is the user's composition, not a defect to correct.
     return clampCrop(frame, pixels);
