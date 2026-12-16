@@ -105,7 +105,12 @@ in the PDF.
 **File > Save project** saves the layout, print settings and links to the
 original photos in a `.ppj` file. To move a project to another computer,
 choose **File > Save portable copy**. Keep the `.ppj` file and its
-`.ppj.files` folder together.
+`.ppj.files` directory together.
+
+When you replace a portable copy, the directory can still contain photos
+you removed. Printypo keeps files needed for undo, redo and paste. To share
+only the photos in the current project and its library, save a portable copy
+under a new name.
 
 **Ctrl+Z** and **Ctrl+Shift+Z** undo and redo page edits with the current
 print settings. See **Help > Keyboard shortcuts** for more shortcuts.

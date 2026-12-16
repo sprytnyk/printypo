@@ -4,6 +4,7 @@
 #include "Result.h"
 
 #include <QObject>
+#include <QSet>
 #include <QUndoStack>
 
 #include <functional>
@@ -147,6 +148,7 @@ public:
                              const QString &coalesceKey = QString());
 
     QUndoStack *undoStack() const { return m_undo; }
+    QSet<QString> historyPhotoPaths() const;
     bool canUndo() const { return m_undo->canUndo(); }
     bool canRedo() const { return m_undo->canRedo(); }
 

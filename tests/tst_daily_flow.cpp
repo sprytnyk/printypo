@@ -80,6 +80,53 @@ QStringList makePhotos(const QString &directory)
     return paths;
 }
 
+bool saveWithAnswer(MainWindow &window, const QTemporaryDir &directory, const QString &typedName,
+                    bool portable, QMessageBox::StandardButton answer)
+{
+    const QString fileName = typedName + QStringLiteral(".ppj");
+    QTimer dialogTimer;
+    QTimer deadline;
+    bool enteredFileName = false;
+    bool sawExpectedPrompt = false;
+    QObject::connect(&dialogTimer, &QTimer::timeout, &window, [&] {
+        auto *modal = QApplication::activeModalWidget();
+        if (auto *prompt = qobject_cast<QMessageBox *>(modal)) {
+            auto *no = prompt->button(QMessageBox::No);
+            sawExpectedPrompt =
+                no && prompt->defaultButton() == no && prompt->text().contains(fileName);
+            if (auto *button = prompt->button(answer))
+                button->click();
+            else
+                prompt->reject();
+            return;
+        }
+
+        auto *dialog = qobject_cast<QFileDialog *>(modal);
+        if (!dialog || enteredFileName)
+            return;
+        enteredFileName = true;
+        dialog->setDirectory(directory.path());
+        auto *nameField = dialog->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
+        auto *buttons = dialog->findChild<QDialogButtonBox *>();
+        auto *saveButton = buttons ? buttons->button(QDialogButtonBox::Save) : nullptr;
+        if (!nameField || !saveButton) {
+            dialog->reject();
+            return;
+        }
+        nameField->setText(typedName);
+        QMetaObject::invokeMethod(saveButton, "click", Qt::QueuedConnection);
+    });
+    QObject::connect(&deadline, &QTimer::timeout, &window, [] {
+        if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget()))
+            dialog->reject();
+    });
+    dialogTimer.start(10);
+    deadline.start(5000);
+    QMetaObject::invokeMethod(&window, portable ? "savePortableCopy" : "saveProjectAs",
+                              Qt::DirectConnection);
+    return sawExpectedPrompt;
+}
+
 bool overlaps(const Frame &a, const Frame &b)
 {
     const QRectF ra(a.cx - a.width / 2.0, a.cy - a.height / 2.0, a.width, a.height);
@@ -113,6 +160,7 @@ private slots:
     void pasteOnBlankPageKeepsPosition();
     void offlinePhotoReturnsToLibrary_data();
     void offlinePhotoReturnsToLibrary();
+    void replacingPortableCopyPreservesUndo();
     void pasteKeepsPhotoOnNarrowerPage();
     void immediateUndoRevertsWheelCrop();
     void mixedOrientationsCanPrintAndExport();
@@ -855,6 +903,38 @@ void TestDailyFlow::offlinePhotoReturnsToLibrary()
     QCOMPARE(library.size(), 1);
     QCOMPARE(library.first().path, photo);
     QCOMPARE(library.first().sha256, hash);
+}
+
+void TestDailyFlow::replacingPortableCopyPreservesUndo()
+{
+    QTemporaryDir dir;
+    const auto photos = makePhotos(dir.path());
+    QCOMPARE(photos.size(), 3);
+    MainWindow window;
+    window.show();
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{photos.first()})));
+    const QString path = dir.filePath(QStringLiteral("trip.ppj"));
+    ProjectStore store;
+    QVERIFY(store.save(path, window.document(), SaveMode::Portable));
+    const auto loaded = store.load(path);
+    QVERIFY(loaded && loaded->issues.isEmpty());
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject",
+                                      Q_ARG(pp::LoadedProject, loaded.value())));
+    QVERIFY(window.waitForPreview());
+    auto *list = window.findChild<PhotoListWidget *>();
+    QVERIFY(list);
+    list->setFocus();
+    QTest::keyClick(list, Qt::Key_A, Qt::ControlModifier);
+    QTest::keyClick(list, Qt::Key_Delete);
+    QVERIFY(window.document().pages.first().frames.isEmpty());
+    QVERIFY(saveWithAnswer(window, dir, QStringLiteral("trip"), true, QMessageBox::Yes));
+    const auto replaced = store.load(path);
+    QVERIFY(replaced && replaced->document.pages.first().frames.isEmpty());
+    window.undoStackForTest()->undo();
+    const auto frames = window.document().pages.first().frames;
+    QCOMPARE(frames.size(), 1);
+    QCOMPARE(fileSha256(frames.first().sourcePath), fileSha256(photos.first()));
 }
 
 void TestDailyFlow::pasteKeepsPhotoOnNarrowerPage()
@@ -2405,57 +2485,13 @@ void TestDailyFlow::saveAsConfirmsReplacementAfterAddingExtension()
     QVERIFY(store.save(path, window.document(), SaveMode::Normal));
     QVERIFY(QMetaObject::invokeMethod(&window, "addPage", Qt::DirectConnection));
 
-    const auto saveWithAnswer = [&](QMessageBox::StandardButton answer) {
-        QTimer dialogTimer;
-        QTimer deadline;
-        bool enteredFileName = false;
-        bool sawExpectedPrompt = false;
-        connect(&dialogTimer, &QTimer::timeout, &window, [&] {
-            auto *modal = QApplication::activeModalWidget();
-            if (auto *prompt = qobject_cast<QMessageBox *>(modal)) {
-                auto *no = prompt->button(QMessageBox::No);
-                sawExpectedPrompt =
-                    no && prompt->defaultButton() == no && prompt->text().contains(fileName);
-                if (auto *button = prompt->button(answer))
-                    button->click();
-                else
-                    prompt->reject();
-                return;
-            }
-
-            auto *dialog = qobject_cast<QFileDialog *>(modal);
-            if (!dialog || enteredFileName)
-                return;
-            enteredFileName = true;
-            dialog->setDirectory(directory.path());
-            auto *nameField = dialog->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
-            auto *buttons = dialog->findChild<QDialogButtonBox *>();
-            auto *saveButton = buttons ? buttons->button(QDialogButtonBox::Save) : nullptr;
-            if (!nameField || !saveButton) {
-                dialog->reject();
-                return;
-            }
-            nameField->setText(typedName);
-            QMetaObject::invokeMethod(saveButton, "click", Qt::QueuedConnection);
-        });
-        connect(&deadline, &QTimer::timeout, &window, [] {
-            if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget()))
-                dialog->reject();
-        });
-        dialogTimer.start(10);
-        deadline.start(5000);
-        QMetaObject::invokeMethod(&window, portable ? "savePortableCopy" : "saveProjectAs",
-                                  Qt::DirectConnection);
-        return sawExpectedPrompt;
-    };
-
-    QVERIFY(saveWithAnswer(QMessageBox::No));
+    QVERIFY(saveWithAnswer(window, directory, typedName, portable, QMessageBox::No));
     const auto kept = store.load(path);
     QVERIFY(kept);
     QCOMPARE(kept.value().document.pages.size(), 1);
     QCOMPARE(window.windowTitle(), QStringLiteral("Untitled *"));
 
-    QVERIFY(saveWithAnswer(QMessageBox::Yes));
+    QVERIFY(saveWithAnswer(window, directory, typedName, portable, QMessageBox::Yes));
     const auto replaced = store.load(path);
     QVERIFY(replaced);
     QCOMPARE(replaced.value().document.pages.size(), 2);

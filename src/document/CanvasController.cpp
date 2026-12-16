@@ -276,6 +276,18 @@ public:
     void undo() override { m_controller->replaceSnapshot(m_before, m_keepSelection); }
     void redo() override { m_controller->replaceSnapshot(m_after, m_keepSelection); }
 
+    void collectPhotoPaths(QSet<QString> &paths) const
+    {
+        for (const auto *snapshot : {&m_before, &m_after}) {
+            for (const Page &page : snapshot->pages) {
+                for (const Frame &frame : page.frames)
+                    paths.insert(frame.sourcePath);
+                for (const PhotoSource &photo : page.unusedPhotos)
+                    paths.insert(photo.path);
+            }
+        }
+    }
+
     void updatePrintSettings(const CanvasController::PrintChange &change) const
     {
         change(m_before);
@@ -301,6 +313,14 @@ void CanvasController::setDocument(const DocumentSnapshot &document)
     repairDocument();
     m_undo->clear();
     emit documentChanged(m_document, Change::Load);
+}
+
+QSet<QString> CanvasController::historyPhotoPaths() const
+{
+    QSet<QString> paths;
+    for (int i = 0; i < m_undo->count(); ++i)
+        static_cast<const SnapshotCommand *>(m_undo->command(i))->collectPhotoPaths(paths);
+    return paths;
 }
 
 Result<void> CanvasController::applyPrintChange(const PrintChange &change)

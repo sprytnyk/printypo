@@ -7850,7 +7850,11 @@ void MainWindow::savePortableCopy()
     if (path.isEmpty())
         return;
     ProjectStore store;
-    const auto saved = store.save(path, projectForSave(), SaveMode::Portable);
+    auto retainedPaths = m_controller.historyPhotoPaths();
+    const auto *photo = dynamic_cast<const CopiedPhoto *>(QApplication::clipboard()->mimeData());
+    if (photo)
+        retainedPaths.insert(photo->frame.sourcePath);
+    const auto saved = store.save(path, projectForSave(), SaveMode::Portable, retainedPaths);
     if (!saved) {
         showProblem(saved.error().message);
         return;

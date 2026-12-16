@@ -219,6 +219,7 @@ private slots:
     void portableGeneratedNamesNeverShadowPlainNames();
     void portableAnonymousNamesAvoidPlainNames();
     void portableBundleCanBeResaved();
+    void portableReplacementKeepsOpenSources();
     void craftedBrightnessCannotReachTheRenderer();
     void craftedPaperToneIsClamped();
     void craftedZoomAndRotationAreClamped();
@@ -995,6 +996,33 @@ void TestProjectStore::portableBundleCanBeResaved()
     QVERIFY(third.value().issues.isEmpty());
     QCOMPARE(fileSha256(third.value().document.pages.at(0).frames.at(0).sourcePath),
              replacement.value().sha256);
+}
+
+void TestProjectStore::portableReplacementKeepsOpenSources()
+{
+    const QString path = m_dir.filePath(QStringLiteral("open.ppj"));
+    ProjectStore store;
+    QVERIFY(
+        store.save(path, singleFrameDocument(m_red, QStringLiteral("first")), SaveMode::Portable));
+    const auto opened = store.load(path);
+    QVERIFY(opened && opened->issues.isEmpty());
+    DocumentSnapshot current = opened->document;
+    auto &frames = current.pages.first().frames;
+    QTemporaryDir card;
+    const QString other = card.filePath(QFileInfo(frames.first().sourcePath).fileName());
+    QVERIFY(QFile::copy(m_bluePath, other));
+    Frame added = sampleFrame(m_blue, QStringLiteral("second"));
+    added.sourcePath = other;
+    frames.append(added);
+    QVERIFY(store.save(path, current, SaveMode::Portable));
+    const auto copy = store.load(path);
+    QVERIFY(copy && copy->issues.isEmpty());
+    QCOMPARE(copy->document.pages.first().frames.size(), 2);
+    for (const Frame &frame : frames)
+        QCOMPARE(fileSha256(frame.sourcePath), frame.sourceSha256);
+    QVERIFY(store.save(path, current, SaveMode::Normal));
+    const auto reopened = store.load(path);
+    QVERIFY(reopened && reopened->issues.isEmpty());
 }
 
 void TestProjectStore::craftedBrightnessCannotReachTheRenderer()

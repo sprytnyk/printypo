@@ -4,6 +4,7 @@
 #include "Result.h"
 
 #include <QList>
+#include <QSet>
 #include <QString>
 
 class QDir;
@@ -33,7 +34,8 @@ class ProjectStore
 public:
     static constexpr int kFormatVersion = 2;
 
-    Result<void> save(const QString &path, const DocumentSnapshot &document, SaveMode mode);
+    Result<void> save(const QString &path, const DocumentSnapshot &document, SaveMode mode,
+                      const QSet<QString> &retainedPaths = {});
     Result<LoadedProject> load(const QString &path);
 
     static QByteArray serialize(const DocumentSnapshot &document, const QDir &projectDir,
