@@ -460,8 +460,10 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                 Page page;
                 page.id = makeId(QStringLiteral("page"));
                 if (after.currentPage >= 0 && after.currentPage < after.pages.size()) {
-                    page.paper = after.pages.at(after.currentPage).paper;
-                    page.landscape = after.pages.at(after.currentPage).landscape;
+                    const Page &current = after.pages.at(after.currentPage);
+                    page.paper = current.paper;
+                    page.landscape = current.landscape;
+                    page.borderlessOverride = current.borderlessOverride;
                 }
                 int index = value.afterIndex >= 0 && value.afterIndex < after.pages.size()
                                 ? value.afterIndex + 1

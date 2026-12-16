@@ -612,6 +612,7 @@ private slots:
     void undoCannotEditAnOffscreenPhoto_data();
     void undoCannotEditAnOffscreenPhoto();
     void undoPrintSettingsKeepsCurrentPage();
+    void newPageInheritsBorderlessChoice();
     void widthHeightAndAngleSpinsEditASlottedFrame();
     void canvasHandlesResizeAndTurnASlottedFrame();
     void smallerPhotoShowsPaperInsideTheCell();
@@ -1912,6 +1913,17 @@ void TestSlotUi::undoPrintSettingsKeepsCurrentPage()
     undo->redo();
     QVERIFY(window.document().draftQuality);
     QCOMPARE(window.document().currentPage, 0);
+}
+
+void TestSlotUi::newPageInheritsBorderlessChoice()
+{
+    MainWindow window;
+    auto *combo = window.findChild<QComboBox *>(QStringLiteral("borderlessCombo"));
+    QVERIFY(combo);
+    combo->setCurrentIndex(combo->findData(int(BorderlessOverride::On)));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage"));
+    QCOMPARE(window.document().pages.last().borderlessOverride, BorderlessOverride::On);
+    QVERIFY(window.borderlessConsistentForTest());
 }
 
 void TestSlotUi::widthHeightAndAngleSpinsEditASlottedFrame()
