@@ -111,6 +111,8 @@ private slots:
     void oversizedCaptionShowsWarning();
     void pasteUsesAutomaticOrientationOnBlankPage();
     void pasteOnBlankPageKeepsPosition();
+    void offlinePhotoReturnsToLibrary_data();
+    void offlinePhotoReturnsToLibrary();
     void pasteKeepsPhotoOnNarrowerPage();
     void immediateUndoRevertsWheelCrop();
     void mixedOrientationsCanPrintAndExport();
@@ -797,6 +799,62 @@ void TestDailyFlow::pasteOnBlankPageKeepsPosition()
     const auto copies = window.document().pages.last().frames;
     QCOMPARE(copies.size(), 2);
     QVERIFY(copies.last().cx != original.cx);
+}
+
+void TestDailyFlow::offlinePhotoReturnsToLibrary_data()
+{
+    QTest::addColumn<bool>("reconnectFirst");
+    QTest::newRow("card still offline") << false;
+    QTest::newRow("card reconnected before removal") << true;
+}
+
+void TestDailyFlow::offlinePhotoReturnsToLibrary()
+{
+    QFETCH(bool, reconnectFirst);
+    QTemporaryDir card;
+    QTemporaryDir dir;
+    const auto photos = makePhotos(card.path());
+    QCOMPARE(photos.size(), 3);
+    const QString &photo = photos.first();
+    const QByteArray hash = fileSha256(photo);
+    const QString path = dir.filePath(QStringLiteral("offline.ppj"));
+    MainWindow window;
+    window.show();
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{photo})));
+    QVERIFY(window.waitForPreview());
+    ProjectStore store;
+    QVERIFY(store.save(path, window.document(), SaveMode::Normal));
+    const QString away = photo + QStringLiteral(".away");
+    QVERIFY(QFile::rename(photo, away));
+    const auto loaded = store.load(path);
+    QVERIFY(loaded);
+    QCOMPARE(loaded->issues.size(), 1);
+    QTimer::singleShot(0, &window, [] {
+        if (auto *prompt = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+            prompt->reject();
+    });
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject",
+                                      Q_ARG(pp::LoadedProject, loaded.value())));
+    if (reconnectFirst)
+        QVERIFY(QFile::rename(away, photo));
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+    view->setFocus();
+    QTest::keyClick(view, Qt::Key_A, Qt::ControlModifier);
+    QTest::keyClick(view, Qt::Key_Delete);
+    const auto page = window.document().pages.first();
+    QVERIFY(page.frames.isEmpty());
+    QCOMPARE(page.unusedPhotos.size(), 1);
+    QVERIFY(store.save(path, window.document(), SaveMode::Normal));
+    if (!reconnectFirst)
+        QVERIFY(QFile::rename(away, photo));
+    const auto reopened = store.load(path);
+    QVERIFY(reopened);
+    const auto &library = reopened->document.pages.first().unusedPhotos;
+    QCOMPARE(library.size(), 1);
+    QCOMPARE(library.first().path, photo);
+    QCOMPARE(library.first().sha256, hash);
 }
 
 void TestDailyFlow::pasteKeepsPhotoOnNarrowerPage()

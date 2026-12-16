@@ -4912,9 +4912,15 @@ void MainWindow::dropSourceAt(const PhotoSource &source, const QString &slotId,
 
 bool MainWindow::appendUnusedSource(Page &page, const Frame &frame) const
 {
-    if (frame.sourcePath.isEmpty())
-        return true;
-    const PhotoSource source{frame.sourcePath, frame.sourceSha256};
+    PhotoSource source{frame.sourcePath, frame.sourceSha256};
+    if (source.path.isEmpty()) {
+        source.path = frame.unresolvedOriginal;
+        if (source.path.isEmpty() || source.sha256.isEmpty())
+            return true;
+        const QFileInfo original(source.path);
+        if (original.exists() && (!original.isFile() || fileSha256(source.path) != source.sha256))
+            return true;
+    }
     if (pageUsesSource(page, source))
         return true;
     for (const PhotoSource &entry : page.unusedPhotos) {
