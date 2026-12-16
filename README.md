@@ -4,12 +4,21 @@
 
 <h1 align="center">Printypo</h1>
 
+<p align="center">
+  <a href="https://github.com/sprytnyk/printypo/releases/latest"><img src="https://img.shields.io/github/v/release/sprytnyk/printypo?label=release" alt="Latest release"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/platform-Linux_x64_%26_ARM64-blue" alt="Platform: Linux x64 and ARM64"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/made_in-Ukraine-ffd700.svg?labelColor=0057b7" alt="Made in Ukraine">
+  <a href="https://codecov.io/gh/sprytnyk/printypo"><img src="https://codecov.io/gh/sprytnyk/printypo/branch/master/graph/badge.svg" alt="Linux test coverage"></a>
+  <img src="https://img.shields.io/badge/AI-assisted-orange" alt="AI-assisted">
+</p>
+
 Printypo lets you arrange photos on paper, print them on Linux, and save pages
 as a PDF.
 
-![Printypo fitting a photo of a weathered window to 10 × 15 cm paper with a 5 mm margin](assets/screenshot.jpg)
+![Printypo fitting a photo of Kachanivka Palace to 10 × 15 cm paper with a 5 mm margin](assets/screenshot.jpg)
 
-View the [original photo on Unsplash](https://unsplash.com/photos/weathered-window-on-white-wall-z38v4D-iWt0).
+Photo by [Vladyslav Krylasov on Unsplash](https://unsplash.com/photos/kachanivka-palace-with-domed-roof-Plvv-rdsyuM).
 
 ## Using Printypo
 
@@ -110,10 +119,21 @@ If `XDG_CONFIG_HOME` is set, Printypo uses it in place of `~/.config`.
 
 ## Install
 
-Linux x86-64 releases include DEB packages for Debian and Ubuntu, an RPM for
-Fedora, and an AppImage. Install the package for your distribution or make the
-AppImage executable and run it. The AppImage also runs with
-`--appimage-extract-and-run` when FUSE is unavailable.
+Download the archive for your processor from the
+[latest release](https://github.com/sprytnyk/printypo/releases/latest).
+Run `uname -m` to check which file to choose.
+
+| Processor | File ending |
+|---|---|
+| Intel or AMD (x64) | `-x86_64.tar.gz` |
+| ARM64 | `-aarch64.tar.gz` |
+
+Extract the archive where you want to keep Printypo and open the `.AppImage` file.
+On first launch, Printypo adds itself to your applications menu. To update,
+open the new AppImage once before deleting the old one. Printypo updates the
+menu entry it created and leaves custom launchers alone.
+
+If FUSE is unavailable, run the AppImage with `--appimage-extract-and-run`.
 
 ## Build
 
@@ -136,13 +156,20 @@ From the checkout, build and open Printypo.
 make run
 ```
 
-The first run sets up `build/dev`. The command builds the app in the same
-directory as the test suite. The `release` preset builds the app with tests
-disabled. The scripts in `packaging/` build the DEB and AppImage.
-`packaging/printypo.spec` builds the Fedora RPM.
+The first run sets up `build/dev`. To build an AppImage for your processor,
+install `qt6-wayland`, `curl` and `file`, then run the following commands.
+The packaging script downloads the AppImage tools and checks their SHA-256
+hashes before running them.
 
-Run `make clean` from the checkout to remove `build/`, `Testing/`, and
-`debian/.debhelper/`. `make -n clean` prints the command.
+```sh
+cmake --preset release
+cmake --build --preset release
+packaging/build-appimage.sh
+```
+
+The AppImage and its `.tar.gz` archive are in `build/release/`.
+Run `make clean` to remove `build/` and
+`Testing/`. `make -n clean` prints the command.
 
 ## Tests
 
@@ -157,8 +184,9 @@ The test suite covers layout, projects, rendering, PDF export, translations
 and printer options. CI creates the sample before running the suite. Tests do
 not send a job to a printer.
 
-CI runs the tests in a Fedora 44 container using Fedora's Qt packages.
 The development test preset runs up to four test programs at a time.
+On pushes to `master`, the **Test coverage** workflow runs the suite with
+Clang on Ubuntu 24.04, starts the app and sends coverage for `src/` to Codecov.
 
 ## Pre-commit checks
 
@@ -175,14 +203,18 @@ pre-commit run clang-tidy --hook-stage manual --all-files
 
 ## Releases
 
-Match the versions in `CMakeLists.txt`, `debian/changelog` and
-`packaging/printypo.spec` to the signed `vX.Y.Z` tag. Pushing the tag starts
-the **Release packages** workflow. It runs the test suite, builds and starts
-each package, and collects the four packages and `SHA256SUMS` in the
-`printypo-release` artifact.
+Set the version in `CMakeLists.txt`, then push a matching signed `vX.Y.Z`
+tag to start **Release AppImages**. To try a build before tagging, run the
+workflow manually on a branch.
+
+Once the tests pass, GitHub Actions builds each AppImage on its own CPU
+architecture using Debian 12. It extracts each archive, checks that the
+AppImage is executable, starts it and checks its menu entry.
+The `printypo-release` artifact contains both `.tar.gz` archives and
+`SHA256SUMS`.
 
 After the tagged run passes, download the artifact into an empty directory.
-Verify the packages and sign the checksums on the machine that holds the
+Verify the archives and sign the checksums on the machine that holds the
 release key.
 
 ```sh
@@ -193,11 +225,11 @@ sha256sum --strict -c SHA256SUMS &&
   gpg --verify SHA256SUMS.asc SHA256SUMS
 ```
 
-Publish the four packages, `SHA256SUMS` and `SHA256SUMS.asc` together.
+Publish both archives, `SHA256SUMS` and `SHA256SUMS.asc` together.
 
 ```sh
 gh release create vX.Y.Z --verify-tag --title 'Printypo X.Y.Z' --generate-notes \
-  ./*.deb ./*.rpm ./*.AppImage SHA256SUMS SHA256SUMS.asc
+  ./*.tar.gz SHA256SUMS SHA256SUMS.asc
 ```
 
 ## License
