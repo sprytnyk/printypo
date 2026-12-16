@@ -572,6 +572,7 @@ private:
     QPushButton *m_addButton = nullptr;
     QPushButton *m_fitButton = nullptr;
     QPushButton *m_fillButton = nullptr;
+    QPushButton *m_centreButton = nullptr;
     QPushButton *m_cropButton = nullptr;
     QWidget *m_cropZoomPanel = nullptr;
     QSlider *m_cropZoomSlider = nullptr;

@@ -809,8 +809,8 @@
         <translation>纸张尺寸无效。</translation>
     </message>
     <message>
-        <source>There is no photo on this page.</source>
-        <translation>此页面上没有照片。</translation>
+        <source>Add at least two photos to the page.</source>
+        <translation>请在页面上添加至少两张照片。</translation>
     </message>
     <message>
         <source>There is no room left with this margin. Reduce the margin.</source>
@@ -1343,8 +1343,8 @@
         <translation>剩余部分从最前面的格子开始填，以便多张纸一起裁切。</translation>
     </message>
     <message>
-        <source>There is one photo on the page. It is only centred; its size does not change.</source>
-        <translation>页面上只有一张照片。只做居中，尺寸不变。</translation>
+        <source>Centre on page</source>
+        <translation>在页面上居中</translation>
     </message>
     <message numerus="yes">
         <source>%n photo in a %1 × %2 grid. Each cell is %3 × %4 mm.</source>

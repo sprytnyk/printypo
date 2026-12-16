@@ -33,10 +33,14 @@ The paper list follows the selected printer. Choose **10 × 15 cm** for a
 100 × 150 mm sheet or **4 × 6 in** for a 101.6 × 152.4 mm sheet. Printypo lays
 out the page at the size you choose. Both can use the driver's **4 × 6 in** mode.
 
-Use **Page > Arrange photos… > Into a grid** to arrange several photos with a
-shared margin and gap. The grid crops photos to fill their cells by default.
-Turn on **Show the whole photo** to clear existing crops and keep each photo
-inside its cell. On a page with one photo, this fits it inside the margin.
+On a page without a template, you can move photos into place in two ways.
+
+- If the page has **one photo**, select it and click **Photo > Centre on page**.
+  Its size and crop stay the same.
+- For **two or more photos**, open **Page > Arrange photos…**. Choose **Into a grid**
+  to set the columns, margin and gap. The grid crops photos to fill their cells
+  by default. Turn on **Show the whole photo** to clear existing crops. Choose
+  **Equalise gaps** to space photos evenly in a row or column without resizing them.
 
 Choose a printer, paper size and orientation at the top of the window. Press
 **Ctrl+R** or click the refresh button to update the printer list. Choose

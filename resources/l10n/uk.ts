@@ -817,8 +817,8 @@
         <translation>Неприпустимий розмір паперу.</translation>
     </message>
     <message>
-        <source>There is no photo on this page.</source>
-        <translation>На цій сторінці немає фотографій.</translation>
+        <source>Add at least two photos to the page.</source>
+        <translation>Додайте на сторінку щонайменше дві фотографії.</translation>
     </message>
     <message>
         <source>There is no room left with this margin. Reduce the margin.</source>
@@ -1365,8 +1365,8 @@
         <translation>Решта копій заповнює перші комірки, щоб аркуші можна було різати разом.</translation>
     </message>
     <message>
-        <source>There is one photo on the page. It is only centred; its size does not change.</source>
-        <translation>На сторінці одна фотографія. Її буде розміщено по центру без зміни розміру.</translation>
+        <source>Centre on page</source>
+        <translation>По центру сторінки</translation>
     </message>
     <message numerus="yes">
         <source>%n photo in a %1 × %2 grid. Each cell is %3 × %4 mm.</source>

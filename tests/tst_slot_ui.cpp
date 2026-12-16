@@ -6280,7 +6280,8 @@ void TestSlotUi::inspectorTabsFollowTheSelection()
     window.resize(1280, 800);
     window.show();
     QTest::qWait(80);
-    QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("tabs.ppj")));
+    QVERIFY(loadDocument(window, dir, documentWithLayout({photo, photo}, 4),
+                         QStringLiteral("tabs.ppj")));
     QVERIFY(window.waitForPreview(15000));
 
     auto *tabs = inspectorTabs(window);
@@ -6304,7 +6305,7 @@ void TestSlotUi::inspectorTabsFollowTheSelection()
     QVERIFY(view);
     const Page page = window.document().pages.first();
     const QString filledSlot = page.slotList.at(0).id;
-    const QString emptySlot = page.slotList.at(1).id;
+    const QString emptySlot = page.slotList.at(2).id;
 
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(filledSlot).center().toPoint());
@@ -6329,7 +6330,7 @@ void TestSlotUi::inspectorTabsFollowTheSelection()
     freeWindow.resize(1280, 800);
     freeWindow.show();
     QTest::qWait(80);
-    QVERIFY(loadDocument(freeWindow, freeDir, documentWithFreeFrames({photo}),
+    QVERIFY(loadDocument(freeWindow, freeDir, documentWithFreeFrames({photo, photo}),
                          QStringLiteral("tabs-free.ppj")));
     QVERIFY(freeWindow.waitForPreview(15000));
     auto *freeTabs = inspectorTabs(freeWindow);
@@ -6358,6 +6359,8 @@ void TestSlotUi::inspectorTabsFollowTheSelection()
     QTest::qWait(30);
     QCOMPARE(freeTabs->currentIndex(), 0);
     QVERIFY(freeTabs->isTabEnabled(0));
+    auto *centre = freeWindow.findChild<QPushButton *>(QStringLiteral("centreOnPageButton"));
+    QVERIFY(centre && centre->isHidden());
 }
 
 void TestSlotUi::inspectorTabsHoldTheRightControls()
@@ -6478,6 +6481,8 @@ void TestSlotUi::photoFitAndFillUseTheSelectedCell()
     auto *crop = window.findChild<QPushButton *>(QStringLiteral("cropButton"));
     auto *margin = window.findChild<QDoubleSpinBox *>(QStringLiteral("photoPageMargin"));
     QVERIFY(fit && fit->isVisible() && fill && fill->isVisible());
+    auto *centre = window.findChild<QPushButton *>(QStringLiteral("centreOnPageButton"));
+    QVERIFY(centre && centre->isHidden());
     QCOMPARE(fit->text(), QStringLiteral("Fit in cell"));
     QCOMPARE(fill->text(), QStringLiteral("Fill cell"));
     QVERIFY(margin && !margin->isVisible());

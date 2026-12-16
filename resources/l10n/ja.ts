@@ -809,8 +809,8 @@
         <translation>用紙サイズが無効です。</translation>
     </message>
     <message>
-        <source>There is no photo on this page.</source>
-        <translation>このページに写真がありません。</translation>
+        <source>Add at least two photos to the page.</source>
+        <translation>ページに写真を2枚以上追加してください。</translation>
     </message>
     <message>
         <source>There is no room left with this margin. Reduce the margin.</source>
@@ -1343,8 +1343,8 @@
         <translation>余りは先頭のマスから埋まるので、用紙をまとめて裁断できます。</translation>
     </message>
     <message>
-        <source>There is one photo on the page. It is only centred; its size does not change.</source>
-        <translation>ページに写真が 1 枚あります。中央に置くだけで、大きさは変わりません。</translation>
+        <source>Centre on page</source>
+        <translation>ページの中央に配置</translation>
     </message>
     <message numerus="yes">
         <source>%n photo in a %1 × %2 grid. Each cell is %3 × %4 mm.</source>

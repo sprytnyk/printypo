@@ -809,8 +809,8 @@
             <translation>Érvénytelen papírméret.</translation>
         </message>
         <message>
-            <source>There is no photo on this page.</source>
-            <translation>Ezen a lapon nincs fotó.</translation>
+            <source>Add at least two photos to the page.</source>
+            <translation>Adjon hozzá legalább két fotót a laphoz.</translation>
         </message>
         <message>
             <source>There is no room left with this margin. Reduce the margin.</source>
@@ -1343,8 +1343,8 @@
             <translation>A maradék az első kockáktól töltődik, hogy a lapok együtt vághatók legyenek.</translation>
         </message>
         <message>
-            <source>There is one photo on the page. It is only centred; its size does not change.</source>
-            <translation>Egy fotó van a lapon. Csak középre igazítjuk, a mérete nem változik.</translation>
+            <source>Centre on page</source>
+            <translation>Középre igazítás a lapon</translation>
         </message>
         <message numerus="yes">
             <source>%n photo in a %1 × %2 grid. Each cell is %3 × %4 mm.</source>

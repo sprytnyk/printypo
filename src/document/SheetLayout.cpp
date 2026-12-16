@@ -27,10 +27,10 @@ Error invalidSheet()
                  QCoreApplication::translate("Printypo", "Invalid paper size."));
 }
 
-Error noFrames()
+Error tooFewPhotos()
 {
-    return error(QStringLiteral("no-frames"),
-                 QCoreApplication::translate("Printypo", "There is no photo on this page."));
+    return error(QStringLiteral("too-few-photos"),
+                 QCoreApplication::translate("Printypo", "Add at least two photos to the page."));
 }
 
 QString millimetres(double value) { return QString::number(value); }
@@ -369,8 +369,8 @@ Result<AlignPlan> alignGridFor(const QList<Frame> &frames, const Sheet &sheet,
     if (!sheet.isValid())
         return invalidSheet();
     const int count = static_cast<int>(frames.size());
-    if (count == 0)
-        return noFrames();
+    if (count < 2)
+        return tooFewPhotos();
 
     const double margin = marginMm(spec.marginMm);
     const double gutter = gutterMm(spec.gutterMm);
@@ -387,17 +387,6 @@ Result<AlignPlan> alignGridFor(const QList<Frame> &frames, const Sheet &sheet,
     if (spec.columns < 0 || spec.columns > count) {
         return error(QStringLiteral("align-columns"),
                      QCoreApplication::translate("Printypo", "Invalid column count."));
-    }
-    if (count == 1) {
-        plan.columns = 1;
-        plan.rows = 1;
-        plan.cellWidthMm = usableWidth;
-        plan.cellHeightMm = usableHeight;
-        plan.score = 1.0;
-        plan.meanVisible = 1.0;
-        plan.minVisible = 1.0;
-        plan.centresMm.append(QPointF(sheet.width / 2.0, sheet.height / 2.0));
-        return plan;
     }
 
     const int first = spec.columns > 0 ? spec.columns : 1;
@@ -490,8 +479,8 @@ Result<DistributePlan> distributeFor(const QList<Frame> &frames, const Sheet &sh
     if (!sheet.isValid())
         return invalidSheet();
     const int count = static_cast<int>(frames.size());
-    if (count == 0)
-        return noFrames();
+    if (count < 2)
+        return tooFewPhotos();
 
     for (int index = 0; index < count; ++index) {
         const Frame &frame = frames.at(index);
@@ -543,7 +532,7 @@ Result<DistributePlan> distributeFor(const QList<Frame> &frames, const Sheet &sh
                                                  "this. Make them smaller, or use the grid."));
     }
 
-    const double maxGap = count > 1 ? (span - total) / (count - 1) : 0.0;
+    const double maxGap = (span - total) / (count - 1);
     const double gap = std::clamp(std::min(requestedGap, maxGap), 0.0, kMaxGutterMm);
     const double block = total + (count - 1) * gap;
     const double start = (dimension - block) / 2.0;
@@ -605,13 +594,6 @@ Result<QList<Frame>> alignFrames(const QList<Frame> &frames, const Sheet &sheet,
     const AlignPlan &plan = planned.value();
 
     QList<Frame> result = frames;
-    if (result.size() == 1 && spec.fill) {
-        result[0].cx = plan.centresMm.first().x();
-        result[0].cy = plan.centresMm.first().y();
-        result[0].autoPlaced = false;
-        return result;
-    }
-
     for (int i = 0; i < result.size(); ++i) {
         Frame &frame = result[i];
         const QPointF centre = plan.centresMm.at(i);

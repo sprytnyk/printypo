@@ -3643,6 +3643,22 @@ void MainWindow::buildUi()
             placePhoto(frame->id, frame->fit, value);
     });
 
+    m_centreButton =
+        new QPushButton(QCoreApplication::translate("Printypo", "Centre on page"), photoTab);
+    m_centreButton->setObjectName(QStringLiteral("centreOnPageButton"));
+    photoLayout->addWidget(m_centreButton);
+    connect(m_centreButton, &QPushButton::clicked, this, [this] {
+        m_pageView->flushWheelBurst();
+        auto frame = selectedFrame();
+        if (!frame)
+            return;
+        const QSizeF sheet = m_pageView->pageMm();
+        frame->cx = sheet.width() / 2.0;
+        frame->cy = sheet.height() / 2.0;
+        frame->autoPlaced = false;
+        m_controller.apply(FrameChange{frame->id, *frame});
+    });
+
     auto *actionRow = new QHBoxLayout;
     m_cropButton =
         new QPushButton(QCoreApplication::translate("Printypo", "Adjust crop"), photoTab);
@@ -5610,13 +5626,19 @@ void MainWindow::syncFrameControls()
         syncCropZoom(frame->zoom);
     m_fitButton->setEnabled(canPlace && !cropping);
     m_fillButton->setEnabled(canPlace && !cropping);
+    const bool singlePhoto =
+        currentPage && frame && !currentPage->hasLayout() && currentPage->frames.size() == 1;
+    const QSizeF sheet = currentPage ? sheetSizeMm(*currentPage) : QSizeF();
+    const QPointF centre(sheet.width() / 2.0, sheet.height() / 2.0);
+    m_centreButton->setVisible(singlePhoto);
+    m_centreButton->setEnabled(singlePhoto && !cropping && QPointF(frame->cx, frame->cy) != centre);
     m_photoPageMargin->setEnabled(canPlace && !cropping);
     m_replaceInSlotButton->setEnabled(canArrange && inCell);
     m_photoPageMarginLabel->setVisible(canPlace && !inCell);
     m_photoPageMargin->setVisible(canPlace && !inCell);
     if (currentPage) {
         const QSignalBlocker blocker(m_photoPageMargin);
-        m_photoPageMargin->setMaximum(maxPhotoPageMargin(sheetSizeMm(*currentPage)));
+        m_photoPageMargin->setMaximum(maxPhotoPageMargin(sheet));
         const auto margin = frame ? placedPageMargin(*currentPage, *frame) : std::nullopt;
         m_photoPageMargin->setValue(margin.value_or(m_photoPageMarginMm));
     }
@@ -5836,7 +5858,7 @@ void MainWindow::syncPageTools()
     const DocumentSnapshot document = m_controller.document();
     const Page *page =
         document.pages.isEmpty() ? nullptr : &document.pages.at(document.currentPage);
-    const bool canArrange = page && !page->frames.isEmpty() && !page->hasLayout();
+    const bool canArrange = page && page->frames.size() >= 2 && !page->hasLayout();
     m_alignButton->setVisible(canArrange);
 
     const CutGuides guides = page ? page->cutGuides : CutGuides::None;

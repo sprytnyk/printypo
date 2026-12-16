@@ -301,12 +301,11 @@ private slots:
     void alignIsSaneForTwoToTwelve();
     void alignPreservesEveryNonGeometryField();
     void alignFullPhotoKeepsTheSameCells();
-    void alignOneFrameOnlyCentres();
+    void arrangementRequiresTwoPhotos();
     void alignRefusesOverCapacity();
     void alignColumnOverride();
     void alignMinVisibleReportsTheWorstCrop();
     void alignSourcePixelsRespectRotation();
-    void alignOneFrameValidatesColumns();
 
     void distributeEqualGaps();
     void distributeShrinksTheGapAndCentres();
@@ -314,7 +313,6 @@ private slots:
     void distributeRefusesOverflow();
     void distributeRefusesCrossOverflow();
     void distributeRefusesRotated();
-    void distributeOneFrameCentres();
 
     void cutGuideLinesFollowTheFrameQuad();
     void cutGuideLinesSkipBrokenFrames();
@@ -1106,30 +1104,18 @@ void TestSheetLayout::alignFullPhotoKeepsTheSameCells()
     }
 }
 
-void TestSheetLayout::alignOneFrameOnlyCentres()
+void TestSheetLayout::arrangementRequiresTwoPhotos()
 {
-    Frame frame = sampleFrame(0);
-    frame.cx = 12.0;
-    frame.cy = 15.0;
-    frame.width = 60.0;
-    frame.height = 40.0;
-    frame.angleDeg = 12.0;
-    frame.fit = FitMode::Full;
-
-    AlignSpec spec;
-    spec.marginMm = 10.0;
-    spec.gutterMm = 10.0;
-    const auto aligned = alignFrames(QList<Frame>{frame}, sheetOfSize(210.0, 297.0), spec);
-    QVERIFY2(aligned.ok(), qPrintable(failureText(aligned)));
-    QCOMPARE(aligned.value().size(), 1);
-    QVERIFY(
-        nearPoint(QPointF(aligned.value().first().cx, aligned.value().first().cy), 105.0, 148.5));
-    QCOMPARE(aligned.value().first().width, 60.0);
-    QCOMPARE(aligned.value().first().height, 40.0);
-    QCOMPARE(aligned.value().first().angleDeg, 12.0);
-    QVERIFY(aligned.value().first().fit == FitMode::Full);
-    QCOMPARE(aligned.value().first().id, frame.id);
-    QVERIFY(!aligned.value().first().autoPlaced);
+    const Sheet sheet = sheetOfSize(210.0, 297.0);
+    for (int count : {0, 1}) {
+        const QList<Frame> frames = framesWithAspect(count, 60.0, 90.0);
+        const auto grid = alignFrames(frames, sheet, {});
+        QVERIFY(!grid);
+        QCOMPARE(grid.error().code, QStringLiteral("too-few-photos"));
+        const auto gaps = distributeFrames(frames, sheet, {});
+        QVERIFY(!gaps);
+        QCOMPARE(gaps.error().code, QStringLiteral("too-few-photos"));
+    }
 }
 
 void TestSheetLayout::alignRefusesOverCapacity()
@@ -1148,10 +1134,6 @@ void TestSheetLayout::alignRefusesOverCapacity()
     const auto applied = alignFrames(frames, sheetOfSize(210.0, 297.0), spec);
     QVERIFY(!applied);
     QCOMPARE(applied.error().code, QStringLiteral("align-too-many"));
-
-    const auto empty = alignFrames({}, sheetOfSize(210.0, 297.0), spec);
-    QVERIFY(!empty);
-    QCOMPARE(empty.error().code, QStringLiteral("no-frames"));
 
     AlignSpec wideMargin;
     wideMargin.marginMm = 50.0;
@@ -1227,30 +1209,6 @@ void TestSheetLayout::alignSourcePixelsRespectRotation()
     QCOMPARE(rotated.value().columns, 2);
     QCOMPARE(rotated.value().rows, 2);
     QVERIFY(rotated.value().score > plain.value().score);
-}
-
-void TestSheetLayout::alignOneFrameValidatesColumns()
-{
-    const QList<Frame> frames = framesWithAspect(1, 60.0, 90.0);
-    const Sheet sheet = sheetOfSize(210.0, 297.0);
-
-    AlignSpec spec;
-    spec.marginMm = 10.0;
-    spec.gutterMm = 10.0;
-    spec.columns = 2;
-    const auto bad = alignGrid(frames, sheet, spec);
-    QVERIFY(!bad);
-    QCOMPARE(bad.error().code, QStringLiteral("align-columns"));
-
-    spec.columns = 1;
-    const auto pinned = alignGrid(frames, sheet, spec);
-    QVERIFY(pinned.ok());
-    QCOMPARE(pinned.value().columns, 1);
-
-    spec.columns = 0;
-    const auto automatic = alignGrid(frames, sheet, spec);
-    QVERIFY(automatic.ok());
-    QCOMPARE(automatic.value().columns, 1);
 }
 
 void TestSheetLayout::distributeEqualGaps()
@@ -1409,30 +1367,6 @@ void TestSheetLayout::distributeRefusesRotated()
     frames[1].angleDeg = 360.0;
     const auto applied = distributeFrames(frames, sheetOfSize(210.0, 297.0), spec);
     QVERIFY(applied.ok());
-}
-
-void TestSheetLayout::distributeOneFrameCentres()
-{
-    Frame frame = sampleFrame(0);
-    frame.angleDeg = 0.0;
-    frame.cx = 10.0;
-    frame.cy = 20.0;
-    frame.width = 40.0;
-    frame.height = 30.0;
-
-    DistributeSpec spec;
-    spec.marginMm = 10.0;
-    const auto applied = distributeFrames(QList<Frame>{frame}, sheetOfSize(210.0, 297.0), spec);
-    QVERIFY(applied.ok());
-    QCOMPARE(applied.value().size(), 1);
-    QCOMPARE(applied.value().first().width, 40.0);
-    QCOMPARE(applied.value().first().height, 30.0);
-    QVERIFY(
-        nearPoint(QPointF(applied.value().first().cx, applied.value().first().cy), 105.0, 148.5));
-
-    const auto empty = distributeFrames({}, sheetOfSize(210.0, 297.0), spec);
-    QVERIFY(!empty);
-    QCOMPARE(empty.error().code, QStringLiteral("no-frames"));
 }
 
 void TestSheetLayout::cutGuideLinesFollowTheFrameQuad()
@@ -1902,7 +1836,7 @@ void TestSheetLayout::sheetLayoutStringsAreTranslated()
 
     for (const QString &source : {
              QStringLiteral("Invalid paper size."),
-             QStringLiteral("There is no photo on this page."),
+             QStringLiteral("Add at least two photos to the page."),
              QStringLiteral("There is no room left with this margin. Reduce the margin."),
              QStringLiteral(
                  "The copy is larger than the sheet. Choose a smaller size or a larger paper."),

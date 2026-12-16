@@ -1054,7 +1054,7 @@ void SheetToolsDialog::updateAlign()
     };
 
     if (m_pageIndex < 0 || m_pageIndex >= m_document.pages.size()) {
-        refuse(uiText(QT_TRANSLATE_NOOP("Printypo", "There is no photo on this page.")));
+        refuse(uiText(QT_TRANSLATE_NOOP("Printypo", "Add at least two photos to the page.")));
         return;
     }
     const Page &page = m_document.pages.at(m_pageIndex);
@@ -1076,11 +1076,6 @@ void SheetToolsDialog::updateAlign()
             "Printypo", "This page has a layout. Remove the layout to arrange the photos.")));
         return;
     }
-    if (count == 0) {
-        refuse(uiText(QT_TRANSLATE_NOOP("Printypo", "There is no photo on this page.")));
-        return;
-    }
-
     const QList<QSize> pixels = sourcePixels();
     if (m_alignGridMode->isChecked()) {
         const SheetLayout::AlignSpec spec = alignSpec();
@@ -1097,23 +1092,17 @@ void SheetToolsDialog::updateAlign()
         }
         m_alignFrames = frames.value();
         m_alignValid = true;
-        if (count == 1 && spec.fill) {
-            m_summaryText = uiText(QT_TRANSLATE_NOOP(
-                "Printypo",
-                "There is one photo on the page. It is only centred; its size does not change."));
-        } else {
-            const auto &grid = *m_alignPlan;
-            m_summaryText = uiText(QT_TRANSLATE_N_NOOP("Printypo", "%n photo in a %1 × %2 grid. "
-                                                                   "Each cell is %3 × %4 mm."),
-                                   count)
-                                .arg(grid.columns)
-                                .arg(grid.rows)
-                                .arg(mmText(grid.cellWidthMm), mmText(grid.cellHeightMm));
-            if (spec.fill && grid.minVisible < 0.5) {
-                m_warningText = uiText(QT_TRANSLATE_NOOP(
-                    "Printypo", "The grid crops more than half of some photos. "
-                                "Select \"Show the whole photo\" or \"Equalise gaps\"."));
-            }
+        const auto &grid = *m_alignPlan;
+        m_summaryText = uiText(QT_TRANSLATE_N_NOOP("Printypo", "%n photo in a %1 × %2 grid. "
+                                                               "Each cell is %3 × %4 mm."),
+                               count)
+                            .arg(grid.columns)
+                            .arg(grid.rows)
+                            .arg(mmText(grid.cellWidthMm), mmText(grid.cellHeightMm));
+        if (spec.fill && grid.minVisible < 0.5) {
+            m_warningText = uiText(QT_TRANSLATE_NOOP(
+                "Printypo", "The grid crops more than half of some photos. "
+                            "Select \"Show the whole photo\" or \"Equalise gaps\"."));
         }
     } else {
         const SheetLayout::DistributeSpec spec = distributeSpec();
@@ -1130,20 +1119,14 @@ void SheetToolsDialog::updateAlign()
         }
         m_alignFrames = frames.value();
         m_alignValid = true;
-        if (count == 1) {
-            m_summaryText = uiText(QT_TRANSLATE_NOOP(
-                "Printypo",
-                "There is one photo on the page. It is only centred; its size does not change."));
-        } else {
-            m_summaryText =
-                uiText(QT_TRANSLATE_N_NOOP("Printypo", "%n photo, %1 mm gap. The margin is %2 mm."),
-                       count)
-                    .arg(mmText(m_distributePlan->gapMm), mmText(m_distributePlan->startMm));
-            if (m_distributePlan->gapMm < m_distributePlan->requestedGapMm) {
-                m_warningText =
-                    uiText(QT_TRANSLATE_NOOP("Printypo", "The gap became %1 mm so the photos fit."))
-                        .arg(mmText(m_distributePlan->gapMm));
-            }
+        m_summaryText =
+            uiText(QT_TRANSLATE_N_NOOP("Printypo", "%n photo, %1 mm gap. The margin is %2 mm."),
+                   count)
+                .arg(mmText(m_distributePlan->gapMm), mmText(m_distributePlan->startMm));
+        if (m_distributePlan->gapMm < m_distributePlan->requestedGapMm) {
+            m_warningText =
+                uiText(QT_TRANSLATE_NOOP("Printypo", "The gap became %1 mm so the photos fit."))
+                    .arg(mmText(m_distributePlan->gapMm));
         }
     }
 

@@ -813,8 +813,8 @@
         <translation>Ungültige Papiergröße.</translation>
     </message>
     <message>
-        <source>There is no photo on this page.</source>
-        <translation>Auf dieser Seite ist kein Foto.</translation>
+        <source>Add at least two photos to the page.</source>
+        <translation>Fügen Sie der Seite mindestens zwei Fotos hinzu.</translation>
     </message>
     <message>
         <source>There is no room left with this margin. Reduce the margin.</source>
@@ -1354,8 +1354,8 @@
         <translation>Der Rest füllt sich ab den ersten Feldern, damit die Blätter zusammen geschnitten werden können.</translation>
     </message>
     <message>
-        <source>There is one photo on the page. It is only centred; its size does not change.</source>
-        <translation>Auf der Seite ist ein Foto. Es wird nur zentriert, seine Größe ändert sich nicht.</translation>
+        <source>Centre on page</source>
+        <translation>Auf der Seite zentrieren</translation>
     </message>
     <message numerus="yes">
         <source>%n photo in a %1 × %2 grid. Each cell is %3 × %4 mm.</source>

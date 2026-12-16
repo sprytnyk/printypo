@@ -813,8 +813,8 @@
         <translation>अमान्य कागज़ का आकार।</translation>
     </message>
     <message>
-        <source>There is no photo on this page.</source>
-        <translation>इस पृष्ठ पर कोई फ़ोटो नहीं है।</translation>
+        <source>Add at least two photos to the page.</source>
+        <translation>पेज पर कम से कम दो फ़ोटो जोड़ें।</translation>
     </message>
     <message>
         <source>There is no room left with this margin. Reduce the margin.</source>
@@ -1354,8 +1354,8 @@
         <translation>बाकी हिस्सा पहले खानों से भरता है, ताकि शीटें एक साथ काटी जा सकें।</translation>
     </message>
     <message>
-        <source>There is one photo on the page. It is only centred; its size does not change.</source>
-        <translation>पेज पर एक फ़ोटो है। उसे केवल मध्य में रखा जाता है, आकार नहीं बदलता।</translation>
+        <source>Centre on page</source>
+        <translation>पेज के बीच में रखें</translation>
     </message>
     <message numerus="yes">
         <source>%n photo in a %1 × %2 grid. Each cell is %3 × %4 mm.</source>

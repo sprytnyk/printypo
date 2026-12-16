@@ -784,8 +784,7 @@ void TestI18n::everyCatalogueTranslatesTheSheetToolMessages()
              QStringLiteral("Replace photos"),
              QStringLiteral("Cut guides on the print"),
              QStringLiteral("The edges of the selected photo will be cropped."),
-             QStringLiteral(
-                 "There is one photo on the page. It is only centred; its size does not change."),
+             QStringLiteral("Centre on page"),
              QStringLiteral("This page has a layout. Remove the layout to arrange the photos."),
              QStringLiteral("The preview is approximate"),
              QStringLiteral("The photos leave %1 mm on each side and %2 mm above and below."),
