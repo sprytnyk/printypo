@@ -293,6 +293,15 @@ public:
     const TextItem item;
 };
 
+void placeOnSheet(Frame &frame, const QPointF &centre, const QSizeF &sheet)
+{
+    const QSizeF bounds = PhotoItem::frameQuadMm(frame).boundingRect().size();
+    const double halfWidth = std::min(bounds.width(), sheet.width()) / 2.0;
+    const double halfHeight = std::min(bounds.height(), sheet.height()) / 2.0;
+    frame.cx = std::clamp(centre.x(), halfWidth, sheet.width() - halfWidth);
+    frame.cy = std::clamp(centre.y(), halfHeight, sheet.height() - halfHeight);
+}
+
 template <typename Item>
 void offsetPastedItem(Item &copy, const QList<Item> &items, const QSizeF &sheet)
 {
@@ -4619,6 +4628,7 @@ void MainWindow::pastePhoto(Frame frame, const QPointF &sourceCellOffset)
             const auto source = m_store.load(frame.sourcePath, ImportPolicy{});
             if (source)
                 page.landscape = page.paper.landscapeForPhoto(source->size(), page.landscape);
+            placeOnSheet(frame, QPointF(frame.cx, frame.cy), sheetSizeMm(page));
         } else {
             offsetPastedItem(frame, page.frames, sheetSizeMm(page));
         }
@@ -4869,13 +4879,7 @@ void MainWindow::dropSourceAt(const PhotoSource &source, const QString &slotId,
         if (replaced)
             appendUnusedSource(result, previous);
     } else {
-        const QSizeF sheet = sheetSizeMm(result);
-        const double halfWidth = std::min(frame.width, sheet.width()) / 2.0;
-        const double halfHeight = std::min(frame.height, sheet.height()) / 2.0;
-        frame.cx =
-            std::clamp(pagePoint.x(), halfWidth, std::max(halfWidth, sheet.width() - halfWidth));
-        frame.cy = std::clamp(pagePoint.y(), halfHeight,
-                              std::max(halfHeight, sheet.height() - halfHeight));
+        placeOnSheet(frame, pagePoint, sheetSizeMm(result));
         result.frames.append(frame);
     }
 

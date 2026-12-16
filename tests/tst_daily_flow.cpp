@@ -110,6 +110,7 @@ private slots:
     void automaticPresetKeepsMixedPages();
     void oversizedCaptionShowsWarning();
     void pasteUsesAutomaticOrientationOnBlankPage();
+    void pasteKeepsPhotoOnNarrowerPage();
     void immediateUndoRevertsWheelCrop();
     void mixedOrientationsCanPrintAndExport();
     void projectRoundTripKeepsTheComposition();
@@ -767,6 +768,38 @@ void TestDailyFlow::pasteUsesAutomaticOrientationOnBlankPage()
     window.undoStackForTest()->undo();
     QVERIFY(!window.document().pages.last().landscape);
     QVERIFY(window.document().pages.last().frames.isEmpty());
+}
+
+void TestDailyFlow::pasteKeepsPhotoOnNarrowerPage()
+{
+    QTemporaryDir dir;
+    const auto photos = makePhotos(dir.path());
+    QCOMPARE(photos.size(), 3);
+    MainWindow window;
+    window.show();
+    auto *orientation = window.findChild<QComboBox *>(QStringLiteral("pageOrientation"));
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(orientation && view);
+    orientation->setCurrentText(QStringLiteral("Landscape"));
+    orientation->setCurrentText(QStringLiteral("Automatic"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyTemplate",
+                                      Q_ARG(QString, QStringLiteral("n04-strip-4"))));
+    const QStringList four(4, photos.at(1));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Q_ARG(QStringList, four)));
+    QVERIFY(window.waitForPreview());
+    const auto last = window.document().pages.first().frames.last();
+    QVERIFY(last.cx > 210);
+    QVERIFY(QMetaObject::invokeMethod(&window, "selectFrame", Q_ARG(QString, last.id),
+                                      Q_ARG(bool, false)));
+    QTest::keyClick(view, Qt::Key_C, Qt::ControlModifier);
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage"));
+    QTest::keyClick(view, Qt::Key_V, Qt::ControlModifier);
+    const auto page = window.document().pages.last();
+    QVERIFY(!page.landscape);
+    QCOMPARE(page.frames.size(), 1);
+    const auto &copy = page.frames.first();
+    QCOMPARE(copy.width, last.width);
+    QVERIFY(copy.cx + copy.width / 2 <= sheetSizeMm(page).width());
 }
 
 void TestDailyFlow::immediateUndoRevertsWheelCrop()
