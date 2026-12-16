@@ -6,9 +6,24 @@ command -v file >/dev/null 2>&1 || {
     exit 1
 }
 
-LINUXDEPLOY_SHA256="${LINUXDEPLOY_SHA256:-df908b19f1ed1cdafa79508d415aa12d6c56ce4d56d4149aa8c09286718706e5}"
-LINUXDEPLOY_QT_SHA256="${LINUXDEPLOY_QT_SHA256:-cfc1055b2b9dbc08412b579f20990b7b41a17b61beaa5847dc9477c96c9e9617}"
-APPIMAGETOOL_SHA256="${APPIMAGETOOL_SHA256:-62aebc77c2149e96b593b94da9bbd1881e0984a56399ff6d7a03b7ddd7c9ce68}"
+ARCH="$(uname -m)"
+export ARCH
+case "$ARCH" in
+    x86_64)
+        linuxdeploy_sha=36afdc02a991409fc418c110ecc23b1d0e89b792b437551d64a165c585efb0a1
+        qt_sha=cfc1055b2b9dbc08412b579f20990b7b41a17b61beaa5847dc9477c96c9e9617
+        appimagetool_sha=e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03
+        ;;
+    aarch64)
+        linuxdeploy_sha=25703f02796c400e02126d3caa844048f6bc9701e38a723e3f2644346ecec287
+        qt_sha=d5b5a9020065cefda8c7af7c9500f686b23640eac50c88201a81752c6ee2e49c
+        appimagetool_sha=d6a061996de690434996c2a523eafedd0a23780aaf02d69ce364537e71607e94
+        ;;
+    *)
+        echo "Unsupported AppImage architecture: $ARCH" >&2
+        exit 1
+        ;;
+esac
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 build_dir="${BUILD_DIR:-$root/build/release}"
@@ -52,7 +67,9 @@ check_hash() {
 }
 
 ensure_tool() {
-    local name="$1" expected="$2" url="$3" override="$4"
+    local repo="$1" expected="$2" override="$3"
+    local name="${repo##*/}-$ARCH.AppImage"
+    local url="https://github.com/$repo/releases/download/continuous/$name"
     local path="$tools_dir/$name"
     local partial="$path.part.$$"
     if [ -f "$path" ]; then
@@ -78,21 +95,14 @@ ensure_tool() {
     mv -f "$partial" "$path"
 }
 
-ensure_tool linuxdeploy-x86_64.AppImage "$LINUXDEPLOY_SHA256" \
-    https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage \
-    LINUXDEPLOY_SHA256
-ensure_tool linuxdeploy-plugin-qt-x86_64.AppImage "$LINUXDEPLOY_QT_SHA256" \
-    https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage \
-    LINUXDEPLOY_QT_SHA256
-ensure_tool appimagetool-x86_64.AppImage "$APPIMAGETOOL_SHA256" \
-    https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage \
-    APPIMAGETOOL_SHA256
+ensure_tool linuxdeploy/linuxdeploy "${LINUXDEPLOY_SHA256:-$linuxdeploy_sha}" LINUXDEPLOY_SHA256
+ensure_tool linuxdeploy/linuxdeploy-plugin-qt "${LINUXDEPLOY_QT_SHA256:-$qt_sha}" LINUXDEPLOY_QT_SHA256
+ensure_tool AppImage/appimagetool "${APPIMAGETOOL_SHA256:-$appimagetool_sha}" APPIMAGETOOL_SHA256
 
 export PATH="$tools_dir:$PATH"
 export APPIMAGE_EXTRACT_AND_RUN=1
 export NO_STRIP=1
 export QMAKE="${QMAKE:-$(command -v qmake6 || command -v qmake)}"
-export ARCH=x86_64
 
 icon_stage="$(mktemp -d)"
 trap 'rm -rf -- "$icon_stage"' EXIT
@@ -100,7 +110,7 @@ launcher_svg="$icon_stage/printypo.svg"
 cp "$root/resources/printypo-3d.svg" "$launcher_svg"
 
 rm -rf "$appdir"
-"$tools_dir/linuxdeploy-x86_64.AppImage" \
+"$tools_dir/linuxdeploy-$ARCH.AppImage" \
     --appdir "$appdir" \
     --executable "$build_dir/printypo" \
     --desktop-file "$root/resources/printypo.desktop" \
@@ -168,10 +178,11 @@ configure_desktop() {
     data="${XDG_DATA_HOME:-$HOME/.local/share}"
     mkdir -p "$data/applications" "$data/icons/hicolor" || return 0
     cp -R "$here/usr/share/icons/hicolor/." "$data/icons/hicolor/" 2>/dev/null || true
+    entry="$data/applications/printypo.desktop"
     if [ -f "$here/usr/share/applications/printypo.desktop" ] \
-        && [ ! -f "$data/applications/printypo.desktop" ] \
-        && [ ! -f /usr/share/applications/printypo.desktop ]; then
-        partial="$data/applications/printypo.desktop.part.$$"
+        && [ ! -f /usr/share/applications/printypo.desktop ] \
+        && { [ ! -e "$entry" ] || grep -qx 'X-Printypo-AppImage=true' "$entry"; }; then
+        partial="$entry.part.$$"
         failed=0
         {
             while IFS= read -r line || [ -n "$line" ]; do
@@ -179,7 +190,7 @@ configure_desktop() {
                 Exec=*)
                     exec_value="$(desktop_exec_value "$APPIMAGE")" \
                         || { failed=1; break; }
-                    printf 'Exec="%s" %%F\n' "$exec_value" \
+                    printf 'Exec="%s" %%F\nX-Printypo-AppImage=true\n' "$exec_value" \
                         || { failed=1; break; }
                     ;;
                 *)
@@ -188,8 +199,8 @@ configure_desktop() {
                 esac
             done < "$here/usr/share/applications/printypo.desktop"
         } > "$partial" || failed=1
-        if [ "$failed" -eq 0 ] \
-            && mv -f "$partial" "$data/applications/printypo.desktop"; then
+        if [ "$failed" -eq 0 ] && ! cmp -s "$partial" "$entry" \
+            && mv -f "$partial" "$entry"; then
             command -v update-desktop-database >/dev/null 2>&1 \
                 && update-desktop-database -q "$data/applications" 2>/dev/null
             command -v kbuildsycoca6 >/dev/null 2>&1 \
@@ -203,6 +214,7 @@ configure_desktop() {
     return 0
 }
 configure_desktop
+export LD_LIBRARY_PATH="$here/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 exec "$here/usr/bin/printypo" "$@"
 LAUNCHER
 chmod +x "$appdir/AppRun"
@@ -216,8 +228,10 @@ done
 
 cp "$icons_dir/256x256/apps/printypo.png" "$appdir/printypo.png"
 ln -sf printypo.png "$appdir/.DirIcon"
+install -Dm644 "$root/LICENSE" "$appdir/usr/share/doc/printypo/copyright"
 
-"$tools_dir/appimagetool-x86_64.AppImage" "$appdir" \
-    "$out_dir/Printypo-$version-x86_64.AppImage"
+name="Printypo-$version-$ARCH"
+"$tools_dir/appimagetool-$ARCH.AppImage" "$appdir" "$out_dir/$name.AppImage"
+tar -czf "$out_dir/$name.tar.gz" -C "$out_dir" "$name.AppImage"
 
-echo "Built $out_dir/Printypo-$version-x86_64.AppImage"
+echo "Built $out_dir/$name.tar.gz"

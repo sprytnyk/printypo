@@ -1,8 +1,6 @@
 /build/
 /Testing/
-/debian/.debhelper/
 *.o
-*.rpm
 
 *.user
 
