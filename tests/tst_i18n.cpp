@@ -381,13 +381,19 @@ void TestI18n::languageMenuIsInFile()
 void TestI18n::choosingALanguageAppliesImmediately_data()
 {
     QTest::addColumn<bool>("maximized");
-    QTest::newRow("maximized") << true;
-    QTest::newRow("windowed") << false;
+    QTest::addColumn<QFont>("font");
+    QTest::newRow("maximized") << true << QApplication::font();
+    QTest::newRow("windowed") << false << QApplication::font();
+    QTest::newRow("windowed-dejavu") << false << QFont(QStringLiteral("DejaVu Sans"), 9);
 }
 
 void TestI18n::choosingALanguageAppliesImmediately()
 {
     QFETCH(bool, maximized);
+    QFETCH(QFont, font);
+    const QFont originalFont = QApplication::font();
+    const auto restoreFont = qScopeGuard([&] { QApplication::setFont(originalFont); });
+    QApplication::setFont(font);
     appSettings().remove(QStringLiteral("language"));
     QVERIFY(i18n::installLanguage(QString()));
     const auto restoreLanguage = qScopeGuard([] {

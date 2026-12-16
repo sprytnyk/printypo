@@ -596,6 +596,7 @@ QComboBox QAbstractItemView { border: 1px solid @border; background: @panel; col
 QComboBox QAbstractItemView::item { color: @text; min-height: 24px; padding: 3px 8px; }
 QComboBox QAbstractItemView::item:selected { background: @selected; color: @text; }
 QPushButton, QToolButton { padding-left: 12px; padding-right: 12px; }
+QWidget#printBar QPushButton { padding-left: 8px; padding-right: 8px; }
 QToolBar QComboBox, QToolBar QPushButton { min-height: 24px; }
 QPushButton#recheckPrinterButton, QPushButton#customPaperButton { min-width: 22px; padding: 3px; }
 QPushButton:hover, QToolButton:hover { background: @hover; border-color: @secondary; }
@@ -3968,7 +3969,7 @@ void MainWindow::buildUi()
 
     auto *notices = new QWidget(printBar);
     auto *noticeLayout = new QHBoxLayout(notices);
-    noticeLayout->setContentsMargins(6, 0, 6, 0);
+    noticeLayout->setContentsMargins(0, 0, 0, 0);
     auto *statusMessage = new NoticeLabel(notices);
     statusMessage->setObjectName(QStringLiteral("statusMessage"));
     statusMessage->setAlignment(Qt::AlignCenter);
