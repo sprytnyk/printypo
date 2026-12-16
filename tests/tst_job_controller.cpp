@@ -161,6 +161,7 @@ private slots:
     void realAdapterClassifiesUncertainWithoutRetry();
     void realAdapterSendsTheResolvedOptions();
     void driverQualityKeepsTheIppQuality();
+    void warnOnlyForPagesReachingPrinterMargins();
     void mediaCheckRequiresOneMatchingSizeAndMarginCombination();
     void borderlessPlacementCoversThePage();
     void borderlessCentersTheOvershoot();
@@ -712,6 +713,41 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
     QVERIFY(plain.options.contains(QStringLiteral("fit-to-page=false")));
     QVERIFY(plain.options.contains(QStringLiteral("print-scaling=none")));
     QVERIFY(plain.options.contains(QStringLiteral("sides=one-sided")));
+}
+
+void TestJobController::warnOnlyForPagesReachingPrinterMargins()
+{
+    auto document = documentWith(m_source);
+    auto &page = document.pages.first();
+    page.landscape = true;
+    Frame &frame = page.frames.first();
+    frame.cx = 148.5;
+    frame.cy = 105;
+    frame.width = 277;
+    frame.height = 190;
+    PaperGeometry geometry = PaperGeometry::forPaper(page.paper, true);
+    geometry.imageableKnown = true;
+    geometry.imageableMm = QRectF(5, 3.4, 287, 203.2);
+    QVERIFY(pagesOutsidePrintableArea(document, geometry).isEmpty());
+
+    Page tight = page;
+    tight.frames.first().width = 293;
+    tight.frames.first().height = 206;
+    document.pages.append(tight);
+    Page layout = tight;
+    layout.slotList.append(Slot{QStringLiteral("cell")});
+    layout.slotStyle.marginMm = 10;
+    layout.frames.first().slotId = layout.slotList.first().id;
+    document.pages.append(layout);
+    QCOMPARE(pagesOutsidePrintableArea(document, geometry), QList<int>{2});
+
+    document.pages.last().slotStyle.marginMm = 2;
+    QCOMPARE(pagesOutsidePrintableArea(document, geometry), QList<int>({2, 3}));
+    geometry.borderless = true;
+    QVERIFY(pagesOutsidePrintableArea(document, geometry).isEmpty());
+    geometry.borderless = false;
+    geometry.imageableKnown = false;
+    QVERIFY(pagesOutsidePrintableArea(document, geometry).isEmpty());
 }
 
 void TestJobController::driverQualityKeepsTheIppQuality()

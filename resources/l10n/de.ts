@@ -1775,5 +1775,13 @@
         <source>Next page</source>
         <translation>Nächste Seite</translation>
     </message>
+    <message>
+        <source>Printer margins in mm (left, top, right, bottom)  %1 / %2 / %3 / %4</source>
+        <translation>Druckerränder in mm (links, oben, rechts, unten)  %1 / %2 / %3 / %4</translation>
+    </message>
+    <message>
+        <source>The printer may cut off content on these pages: %1. Print anyway?</source>
+        <translation>Der Drucker schneidet auf folgenden Seiten möglicherweise Inhalte ab: %1. Trotzdem drucken?</translation>
+    </message>
 </context>
 </TS>

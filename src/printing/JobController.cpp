@@ -1,6 +1,10 @@
 #include "JobController.h"
 
 #include "JobJournal.h"
+#include "PhotoItem.h"
+#include "SheetLayout.h"
+#include "SlotGeometry.h"
+#include "TextGeometry.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -140,6 +144,47 @@ RenderOptions printRenderOptions(const PrintTicket &ticket)
         options.contentOffsetMm = placement.offsetMm;
     }
     return options;
+}
+
+QList<int> pagesOutsidePrintableArea(const DocumentSnapshot &document,
+                                     const PaperGeometry &geometry)
+{
+    if (geometry.borderless || !geometry.imageableKnown || !geometry.imageableMm.isValid())
+        return {};
+    const QRectF sheet = geometry.physicalRectMm();
+    // Allow for driver dimensions rounded to fractions of a point.
+    const QRectF printable = geometry.imageableMm.adjusted(-0.05, -0.05, 0.05, 0.05);
+    if (printable.contains(sheet))
+        return {};
+    const auto clipped = [&](const Page &page) {
+        for (const Frame &frame : page.frames) {
+            QRectF bounds = PhotoItem::frameQuadMm(frame).boundingRect().intersected(sheet);
+            if (!frame.slotId.isEmpty()) {
+                if (const Slot *slot = SlotGeometry::slotById(page, frame.slotId))
+                    bounds = bounds.intersected(SlotGeometry::slotCellMm(page, *slot));
+            }
+            if (!bounds.isEmpty() && !printable.contains(bounds))
+                return true;
+        }
+        for (const TextItem &text : page.texts) {
+            if (text.opacity > 0 &&
+                !printable.contains(TextGeometry::textQuadMm(text).boundingRect()))
+                return true;
+        }
+        if (page.cutGuides == CutGuides::Print) {
+            for (const QLineF &line : SheetLayout::cutGuideLinesMm(page)) {
+                if (!printable.contains(line.p1()) || !printable.contains(line.p2()))
+                    return true;
+            }
+        }
+        return false;
+    };
+    QList<int> pages;
+    for (int i = 0; i < document.pages.size(); ++i) {
+        if (clipped(document.pages.at(i)))
+            pages.append(i + 1);
+    }
+    return pages;
 }
 
 JobController::JobController(ImageStore &store, JobConfig config, CupsBackend *backend,

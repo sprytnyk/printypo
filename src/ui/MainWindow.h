@@ -187,6 +187,7 @@ public:
     void setCropMode(bool enabled);
     bool cropMode() const { return m_cropMode; }
     void setEmptyHint(const QString &text);
+    void setPrintableArea(const QRectF &areaMm);
     void setThemeColors(const QColor &canvas, const QColor &border, const QColor &shadow);
     /// A small non-blocking overlay in the corner while a preview generation
     /// runs. The cancel button calls onCancelBusy; the widget never covers the
@@ -405,6 +406,7 @@ private:
     // handleComposeFinished(); the GUI thread only ever draws what is installed,
     // so no paint, pan, zoom or release waits for a composition.
     mutable QImage m_composed;
+    QRectF m_printableAreaMm;
     mutable QSizeF m_composedPageMm;
     mutable bool m_contentDirty = true;
     mutable bool m_composeFailed = false;

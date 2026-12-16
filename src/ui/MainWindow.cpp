@@ -119,6 +119,17 @@ bool automaticBorderless(const PrinterCapabilities *printer, const PaperSpec &pa
            PrinterAdapter::supportsBorderless(*printer, paper, landscape, mediaType);
 }
 
+QString printerMargins(const PaperGeometry &geometry)
+{
+    const QRectF area = geometry.imageableMm;
+    const QSizeF sheet = geometry.logicalSizeMm();
+    const auto mm = [](double value) { return QLocale().toString(value, 'f', 1); };
+    return QCoreApplication::translate(
+               "Printypo", "Printer margins in mm (left, top, right, bottom)  %1 / %2 / %3 / %4")
+        .arg(mm(area.left()), mm(area.top()), mm(sheet.width() - area.right()),
+             mm(sheet.height() - area.bottom()));
+}
+
 QThreadPool *previewThreadPool()
 {
     static QThreadPool pool;
@@ -1729,6 +1740,14 @@ void PageView::setCropMode(bool enabled)
     update();
 }
 
+void PageView::setPrintableArea(const QRectF &areaMm)
+{
+    if (m_printableAreaMm == areaMm)
+        return;
+    m_printableAreaMm = areaMm;
+    update();
+}
+
 void PageView::setEmptyHint(const QString &text)
 {
     m_emptyHint = text;
@@ -2228,6 +2247,17 @@ void PageView::paintEvent(QPaintEvent *event)
         for (const QLineF &line : SheetLayout::cutGuideLinesMm(*cutPage))
             painter.drawLine(line);
         painter.resetTransform();
+    }
+
+    if (m_printableAreaMm.isValid()) {
+        const QRectF printable = pageToWidget().mapRect(m_printableAreaMm).intersected(page);
+        QPainterPath margins;
+        margins.addRect(page);
+        margins.addRect(printable);
+        painter.fillPath(margins, QColor(120, 120, 120, 55));
+        painter.setPen(QPen(QColor(80, 80, 80, 190), 1, Qt::DashLine));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRect(printable);
     }
 
     // A light line just outside the page keeps the sheet edge visible when the
@@ -7112,6 +7142,7 @@ void MainWindow::syncPrinterMargins()
     const auto document = m_controller.document();
     const auto *printer = printerByQueue(m_queue);
     QStringList hints;
+    QRectF printable;
     bool supported = true;
     if (printer && !document.pages.isEmpty()) {
         auto selection = printSelection(document);
@@ -7121,6 +7152,9 @@ void MainWindow::syncPrinterMargins()
             hints << QCoreApplication::translate("Printypo",
                                                  "The printer treats matte paper as inkjet paper.");
         if (!supported) {
+            // Show the available margins even if the project explicitly requests
+            // borderless printing. Only the user can change that request.
+            selection.borderless = false;
             if (printer->borderlessUnverified)
                 hints << QCoreApplication::translate(
                     "Printypo",
@@ -7129,11 +7163,17 @@ void MainWindow::syncPrinterMargins()
                 hints << QCoreApplication::translate(
                     "Printypo", "This paper cannot be printed without a border.");
         }
+        const auto ticket = PrinterAdapter::resolve(*printer, selection);
+        if (ticket && !ticket->geometry.borderless && ticket->geometry.imageableKnown) {
+            printable = ticket->geometry.imageableMm;
+            hints << printerMargins(ticket->geometry);
+        }
     }
     auto *model = qobject_cast<QStandardItemModel *>(m_borderlessCombo->model());
     if (model)
         model->item(m_borderlessCombo->findData(int(BorderlessOverride::On)))
             ->setEnabled(supported);
+    m_pageView->setPrintableArea(printable);
     m_paperHint->setText(hints.join(QLatin1Char('\n')));
     m_paperHint->setVisible(!hints.isEmpty());
 }
@@ -7754,9 +7794,20 @@ void MainWindow::printNow()
         return;
     }
 
-    // Ask before the spool is written and before CUPS sees anything: a No must
-    // leave no trace, and the printed marks are the one thing a person may not
-    // expect from a layout tool.
+    const QList<int> clipped = pagesOutsidePrintableArea(document, ticket->geometry);
+    if (!clipped.isEmpty()) {
+        QStringList numbers;
+        for (int page : clipped)
+            numbers.append(QString::number(page));
+        const QString warning =
+            QCoreApplication::translate(
+                "Printypo", "The printer may cut off content on these pages: %1. Print anyway?")
+                .arg(numbers.join(QStringLiteral(", ")));
+        if (askQuestion(this, QCoreApplication::translate("Printypo", "Print"),
+                        printerMargins(ticket->geometry) + QStringLiteral("\n\n") + warning,
+                        QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+            return;
+    }
     if (!confirmCutGuides(document))
         return;
     submitPrint(document, ticket.value());
@@ -7772,6 +7823,8 @@ void MainWindow::submitPrint(const DocumentSnapshot &document, const PrintTicket
     m_lastPrintSettings += QStringLiteral("  driver  %1\n  paper option  %2\n  IPP quality  %3\n")
                                .arg(ticket.driverIdentity, ticket.pageSizeOption)
                                .arg(ticket.ippPrintQuality);
+    if (ticket.geometry.imageableKnown)
+        m_lastPrintSettings += QStringLiteral("  %1\n").arg(printerMargins(ticket.geometry));
     if (!ticket.mediaCollection.isEmpty())
         m_lastPrintSettings += QStringLiteral("  media-col  %1\n").arg(ticket.mediaCollection);
     if (ticket.printResolutionDpi > 0)

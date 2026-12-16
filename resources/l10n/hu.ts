@@ -1762,5 +1762,13 @@
             <source>Next page</source>
             <translation>Következő oldal</translation>
         </message>
+        <message>
+            <source>Printer margins in mm (left, top, right, bottom)  %1 / %2 / %3 / %4</source>
+            <translation>A nyomtató margói mm-ben (bal, felső, jobb, alsó)  %1 / %2 / %3 / %4</translation>
+        </message>
+        <message>
+            <source>The printer may cut off content on these pages: %1. Print anyway?</source>
+            <translation>A nyomtató levághatja a tartalom egy részét ezeken az oldalakon: %1. Mégis nyomtat?</translation>
+        </message>
     </context>
 </TS>

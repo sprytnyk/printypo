@@ -1762,5 +1762,13 @@
         <source>Next page</source>
         <translation>次のページ</translation>
     </message>
+    <message>
+        <source>Printer margins in mm (left, top, right, bottom)  %1 / %2 / %3 / %4</source>
+        <translation>プリンターの余白（左、上、右、下、単位 mm）  %1 / %2 / %3 / %4</translation>
+    </message>
+    <message>
+        <source>The printer may cut off content on these pages: %1. Print anyway?</source>
+        <translation>次のページの一部が印刷されない可能性があります：%1。このまま印刷しますか？</translation>
+    </message>
 </context>
 </TS>

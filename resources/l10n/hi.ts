@@ -1775,5 +1775,13 @@
         <source>Next page</source>
         <translation>अगला पेज</translation>
     </message>
+    <message>
+        <source>Printer margins in mm (left, top, right, bottom)  %1 / %2 / %3 / %4</source>
+        <translation>प्रिंटर के हाशिये मिमी में (बायाँ, ऊपर, दायाँ, नीचे)  %1 / %2 / %3 / %4</translation>
+    </message>
+    <message>
+        <source>The printer may cut off content on these pages: %1. Print anyway?</source>
+        <translation>प्रिंटर इन पृष्ठों की कुछ सामग्री काट सकता है: %1। फिर भी प्रिंट करें?</translation>
+    </message>
 </context>
 </TS>

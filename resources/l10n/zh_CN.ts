@@ -1762,5 +1762,13 @@
         <source>Next page</source>
         <translation>下一页</translation>
     </message>
+    <message>
+        <source>Printer margins in mm (left, top, right, bottom)  %1 / %2 / %3 / %4</source>
+        <translation>打印机页边距（左、上、右、下，单位为毫米）  %1 / %2 / %3 / %4</translation>
+    </message>
+    <message>
+        <source>The printer may cut off content on these pages: %1. Print anyway?</source>
+        <translation>以下页面的部分内容可能会被裁掉：%1。仍要打印吗？</translation>
+    </message>
 </context>
 </TS>

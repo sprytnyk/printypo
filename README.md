@@ -31,6 +31,9 @@ Automatic orientation to match the first photo on a blank page. Open
 
 For IPP-over-USB printers, refresh the list after connecting the printer so
 Printypo can check which paper sizes and types support borderless printing.
+The shaded edges on the canvas show where the printer cannot print. If a
+photo or text reaches those edges, Printypo asks before printing. The page
+stays at its original size.
 
 Use **Save PDF…** beside **Print** to export all pages. To export without a
 printer, set **Borderless printing** to **Automatic** or **Off**.

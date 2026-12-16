@@ -1788,5 +1788,13 @@
         <source>Next page</source>
         <translation>Наступна сторінка</translation>
     </message>
+    <message>
+        <source>Printer margins in mm (left, top, right, bottom)  %1 / %2 / %3 / %4</source>
+        <translation>Поля принтера в мм (ліворуч, угорі, праворуч, унизу)  %1 / %2 / %3 / %4</translation>
+    </message>
+    <message>
+        <source>The printer may cut off content on these pages: %1. Print anyway?</source>
+        <translation>Принтер може обрізати частину вмісту на цих сторінках: %1. Усе одно друкувати?</translation>
+    </message>
 </context>
 </TS>

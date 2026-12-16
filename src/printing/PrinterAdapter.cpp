@@ -523,8 +523,15 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
     }
     ticket.geometry.pageSizeOption = chosen.page.option;
     ticket.geometry.borderless = chosen.page.borderless;
-    ticket.geometry.imageableMm =
-        chosen.page.imageableMm.translated(-ticket.geometry.physicalOriginInLogicalMm);
+    QRectF area = chosen.page.imageableMm;
+    if (chosen.page.imageableKnown && chosen.page.widthMm != chosen.page.heightMm &&
+        (chosen.page.widthMm > chosen.page.heightMm) != selection.landscape) {
+        // Rotate the printable rectangle with the PDF. IPP margins above stay
+        // in the printer's native sheet coordinates.
+        area =
+            QRectF(chosen.page.heightMm - area.bottom(), area.left(), area.height(), area.width());
+    }
+    ticket.geometry.imageableMm = area.translated(-ticket.geometry.physicalOriginInLogicalMm);
     ticket.geometry.imageableKnown = chosen.page.imageableKnown;
     return ticket;
 }

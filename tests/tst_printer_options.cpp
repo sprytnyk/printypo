@@ -104,6 +104,7 @@ private slots:
     void unsupportedBorderlessIsRejected();
     void borderedChoiceIsRejectedWhenOnlyBorderlessIsAvailable();
     void advertisedA4BorderlessIsUsable();
+    void landscapePrintableAreaFollowsTheSheet();
     void deviceLimitsBorderlessBySizeAndType();
     void driverlessOptionsPreservePaperAndMargins();
     void unknownPaperIsRejected();
@@ -389,6 +390,21 @@ void TestPrinterOptions::deviceLimitsBorderlessBySizeAndType()
     QVERIFY(!offline.borderlessSupported());
     QVERIFY(offline.borderlessUnverified);
     QVERIFY(PrinterAdapter::resolve(offline, selection));
+}
+
+void TestPrinterOptions::landscapePrintableAreaFollowsTheSheet()
+{
+    PrinterCapabilities printer;
+    printer.queueName = QStringLiteral("USB");
+    printer.pageSizes = {{QStringLiteral("A4"), QStringLiteral("A4"), 210, 297, false,
+                          QRectF(3.4, 5, 203.2, 287), true, true}};
+    auto selection = a4Selection();
+    selection.landscape = true;
+    const auto ticket = PrinterAdapter::resolve(printer, selection);
+    QVERIFY(ticket);
+    QCOMPARE(ticket->geometry.imageableMm, QRectF(5, 3.4, 287, 203.2));
+    QVERIFY(ticket->mediaCollection.contains(
+        QStringLiteral("media-left-margin=340 media-top-margin=500")));
 }
 
 void TestPrinterOptions::driverlessOptionsPreservePaperAndMargins()
