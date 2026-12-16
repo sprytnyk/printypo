@@ -129,12 +129,6 @@ for dir in wayland-decoration-client wayland-graphics-integration-client wayland
         cp -a "$qt_plugins/$dir" "$appdir/usr/plugins/"
     fi
 done
-for lib in libQt6WaylandClient.so.6 libQt6WaylandEglClientHwIntegration.so.6; do
-    wayland_lib="$(ldconfig -p | awk -v name="$lib" '$1 == name !found++ {print $NF}')"
-    if [ -n "$wayland_lib" ]; then
-        cp -L "$wayland_lib" "$appdir/usr/lib/$lib"
-    fi
-done
 rm -rf "$appdir/usr/qml" "$appdir/usr/plugins/qmltooling" \
     "$appdir/usr/plugins/platforminputcontexts" "$appdir/usr/plugins/platformthemes" \
     "$appdir/usr/plugins/styles" "$appdir/usr/plugins/iconengines"
@@ -151,12 +145,14 @@ for lib in libQt6Pdf libQt6Quick libQt6Qml libQt6QmlModels libQt6QmlMeta \
     rm -f "$appdir"/usr/lib/${lib}*.so*
 done
 
+bash "$root/packaging/qt-dependencies.sh" "$appdir" "$("$QMAKE" -query QT_INSTALL_LIBS)"
+
 for _ in 1 2 3; do
     missing="$(find "$appdir" -name '*.so*' -type f -exec ldd {} \; 2>/dev/null \
         | awk '/not found/{print $1}' | sort -u)"
     [ -z "$missing" ] && break
     for lib in $missing; do
-        lib_path="$(ldconfig -p | awk -v name="$lib" '$1 == name !found++ {print $NF}')"
+        lib_path="$(ldconfig -p | awk -v name="$lib" '$1 == name && !found++ {print $NF}')"
         if [ -n "$lib_path" ]; then
             cp -L "$lib_path" "$appdir/usr/lib/$lib"
         fi

@@ -80,7 +80,8 @@ jobs:
           tar -xzf "build/release/$NAME.tar.gz" -C unpacked
           appimage="$PWD/unpacked/$NAME.AppImage"
           test -x "$appimage"
-          "$appimage" --appimage-extract 'usr/plugins/platforms/libqwayland*.so'
+          "$appimage" --appimage-extract
+          bash packaging/qt-dependencies.sh squashfs-root
           test -f squashfs-root/usr/plugins/platforms/libqwayland-generic.so
           test -f squashfs-root/usr/plugins/platforms/libqwayland-egl.so
           export XDG_DATA_HOME="$RUNNER_TEMP/desktop"
