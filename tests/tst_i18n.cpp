@@ -420,7 +420,7 @@ void TestI18n::choosingALanguageAppliesImmediately()
         window.showMaximized();
     else
         window.show();
-    QTest::qWait(50);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QCOMPARE(window.isMaximized(), maximized);
     const QRect geometry = window.geometry();
     const QRect normalGeometry = window.normalGeometry();
@@ -435,9 +435,18 @@ void TestI18n::choosingALanguageAppliesImmediately()
         }
     }
     QVERIFY2(german, "Deutsch is missing from the language menu");
-    window.statusBar()->showMessage(QStringLiteral("Check the printer."));
+
+    const QString warning = QStringLiteral("Check the printer.");
+    window.statusBar()->showMessage(warning);
     german->trigger();
-    QTest::qWait(50);
+
+    // Switching languages replaces the button, so look it up on each attempt.
+    const QPushButton *printButton = nullptr;
+    QVERIFY(QTest::qWaitFor([&] {
+        printButton = window.findChild<QPushButton *>(QStringLiteral("printButton"));
+        return printButton && printButton->isVisible() &&
+               printButton->text() == QStringLiteral("Drucken");
+    }));
 
     QCOMPARE(i18n::selectedLanguage(), QStringLiteral("de"));
     QCOMPARE(appSettings().value(QStringLiteral("language")).toString(), QStringLiteral("de"));
@@ -446,17 +455,14 @@ void TestI18n::choosingALanguageAppliesImmediately()
     QCOMPARE(window.geometry(), geometry);
     QCOMPARE(window.normalGeometry(), normalGeometry);
 
-    // The window itself has already switched; no restart is needed.
-    auto *printButton = window.findChild<QPushButton *>(QStringLiteral("printButton"));
-    QVERIFY(printButton);
-    QCOMPARE(printButton->text(), QStringLiteral("Drucken"));
     const QRect printButtonRect(printButton->mapTo(&window, QPoint()), printButton->size());
     QVERIFY(window.rect().contains(printButtonRect));
-    auto *statusMessage = window.findChild<QLabel *>(QStringLiteral("statusMessage"));
+
+    const auto *statusMessage = window.findChild<QLabel *>(QStringLiteral("statusMessage"));
     QVERIFY(statusMessage);
-    const QString currentStatus = window.statusBar()->currentMessage();
-    QCOMPARE(statusMessage->text(), currentStatus);
-    QCOMPARE(statusMessage->isVisible(), !currentStatus.isEmpty());
+    QCOMPARE(window.statusBar()->currentMessage(), warning);
+    QCOMPARE(statusMessage->text(), warning);
+    QVERIFY(statusMessage->isVisible());
 
     const QString nextStatus = QStringLiteral("Drucker nicht verfügbar.");
     window.statusBar()->showMessage(nextStatus);
@@ -464,6 +470,7 @@ void TestI18n::choosingALanguageAppliesImmediately()
     QVERIFY(statusMessage->isVisible());
     window.statusBar()->clearMessage();
     QVERIFY(!statusMessage->isVisible());
+
     bool helpTranslated = false;
     bool languageTranslated = false;
     for (QAction *action : window.menuBar()->actions()) {
@@ -474,17 +481,16 @@ void TestI18n::choosingALanguageAppliesImmediately()
                 languageTranslated |= child->text() == QStringLiteral("Sprache");
         }
     }
-    QVERIFY2(helpTranslated, "the Help menu kept its old language");
-    QVERIFY2(languageTranslated, "the language menu kept its old title");
+    QVERIFY2(helpTranslated, "Expected the Help menu to read &Hilfe");
+    QVERIFY2(languageTranslated, "Expected the Language menu to read Sprache");
 
-    // The rebuilt menu still marks the active language.
     QMenu *rebuilt = window.findChild<QMenu *>(QStringLiteral("languageMenu"));
     QVERIFY(rebuilt);
     int checked = 0;
     for (QAction *action : rebuilt->actions())
         checked += action->isChecked() ? 1 : 0;
     QCOMPARE(checked, 1);
-    QVERIFY2(window.document().pages.size() >= 1, "the document was lost with the rebuild");
+    QVERIFY2(!window.document().pages.isEmpty(), "Switching languages left the document empty");
 }
 
 void TestI18n::singularFormIsUsedForOne_data()
