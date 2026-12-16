@@ -889,7 +889,9 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
             if (!copied)
                 return copied;
         }
-        // Skip missing files for unplaced library photos so the bundle can still save.
+    }
+    // A photo left in one page's library may appear on another page.
+    for (const Page &page : document.pages) {
         for (const PhotoSource &source : page.unusedPhotos) {
             const auto copied = copySource(source.path, source.sha256, false);
             if (!copied)

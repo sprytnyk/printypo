@@ -236,6 +236,7 @@ private slots:
     void missingUnusedSourceOutsideTheProjectSurvivesSave();
     void portableCopyCarriesUnusedSource();
     void missingExternalPhotoReconnectsAfterSave();
+    void portableCopyRequiresPhotosUsedOnLaterPages();
     void corruptAndUnknownProjectsAreRejected();
     void changedSourceStopsPrintPreparation();
 
@@ -1477,6 +1478,20 @@ void TestProjectStore::missingExternalPhotoReconnectsAfterSave()
     QVERIFY(restored);
     QVERIFY(restored->issues.isEmpty());
     QCOMPARE(restored->document, document);
+}
+
+void TestProjectStore::portableCopyRequiresPhotosUsedOnLaterPages()
+{
+    auto document = sampleDocument(m_red, m_blue);
+    const QString missing = m_dir.filePath(QStringLiteral("absent.png"));
+    document.pages[0].unusedPhotos.append({missing, m_blue.sha256});
+    document.pages[1].frames[0].sourcePath = missing;
+    const QString path = m_dir.filePath(QStringLiteral("incomplete.ppj"));
+    ProjectStore store;
+    const auto result = store.save(path, document, SaveMode::Portable);
+    QVERIFY(!result);
+    QCOMPARE(result.error().code, QStringLiteral("source-missing"));
+    QVERIFY(!QFile::exists(path));
 }
 
 void TestProjectStore::portableCopyCarriesUnusedSource()
