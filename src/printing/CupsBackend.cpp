@@ -105,6 +105,11 @@ ipp_t *RealCupsCall::makePrintRequest(const QByteArray &printerUri, const char *
             continue;
         const QByteArray key = option.left(equals).toUtf8();
         const QByteArray value = option.mid(equals + 1).toUtf8();
+        // cupsAddOption drops print-quality when cupsPrintQuality is added.
+        if (key == "print-quality") {
+            ippAddInteger(request, IPP_TAG_JOB, IPP_TAG_ENUM, "print-quality", value.toInt());
+            continue;
+        }
         count = cupsAddOption(key.constData(), value.constData(), count, &cupsOptions);
     }
     cupsEncodeOptions2(request, count, cupsOptions, IPP_TAG_JOB);

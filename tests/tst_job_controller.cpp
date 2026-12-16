@@ -160,6 +160,7 @@ private slots:
     void compactionIsNotRepeatedOnEveryPrint();
     void realAdapterClassifiesUncertainWithoutRetry();
     void realAdapterSendsTheResolvedOptions();
+    void driverQualityKeepsTheIppQuality();
     void mediaCheckRequiresOneMatchingSizeAndMarginCombination();
     void borderlessPlacementCoversThePage();
     void borderlessCentersTheOvershoot();
@@ -711,6 +712,27 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
     QVERIFY(plain.options.contains(QStringLiteral("fit-to-page=false")));
     QVERIFY(plain.options.contains(QStringLiteral("print-scaling=none")));
     QVERIFY(plain.options.contains(QStringLiteral("sides=one-sided")));
+}
+
+void TestJobController::driverQualityKeepsTheIppQuality()
+{
+    for (const auto &paper : {QStringLiteral("A4"), QStringLiteral("4x6")}) {
+        StubCupsCall call;
+        RealCupsBackend backend(&call);
+        auto ticket = ticketFor(a4());
+        ticket.driverIdentity = QStringLiteral("unknown");
+        ticket.pageSizeOption = paper;
+        ticket.qualityOption = QStringLiteral("Draft");
+        ticket.ippPrintQuality = 3;
+        backend.submit(ticket.queueName, {}, ticket);
+        const std::unique_ptr<ipp_t, decltype(&ippDelete)> request(
+            RealCupsCall::makePrintRequest("ipp://localhost/printers/test", "test", call.options),
+            ippDelete);
+        auto *quality = ippFindAttribute(request.get(), "print-quality", IPP_TAG_ENUM);
+        QVERIFY(quality);
+        QCOMPARE(ippGetInteger(quality, 0), 3);
+        QVERIFY(ippFindAttribute(request.get(), "cupsPrintQuality", IPP_TAG_ZERO));
+    }
 }
 
 void TestJobController::mediaCheckRequiresOneMatchingSizeAndMarginCombination()
