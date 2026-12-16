@@ -303,6 +303,7 @@ Result<void> assignFrame(Page &page, const QString &slotId, Frame payload, bool 
 void swapImageState(Frame &a, Frame &b)
 {
     std::swap(a.sourcePath, b.sourcePath);
+    std::swap(a.unresolvedOriginal, b.unresolvedOriginal);
     std::swap(a.sourceSha256, b.sourceSha256);
     std::swap(a.imageRotationDeg, b.imageRotationDeg);
     std::swap(a.zoom, b.zoom);

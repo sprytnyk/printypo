@@ -1837,6 +1837,8 @@ void TestSlotLayout::swapPhotosExchangesPayloads()
     page.frames[0].zoom = 3.0;
     page.frames[2].cropCenter = QPointF(0.7, 0.8);
     page.frames[2].zoom = 1.7;
+    page.frames[2].sourcePath.clear();
+    page.frames[2].unresolvedOriginal = QStringLiteral("/photos/photo-2.jpg");
     const QString sourceId = page.frames.at(0).id;
     const QString targetId = page.frames.at(2).id;
     const QString targetSlot = page.slotList.at(2).id;
@@ -1855,7 +1857,9 @@ void TestSlotLayout::swapPhotosExchangesPayloads()
     const Frame *target = frameById(result, targetId);
     QVERIFY(source);
     QVERIFY(target);
-    QCOMPARE(source->sourcePath, QStringLiteral("/photos/photo-2.jpg"));
+    QVERIFY(source->sourcePath.isEmpty());
+    QCOMPARE(source->unresolvedOriginal, QStringLiteral("/photos/photo-2.jpg"));
+    QVERIFY(target->unresolvedOriginal.isEmpty());
     QCOMPARE(target->sourcePath, QStringLiteral("/photos/photo-0.jpg"));
     QCOMPARE(source->id, sourceId);
     QCOMPARE(target->id, targetId);
