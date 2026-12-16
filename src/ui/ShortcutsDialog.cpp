@@ -67,11 +67,10 @@ QString standardKeys(QKeySequence::StandardKey key)
     return keyText(QKeySequence::keyBindings(key));
 }
 
-QList<ShortcutRow> boundShortcuts(const QObject &owner,
-                                  Qt::FindChildOptions options = Qt::FindChildrenRecursively)
+QList<ShortcutRow> boundShortcuts(const QObject &owner)
 {
     QList<ShortcutRow> rows;
-    for (const QShortcut *shortcut : owner.findChildren<QShortcut *>(QString(), options)) {
+    for (const QShortcut *shortcut : owner.findChildren<QShortcut *>()) {
         const QString label = shortcut->whatsThis();
         if (!label.isEmpty())
             rows.append({label, keyText(shortcut->keys()), {}});
@@ -124,7 +123,7 @@ void addMenuSections(QTreeWidget &tree, const QMenuBar &menuBar)
 } // namespace
 
 void showShortcutsDialog(QMainWindow &window, const QWidget &pages, const QWidget &canvas,
-                         const QWidget &printButton)
+                         const QWidget &refreshButton, const QWidget &printButton)
 {
     QDialog dialog(&window);
     dialog.setAttribute(Qt::WA_WindowPropagation);
@@ -153,7 +152,7 @@ void showShortcutsDialog(QMainWindow &window, const QWidget &pages, const QWidge
     header->setStretchLastSection(false);
     addMenuSections(*tree, *window.menuBar());
 
-    QList<ShortcutRow> printRows = boundShortcuts(window, Qt::FindDirectChildrenOnly);
+    QList<ShortcutRow> printRows = boundShortcuts(refreshButton);
     printRows.append(boundShortcuts(printButton));
     addSection(*tree, QCoreApplication::translate("Printypo", "Print"), printRows);
     addSection(*tree, QCoreApplication::translate("Printypo", "Page"), boundShortcuts(pages));

@@ -7353,6 +7353,13 @@ void TestSlotUi::languageRebuildKeepsTheOpenTab()
     QCOMPARE(restored->currentIndex(), 2);
     QCOMPARE(restored->tabText(0), QStringLiteral("Fotó"));
     QVERIFY(i18n::installLanguage(QStringLiteral("en")));
+
+    auto *refresh = window.findChild<QPushButton *>(QStringLiteral("recheckPrinterButton"));
+    QVERIFY(refresh);
+    refresh->setEnabled(true); // Printer discovery is disabled in tests.
+    QSignalSpy clicks(refresh, &QPushButton::clicked);
+    QTest::keyClick(&window, Qt::Key_R, Qt::ControlModifier);
+    QCOMPARE(clicks.size(), 1);
 }
 
 void TestSlotUi::tabBarShowsAFocusRing()

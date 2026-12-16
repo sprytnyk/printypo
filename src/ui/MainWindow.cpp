@@ -3500,7 +3500,7 @@ void MainWindow::buildUi()
     toolbar->addWidget(m_recheckButton);
     connect(m_recheckButton, &QPushButton::clicked, this, &MainWindow::refreshPrinters);
 
-    auto *refreshShortcut = new QShortcut(QKeySequence(kRefreshPrintersKey), this);
+    auto *refreshShortcut = new QShortcut(QKeySequence(kRefreshPrintersKey), m_recheckButton);
     refreshShortcut->setWhatsThis(m_recheckButton->accessibleName());
     refreshShortcut->setAutoRepeat(false);
     connect(refreshShortcut, &QShortcut::activated, m_recheckButton, &QPushButton::click);
@@ -4475,8 +4475,9 @@ void MainWindow::buildMenus()
         addAction(helpMenu, QCoreApplication::translate("Printypo", "Keyboard shortcuts"), "type");
     shortcuts->setObjectName(QStringLiteral("keyboardShortcutsAction"));
     shortcuts->setShortcut(QKeySequence::HelpContents);
-    connect(shortcuts, &QAction::triggered, this,
-            [this] { showShortcutsDialog(*this, *m_pagesPanel, *m_pageView, *m_printButton); });
+    connect(shortcuts, &QAction::triggered, this, [this] {
+        showShortcutsDialog(*this, *m_pagesPanel, *m_pageView, *m_recheckButton, *m_printButton);
+    });
     QAction *diagnostics =
         addAction(helpMenu, QCoreApplication::translate("Printypo", "Diagnostics"), "search");
     connect(diagnostics, &QAction::triggered, this, &MainWindow::showDiagnostics);

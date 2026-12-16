@@ -6,6 +6,6 @@ class QWidget;
 namespace pp {
 
 void showShortcutsDialog(QMainWindow &window, const QWidget &pages, const QWidget &canvas,
-                         const QWidget &printButton);
+                         const QWidget &refreshButton, const QWidget &printButton);
 
 } // namespace pp
