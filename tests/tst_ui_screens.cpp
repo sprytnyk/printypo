@@ -225,6 +225,8 @@ void TestUiScreens::captureDiagnostics()
     QVERIFY(quality);
     quality->setCurrentIndex(quality->findText(QStringLiteral("Draft")));
     QVERIFY(QMetaObject::invokeMethod(&window, "printNow"));
+    quality->setCurrentIndex(quality->findText(QStringLiteral("Best")));
+    QVERIFY(QMetaObject::invokeMethod(&window, "printNow"));
     quality->setCurrentIndex(quality->findText(QStringLiteral("Normal")));
     QString report;
     QString copied;
@@ -258,11 +260,15 @@ void TestUiScreens::captureDiagnostics()
     QCOMPARE(copied, report);
     QVERIFY(!copied.contains(path));
     QVERIFY(copied.contains(QStringLiteral("Printypo ") + AboutDialog::versionString()));
-    const QStringList sections = copied.split(QStringLiteral("Last print attempt this session\n"));
+    QCOMPARE(copied.count(QStringLiteral("  result  Choose a printer.\n")), 2);
+    const QStringList sections = copied.split(QStringLiteral("Print attempts this session\n"));
     QCOMPARE(sections.size(), 2);
     QVERIFY(sections.first().contains(QStringLiteral("  quality  Normal\n")));
-    QVERIFY(sections.last().contains(QStringLiteral("  quality  Draft\n")));
-    QVERIFY(sections.last().contains(QStringLiteral("  result  Choose a printer.\n")));
+    const QStringList attempts =
+        sections.last().split(QStringLiteral("\nAttempt "), Qt::SkipEmptyParts);
+    QCOMPARE(attempts.size(), 2);
+    QVERIFY(attempts.first().contains(QStringLiteral("  quality  Draft\n")));
+    QVERIFY(attempts.last().contains(QStringLiteral("  quality  Best\n")));
     QVERIFY(highlighted);
     QCOMPARE(scrollbarWidth, 8);
     QVERIFY(captured);
@@ -297,7 +303,7 @@ void TestUiScreens::diagnosticsDistinguishesSavedAndSelectedQueues()
 
     QVERIFY(QMetaObject::invokeMethod(&window, "refreshPrinters"));
     QVERIFY(readDiagnostics());
-    const QStringList sections = report.split(QStringLiteral("Last print attempt this session\n"));
+    const QStringList sections = report.split(QStringLiteral("Print attempts this session\n"));
     QCOMPARE(sections.size(), 2);
     QVERIFY(sections.first().contains(QStringLiteral("selected print queue  none\n")));
     QVERIFY(

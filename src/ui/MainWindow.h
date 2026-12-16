@@ -12,6 +12,7 @@
 #include "ProjectStore.h"
 #include "RecoveryStore.h"
 
+#include <QDateTime>
 #include <QElapsedTimer>
 #include <QHash>
 #include <QImage>
@@ -556,6 +557,12 @@ private:
         QImage image;
     };
 
+    struct PrintAttempt {
+        QString settings;
+        QString result;
+        QDateTime started = QDateTime::currentDateTime();
+    };
+
     CanvasController m_controller;
     ImageStore m_store;
     ImageStore m_printStore;
@@ -686,8 +693,7 @@ private:
     QTimer *m_checkpointTimer = nullptr;
     RealCupsBackend m_cups;
     std::unique_ptr<JobController> m_jobController;
-    QString m_lastPrintSettings;
-    QString m_lastPrintResult;
+    QList<PrintAttempt> m_printAttempts;
     bool m_printInProgress = false;
     QFutureWatcher<Result<JobResult>> *m_printWatcher = nullptr;
     QFutureWatcher<Result<ExportArtifact>> *m_pdfWatcher = nullptr;

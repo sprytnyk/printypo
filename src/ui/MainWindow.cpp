@@ -7141,12 +7141,6 @@ void MainWindow::showDiagnostics()
         text += canCheckConnection ? checking : printerConnectionText(PrinterConnection::Unknown);
         text += QLatin1Char('\n');
     }
-    text += QStringLiteral("\nLast print attempt this session\n");
-    if (m_lastPrintResult.isEmpty())
-        text += QStringLiteral("  No print attempted.\n");
-    else
-        text += QStringLiteral("  result  %1\n").arg(m_lastPrintResult) + m_lastPrintSettings;
-
     text += QLatin1Char('\n');
     if (const std::optional<Frame> frame = selectedFrame()) {
         text += QStringLiteral("Frame %1\n").arg(frame->id);
@@ -7186,6 +7180,17 @@ void MainWindow::showDiagnostics()
         }
     } else {
         text += QStringLiteral("No frame selected.\n");
+    }
+
+    text += QStringLiteral("\nPrint attempts this session\n");
+    if (m_printAttempts.isEmpty())
+        text += QStringLiteral("  No print attempted.\n");
+    for (qsizetype i = 0; i < m_printAttempts.size(); ++i) {
+        const PrintAttempt &attempt = m_printAttempts.at(i);
+        text += QStringLiteral("\nAttempt %1  %2\n  result  %3\n")
+                    .arg(i + 1)
+                    .arg(attempt.started.toString(Qt::ISODate), attempt.result);
+        text += attempt.settings;
     }
 
     QDialog dialog(this);
@@ -7408,8 +7413,7 @@ void MainWindow::printNow()
     finishPendingEdits();
     const DocumentSnapshot document = m_controller.document();
     const auto reportFailure = [this, &document](const QString &message) {
-        m_lastPrintSettings = printSettingsReport(document);
-        m_lastPrintResult = message;
+        m_printAttempts.append({printSettingsReport(document), message});
         showProblem(message);
     };
     if (!projectPaperConsistent(document)) {
@@ -7466,38 +7470,39 @@ void MainWindow::submitPrint(const DocumentSnapshot &document, const PrintTicket
         showProblem(QCoreApplication::translate("Printypo", "A print is already in progress."));
         return;
     }
-    m_lastPrintSettings = printSettingsReport(document);
-    m_lastPrintSettings +=
-        QStringLiteral("  driver  %1\n  driver page option  %2\n  IPP quality  %3\n")
-            .arg(ticket.driverIdentity, ticket.driverPageSizeOption)
-            .arg(ticket.ippPrintQuality);
+    QString settings = printSettingsReport(document);
+    settings += QStringLiteral("  driver  %1\n  driver page option  %2\n  IPP quality  %3\n")
+                    .arg(ticket.driverIdentity, ticket.driverPageSizeOption)
+                    .arg(ticket.ippPrintQuality);
     if (ticket.geometry.imageableKnown)
-        m_lastPrintSettings += QStringLiteral("  %1\n").arg(printerMargins(ticket.geometry));
+        settings += QStringLiteral("  %1\n").arg(printerMargins(ticket.geometry));
     if (!ticket.mediaCollection.isEmpty())
-        m_lastPrintSettings += QStringLiteral("  media-col  %1\n").arg(ticket.mediaCollection);
+        settings += QStringLiteral("  media-col  %1\n").arg(ticket.mediaCollection);
     if (ticket.printResolutionDpi > 0)
-        m_lastPrintSettings += QStringLiteral("  printer dpi  %1\n").arg(ticket.printResolutionDpi);
+        settings += QStringLiteral("  printer dpi  %1\n").arg(ticket.printResolutionDpi);
     if (!ticket.mediaTypeOption.isEmpty())
-        m_lastPrintSettings += QStringLiteral("  media option  %1\n").arg(ticket.mediaTypeOption);
+        settings += QStringLiteral("  media option  %1\n").arg(ticket.mediaTypeOption);
     if (ticket.driverIdentity != QLatin1String("ipp") && !ticket.qualityOption.isEmpty())
-        m_lastPrintSettings += QStringLiteral("  driver quality  %1\n").arg(ticket.qualityOption);
-    m_lastPrintResult = QCoreApplication::translate("Printypo", "Waiting to print.");
+        settings += QStringLiteral("  driver quality  %1\n").arg(ticket.qualityOption);
+    const QString waiting = QCoreApplication::translate("Printypo", "Waiting to print.");
+    const qsizetype attemptIndex = m_printAttempts.size();
+    m_printAttempts.append({std::move(settings), waiting});
     m_printInProgress = true;
     m_printButton->setEnabled(false);
-    statusBar()->showMessage(m_lastPrintResult);
+    statusBar()->showMessage(waiting);
 
     m_printWatcher = new QFutureWatcher<Result<JobResult>>(this);
     auto *watcher = m_printWatcher;
-    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher] {
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, attemptIndex] {
         const auto result = watcher->result();
         m_printInProgress = false;
         m_printButton->setEnabled(true);
         if (!result) {
-            m_lastPrintResult =
+            m_printAttempts[attemptIndex].result =
                 QStringLiteral("%1 (%2)").arg(result.error().message, result.error().code);
             showProblem(result.error().message);
         } else {
-            m_lastPrintResult = result.value().message;
+            m_printAttempts[attemptIndex].result = result.value().message;
             const bool uncertain = result.value().status == SubmitStatus::Uncertain;
             statusBar()->showMessage(result.value().message, uncertain ? 0 : 15000);
         }
