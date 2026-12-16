@@ -199,7 +199,7 @@ qsizetype fillIndexForVacancy(const Page &page, const QRectF &vacancy)
     return page.slotList.size();
 }
 
-QRectF largestVacantCell(const Page &page)
+QRectF largestVacantCell(const Page &page, const QSizeF &photoSize = {})
 {
     QList<QRectF> vacancies{QRectF(0, 0, 1, 1)};
     for (const Slot &slot : page.slotList)
@@ -233,7 +233,11 @@ QRectF largestVacantCell(const Page &page)
         const QRectF mm = SlotGeometry::slotCellMm(page, Slot{QString(), rect});
         if (std::min(mm.width(), mm.height()) < kMinPickerSlotMm - 1e-6)
             continue;
-        const double area = mm.width() * mm.height();
+        // A wide gap can have more area but less room for a portrait.
+        QSizeF usable = mm.size();
+        if (!photoSize.isEmpty())
+            usable = photoSize.scaled(mm.size(), Qt::KeepAspectRatio);
+        const double area = usable.width() * usable.height();
         if (area > bestArea + 1e-6 ||
             (std::abs(area - bestArea) <= 1e-6 && precedesOnPage(rect, best))) {
             best = rect;
@@ -655,6 +659,22 @@ Result<Page> setStyle(Page page, const SlotStyle &style)
     const Page before = page;
     page.slotStyle = SlotGeometry::sanitiseStyle(style);
     return SlotGeometry::remapToPaper(before, std::move(page));
+}
+
+bool fitInFreeSpace(const Page &page, Frame &photo)
+{
+    const QSizeF size(photo.width, photo.height);
+    const QRectF vacancy = largestVacantCell(page, size);
+    if (vacancy.isEmpty())
+        return false;
+
+    const QRectF gap = SlotGeometry::slotCellMm(page, Slot{QString(), vacancy});
+    const QSizeF fitted = size.scaled(gap.size(), Qt::KeepAspectRatio);
+    photo.cx = gap.center().x();
+    photo.cy = gap.center().y();
+    photo.width = fitted.width();
+    photo.height = fitted.height();
+    return true;
 }
 
 Result<Page> addSlot(Page page, const QString &afterSlotId)

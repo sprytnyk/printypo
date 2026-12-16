@@ -96,6 +96,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace pp {
 
@@ -313,12 +314,41 @@ bool canAutoArrange(const Frame &frame)
            frame.imageRotationDeg == 0.0;
 }
 
+void appendToGrid(Page &page, const Frame &photo, const ImageStore &store)
+{
+    if (page.frames.isEmpty()) {
+        page.frames.append(photo);
+        return;
+    }
+
+    QHash<QString, QSize> pixelSizes;
+    for (const Frame &frame : std::as_const(page.frames)) {
+        if (const auto source = store.cached(frame.sourcePath))
+            pixelSizes.insert(frame.id, source->size());
+    }
+    if (const auto source = store.cached(photo.sourcePath))
+        pixelSizes.insert(photo.id, source->size());
+    page.frames = LayoutEngine::appendPhoto(page, page.frames, photo, pixelSizes);
+}
+
 Page emptyPage(const PaperSpec &paper)
 {
     Page page;
     page.id = makeId(QStringLiteral("page"));
     page.paper = paper;
     page.landscape = false;
+    return page;
+}
+
+Page overflowPage(const Page &original)
+{
+    Page page = emptyPage(original.paper);
+    page.landscape = original.landscape;
+    page.borderlessOverride = original.borderlessOverride;
+    page.cutGuides = original.cutGuides;
+    page.slotList = original.slotList;
+    page.slotStyle = original.slotStyle;
+    page.layoutId = original.layoutId;
     return page;
 }
 
@@ -4789,67 +4819,58 @@ bool MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
     const DocumentSnapshot document = m_controller.document();
     if (document.pages.isEmpty())
         return false;
-    const Page page = document.pages.at(document.currentPage);
-
-    Page built = page;
-    QList<Frame> payloads;
-    QString lastId;
+    const Page &original = document.pages.at(document.currentPage);
+    const bool keepPositions = !std::ranges::all_of(original.frames, canAutoArrange);
+    Page page = original;
+    QList<Frame> slotPhotos;
+    QList<Page> extraPages;
+    QString lastPhotoId;
     for (const PhotoSource &requested : sources) {
-        const std::optional<Frame> payload = photoPayload(requested.path, built);
+        const std::optional<Frame> payload = photoPayload(requested.path, page);
         if (!payload)
             continue;
         Frame frame = *payload;
         const PhotoSource loaded{frame.sourcePath, frame.sourceSha256};
 
         // Remove the library entry even if the photo goes on a new page.
-        built.unusedPhotos.removeIf([&](const PhotoSource &entry) {
+        page.unusedPhotos.removeIf([&](const PhotoSource &entry) {
             return entry == requested || samePhotoSource(entry, loaded);
         });
         if (page.hasLayout()) {
-            payloads.append(frame);
+            slotPhotos.append(frame);
             continue;
         }
 
-        if (m_autoOrientation && built.frames.isEmpty() && built.texts.isEmpty()) {
+        if (m_autoOrientation && page.frames.isEmpty() && page.texts.isEmpty()) {
             const auto source = m_store.cached(frame.sourcePath);
             if (source && source->size().width() != source->size().height()) {
-                built.landscape = source->size().width() > source->size().height();
-                frame = makeInitialFrame(*source, built);
+                page.landscape = source->size().width() > source->size().height();
+                frame = makeInitialFrame(*source, page);
             }
         }
-        frame.autoPlaced = true;
-        if (!built.frames.isEmpty() && std::ranges::all_of(built.frames, canAutoArrange)) {
-            QHash<QString, QSize> pixelSizes;
-            for (const Frame &existing : built.frames) {
-                if (const auto source = m_store.cached(existing.sourcePath))
-                    pixelSizes.insert(existing.id, source->size());
+        lastPhotoId = frame.id;
+        if (keepPositions && extraPages.isEmpty()) {
+            if (SlotLayoutEngine::fitInFreeSpace(page, frame)) {
+                page.frames.append(frame);
+                continue;
             }
-            if (const auto source = m_store.cached(frame.sourcePath))
-                pixelSizes.insert(frame.id, source->size());
-            built.frames = LayoutEngine::appendPhoto(built, built.frames, frame, pixelSizes);
-        } else {
-            const int count = built.frames.size();
-            frame.cx += (count % 5) * 6.0;
-            frame.cy += (count % 5) * 6.0;
-            built.frames.append(frame);
+            extraPages.append(overflowPage(page));
         }
-        lastId = frame.id;
+
+        Page &destination = extraPages.isEmpty() ? page : extraPages.last();
+        appendToGrid(destination, frame, m_store);
     }
 
     if (!page.hasLayout()) {
-        if (lastId.isEmpty())
+        if (lastPhotoId.isEmpty())
             return false;
-        const auto published =
-            m_controller.publishPage(built, QCoreApplication::translate("Printypo", "Add photos"));
-        if (!published) {
-            showProblem(published.error().message);
+        if (!publishPhotoImport(document.currentPage, page, extraPages))
             return false;
-        }
-        selectFrame(lastId, false);
+        selectFrame(lastPhotoId, false);
         return true;
     }
 
-    if (payloads.isEmpty())
+    if (slotPhotos.isEmpty())
         return false;
 
     QString target = slotId;
@@ -4858,15 +4879,15 @@ bool MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
             target = first->id;
     }
     SlotLayoutEngine::Report report;
-    auto placed = SlotLayoutEngine::placePhotos(built, target, payloads, &report);
+    auto placed = SlotLayoutEngine::placePhotos(page, target, slotPhotos, &report);
     if (!placed) {
         showProblem(placed.error().message);
         return false;
     }
     Page finished = placed.value();
 
-    // Keep any replaced photo in the library before publishing the edit.
-    for (const Frame &frame : page.frames) {
+    // Keep replaced photos in the library.
+    for (const Frame &frame : original.frames) {
         if (report.removedFrameIds.contains(frame.id) && !appendUnusedSource(finished, frame)) {
             showProblem(QCoreApplication::translate(
                 "Printypo", "The library is full. Remove a photo from the list first."));
@@ -4874,25 +4895,14 @@ bool MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
         }
     }
 
-    // More files than empty cells: the surplus goes to new pages with the same
-    // layout, never onto the sheet as free frames across the sections. All of it
-    // is one edit and one undo.
+    // Continue on new pages with the same layout when the cells fill up.
     QList<Frame> remaining;
-    for (const Frame &payload : payloads) {
-        if (report.leftFreeIds.contains(payload.id))
-            remaining.append(payload);
+    for (const Frame &photo : std::as_const(slotPhotos)) {
+        if (report.leftFreeIds.contains(photo.id))
+            remaining.append(photo);
     }
-    QList<Page> extraPages;
     while (!remaining.isEmpty()) {
-        Page extra;
-        extra.id = makeId(QStringLiteral("page"));
-        extra.paper = page.paper;
-        extra.landscape = page.landscape;
-        extra.borderlessOverride = page.borderlessOverride;
-        extra.cutGuides = page.cutGuides;
-        extra.slotList = page.slotList;
-        extra.slotStyle = page.slotStyle;
-        extra.layoutId = page.layoutId;
+        const Page extra = overflowPage(original);
         SlotLayoutEngine::Report extraReport;
         auto filled = SlotLayoutEngine::placePhotos(extra, QString(), remaining, &extraReport);
         if (!filled) {
@@ -4910,24 +4920,54 @@ bool MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
         remaining = stillFree;
     }
 
-    ApplyLayoutEdit edit;
+    if (!publishPhotoImport(document.currentPage, finished, extraPages))
+        return false;
+
+    // Only select a photo if it landed on the current page.
+    if (!target.isEmpty()) {
+        if (const Frame *frame = SlotGeometry::frameInSlot(finished, target)) {
+            selectFrame(frame->id, false);
+            return true;
+        }
+    }
+    const auto &frames = finished.frames;
+    for (const Frame &photo : std::as_const(slotPhotos)) {
+        if (std::ranges::find(frames, photo.id, &Frame::id) != frames.end()) {
+            selectFrame(photo.id, false);
+            break;
+        }
+    }
+    return true;
+}
+
+bool MainWindow::publishPhotoImport(int pageIndex, const Page &page, const QList<Page> &extraPages)
+{
     PageLayout change;
-    change.pageIndex = document.currentPage;
-    change.frames = finished.frames;
-    change.slotList = finished.slotList;
-    change.slotStyle = finished.slotStyle;
-    change.layoutId = finished.layoutId;
-    change.cutGuides = finished.cutGuides;
-    change.borderlessOverride = finished.borderlessOverride;
-    change.unusedPhotos = finished.unusedPhotos;
+    change.pageIndex = pageIndex;
+    change.frames = page.frames;
+    change.landscape = page.landscape;
+    change.slotList = page.slotList;
+    change.slotStyle = page.slotStyle;
+    change.layoutId = page.layoutId;
+    change.cutGuides = page.cutGuides;
+    change.borderlessOverride = page.borderlessOverride;
+    change.unusedPhotos = page.unusedPhotos;
+
+    // Undo should remove the entire import, including any new pages.
+    ApplyLayoutEdit edit;
     edit.pages.append(change);
     edit.newPages = extraPages;
-    edit.insertIndex = document.currentPage + 1;
-    edit.selectPage = document.currentPage;
-    edit.actionText = QCoreApplication::translate("Printypo", "Insert photo");
-    const auto published = m_controller.apply(edit);
-    if (!published) {
-        showProblem(published.error().message);
+    edit.insertIndex = pageIndex + 1;
+    if (page.hasLayout()) {
+        edit.selectPage = pageIndex;
+        edit.actionText = QCoreApplication::translate("Printypo", "Insert photo");
+    } else {
+        edit.selectPage = pageIndex + int(extraPages.size());
+        edit.actionText = QCoreApplication::translate("Printypo", "Add photos");
+    }
+    const auto result = m_controller.apply(edit);
+    if (!result) {
+        showProblem(result.error().message);
         return false;
     }
     if (!extraPages.isEmpty()) {
@@ -4935,29 +4975,6 @@ bool MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
                                      "Printypo", "The remaining photos were placed on a new page."),
                                  6000);
     }
-
-    // The dropped photograph (or the first file of a multi-drop) is selected, so
-    // the inspector and the library show what just arrived. A file that landed
-    // only on a new page is not selected on this one.
-    QString placedId;
-    if (!target.isEmpty()) {
-        if (const Frame *frame = SlotGeometry::frameInSlot(finished, target))
-            placedId = frame->id;
-    }
-    if (placedId.isEmpty()) {
-        for (const Frame &payload : payloads) {
-            for (const Frame &frame : finished.frames) {
-                if (frame.id == payload.id) {
-                    placedId = payload.id;
-                    break;
-                }
-            }
-            if (!placedId.isEmpty())
-                break;
-        }
-    }
-    if (!placedId.isEmpty())
-        selectFrame(placedId, false);
     return true;
 }
 

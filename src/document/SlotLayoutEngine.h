@@ -128,6 +128,10 @@ Page dissolve(const Page &page);
 /// cell, so the composition inside a section survives a margin or gap change.
 Result<Page> setStyle(Page page, const SlotStyle &style);
 
+/// Fit the photo into the gap that gives it the most room at its original aspect ratio.
+/// If no gap fits, leave the photo unchanged and return false.
+bool fitInFreeSpace(const Page &page, Frame &photo);
+
 /// With no target, fill the largest usable gap first. Otherwise split the named
 /// cell, or the largest splittable cell if the id is empty or unknown.
 /// A split halves the longer dimension. Each half must be at least 15 × 15 mm.

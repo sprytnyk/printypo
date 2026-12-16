@@ -3,6 +3,7 @@
 #include "ImageSource.h"
 #include "MainWindow.h"
 #include "PageRenderer.h"
+#include "PhotoItem.h"
 #include "ProjectStore.h"
 #include "SlotGeometry.h"
 #include "SlotLayoutEngine.h"
@@ -51,6 +52,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <utility>
 
 using namespace pp;
 
@@ -605,6 +607,8 @@ private slots:
     void importPreservesManualPhotoEdit_data();
     void importPreservesManualPhotoEdit();
     void importPreservesPreviouslySavedCrop();
+    void importAfterCropKeepsBatchVisible();
+    void importOnFullPageUsesNewSheet();
     void nudgeAfterCropIsASeparateEdit();
     void saveIncludesPendingEdit_data();
     void saveIncludesPendingEdit();
@@ -1688,7 +1692,8 @@ void TestSlotUi::importPreservesManualPhotoEdit()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString photo = makePhoto(dir.path(), QStringLiteral("first.png"), Qt::red);
-    const QString second = makePhoto(dir.path(), QStringLiteral("second.png"), Qt::blue);
+    const QString second =
+        makePhoto(dir.path(), QStringLiteral("second.png"), Qt::blue, QSize(600, 450));
     MainWindow window;
     window.show();
     QVERIFY(addPhoto(window, photo));
@@ -1710,8 +1715,24 @@ void TestSlotUi::importPreservesManualPhotoEdit()
     QVERIFY(edited != initial);
 
     QVERIFY(addPhoto(window, second));
-    QCOMPARE(window.document().pages.first().frames.size(), 2);
-    QCOMPARE(window.document().pages.first().frames.first(), edited.pages.first().frames.first());
+    const DocumentSnapshot after = window.document();
+    const auto &frames = after.pages.first().frames;
+    QCOMPARE(frames.size(), 2);
+    QCOMPARE(frames.first(), edited.pages.first().frames.first());
+    QCOMPARE(frames.last().width / frames.last().height, 4.0 / 3.0);
+
+    // A new photo can cover the original without changing its frame.
+    constexpr double ppi = 101.6; // Four pixels per millimetre.
+    ImageStore store;
+    PageRenderer renderer(store);
+    const auto beforeImport = renderer.renderPage(edited, 0, ppi);
+    const auto afterImport = renderer.renderPage(after, 0, ppi);
+    QVERIFY(beforeImport);
+    QVERIFY(afterImport);
+    const int originalPixels = countNearColour(beforeImport.value(), Qt::red, 5);
+    QVERIFY(originalPixels > 0);
+    QCOMPARE(countNearColour(afterImport.value(), Qt::red, 5), originalPixels);
+    QVERIFY(countNearColour(afterImport.value(), Qt::blue, 5) > 0);
 
     auto *undo = window.undoStackForTest();
     undo->undo();
@@ -1737,6 +1758,79 @@ void TestSlotUi::importPreservesPreviouslySavedCrop()
     QVERIFY(addPhoto(window, next));
     QCOMPARE(window.document().pages.first().frames.size(), 2);
     QCOMPARE(window.document().pages.first().frames.first(), before);
+}
+
+void TestSlotUi::importAfterCropKeepsBatchVisible()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("first.png"), Qt::red);
+    MainWindow window;
+    DocumentSnapshot document = documentWithFreeFrames({photo});
+    Frame &frame = document.pages.first().frames.first();
+    frame.cx = 105;
+    frame.cy = 148.5;
+    frame.width = 147;
+    frame.height = 98;
+    frame.zoom = 1.5;
+    QVERIFY(loadDocument(window, dir, document, QStringLiteral("cropped.ppj")));
+    const DocumentSnapshot before = window.document();
+
+    QStringList paths;
+    for (int i = 0; i < 5; ++i)
+        paths.append(makePhoto(dir.path(), QStringLiteral("%1.png").arg(i), Qt::blue));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Q_ARG(QStringList, paths)));
+
+    const DocumentSnapshot after = window.document();
+    const Page &page = after.pages.first();
+    QCOMPARE(page.frames.size(), paths.size() + 1);
+    QCOMPARE(page.frames.first(), before.pages.first().frames.first());
+
+    const QRectF sheet(QPointF(), pageSizeMm(page));
+    QList<QRectF> occupied;
+    for (const Frame &placed : page.frames) {
+        const QRectF bounds = PhotoItem::frameQuadMm(placed).boundingRect();
+        QVERIFY(sheet.contains(bounds));
+        for (const QRectF &other : std::as_const(occupied))
+            QVERIFY(!bounds.intersects(other));
+        occupied.append(bounds);
+    }
+
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document(), before);
+}
+
+void TestSlotUi::importOnFullPageUsesNewSheet()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("first.png"), Qt::red);
+    const QString next = makePhoto(dir.path(), QStringLiteral("next.png"), Qt::blue);
+    DocumentSnapshot document = documentWithFreeFrames({photo});
+    Page &page = document.pages.first();
+    page.borderlessOverride = BorderlessOverride::On;
+    const QSizeF sheet = pageSizeMm(page);
+    Frame &frame = page.frames.first();
+    frame.width = sheet.width();
+    frame.height = sheet.height();
+    frame.cx = sheet.width() / 2;
+    frame.cy = sheet.height() / 2;
+
+    MainWindow window;
+    QVERIFY(loadDocument(window, dir, document, QStringLiteral("full.ppj")));
+    const DocumentSnapshot before = window.document();
+    QVERIFY(addPhoto(window, next));
+
+    const DocumentSnapshot after = window.document();
+    QCOMPARE(after.pages.size(), 2);
+    QCOMPARE(after.pages.first(), before.pages.first());
+    QCOMPARE(after.currentPage, 1);
+    QCOMPARE(after.pages.last().borderlessOverride, BorderlessOverride::On);
+    QCOMPARE(after.pages.last().frames.size(), 1);
+    QCOMPARE(after.pages.last().frames.first().sourcePath, next);
+
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document(), before);
 }
 
 void TestSlotUi::nudgeAfterCropIsASeparateEdit()
