@@ -351,7 +351,7 @@ void TestSlotLayout::mappingMatchesTheCatalogue()
     int mapped = 0;
     for (const PaperSpec &paper : defaultPapers()) {
         for (bool landscape : {false, true}) {
-            const QSizeF sheet = pageSizeMm(pageWith(paper, landscape));
+            const QSizeF sheet = sheetSizeMm(pageWith(paper, landscape));
             QVERIFY(near(SlotGeometry::automaticMarginMm(sheet), collageMarginMm(sheet), 1e-12));
             for (const CollageTemplate &t : catalogue.catalogue()) {
                 const auto expected = catalogue.slotsMm(t, paper, landscape);
@@ -386,7 +386,7 @@ void TestSlotLayout::explicitMarginStillMatchesTheCatalogue()
     const CollageTemplates &catalogue = CollageTemplates::instance();
     for (const PaperSpec &paper : defaultPapers()) {
         for (bool landscape : {false, true}) {
-            const QSizeF sheet = pageSizeMm(pageWith(paper, landscape));
+            const QSizeF sheet = sheetSizeMm(pageWith(paper, landscape));
             const double margin = collageMarginMm(sheet);
             for (const CollageTemplate &t : catalogue.catalogue()) {
                 const auto expected = catalogue.slotsMm(t, paper, landscape);
@@ -2338,7 +2338,7 @@ void TestSlotLayout::zeroMarginIsNotAutomatic()
     // An explicit zero is a real zero, not "automatic".
     page.slotStyle.marginMm = 0.0;
     page.slotStyle.gutterMm = 0.0;
-    QCOMPARE(SlotGeometry::effectiveMarginMm(page.slotStyle, pageSizeMm(page)), 0.0);
+    QCOMPARE(SlotGeometry::effectiveMarginMm(page.slotStyle, sheetSizeMm(page)), 0.0);
     const QRectF flush = SlotGeometry::slotCellMm(page, slot);
     QVERIFY(nearRect(flush, QRectF(0.0, 0.0, 210.0, 297.0)));
 
@@ -2467,7 +2467,7 @@ void TestSlotLayout::pickerPreviewMapsPhotosToSlots()
     const double logicalWidth = tile.width() / dpr;
     const double logicalHeight = tile.height() / dpr;
     const QRectF sheet(0.5, 0.5, logicalWidth - 1.0, logicalHeight - 1.0);
-    const QSizeF mm = pageSizeMm(page);
+    const QSizeF mm = sheetSizeMm(page);
     const double scaleX = sheet.width() / mm.width();
     const double scaleY = sheet.height() / mm.height();
     const auto mapping = CollageTemplates::instance().slotsMm(t, page.paper, page.landscape);

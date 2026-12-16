@@ -70,8 +70,8 @@ PaperSpec a4Paper()
 {
     PaperSpec paper;
     paper.name = QStringLiteral("A4");
-    paper.physicalWidthMm = 210.0;
-    paper.physicalHeightMm = 297.0;
+    paper.sheetWidthMm = 210.0;
+    paper.sheetHeightMm = 297.0;
     paper.type = PaperType::Plain;
     return paper;
 }
@@ -82,8 +82,8 @@ PaperSpec tenByFifteenPaper()
 {
     PaperSpec paper;
     paper.name = QStringLiteral("10 × 15 cm");
-    paper.physicalWidthMm = 100.0;
-    paper.physicalHeightMm = 150.0;
+    paper.sheetWidthMm = 100.0;
+    paper.sheetHeightMm = 150.0;
     paper.type = PaperType::Glossy;
     return paper;
 }
@@ -93,8 +93,8 @@ PaperSpec tinyPaper()
 {
     PaperSpec paper;
     paper.name = QStringLiteral("40 × 60 mm");
-    paper.physicalWidthMm = 40.0;
-    paper.physicalHeightMm = 60.0;
+    paper.sheetWidthMm = 40.0;
+    paper.sheetHeightMm = 60.0;
     paper.type = PaperType::Plain;
     paper.custom = true;
     return paper;
@@ -233,8 +233,8 @@ DocumentSnapshot documentWithPortraitSlot(const QString &photo)
     Page page;
     page.id = QStringLiteral("page-portrait");
     page.paper.name = QStringLiteral("90 × 133,5 mm");
-    page.paper.physicalWidthMm = 90.0;
-    page.paper.physicalHeightMm = 133.5;
+    page.paper.sheetWidthMm = 90.0;
+    page.paper.sheetHeightMm = 133.5;
     page.paper.type = PaperType::Glossy;
     page.paper.custom = true;
     page.slotList = {Slot{QStringLiteral("slot-portrait"), QRectF(0.0, 0.0, 1.0, 1.0)}};
@@ -1795,7 +1795,7 @@ void TestSlotUi::importAfterCropKeepsBatchVisible()
     QCOMPARE(page.frames.size(), paths.size() + 1);
     QCOMPARE(page.frames.first(), before.pages.first().frames.first());
 
-    const QRectF sheet(QPointF(), pageSizeMm(page));
+    const QRectF sheet(QPointF(), sheetSizeMm(page));
     QList<QRectF> occupied;
     for (const Frame &placed : page.frames) {
         const QRectF bounds = PhotoItem::frameQuadMm(placed).boundingRect();
@@ -1928,7 +1928,7 @@ void TestSlotUi::fileDropUsesPendingWidth()
     margin->setValue(0.0);
     fill->click();
     const DocumentSnapshot before = window.document();
-    QCOMPARE(before.pages.first().frames.first().width, pageSizeMm(before.pages.first()).width());
+    QCOMPARE(before.pages.first().frames.first().width, sheetSizeMm(before.pages.first()).width());
 
     width->setFocus();
     QVERIFY(width->hasFocus());
@@ -2431,7 +2431,7 @@ void TestSlotUi::smallerPhotoShowsPaperInsideTheCell()
     if (!rendered)
         QFAIL(qPrintable(rendered.error().message));
     const QImage printed = rendered.value();
-    const QSizeF sheet = pageSizeMm(document.pages.first());
+    const QSizeF sheet = sheetSizeMm(document.pages.first());
     auto isPaper = [](const QColor &colour) {
         return colour.red() >= 245 && colour.green() >= 245 && colour.blue() >= 245;
     };
@@ -2503,7 +2503,7 @@ void TestSlotUi::largerPhotoIsClippedToTheCell()
     if (!rendered)
         QFAIL(qPrintable(rendered.error().message));
     const QImage printed = rendered.value();
-    const QSizeF sheet = pageSizeMm(document.pages.first());
+    const QSizeF sheet = sheetSizeMm(document.pages.first());
     auto isPaper = [](const QColor &colour) {
         return colour.red() >= 245 && colour.green() >= 245 && colour.blue() >= 245;
     };
@@ -2860,7 +2860,7 @@ void TestSlotUi::dragFullyOutIsClamped()
     if (!rendered)
         QFAIL(qPrintable(rendered.error().message));
     const QImage printed = rendered.value();
-    const QSizeF sheet = pageSizeMm(after);
+    const QSizeF sheet = sheetSizeMm(after);
     const Slot *slot = SlotGeometry::slotById(after, slotId);
     QVERIFY(slot);
     // The clamp leaves a visible sliver at the cell edge, not the cell centre.
@@ -3195,7 +3195,7 @@ void TestSlotUi::unusedSourceDropsOnFreePage()
     // The frame keeps the source's aspect (600 x 400).
     QVERIFY2(std::abs(placed.width / placed.height - 1.5) < 0.01,
              qPrintable(QStringLiteral("aspect %1").arg(placed.width / placed.height)));
-    const QSizeF sheet = pageSizeMm(after);
+    const QSizeF sheet = sheetSizeMm(after);
     QVERIFY2(placed.cx - placed.width / 2.0 >= -1e-6 && placed.cy - placed.height / 2.0 >= -1e-6 &&
                  placed.cx + placed.width / 2.0 <= sheet.width() + 1e-6 &&
                  placed.cy + placed.height / 2.0 <= sheet.height() + 1e-6,
@@ -3762,7 +3762,7 @@ void TestSlotUi::textPastesStayOnSmallPages()
     QVERIFY(view);
     view->setSelectedText(caption.id);
     QTest::keyClick(view, Qt::Key_C, Qt::ControlModifier);
-    const QRectF paper(QPointF(), pageSizeMm(page));
+    const QRectF paper(QPointF(), sheetSizeMm(page));
     QList<QPointF> centres{{caption.cx, caption.cy}};
     for (int i = 1; i < kMaxTextsPerPage; ++i) {
         QTest::keyClick(view, Qt::Key_V, Qt::ControlModifier);
@@ -4255,7 +4255,7 @@ void TestSlotUi::legacyPaperAdjustmentMatchesOutput()
     ImageStore store;
     const auto rendered = PageRenderer(store).renderPage(window.document(), 0, 100.0);
     QVERIFY(rendered.ok());
-    const QSizeF paper = pageSizeMm(page);
+    const QSizeF paper = sheetSizeMm(page);
     const auto greyAtPhoto = [paper](const QImage &image, const Frame &frame) {
         const int x = qRound(frame.cx * image.width() / paper.width());
         const int y = qRound(frame.cy * image.height() / paper.height());
@@ -4412,7 +4412,7 @@ void TestSlotUi::imageRotationControlWritesAndPersists()
     if (!rendered)
         QFAIL(qPrintable(rendered.error().message));
     const QImage printed = rendered.value();
-    const QSizeF sheet = pageSizeMm(window.document().pages.first());
+    const QSizeF sheet = sheetSizeMm(window.document().pages.first());
     const QColor gap =
         meanColourMm(printed, sheet, QPointF(cell.right() + 1.5, cell.center().y()), 1.0);
     QVERIFY2(gap.red() >= 245 && gap.green() >= 245 && gap.blue() >= 245,
@@ -5744,7 +5744,7 @@ void TestSlotUi::splitSelectedCellAndAddPastTwelve()
     QVERIFY(added.slotList.at(2).id != splitId);
     QVERIFY(added.slotList.at(2).id != page.slotList.at(0).id);
     // Both halves are still big enough to read a photograph in.
-    const QSizeF sheet = pageSizeMm(added);
+    const QSizeF sheet = sheetSizeMm(added);
     const double margin = SlotGeometry::effectiveMarginMm(added.slotStyle, sheet);
     const double gutter = SlotGeometry::effectiveGutterMm(added.slotStyle, sheet);
     for (const Slot &slot : added.slotList) {
@@ -6113,7 +6113,7 @@ void TestSlotUi::gapPrintsAndTheCanvasAgrees()
         QFAIL(qPrintable(rendered.error().message));
     const QImage printed = rendered.value();
     QVERIFY(!printed.isNull());
-    const QSizeF sheet = pageSizeMm(page);
+    const QSizeF sheet = sheetSizeMm(page);
     const double pxPerMm = ppi / 25.4;
 
     const auto printedAt = [&](const QPointF &mm, double sizeMm) {

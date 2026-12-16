@@ -64,8 +64,8 @@ DocumentSnapshot documentWith(const Frame &frame)
     Page page;
     page.id = QStringLiteral("page-a");
     page.paper.name = QStringLiteral("A4");
-    page.paper.physicalWidthMm = 210.0;
-    page.paper.physicalHeightMm = 297.0;
+    page.paper.sheetWidthMm = 210.0;
+    page.paper.sheetHeightMm = 297.0;
     page.frames.append(frame);
     document.pages.append(page);
     return document;
@@ -79,8 +79,8 @@ DocumentSnapshot documentWithOneSlotPhoto(const QString &photoPath, const QByteA
     Page page;
     page.id = QStringLiteral("page-slots");
     page.paper.name = QStringLiteral("A4");
-    page.paper.physicalWidthMm = 210.0;
-    page.paper.physicalHeightMm = 297.0;
+    page.paper.sheetWidthMm = 210.0;
+    page.paper.sheetHeightMm = 297.0;
     page.slotList = {Slot{QStringLiteral("slot-a"), QRectF(0.0, 0.0, 0.5, 1.0)},
                      Slot{QStringLiteral("slot-b"), QRectF(0.5, 0.0, 0.5, 1.0)}};
     page.layoutId = QStringLiteral("hand-made");
@@ -105,8 +105,8 @@ DocumentSnapshot documentWithPortraitSlot(const QString &photoPath, const QByteA
     Page page;
     page.id = QStringLiteral("page-portrait");
     page.paper.name = QStringLiteral("90 × 133,5 mm");
-    page.paper.physicalWidthMm = 90.0;
-    page.paper.physicalHeightMm = 133.5;
+    page.paper.sheetWidthMm = 90.0;
+    page.paper.sheetHeightMm = 133.5;
     page.paper.type = PaperType::Glossy;
     page.paper.custom = true;
     page.slotList = {Slot{QStringLiteral("slot-portrait"), QRectF(0.0, 0.0, 1.0, 1.0)}};
@@ -376,10 +376,10 @@ void TestCanvasEdits::paperAndOrientationApplyToEveryPage()
 
     PaperSpec photo;
     photo.name = QStringLiteral("10 × 15 cm");
-    photo.physicalWidthMm = 100.0;
-    photo.physicalHeightMm = 150.0;
-    photo.logicalWidthMm = 101.6;
-    photo.logicalHeightMm = 152.4;
+    photo.sheetWidthMm = 100.0;
+    photo.sheetHeightMm = 150.0;
+    photo.driverPageWidthMm = 101.6;
+    photo.driverPageHeightMm = 152.4;
     controller.apply(SetProjectPaperEdit{photo});
     QCOMPARE(controller.document().pages.at(0).paper, photo);
     QCOMPARE(controller.document().pages.at(1).paper, photo);
@@ -411,15 +411,15 @@ void TestCanvasEdits::printSetupSurvivesUndoAndRedo()
 
     PaperSpec paper = before.pages.first().paper;
     paper.name = QStringLiteral("A5");
-    paper.physicalWidthMm = 148;
-    paper.physicalHeightMm = 210;
+    paper.sheetWidthMm = 148;
+    paper.sheetHeightMm = 210;
     QVERIFY(
         controller.apply(SetPrintSetupEdit{paper, true, BorderlessOverride::Off, false, true, true})
             .ok());
     const DocumentSnapshot after = controller.document();
     for (const Page &page : after.pages) {
         QCOMPARE(page.paper, paper);
-        QCOMPARE(pageSizeMm(page), QSizeF(210, 148));
+        QCOMPARE(sheetSizeMm(page), QSizeF(210, 148));
         QCOMPARE(page.borderlessOverride, BorderlessOverride::Off);
         QCOMPARE(page.frames.size(), 1);
     }
@@ -788,7 +788,7 @@ void TestCanvasEdits::slottedRotationStaysInsideItsCell()
     QVERIFY(neighbour);
     const QRectF photoRect = SlotGeometry::slotCellMm(page, *slot);
     const QRectF otherRect = SlotGeometry::slotCellMm(page, *neighbour);
-    const QSizeF sheet = pageSizeMm(page);
+    const QSizeF sheet = sheetSizeMm(page);
 
     PageRenderer renderer(store);
     const double ppi = 200.0;
@@ -959,8 +959,8 @@ void TestCanvasEdits::oversizedFrameIsClippedInThePrint()
     Page page;
     page.id = QStringLiteral("page-2x2");
     page.paper.name = QStringLiteral("A4");
-    page.paper.physicalWidthMm = 210.0;
-    page.paper.physicalHeightMm = 297.0;
+    page.paper.sheetWidthMm = 210.0;
+    page.paper.sheetHeightMm = 297.0;
     page.slotList = {Slot{QStringLiteral("slot-0"), QRectF(0.0, 0.0, 0.5, 0.5)},
                      Slot{QStringLiteral("slot-1"), QRectF(0.5, 0.0, 0.5, 0.5)},
                      Slot{QStringLiteral("slot-2"), QRectF(0.0, 0.5, 0.5, 0.5)},

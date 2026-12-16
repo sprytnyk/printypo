@@ -2,6 +2,7 @@
 #include "ImageSource.h"
 #include "LayoutEngine.h"
 #include "MainWindow.h"
+#include "PrintTicket.h"
 #include "ProjectStore.h"
 #include "Translation.h"
 
@@ -170,7 +171,7 @@ void TestDailyFlow::threePhotosOnA4WithoutHelp()
     QCOMPARE(document.pages.size(), 1);
     const Page &page = document.pages.first();
     QCOMPARE(page.frames.size(), 3);
-    const QSizeF pageSize = pageSizeMm(page);
+    const QSizeF pageSize = sheetSizeMm(page);
     for (const Frame &frame : page.frames) {
         QVERIFY(!frame.autoTone);
         QCOMPARE(effectiveTone(frame), PhotoTone{});
@@ -209,9 +210,9 @@ void TestDailyFlow::photoPaperSizesAreSelectable()
     QVERIFY2(metricPaper >= 0, "10 × 15 cm is missing from the main paper menu");
 
     paperCombo->setCurrentIndex(inchPaper);
-    QCOMPARE(pageSizeMm(window.document().pages.first()), QSizeF(101.6, 152.4));
+    QCOMPARE(sheetSizeMm(window.document().pages.first()), QSizeF(101.6, 152.4));
     paperCombo->setCurrentIndex(metricPaper);
-    QCOMPARE(pageSizeMm(window.document().pages.first()), QSizeF(100.0, 150.0));
+    QCOMPARE(sheetSizeMm(window.document().pages.first()), QSizeF(100.0, 150.0));
 }
 
 void TestDailyFlow::paperChoicesFollowSelectedPrinter()
@@ -273,8 +274,22 @@ void TestDailyFlow::paperChoicesFollowSelectedPrinter()
     QVERIFY(batchChecked);
     QCOMPARE(window.document(), a6Project);
 
-    papers->setCurrentIndex(papers->findText(QStringLiteral("4 × 6 in")));
-    QCOMPARE(pageSizeMm(window.document().pages.first()), QSizeF(101.6, 152.4));
+    const auto checkPaper = [&](const QString &label, const QSizeF &sheet) {
+        papers->setCurrentIndex(papers->findText(label));
+        const Page page = window.document().pages.first();
+        QCOMPARE(sheetSizeMm(page), sheet);
+
+        PrintSelection selection;
+        selection.paper = page.paper;
+        selection.landscape = page.landscape;
+        const auto ticket = PrinterAdapter::resolve(photoPrinter, selection);
+        QVERIFY(ticket.ok());
+        QCOMPARE(ticket->geometry.sheetSizeMm(), sheet);
+        QCOMPARE(ticket->geometry.driverPageSizeMm(), QSizeF(101.6, 152.4));
+        QCOMPARE(ticket->driverPageSizeOption, QStringLiteral("4x6"));
+    };
+    checkPaper(QStringLiteral("10 × 15 cm"), QSizeF(100.0, 150.0));
+    checkPaper(QStringLiteral("4 × 6 in"), QSizeF(101.6, 152.4));
     QCOMPARE(papers->findData(QStringLiteral("A6")), -1);
     QVERIFY(!papers->toolTip().contains(QStringLiteral("We cannot print on this paper.")));
 }
@@ -319,7 +334,7 @@ void TestDailyFlow::switchingToPlainPaperTurnsBorderlessOff()
     media->setCurrentIndex(plain);
     QCOMPARE(window.document().pages.first().borderlessOverride, BorderlessOverride::Off);
     QCOMPARE(borderless->currentIndex(), off);
-    QCOMPARE(pageSizeMm(window.document().pages.first()), QSizeF(101.6, 152.4));
+    QCOMPARE(sheetSizeMm(window.document().pages.first()), QSizeF(101.6, 152.4));
 
     media->setCurrentIndex(automatic);
     borderless->setCurrentIndex(on);
@@ -327,7 +342,7 @@ void TestDailyFlow::switchingToPlainPaperTurnsBorderlessOff()
     QCOMPARE(window.document().pages.first().borderlessOverride, BorderlessOverride::Off);
     QCOMPARE(borderless->currentIndex(), off);
     window.undoStackForTest()->undo();
-    QCOMPARE(pageSizeMm(window.document().pages.first()), QSizeF(210.0, 297.0));
+    QCOMPARE(sheetSizeMm(window.document().pages.first()), QSizeF(210.0, 297.0));
     QCOMPARE(window.document().pages.first().borderlessOverride, BorderlessOverride::Off);
 }
 
@@ -1403,7 +1418,7 @@ void TestDailyFlow::placePhotoOnPage()
     const QSize pixels(600, 400);
     const QRectF sourceRect{QPointF(), QSizeF(pixels)};
     const QRectF inset =
-        QRectF(QPointF(), pageSizeMm(page)).adjusted(margin, margin, -margin, -margin);
+        QRectF(QPointF(), sheetSizeMm(page)).adjusted(margin, margin, -margin, -margin);
     QCOMPARE(normalizedImageRotationDeg(fitted.angleDeg + fitted.imageRotationDeg), rotation);
     QCOMPARE(fitted.fit, fill ? FitMode::Fill : FitMode::Full);
     if (fill) {

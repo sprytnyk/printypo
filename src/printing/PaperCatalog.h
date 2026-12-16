@@ -15,7 +15,7 @@ namespace pp {
 /// The fixed paper choices. Sizes are millimetres, the labels are centimetres.
 QList<PaperSpec> defaultPapers();
 
-/// Human label in centimetres. Pass the current page size to show its orientation.
+/// Pass the oriented sheet size to show dimensions in the page's orientation.
 QString paperLabel(const PaperSpec &paper, const QSizeF &sheetSize = {});
 
 /// Size text in centimetres, e.g. "12 × 18 cm".

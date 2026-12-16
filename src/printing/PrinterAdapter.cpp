@@ -48,7 +48,7 @@ bool sameSize(double width, double height, double otherWidth, double otherHeight
 
 bool isA4(const PaperSpec &paper)
 {
-    return sameSize(paper.physicalWidthMm, paper.physicalHeightMm, 210.0, 297.0);
+    return sameSize(paper.sheetWidthMm, paper.sheetHeightMm, 210.0, 297.0);
 }
 
 struct PhotoMapping {
@@ -75,9 +75,9 @@ const PhotoMapping *photoMapping(const PaperSpec &paper)
          {QStringLiteral("BrPhoto2L_B"), QStringLiteral("5x7.Borderless")}},
     };
     // Use the same driver options for true 4 × 6 in and 10 × 15 cm paper.
-    const bool fourBySix = sameSize(paper.physicalWidthMm, paper.physicalHeightMm, 101.6, 152.4);
-    const double width = fourBySix ? 100.0 : paper.physicalWidthMm;
-    const double height = fourBySix ? 150.0 : paper.physicalHeightMm;
+    const bool fourBySix = sameSize(paper.sheetWidthMm, paper.sheetHeightMm, 101.6, 152.4);
+    const double width = fourBySix ? 100.0 : paper.sheetWidthMm;
+    const double height = fourBySix ? 150.0 : paper.sheetHeightMm;
     for (const PhotoMapping &mapping : mappings) {
         if (sameSize(width, height, mapping.width, mapping.height))
             return &mapping;
@@ -122,20 +122,14 @@ const PageSizeCapability *findBySize(const PrinterCapabilities &capabilities, do
 struct ChosenPage {
     PageSizeCapability page;
     bool found = false;
-    /// The page came from the driver's own name for a paper that declares no
-    /// logical size, so the sheet it describes may be taken as the logical
-    /// sheet. A named page that merely agrees with a declared logical size is
-    /// not marked, because there the declared size stays authoritative.
-    bool named = false;
+    bool useOptionDimensions = false;
 };
 
-/// Whether the paper declares a logical sheet at all. A half declaration counts:
-/// PaperGeometry then falls back to the physical sheet for the whole rectangle,
-/// and the one axis the user did declare must not be silently ignored.
-bool declaresAnyLogicalAxis(const PaperSpec &paper)
+/// Even one declared dimension prevents an override by a named option.
+bool declaresDriverPageDimension(const PaperSpec &paper)
 {
-    return (std::isfinite(paper.logicalWidthMm) && paper.logicalWidthMm > 0.0) ||
-           (std::isfinite(paper.logicalHeightMm) && paper.logicalHeightMm > 0.0);
+    return (std::isfinite(paper.driverPageWidthMm) && paper.driverPageWidthMm > 0.0) ||
+           (std::isfinite(paper.driverPageHeightMm) && paper.driverPageHeightMm > 0.0);
 }
 
 QString dimensionText(double millimetres)
@@ -163,8 +157,7 @@ ChosenPage choosePage(const PrinterCapabilities &capabilities, const PrintSelect
 {
     ChosenPage chosen;
     const PaperSpec &paper = selection.paper;
-    // Resolve the same sheet and orientation that the print PDF uses.
-    const QSizeF target = PaperGeometry::forPaper(paper, selection.landscape).logicalSizeMm();
+    const QSizeF target = PaperGeometry::forPaper(paper, selection.landscape).driverPageSizeMm();
     const double targetWidth = target.width();
     const double targetHeight = target.height();
 
@@ -191,12 +184,11 @@ ChosenPage choosePage(const PrinterCapabilities &capabilities, const PrintSelect
     }
 
     if (const PageSizeCapability *page = findNamed(capabilities, names, selection.borderless)) {
-        // The driver can supply the logical size when the paper leaves it unset.
         // Keep declared dimensions so saved presets retain their exact size.
-        if (!declaresAnyLogicalAxis(paper)) {
+        if (!declaresDriverPageDimension(paper)) {
             chosen.page = *page;
             chosen.found = true;
-            chosen.named = true;
+            chosen.useOptionDimensions = true;
             return chosen;
         }
         if (sameSize(page->widthMm, page->heightMm, targetWidth, targetHeight)) {
@@ -211,10 +203,7 @@ ChosenPage choosePage(const PrinterCapabilities &capabilities, const PrintSelect
         chosen.found = true;
         return chosen;
     }
-    // No fallback to the physical size: the media box is the logical sheet, so a
-    // driver page of the physical size would print the logical page onto a
-    // smaller sheet. When the logical size is not declared the target above is
-    // already the physical sheet, so nothing is lost here.
+    // The driver option must match the PDF media box.
     return chosen;
 }
 
@@ -227,8 +216,7 @@ ChosenPage choosePrintPage(const PrinterCapabilities &capabilities, const PrintS
     if (chosen.found || !selection.borderless)
         return chosen;
 
-    // If the paper has no logical size, a named bordered mode can identify the
-    // driver's sheet. Use those dimensions to find the borderless mode.
+    // Find the borderless variant using the bordered mode's dimensions.
     PrintSelection bordered = selection;
     bordered.borderless = false;
     ChosenPage borderedPage = choosePage(capabilities, bordered);
@@ -396,7 +384,7 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
     ticket.queueName = capabilities.queueName;
     ticket.driverIdentity = capabilities.driverIdentity;
     ticket.ppdFingerprint = capabilities.ppdFingerprint;
-    ticket.pageSizeOption = chosen.page.option;
+    ticket.driverPageSizeOption = chosen.page.option;
     const auto &mediaTypes = capabilities.mediaTypes;
     ticket.mediaTypeOption = selection.mediaTypeOption.isEmpty()
                                  ? pickMedia(capabilities, paper.type)
@@ -508,32 +496,25 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
     ticket.scaleToFit = selection.scaleToFit;
 
     ticket.geometry = PaperGeometry::forPaper(paper, selection.landscape);
-    if (chosen.named) {
-        // The named mode is the driver's own page for a paper that declares no
-        // logical sheet, so it decides the sheet. The media box is built from
-        // the same rectangle, which keeps the option and the box on one sheet
-        // even when a 4x6 mode is 1.6 mm larger than the 10 x 15 cm paper.
-        //
-        // PageSizeCapability documents a portrait-ordered page only by
-        // convention, and PaperGeometry rotates the logical sheet by the
-        // landscape flag. Store the page the way the rest of the model stores a
-        // sheet, shortest side as width, so a driver that reports a landscape
-        // page as 152.4 x 101.6 still yields a portrait media box that the
-        // landscape flag rotates, not the double rotation an as-is copy caused.
-        ticket.geometry.paper.logicalWidthMm = std::min(chosen.page.widthMm, chosen.page.heightMm);
-        ticket.geometry.paper.logicalHeightMm = std::max(chosen.page.widthMm, chosen.page.heightMm);
+    if (chosen.useOptionDimensions) {
+        // Store the option's short side first. PaperGeometry applies the
+        // selected orientation when it computes the PDF page size.
+        ticket.geometry.paper.driverPageWidthMm =
+            std::min(chosen.page.widthMm, chosen.page.heightMm);
+        ticket.geometry.paper.driverPageHeightMm =
+            std::max(chosen.page.widthMm, chosen.page.heightMm);
     }
-    ticket.geometry.pageSizeOption = chosen.page.option;
+    ticket.geometry.driverPageSizeOption = chosen.page.option;
     ticket.geometry.borderless = chosen.page.borderless;
     QRectF area = chosen.page.imageableMm;
     if (chosen.page.imageableKnown && chosen.page.widthMm != chosen.page.heightMm &&
         (chosen.page.widthMm > chosen.page.heightMm) != selection.landscape) {
-        // Rotate the printable rectangle with the PDF. IPP margins above stay
-        // in the printer's native sheet coordinates.
+        // Rotate the printable area with the PDF. IPP margins use the driver's
+        // native page coordinates.
         area =
             QRectF(chosen.page.heightMm - area.bottom(), area.left(), area.height(), area.width());
     }
-    ticket.geometry.imageableMm = area.translated(-ticket.geometry.physicalOriginInLogicalMm);
+    ticket.geometry.imageableMm = area.translated(-ticket.geometry.sheetOriginInDriverPageMm);
     ticket.geometry.imageableKnown = chosen.page.imageableKnown;
     return ticket;
 }

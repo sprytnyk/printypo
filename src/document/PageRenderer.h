@@ -27,12 +27,11 @@ struct RenderOptions {
     int sourceMaxDimension = 0;
     /// Resolution of the raster embedded in the PDF.
     double printPpi = 300.0;
-    /// Resolved logical page for the printer. Empty keeps the physical size.
+    /// Driver page size. Leave empty to use the sheet size for the PDF.
     QSizeF mediaSizeMm;
-    /// Physical content origin inside the logical page, top-left coordinates.
+    /// Offset from the driver page's top-left corner to the sheet's top-left corner.
     QPointF contentOffsetMm;
-    /// Uniform enlargement of the physical composition on the logical page.
-    /// Used only for borderless media whose logical area is slightly larger.
+    /// Enlarges the page content to cover the driver page in borderless printing.
     double contentScale = 1.0;
     /// Developer marks belong to tests only. They never appear in normal exports.
     bool developerMarks = false;

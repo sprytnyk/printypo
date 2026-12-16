@@ -56,10 +56,8 @@ namespace pp {
 class SheetToolsDialog;
 class TemplateBrowserDialog;
 
-/// The page's borderless decision. `Auto` follows the printer's own default;
-/// `Off` and `On` pin it per page, so a saved batch sheet prints at its exact
-/// copy size even when the printer would offer a bleed. `On` is still checked
-/// against what the printer accepts further down the print path.
+/// `Auto` follows the printer. `Off` and `On` preserve the page's choice.
+/// The print path checks whether the printer supports `On`.
 bool resolvedBorderless(const Page &page, bool printerBorderless);
 
 /// The drag payload a photo in the library publishes. The frame id travels as
@@ -454,9 +452,7 @@ public:
     /// carries printed cut guides. Public so a test can answer the box without a
     /// printer queue. Returns true when the job may proceed.
     bool confirmCutGuides();
-    /// The same question for a document that is already narrowed to what will be
-    /// exported (the current-page PDF, for instance), so the page numbers name
-    /// the sheets in that file.
+    /// Ask about cut guides only on the pages included in the export.
     bool confirmCutGuides(const DocumentSnapshot &document);
     /// The same question with the page numbers the caller will name, so a
     /// current-page export says "3" rather than renumbering it to 1.
@@ -579,8 +575,7 @@ private slots:
     /// The per-page cut guide state. Changing it is an undoable edit, so the
     /// state a project was printed with can always be recovered.
     void guidesChanged(int index);
-    /// The per-page borderless override. Auto follows the printer; Off and On
-    /// pin the decision so a batch sheet prints at its exact copy size.
+    /// Set the page's borderless override.
     void borderlessChanged(int index);
     /// Applies one catalogue template to the current page as one page edit, so
     /// one undo restores the layout. The slot engine creates the cells (and the

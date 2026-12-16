@@ -304,8 +304,8 @@ DocumentSnapshot fourEmptySlots()
     Page page;
     page.id = QStringLiteral("page-labels");
     page.paper.name = QStringLiteral("A4");
-    page.paper.physicalWidthMm = 210.0;
-    page.paper.physicalHeightMm = 297.0;
+    page.paper.sheetWidthMm = 210.0;
+    page.paper.sheetHeightMm = 297.0;
     page.slotList = {
         Slot{QStringLiteral("slot-labels-0"), QRectF(0.0, 0.0, 0.5, 0.5)},
         Slot{QStringLiteral("slot-labels-1"), QRectF(0.5, 0.0, 0.5, 0.5)},
@@ -343,8 +343,8 @@ DocumentSnapshot twoPhotoPage(const QString &firstPath, const QString &secondPat
     Page page;
     page.id = QStringLiteral("page-sheet-labels");
     page.paper.name = QStringLiteral("A4");
-    page.paper.physicalWidthMm = 210.0;
-    page.paper.physicalHeightMm = 297.0;
+    page.paper.sheetWidthMm = 210.0;
+    page.paper.sheetHeightMm = 297.0;
 
     Frame left;
     left.id = QStringLiteral("frame-labels-0");
@@ -665,8 +665,8 @@ void TestEnglishUi::templateBrowser()
 {
     TemplateBrowserRequest request;
     request.paper.name = QStringLiteral("A4");
-    request.paper.physicalWidthMm = 210.0;
-    request.paper.physicalHeightMm = 297.0;
+    request.paper.sheetWidthMm = 210.0;
+    request.paper.sheetHeightMm = 297.0;
 
     Frame first;
     first.id = QStringLiteral("template-frame-0");

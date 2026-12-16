@@ -42,10 +42,10 @@ PaperSpec photoPaper(const QString &name, const QSizeF &size)
 {
     PaperSpec paper;
     paper.name = name;
-    paper.physicalWidthMm = size.width();
-    paper.physicalHeightMm = size.height();
-    paper.logicalWidthMm = size.width();
-    paper.logicalHeightMm = size.height();
+    paper.sheetWidthMm = size.width();
+    paper.sheetHeightMm = size.height();
+    paper.driverPageWidthMm = size.width();
+    paper.driverPageHeightMm = size.height();
     paper.type = PaperType::Glossy;
     paper.borderlessSupported = true;
     return paper;
@@ -59,10 +59,10 @@ void writeAll(QSettings &settings, const QList<PaperSpec> &papers)
         settings.setArrayIndex(i);
         const PaperSpec &paper = papers.at(i);
         settings.setValue(QStringLiteral("name"), paper.name);
-        settings.setValue(QStringLiteral("widthMm"), paper.physicalWidthMm);
-        settings.setValue(QStringLiteral("heightMm"), paper.physicalHeightMm);
-        settings.setValue(QStringLiteral("logicalWidthMm"), paper.logicalWidthMm);
-        settings.setValue(QStringLiteral("logicalHeightMm"), paper.logicalHeightMm);
+        settings.setValue(QStringLiteral("widthMm"), paper.sheetWidthMm);
+        settings.setValue(QStringLiteral("heightMm"), paper.sheetHeightMm);
+        settings.setValue(QStringLiteral("logicalWidthMm"), paper.driverPageWidthMm);
+        settings.setValue(QStringLiteral("logicalHeightMm"), paper.driverPageHeightMm);
         settings.setValue(QStringLiteral("type"), paperTypeKey(paper.type));
         settings.setValue(QStringLiteral("borderless"), paper.borderlessSupported);
         settings.setValue(QStringLiteral("hasCheckedOffset"), paper.hasCheckedOffset);
@@ -73,23 +73,17 @@ void writeAll(QSettings &settings, const QList<PaperSpec> &papers)
     settings.sync();
 }
 
-/// A millimetre value that can describe a real sheet. Infinite is excluded:
-/// +inf passes a bare `> 0` test, then produces an empty or infinite rectangle
-/// everywhere downstream.
-bool usablePhysicalMm(double value) { return std::isfinite(value) && value > 0.0; }
+bool usableSheetMm(double value) { return std::isfinite(value) && value > 0.0; }
 
-/// A declared logical axis. Zero means "not declared" and is valid; anything
-/// negative or non-finite is not a measurement.
-bool usableLogicalMm(double value) { return std::isfinite(value) && value >= 0.0; }
+/// Zero leaves a driver page dimension unspecified.
+bool usableDriverPageMm(double value) { return std::isfinite(value) && value >= 0.0; }
 
-/// A stored sheet. The offsets count too: they are added to the placement, so a
-/// hand-edited NaN or infinity would travel through every page as a usable
-/// paper. Any sign is a real correction; only a non-finite value is not.
+/// Check offsets too. A non-finite offset would carry through to print placement.
 bool isUsableStoredPaper(const PaperSpec &paper)
 {
-    return !paper.name.isEmpty() && usablePhysicalMm(paper.physicalWidthMm) &&
-           usablePhysicalMm(paper.physicalHeightMm) && usableLogicalMm(paper.logicalWidthMm) &&
-           usableLogicalMm(paper.logicalHeightMm) && std::isfinite(paper.offsetXMm) &&
+    return !paper.name.isEmpty() && usableSheetMm(paper.sheetWidthMm) &&
+           usableSheetMm(paper.sheetHeightMm) && usableDriverPageMm(paper.driverPageWidthMm) &&
+           usableDriverPageMm(paper.driverPageHeightMm) && std::isfinite(paper.offsetXMm) &&
            std::isfinite(paper.offsetYMm);
 }
 
@@ -124,24 +118,24 @@ QList<PaperSpec> defaultPapers()
 {
     PaperSpec a4;
     a4.name = QStringLiteral("A4");
-    a4.physicalWidthMm = 210.0;
-    a4.physicalHeightMm = 297.0;
+    a4.sheetWidthMm = 210.0;
+    a4.sheetHeightMm = 297.0;
 
     PaperSpec a5;
     a5.name = QStringLiteral("A5");
-    a5.physicalWidthMm = 148.0;
-    a5.physicalHeightMm = 210.0;
+    a5.sheetWidthMm = 148.0;
+    a5.sheetHeightMm = 210.0;
 
     PaperSpec a6;
     a6.name = QStringLiteral("A6");
-    a6.physicalWidthMm = 105.0;
-    a6.physicalHeightMm = 148.0;
+    a6.sheetWidthMm = 105.0;
+    a6.sheetHeightMm = 148.0;
 
     // 10 × 15 cm paper uses the driver's 4 × 6 in mode.
     const QSizeF fourBySixSize(101.6, 152.4);
     PaperSpec tenByFifteen = photoPaper(QStringLiteral("10 × 15 cm"), QSizeF(100.0, 150.0));
-    tenByFifteen.logicalWidthMm = fourBySixSize.width();
-    tenByFifteen.logicalHeightMm = fourBySixSize.height();
+    tenByFifteen.driverPageWidthMm = fourBySixSize.width();
+    tenByFifteen.driverPageHeightMm = fourBySixSize.height();
     return {a4,
             a5,
             a6,
@@ -153,13 +147,13 @@ QList<PaperSpec> defaultPapers()
 
 QString paperLabel(const PaperSpec &paper, const QSizeF &sheetSize)
 {
-    const QString storedSize = sizeLabelCm(paper.physicalWidthMm, paper.physicalHeightMm);
+    const QString storedSize = sizeLabelCm(paper.sheetWidthMm, paper.sheetHeightMm);
     if (!paper.custom && paper.name == storedSize &&
-        sameSize(paper.physicalWidthMm, paper.physicalHeightMm, 101.6, 152.4))
+        sameSize(paper.sheetWidthMm, paper.sheetHeightMm, 101.6, 152.4))
         return QStringLiteral("4 × 6 in");
-    const bool showPageSize = sheetSize.isValid();
-    QString displaySize =
-        showPageSize ? sizeLabelCm(sheetSize.width(), sheetSize.height()) : storedSize;
+    const bool showOrientedSize = sheetSize.isValid();
+    const QString displaySize =
+        showOrientedSize ? sizeLabelCm(sheetSize.width(), sheetSize.height()) : storedSize;
     if (paper.name.isEmpty() || paper.name == storedSize)
         return displaySize;
     if (paper.name == QLatin1String("A4") || paper.name == QLatin1String("A5") ||
@@ -169,7 +163,7 @@ QString paperLabel(const PaperSpec &paper, const QSizeF &sheetSize)
     // Projects and presets store printer paper names as "name · size".
     const QString sizeSuffix = QStringLiteral(" · ") + storedSize;
     if (paper.custom || !paper.name.endsWith(sizeSuffix)) {
-        if (showPageSize)
+        if (showOrientedSize)
             return QStringLiteral("%1 · %2").arg(paper.name, displaySize);
         return paper.name;
     }
@@ -181,7 +175,7 @@ QString paperLabel(const PaperSpec &paper, const QSizeF &sheetSize)
         QRegularExpression::CaseInsensitiveOption);
     if (!sizeCodePrefix.match(formatName).hasMatch())
         return QStringLiteral("%1 (%2)").arg(formatName, displaySize);
-    if (std::abs(paper.physicalWidthMm - paper.physicalHeightMm) < kSizeTolerance)
+    if (std::abs(paper.sheetWidthMm - paper.sheetHeightMm) < kSizeTolerance)
         return QCoreApplication::translate("Printypo", "Square (%1)").arg(displaySize);
     return displaySize;
 }
@@ -271,10 +265,10 @@ PaperType paperTypeFromKey(const QString &key, bool legacyPhoto)
 
 bool isFixedPhotoSize(const PaperSpec &paper)
 {
-    return sameSize(paper.physicalWidthMm, paper.physicalHeightMm, 88.9, 127.0) ||
-           sameSize(paper.physicalWidthMm, paper.physicalHeightMm, 100.0, 150.0) ||
-           sameSize(paper.physicalWidthMm, paper.physicalHeightMm, 101.6, 152.4) ||
-           sameSize(paper.physicalWidthMm, paper.physicalHeightMm, 127.0, 177.8);
+    return sameSize(paper.sheetWidthMm, paper.sheetHeightMm, 88.9, 127.0) ||
+           sameSize(paper.sheetWidthMm, paper.sheetHeightMm, 100.0, 150.0) ||
+           sameSize(paper.sheetWidthMm, paper.sheetHeightMm, 101.6, 152.4) ||
+           sameSize(paper.sheetWidthMm, paper.sheetHeightMm, 127.0, 177.8);
 }
 
 CustomPaperStore::CustomPaperStore(const QString &settingsFile) : m_settingsFile(settingsFile) {}
@@ -305,11 +299,10 @@ Result<QList<PaperSpec>> CustomPaperStore::readAll() const
         settings->setArrayIndex(i);
         PaperSpec paper;
         paper.name = settings->value(QStringLiteral("name")).toString().trimmed();
-        paper.physicalWidthMm = settings->value(QStringLiteral("widthMm")).toDouble();
-        paper.physicalHeightMm = settings->value(QStringLiteral("heightMm")).toDouble();
-        // A missing logical size means "same as the physical size".
-        paper.logicalWidthMm = settings->value(QStringLiteral("logicalWidthMm")).toDouble();
-        paper.logicalHeightMm = settings->value(QStringLiteral("logicalHeightMm")).toDouble();
+        paper.sheetWidthMm = settings->value(QStringLiteral("widthMm")).toDouble();
+        paper.sheetHeightMm = settings->value(QStringLiteral("heightMm")).toDouble();
+        paper.driverPageWidthMm = settings->value(QStringLiteral("logicalWidthMm")).toDouble();
+        paper.driverPageHeightMm = settings->value(QStringLiteral("logicalHeightMm")).toDouble();
         paper.type = paperTypeFromKey(settings->value(QStringLiteral("type")).toString());
         paper.borderlessSupported = settings->value(QStringLiteral("borderless")).toBool();
         paper.hasCheckedOffset = settings->value(QStringLiteral("hasCheckedOffset")).toBool();

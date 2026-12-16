@@ -43,10 +43,10 @@ QJsonObject paperToJson(const PaperSpec &paper)
 {
     QJsonObject object;
     object.insert(QStringLiteral("name"), paper.name);
-    object.insert(QStringLiteral("physicalWidthMm"), paper.physicalWidthMm);
-    object.insert(QStringLiteral("physicalHeightMm"), paper.physicalHeightMm);
-    object.insert(QStringLiteral("logicalWidthMm"), paper.logicalWidthMm);
-    object.insert(QStringLiteral("logicalHeightMm"), paper.logicalHeightMm);
+    object.insert(QStringLiteral("physicalWidthMm"), paper.sheetWidthMm);
+    object.insert(QStringLiteral("physicalHeightMm"), paper.sheetHeightMm);
+    object.insert(QStringLiteral("logicalWidthMm"), paper.driverPageWidthMm);
+    object.insert(QStringLiteral("logicalHeightMm"), paper.driverPageHeightMm);
     object.insert(QStringLiteral("borderlessSupported"), paper.borderlessSupported);
     object.insert(QStringLiteral("hasCheckedOffset"), paper.hasCheckedOffset);
     object.insert(QStringLiteral("offsetXMm"), paper.offsetXMm);
@@ -60,10 +60,10 @@ PaperSpec paperFromJson(const QJsonObject &object)
 {
     PaperSpec paper;
     paper.name = object.value(QStringLiteral("name")).toString();
-    paper.physicalWidthMm = object.value(QStringLiteral("physicalWidthMm")).toDouble(210.0);
-    paper.physicalHeightMm = object.value(QStringLiteral("physicalHeightMm")).toDouble(297.0);
-    paper.logicalWidthMm = object.value(QStringLiteral("logicalWidthMm")).toDouble();
-    paper.logicalHeightMm = object.value(QStringLiteral("logicalHeightMm")).toDouble();
+    paper.sheetWidthMm = object.value(QStringLiteral("physicalWidthMm")).toDouble(210.0);
+    paper.sheetHeightMm = object.value(QStringLiteral("physicalHeightMm")).toDouble(297.0);
+    paper.driverPageWidthMm = object.value(QStringLiteral("logicalWidthMm")).toDouble();
+    paper.driverPageHeightMm = object.value(QStringLiteral("logicalHeightMm")).toDouble();
     paper.borderlessSupported = object.value(QStringLiteral("borderlessSupported")).toBool();
     paper.hasCheckedOffset = object.value(QStringLiteral("hasCheckedOffset")).toBool();
     paper.offsetXMm = object.value(QStringLiteral("offsetXMm")).toDouble();
@@ -695,7 +695,7 @@ Result<ParsedProject> parseDocument(const QJsonObject &root, const QString &proj
         page.borderlessOverride = borderlessOverrideFromKey(
             pageObject.value(QStringLiteral("borderlessOverride")).toString());
         const ParsedLayout layout =
-            layoutFromJson(pageObject.value(QStringLiteral("layout")), pageSizeMm(page));
+            layoutFromJson(pageObject.value(QStringLiteral("layout")), sheetSizeMm(page));
         page.slotList = layout.slotList;
         page.slotStyle = layout.style;
         page.layoutId = layout.layoutId;
@@ -885,8 +885,7 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
             if (!copied)
                 return copied;
         }
-        // A library entry is a convenience, not a photograph on the sheet: a
-        // missing file is skipped so the rest of the bundle still saves.
+        // Skip missing files for unplaced library photos so the bundle can still save.
         for (const PhotoSource &source : page.unusedPhotos) {
             const auto copied = copySource(source.path, source.sha256, false);
             if (!copied)

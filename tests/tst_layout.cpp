@@ -405,8 +405,8 @@ void TestLayout::gridKeepsFourAspectsInsideThePage()
     Page page;
     page.id = QStringLiteral("page");
     page.paper.name = QStringLiteral("A4");
-    page.paper.physicalWidthMm = 210.0;
-    page.paper.physicalHeightMm = 297.0;
+    page.paper.sheetWidthMm = 210.0;
+    page.paper.sheetHeightMm = 297.0;
 
     const QList<QSize> sizes = {QSize(600, 400), QSize(400, 600), QSize(500, 500), QSize(800, 450)};
     QList<Frame> frames;
@@ -421,7 +421,7 @@ void TestLayout::gridKeepsFourAspectsInsideThePage()
 
     const QList<Frame> arranged = LayoutEngine::arrangeGrid(page, frames, pixelSizes);
     QCOMPARE(arranged.size(), 4);
-    const QSizeF pageSize = pageSizeMm(page);
+    const QSizeF pageSize = sheetSizeMm(page);
     QList<QRectF> bounds;
     for (int i = 0; i < arranged.size(); ++i) {
         const Frame &frame = arranged.at(i);
@@ -448,8 +448,8 @@ void TestLayout::appendPhotoDoesNotDisturbManualWork()
     Page page;
     page.id = QStringLiteral("page");
     page.paper.name = QStringLiteral("A4");
-    page.paper.physicalWidthMm = 210.0;
-    page.paper.physicalHeightMm = 297.0;
+    page.paper.sheetWidthMm = 210.0;
+    page.paper.sheetHeightMm = 297.0;
 
     Frame manual = makeFrame(50.0, 40.0, FitMode::Fill);
     manual.id = QStringLiteral("manual");

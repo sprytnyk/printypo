@@ -514,7 +514,7 @@ void TestCollageTemplates::mapsEveryPaperBothWays()
 
     for (const PaperSpec &paper : papers) {
         for (bool landscape : {false, true}) {
-            const QSizeF sheet = PaperGeometry::forPaper(paper, landscape).physicalSizeMm();
+            const QSizeF sheet = PaperGeometry::forPaper(paper, landscape).sheetSizeMm();
             const double margin = collageMarginMm(sheet);
             QVERIFY(margin >= 4.0);
             QVERIFY(margin <= 10.0);
@@ -583,15 +583,15 @@ void TestCollageTemplates::usesPhysicalSheetAndIgnoresImageable()
 
     // 10 × 15 cm is sold as 100 × 150 mm, but the driver wants 4 × 6 inches.
     const PaperSpec photo = paperNamed(QStringLiteral("10 × 15 cm"));
-    QCOMPARE(photo.physicalWidthMm, 100.0);
-    QCOMPARE(photo.physicalHeightMm, 150.0);
-    QCOMPARE(photo.logicalWidthMm, 101.6);
-    QCOMPARE(photo.logicalHeightMm, 152.4);
+    QCOMPARE(photo.sheetWidthMm, 100.0);
+    QCOMPARE(photo.sheetHeightMm, 150.0);
+    QCOMPARE(photo.driverPageWidthMm, 101.6);
+    QCOMPARE(photo.driverPageHeightMm, 152.4);
 
     PaperGeometry geometry = PaperGeometry::forPaper(photo, false);
     QVERIFY(!geometry.imageableKnown);
-    QCOMPARE(geometry.physicalSizeMm(), QSizeF(100.0, 150.0));
-    QCOMPARE(geometry.logicalSizeMm(), QSizeF(101.6, 152.4));
+    QCOMPARE(geometry.sheetSizeMm(), QSizeF(100.0, 150.0));
+    QCOMPARE(geometry.driverPageSizeMm(), QSizeF(101.6, 152.4));
 
     const auto mapped = catalogue.slotsMm(*equalSide, geometry);
     QVERIFY(mapped.ok());
@@ -641,8 +641,8 @@ void TestCollageTemplates::refusesSmallPaper()
     const CollageTemplates &catalogue = CollageTemplates::instance();
     PaperSpec custom;
     custom.name = QStringLiteral("60 × 80");
-    custom.physicalWidthMm = 60.0;
-    custom.physicalHeightMm = 80.0;
+    custom.sheetWidthMm = 60.0;
+    custom.sheetHeightMm = 80.0;
     custom.type = PaperType::Glossy;
     custom.custom = true;
 
@@ -676,8 +676,8 @@ void TestCollageTemplates::refusesSmallPaper()
     // A tenth of a millimetre less is refused.
     PaperSpec exact;
     exact.name = QStringLiteral("80 × 80");
-    exact.physicalWidthMm = 80.0;
-    exact.physicalHeightMm = 80.0;
+    exact.sheetWidthMm = 80.0;
+    exact.sheetHeightMm = 80.0;
     const auto fits = catalogue.slotsMm(*strip, exact, false);
     QVERIFY(fits.ok());
     QVERIFY(near(fits.value().at(0).width(), 15.0));
@@ -685,8 +685,8 @@ void TestCollageTemplates::refusesSmallPaper()
 
     PaperSpec justUnder;
     justUnder.name = QStringLiteral("79,9 × 79,9");
-    justUnder.physicalWidthMm = 79.9;
-    justUnder.physicalHeightMm = 79.9;
+    justUnder.sheetWidthMm = 79.9;
+    justUnder.sheetHeightMm = 79.9;
     const auto refused = catalogue.slotsMm(*strip, justUnder, false);
     QVERIFY(!refused.ok());
     QCOMPARE(refused.error().code, kTooSmall);
@@ -706,8 +706,8 @@ void TestCollageTemplates::refusesDegenerateSheets()
           -std::numeric_limits<double>::infinity()}) {
         PaperSpec widthBad;
         widthBad.name = QStringLiteral("Bad width");
-        widthBad.physicalWidthMm = bad;
-        widthBad.physicalHeightMm = 100.0;
+        widthBad.sheetWidthMm = bad;
+        widthBad.sheetHeightMm = 100.0;
         const auto widthMapped = catalogue.slotsMm(*strip, widthBad, false);
         QVERIFY(!widthMapped.ok());
         QCOMPARE(widthMapped.error().code, kTooSmall);
@@ -715,19 +715,18 @@ void TestCollageTemplates::refusesDegenerateSheets()
 
         PaperSpec heightBad;
         heightBad.name = QStringLiteral("Bad height");
-        heightBad.physicalWidthMm = 100.0;
-        heightBad.physicalHeightMm = bad;
+        heightBad.sheetWidthMm = 100.0;
+        heightBad.sheetHeightMm = bad;
         const auto heightMapped = catalogue.slotsMm(*strip, heightBad, true);
         QVERIFY(!heightMapped.ok());
         QCOMPARE(heightMapped.error().code, kTooSmall);
     }
 
-    // A non-zero physical origin in the driver's logical page changes nothing:
-    // templates live on the physical sheet.
+    // Templates use sheet coordinates even when the sheet is offset on the driver page.
     const PaperSpec a4 = paperNamed(QStringLiteral("A4"));
     QVERIFY(!a4.name.isEmpty());
     PaperGeometry geometry = PaperGeometry::forPaper(a4, false);
-    geometry.physicalOriginInLogicalMm = QPointF(3.0, -2.0);
+    geometry.sheetOriginInDriverPageMm = QPointF(3.0, -2.0);
     geometry.offsetVerified = true;
     const auto plain = catalogue.slotsMm(*strip, a4, false);
     const auto offset = catalogue.slotsMm(*strip, geometry);
@@ -1045,8 +1044,8 @@ void TestCollageTemplates::translationsCoverEveryLocale()
     QVERIFY(strip);
     PaperSpec tiny;
     tiny.name = QStringLiteral("60 × 80");
-    tiny.physicalWidthMm = 60.0;
-    tiny.physicalHeightMm = 80.0;
+    tiny.sheetWidthMm = 60.0;
+    tiny.sheetHeightMm = 80.0;
     QTranslator german;
     QVERIFY(german.load(QStringLiteral(":/l10n/de.qm")));
     QCoreApplication::installTranslator(&german);

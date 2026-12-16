@@ -18,10 +18,10 @@ namespace pp {
 struct PageSizeCapability {
     QString option;
     QString displayName;
-    double widthMm = 0.0; ///< logical driver page
+    double widthMm = 0.0;
     double heightMm = 0.0;
     bool borderless = false;
-    QRectF imageableMm; ///< physical coordinates, top-left origin
+    QRectF imageableMm; ///< Millimetres from the driver page's top-left corner.
     bool imageableKnown = false;
     bool ippMedia = false;
     QStringList borderlessMediaTypes{}; ///< Empty if the device does not distinguish paper types.
@@ -98,7 +98,7 @@ struct PrintTicket {
     QString ppdFingerprint;
     PaperGeometry geometry;
 
-    QString pageSizeOption;
+    QString driverPageSizeOption;
     QString mediaCollection;
     QString mediaTypeOption;
     QString qualityOption;

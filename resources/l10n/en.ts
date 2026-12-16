@@ -95,10 +95,10 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>Create (%n sheet)</source>
+        <source>Create (%n page)</source>
         <translation>
-            <numerusform>Create (%n sheet)</numerusform>
-            <numerusform>Create (%n sheets)</numerusform>
+            <numerusform>Create (%n page)</numerusform>
+            <numerusform>Create (%n pages)</numerusform>
         </translation>
     </message>
 </context>

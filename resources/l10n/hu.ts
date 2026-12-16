@@ -177,10 +177,6 @@
             <translation>Igazítás a laphoz</translation>
         </message>
         <message>
-            <source>Paper sheet</source>
-            <translation>Papírlap</translation>
-        </message>
-        <message>
             <source>Quality</source>
             <translation>Minőség</translation>
         </message>
@@ -1289,20 +1285,12 @@
             <translation>Összegzés</translation>
         </message>
         <message>
-            <source>Previous sheet</source>
-            <translation>Előző lap</translation>
-        </message>
-        <message>
-            <source>Next sheet</source>
-            <translation>Következő lap</translation>
-        </message>
-        <message>
             <source>Warning</source>
             <translation>Figyelmeztetés</translation>
         </message>
         <message>
-            <source>%1/%2 sheet</source>
-            <translation>%1/%2. lap</translation>
+            <source>Page %1 of %2</source>
+            <translation>%1/%2. oldal</translation>
         </message>
         <message>
             <source>The selected photo cannot be read.</source>
@@ -1391,9 +1379,9 @@
             <translation>Rendezés</translation>
         </message>
         <message numerus="yes">
-            <source>Create (%n sheet)</source>
+            <source>Create (%n page)</source>
             <translation>
-                <numerusform>Létrehozás (%n lap)</numerusform>
+                <numerusform>Létrehozás (%n oldal)</numerusform>
             </translation>
         </message>
         <message>

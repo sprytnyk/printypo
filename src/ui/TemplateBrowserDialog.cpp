@@ -362,8 +362,7 @@ int TemplateBrowserDialog::currentChipCount() const
 
 QSizeF TemplateBrowserDialog::pageMm() const
 {
-    return safePageMm(
-        PaperGeometry::forPaper(m_request.paper, m_request.landscape).physicalSizeMm());
+    return safePageMm(PaperGeometry::forPaper(m_request.paper, m_request.landscape).sheetSizeMm());
 }
 
 QSize TemplateBrowserDialog::previewSize() const
@@ -387,8 +386,8 @@ QString TemplateBrowserDialog::signature() const
     // absent: moving a photo does not change any thumbnail, and rebuilding six
     // of them for a nudge is exactly the cost this guards.
     QStringList parts;
-    parts << m_request.paper.name << QString::number(m_request.paper.physicalWidthMm, 'f', 3)
-          << QString::number(m_request.paper.physicalHeightMm, 'f', 3)
+    parts << m_request.paper.name << QString::number(m_request.paper.sheetWidthMm, 'f', 3)
+          << QString::number(m_request.paper.sheetHeightMm, 'f', 3)
           << (m_request.landscape ? QStringLiteral("landscape") : QStringLiteral("portrait"))
           << QString::number(currentChipCount()) << effectiveLayoutId();
     // The cells themselves: an add/remove/re-map while the dialog is open must

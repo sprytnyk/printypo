@@ -112,8 +112,8 @@ PaperSpec paperMm(const QString &name, double width, double height, PaperType ty
 {
     PaperSpec paper;
     paper.name = name;
-    paper.physicalWidthMm = width;
-    paper.physicalHeightMm = height;
+    paper.sheetWidthMm = width;
+    paper.sheetHeightMm = height;
     paper.type = type;
     return paper;
 }
@@ -121,8 +121,8 @@ PaperSpec paperMm(const QString &name, double width, double height, PaperType ty
 PaperSpec tenByFifteen()
 {
     PaperSpec paper = paperMm(QStringLiteral("10 × 15 cm"), 100.0, 150.0, PaperType::Glossy);
-    paper.logicalWidthMm = 101.6;
-    paper.logicalHeightMm = 152.4;
+    paper.driverPageWidthMm = 101.6;
+    paper.driverPageHeightMm = 152.4;
     return paper;
 }
 
@@ -1613,28 +1613,28 @@ void TestSheetUi::batchPreviewNavigatesSheets()
     count->setValue(20);
     QCOMPARE(placeNew->text(), QStringLiteral("On new pages"));
 
-    // Four sheets, and the action names the count on the button.
     QVERIFY(label->isVisible() || !label->isHidden());
-    QCOMPARE(label->text(), QStringLiteral("1/4 sheet"));
+    QCOMPARE(label->text(), QStringLiteral("Page 1 of 4"));
     QVERIFY(dialog.captionTextForTest().startsWith(QStringLiteral("On the current page")));
-    QVERIFY2(create->text().contains(QStringLiteral("4")), qPrintable(create->text()));
+    QCOMPARE(create->text(), QStringLiteral("Create (4 pages)"));
+    QCOMPARE(prev->accessibleName(), QStringLiteral("Previous page"));
+    QCOMPARE(next->accessibleName(), QStringLiteral("Next page"));
     QVERIFY(dialog.lastSheetNoteVisibleForTest());
 
     next->click();
-    QCOMPARE(label->text(), QStringLiteral("2/4 sheet"));
+    QCOMPARE(label->text(), QStringLiteral("Page 2 of 4"));
     next->click();
     next->click();
-    QCOMPARE(label->text(), QStringLiteral("4/4 sheet"));
+    QCOMPARE(label->text(), QStringLiteral("Page 4 of 4"));
     const QString caption = dialog.captionTextForTest();
     QVERIFY(caption.startsWith(QStringLiteral("New page · 2 photos")));
     QVERIFY(caption.contains(QStringLiteral("%1 mm above and %2 mm below")
                                  .arg(mmTextExpected(4.5), mmTextExpected(100.5))));
-    // The last sheet holds the remainder, two copies.
     QVERIFY2(preview->description().endsWith(QStringLiteral("2")),
              qPrintable(preview->description()));
     QVERIFY(!next->isEnabled());
     prev->click();
-    QCOMPARE(label->text(), QStringLiteral("3/4 sheet"));
+    QCOMPARE(label->text(), QStringLiteral("Page 3 of 4"));
 
     placeNew->setChecked(true);
     fill->setChecked(true);
@@ -2162,8 +2162,7 @@ void TestSheetUi::borderlessOverridePinsExactCopySize()
     PageSizeCapability bordered;
     bordered.option = QStringLiteral("4x6");
     bordered.displayName = QStringLiteral("4x6");
-    // The driver's 4x6 page is the logical sheet, 1.6 mm larger than the
-    // declared physical paper; that is exactly why the declared size wins.
+    // The 4 × 6 in driver page is 1.6 mm wider than the 10 × 15 cm sheet.
     bordered.widthMm = 101.6;
     bordered.heightMm = 152.4;
     bordered.borderless = false;
@@ -2205,8 +2204,8 @@ void TestSheetUi::borderlessOverridePinsExactCopySize()
     QVERIFY2(bleedTicket.ok(), qPrintable(why(bleedTicket)));
     QVERIFY(bleedTicket.value().geometry.borderless);
     const BorderlessPlacement bleedPlacement = borderlessPlacement(
-        bleedTicket.value().geometry.physicalSizeMm(), bleedTicket.value().geometry.logicalSizeMm(),
-        bleedTicket.value().geometry.physicalOriginInLogicalMm);
+        bleedTicket.value().geometry.sheetSizeMm(), bleedTicket.value().geometry.driverPageSizeMm(),
+        bleedTicket.value().geometry.sheetOriginInDriverPageMm);
     QVERIFY(bleedPlacement.scale > 1.01);
     QVERIFY(std::abs(35.0 * bleedPlacement.scale - 35.6) < 0.1);
 }
@@ -2350,7 +2349,7 @@ void TestSheetUi::captureSheetToolDialogs()
 
     QVERIFY(batch.grab().save(evidenceDir() + QStringLiteral("/sheet-batch-dialog.png")));
 
-    // Adding and switching sheets should leave the preview in place.
+    // Navigation keeps the preview in place.
     auto *fill = batch.findChild<QCheckBox *>(QStringLiteral("batchFill"));
     auto *count = batch.findChild<QSpinBox *>(QStringLiteral("batchCount"));
     auto *next = batch.findChild<QPushButton *>(QStringLiteral("sheetNextPage"));
@@ -2359,15 +2358,14 @@ void TestSheetUi::captureSheetToolDialogs()
     fill->setChecked(false);
     count->setValue(31);
     QCoreApplication::processEvents();
-    QCOMPARE(pageLabel->text(), QStringLiteral("1/2 sheet"));
+    QCOMPARE(pageLabel->text(), QStringLiteral("Page 1 of 2"));
     QVERIFY(next->isVisible());
     QCOMPARE(preview->geometry(), previewGeometry);
 
     count->setValue(100);
     while (next->isEnabled())
         next->click();
-    QVERIFY2(pageLabel->text().endsWith(QStringLiteral("4/4 sheet")),
-             qPrintable(pageLabel->text()));
+    QCOMPARE(pageLabel->text(), QStringLiteral("Page 4 of 4"));
     QTest::qWait(150);
     QCOMPARE(batch.size(), compactSize);
     QCOMPARE(preview->geometry(), previewGeometry);

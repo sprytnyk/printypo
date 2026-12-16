@@ -13,13 +13,9 @@
 
 namespace pp {
 
-/// Layout arithmetic for a portrait sheet: many equal copies of one photograph,
-/// and tidying the frames already on a page. Everything is in page millimetres,
-/// origin at the top-left corner of the physical sheet, X to the right, Y
-/// downwards, exactly like Frame. The physical sheet is the reference, never the
-/// driver's logical page: on 10 × 15 cm the logical page is 101.6 × 152.4 mm
-/// while the paper is 100 × 150 mm, and a grid built on the logical size drifts
-/// against the paper and the cutter.
+/// Measures in millimetres from the sheet's top-left corner, with X to the right
+/// and Y down. Using the sheet size keeps cut lines aligned to the paper when
+/// the driver page is larger, as with 10 × 15 cm paper in 4 × 6 in mode.
 namespace SheetLayout {
 
 /// Every inkjet clips some border and the model carries no reliable imageable
@@ -45,8 +41,6 @@ constexpr double kMaxCopyMm = 500.0;
 constexpr double kMaxGutterMm = 50.0;
 constexpr double kMaxMarginMm = 50.0;
 
-/// One action's limits. The page cap keeps a mistyped count from producing a
-/// twenty-sheet document nobody can undo their way out of quickly.
 constexpr int kMaxCopies = 100;
 constexpr int kMaxCopiesPerPage = 100;
 constexpr int kMaxPagesPerAction = 20;
@@ -180,11 +174,10 @@ Result<BatchGrid> batchGrid(const Page &page, const BatchSpec &spec);
 /// source and its sha, the image rotation, the crop, zoom, tone and effect, and
 /// is forced to angle 0, fit Fill and autoPlaced false. The last two are what
 /// make a 35 × 45 cell fill edge to edge and stop a photograph added later from
-/// reflowing the sheet. Copies don't inherit the source's legacy label.
+/// reflowing the page. Copies don't inherit the source's legacy label.
 Result<QList<Frame>> batchFrames(const Frame &source, const BatchGrid &grid);
 
-/// The copies split by sheet, in page order, with the same frames batchFrames()
-/// produces. The dialog uses this instead of slicing the flat list itself.
+/// The same frames as batchFrames(), grouped in page order.
 Result<QList<QList<Frame>>> batchPageFrames(const Frame &source, const BatchGrid &grid);
 
 /// Use the target's paper, orientation, and borderless setting for the new pages.

@@ -177,10 +177,6 @@
         <translation>Умістити на сторінці</translation>
     </message>
     <message>
-        <source>Paper sheet</source>
-        <translation>Аркуш паперу</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Якість</translation>
     </message>
@@ -1305,20 +1301,12 @@
         <translation>Підсумок</translation>
     </message>
     <message>
-        <source>Previous sheet</source>
-        <translation>Попередній аркуш</translation>
-    </message>
-    <message>
-        <source>Next sheet</source>
-        <translation>Наступний аркуш</translation>
-    </message>
-    <message>
         <source>Warning</source>
         <translation>Попередження</translation>
     </message>
     <message>
-        <source>%1/%2 sheet</source>
-        <translation>Аркуш %1 з %2</translation>
+        <source>Page %1 of %2</source>
+        <translation>Сторінка %1 з %2</translation>
     </message>
     <message>
         <source>The selected photo cannot be read.</source>
@@ -1417,11 +1405,11 @@
         <translation>Упорядкувати</translation>
     </message>
     <message numerus="yes">
-        <source>Create (%n sheet)</source>
+        <source>Create (%n page)</source>
         <translation>
-            <numerusform>Створити (%n аркуш)</numerusform>
-            <numerusform>Створити (%n аркуші)</numerusform>
-            <numerusform>Створити (%n аркушів)</numerusform>
+            <numerusform>Створити (%n сторінку)</numerusform>
+            <numerusform>Створити (%n сторінки)</numerusform>
+            <numerusform>Створити (%n сторінок)</numerusform>
         </translation>
     </message>
     <message>

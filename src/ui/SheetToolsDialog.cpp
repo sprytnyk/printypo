@@ -166,10 +166,10 @@ void SheetPreview::paintEvent(QPaintEvent *)
     if (area.width() <= 0.0 || area.height() <= 0.0)
         return;
     const double scale = std::min(area.width() / m_sheet.width, area.height() / m_sheet.height);
-    const QSizeF pageSize(m_sheet.width * scale, m_sheet.height * scale);
-    const QRectF page(area.center().x() - pageSize.width() / 2.0,
-                      area.center().y() - pageSize.height() / 2.0, pageSize.width(),
-                      pageSize.height());
+    const QSizeF sheetSize(m_sheet.width * scale, m_sheet.height * scale);
+    const QRectF page(area.center().x() - sheetSize.width() / 2.0,
+                      area.center().y() - sheetSize.height() / 2.0, sheetSize.width(),
+                      sheetSize.height());
 
     painter.setRenderHint(QPainter::Antialiasing, true);
     painter.fillRect(page.translated(2.0, 3.0), QColor(0, 0, 0, 28));
@@ -804,7 +804,7 @@ QWidget *SheetToolsDialog::buildFeedback(QHBoxLayout *previewHeading)
 
     m_prevPage = new QPushButton(QStringLiteral("‹"), this);
     m_prevPage->setObjectName(QStringLiteral("sheetPrevPage"));
-    m_prevPage->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Previous sheet")));
+    m_prevPage->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Previous page")));
     m_prevPage->setFixedWidth(30);
     previewHeading->addWidget(m_prevPage);
     m_pageLabel = new QLabel(this);
@@ -812,7 +812,7 @@ QWidget *SheetToolsDialog::buildFeedback(QHBoxLayout *previewHeading)
     previewHeading->addWidget(m_pageLabel);
     m_nextPage = new QPushButton(QStringLiteral("›"), this);
     m_nextPage->setObjectName(QStringLiteral("sheetNextPage"));
-    m_nextPage->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Next sheet")));
+    m_nextPage->setAccessibleName(uiText(QT_TRANSLATE_NOOP("Printypo", "Next page")));
     m_nextPage->setFixedWidth(30);
     previewHeading->addWidget(m_nextPage);
     if (m_mode == Mode::Batch) {
@@ -883,7 +883,7 @@ void SheetToolsDialog::updatePageNavigation()
     if (!multiple)
         return;
     m_previewPage = std::clamp(m_previewPage, 0, m_batchGrid->pageCount() - 1);
-    m_pageLabel->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "%1/%2 sheet"))
+    m_pageLabel->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "Page %1 of %2"))
                              .arg(m_previewPage + 1)
                              .arg(m_batchGrid->pageCount()));
     m_prevPage->setEnabled(m_previewPage > 0);
@@ -1281,8 +1281,7 @@ void SheetToolsDialog::updateActionLabels()
     m_batchNew->setText(pages > 1 ? uiText(QT_TRANSLATE_NOOP("Printypo", "On new pages"))
                                   : uiText(QT_TRANSLATE_NOOP("Printypo", "On a new page")));
     if (pages > 1) {
-        m_createButton->setText(
-            uiText(QT_TRANSLATE_N_NOOP("Printypo", "Create (%n sheet)"), pages));
+        m_createButton->setText(uiText(QT_TRANSLATE_N_NOOP("Printypo", "Create (%n page)"), pages));
     } else {
         m_createButton->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "Create")));
     }

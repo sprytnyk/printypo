@@ -177,10 +177,6 @@
         <translation>适合页面</translation>
     </message>
     <message>
-        <source>Paper sheet</source>
-        <translation>纸张页面</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>质量</translation>
     </message>
@@ -1289,20 +1285,12 @@
         <translation>摘要</translation>
     </message>
     <message>
-        <source>Previous sheet</source>
-        <translation>上一张</translation>
-    </message>
-    <message>
-        <source>Next sheet</source>
-        <translation>下一张</translation>
-    </message>
-    <message>
         <source>Warning</source>
         <translation>警告</translation>
     </message>
     <message>
-        <source>%1/%2 sheet</source>
-        <translation>第 %1/%2 张</translation>
+        <source>Page %1 of %2</source>
+        <translation>第 %1 页，共 %2 页</translation>
     </message>
     <message>
         <source>The selected photo cannot be read.</source>
@@ -1391,9 +1379,9 @@
         <translation>排列</translation>
     </message>
     <message numerus="yes">
-        <source>Create (%n sheet)</source>
+        <source>Create (%n page)</source>
         <translation>
-            <numerusform>创建（%n 张）</numerusform>
+            <numerusform>创建（%n 页）</numerusform>
         </translation>
     </message>
     <message>

@@ -94,8 +94,8 @@ void TestMultipagePdf::allPagesKeepTheirOrder()
     Page pageOne;
     pageOne.id = QStringLiteral("page-1");
     pageOne.paper.name = QStringLiteral("A4");
-    pageOne.paper.physicalWidthMm = 210.0;
-    pageOne.paper.physicalHeightMm = 297.0;
+    pageOne.paper.sheetWidthMm = 210.0;
+    pageOne.paper.sheetHeightMm = 297.0;
     Frame red;
     red.id = QStringLiteral("red");
     red.sourcePath = m_redPath;
@@ -160,8 +160,8 @@ void TestMultipagePdf::currentPageSubsetExportsOnePage()
     Page pageOne;
     pageOne.id = QStringLiteral("page-1");
     pageOne.paper.name = QStringLiteral("A4");
-    pageOne.paper.physicalWidthMm = 210.0;
-    pageOne.paper.physicalHeightMm = 297.0;
+    pageOne.paper.sheetWidthMm = 210.0;
+    pageOne.paper.sheetHeightMm = 297.0;
     Frame red;
     red.id = QStringLiteral("red");
     red.sourcePath = m_redPath;
@@ -201,8 +201,8 @@ void TestMultipagePdf::pageOperationsAreUndoable()
     Page page;
     page.id = QStringLiteral("page-1");
     page.paper.name = QStringLiteral("A4");
-    page.paper.physicalWidthMm = 210.0;
-    page.paper.physicalHeightMm = 297.0;
+    page.paper.sheetWidthMm = 210.0;
+    page.paper.sheetHeightMm = 297.0;
     document.pages.append(page);
     controller.setDocument(document);
 

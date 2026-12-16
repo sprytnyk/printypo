@@ -93,8 +93,8 @@ PaperSpec a4()
 {
     PaperSpec paper;
     paper.name = QStringLiteral("A4");
-    paper.physicalWidthMm = 210.0;
-    paper.physicalHeightMm = 297.0;
+    paper.sheetWidthMm = 210.0;
+    paper.sheetHeightMm = 297.0;
     return paper;
 }
 
@@ -106,7 +106,7 @@ PrintTicket ticketFor(const PaperSpec &paper, int resolutionDpi = 150)
     ticket.driverIdentity = QStringLiteral("brother-native");
     ticket.ppdFingerprint = QStringLiteral("fingerprint");
     ticket.geometry = PaperGeometry::forPaper(paper, false);
-    ticket.pageSizeOption = QStringLiteral("A4");
+    ticket.driverPageSizeOption = QStringLiteral("A4");
     ticket.mediaTypeOption = QStringLiteral("Glossy");
     ticket.qualityOption = QStringLiteral("Fine");
     // Most cases exercise job handling and only need a small spool raster.
@@ -231,7 +231,7 @@ void TestJobController::resolvedTicketReachesTheBackend()
     ticket.qualityOption = QStringLiteral("High");
     ticket.colorOption = QStringLiteral("RGB");
     ticket.mediaTypeOption = QStringLiteral("PhotographicGlossy");
-    ticket.pageSizeOption = QStringLiteral("4x6");
+    ticket.driverPageSizeOption = QStringLiteral("4x6");
     ticket.scaleToFit = true;
     ticket.copies = 2;
 
@@ -244,7 +244,7 @@ void TestJobController::resolvedTicketReachesTheBackend()
     QCOMPARE(backend.lastTicket.qualityOption, QStringLiteral("High"));
     QCOMPARE(backend.lastTicket.colorOption, QStringLiteral("RGB"));
     QCOMPARE(backend.lastTicket.mediaTypeOption, QStringLiteral("PhotographicGlossy"));
-    QCOMPARE(backend.lastTicket.pageSizeOption, QStringLiteral("4x6"));
+    QCOMPARE(backend.lastTicket.driverPageSizeOption, QStringLiteral("4x6"));
     QVERIFY(backend.lastTicket.scaleToFit);
     QCOMPARE(backend.lastTicket.copies, 2);
     QVERIFY(!backend.lastArtifact.path.isEmpty());
@@ -757,7 +757,7 @@ void TestJobController::driverQualityKeepsTheIppQuality()
         RealCupsBackend backend(&call);
         auto ticket = ticketFor(a4());
         ticket.driverIdentity = QStringLiteral("unknown");
-        ticket.pageSizeOption = paper;
+        ticket.driverPageSizeOption = paper;
         ticket.qualityOption = QStringLiteral("Draft");
         ticket.ippPrintQuality = 3;
         backend.submit(ticket.queueName, {}, ticket);
@@ -809,9 +809,6 @@ void TestJobController::mediaCheckRequiresOneMatchingSizeAndMarginCombination()
 
 void TestJobController::borderlessPlacementCoversThePage()
 {
-    // The common borderless case: a 10 × 15 cm sheet inside a slightly larger
-    // logical page. The physical origin (0,0) already covers, so it stays and
-    // the enlargement is exactly the logical/physical ratio.
     const BorderlessPlacement plain =
         borderlessPlacement(QSizeF(100.0, 150.0), QSizeF(101.6, 152.4), QPointF(0.0, 0.0));
     QVERIFY(std::abs(plain.scale - 1.016) < 1e-9);
@@ -891,10 +888,10 @@ void TestJobController::borderlessTicketProducesFullBleedPdf()
 {
     PaperSpec photo;
     photo.name = QStringLiteral("10 × 15 cm");
-    photo.physicalWidthMm = 100.0;
-    photo.physicalHeightMm = 150.0;
-    photo.logicalWidthMm = 101.6;
-    photo.logicalHeightMm = 152.4;
+    photo.sheetWidthMm = 100.0;
+    photo.sheetHeightMm = 150.0;
+    photo.driverPageWidthMm = 101.6;
+    photo.driverPageHeightMm = 152.4;
 
     DocumentSnapshot document = documentWith(m_source);
     document.pages[0].paper = photo;
@@ -909,7 +906,7 @@ void TestJobController::borderlessTicketProducesFullBleedPdf()
     PrintTicket ticket = ticketFor(photo, 0);
     ticket.geometry = PaperGeometry::forPaper(photo, false);
     ticket.geometry.borderless = true;
-    ticket.pageSizeOption = QStringLiteral("BrPostC4x6_B");
+    ticket.driverPageSizeOption = QStringLiteral("BrPostC4x6_B");
     ticket.mediaTypeOption = QStringLiteral("Glossy");
 
     FakeCupsBackend backend;

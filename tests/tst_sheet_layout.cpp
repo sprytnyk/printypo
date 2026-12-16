@@ -43,8 +43,8 @@ PaperSpec paperOfSize(double width, double height, const QString &name = QString
 {
     PaperSpec paper;
     paper.name = name;
-    paper.physicalWidthMm = width;
-    paper.physicalHeightMm = height;
+    paper.sheetWidthMm = width;
+    paper.sheetHeightMm = height;
     return paper;
 }
 
@@ -793,14 +793,14 @@ void TestSheetLayout::batchCropWarningUsesVisibleFraction()
 
 void TestSheetLayout::batchUsesPhysicalSheet()
 {
-    // The driver's logical page is larger than the paper; a grid built on it
+    // The driver page is larger than the sheet. A grid built on the driver page
     // would drift against the cutter.
     PaperSpec paper;
     paper.name = QStringLiteral("10 × 15 cm");
-    paper.physicalWidthMm = 100.0;
-    paper.physicalHeightMm = 150.0;
-    paper.logicalWidthMm = 101.6;
-    paper.logicalHeightMm = 152.4;
+    paper.sheetWidthMm = 100.0;
+    paper.sheetHeightMm = 150.0;
+    paper.driverPageWidthMm = 101.6;
+    paper.driverPageHeightMm = 152.4;
 
     BatchSpec spec;
     spec.fillPage = true;

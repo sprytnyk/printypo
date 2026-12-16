@@ -136,10 +136,10 @@ ColorRecipe colorRecipeForFrame(const Frame &frame, ColorRecipe recipe)
     return sanitiseRecipe(recipe);
 }
 
-QSizeF pageSizeMm(const Page &page)
+QSizeF sheetSizeMm(const Page &page)
 {
-    return page.landscape ? QSizeF(page.paper.physicalHeightMm, page.paper.physicalWidthMm)
-                          : QSizeF(page.paper.physicalWidthMm, page.paper.physicalHeightMm);
+    return page.landscape ? QSizeF(page.paper.sheetHeightMm, page.paper.sheetWidthMm)
+                          : QSizeF(page.paper.sheetWidthMm, page.paper.sheetHeightMm);
 }
 
 QString cutGuidesKey(CutGuides value)

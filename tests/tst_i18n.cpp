@@ -857,9 +857,9 @@ void TestI18n::everyCatalogueTranslatesTheSheetToolMessages()
                             "photo\" or \"Equalise gaps\"."),
              QStringLiteral("The copies print at exactly the chosen size, with no enlargement."),
              QStringLiteral("At most %1 copies go on one sheet."),
-             QStringLiteral("%1/%2 sheet"),
-             QStringLiteral("Previous sheet"),
-             QStringLiteral("Next sheet"),
+             QStringLiteral("Page %1 of %2"),
+             QStringLiteral("Previous page"),
+             QStringLiteral("Next page"),
              QStringLiteral("Warning"),
              QStringLiteral("Borderless printing"),
              QStringLiteral("Off"),
@@ -888,8 +888,6 @@ void TestI18n::everyCataloguePluralisesTheSheetToolCounts()
     InstalledCatalogue catalogue(code);
     QVERIFY2(catalogue.loaded(), qPrintable(code));
 
-    // The sheet tools count copies, sheets, photos and cells. All of them are
-    // %n messages with numerus entries in every catalogue.
     for (const QString &source : {
              QStringLiteral("%n copy fits on one sheet."),
              QStringLiteral("Goes on %n sheet."),
@@ -898,7 +896,7 @@ void TestI18n::everyCataloguePluralisesTheSheetToolCounts()
              QStringLiteral("%n photo, %1 mm gap. The margin is %2 mm."),
              QStringLiteral("There is %n photo on the page. The copies will take its place. One "
                             "step, undoable."),
-             QStringLiteral("Create (%n sheet)"),
+             QStringLiteral("Create (%n page)"),
          }) {
         for (const int count : {1, 2, 5}) {
             const QString text = translatedWithCount("Printypo", source, count);

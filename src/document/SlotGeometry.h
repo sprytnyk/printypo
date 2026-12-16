@@ -15,10 +15,9 @@ namespace pp {
 /// layout engine, the loader, the controller and the renderer all call it, so a
 /// mapping change cannot drift between the picker's preview and a printed page.
 ///
-/// Conventions: page millimetres, origin at the top-left of the physical sheet,
-/// X to the right, Y down, exactly like Frame. The unit rectangle is 0..1 of the
-/// content box, the same convention CollageSlot uses. The physical sheet is the
-/// reference, never the driver's logical page.
+/// Layout and cutting use millimetres from the sheet's top-left corner, with X
+/// to the right and Y down. A slot's unit rectangle spans 0 to 1 within the
+/// content box, as in CollageSlot.
 namespace SlotGeometry {
 
 constexpr double kAutoMarginFraction = 0.05;

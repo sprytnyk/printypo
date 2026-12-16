@@ -482,7 +482,7 @@ Result<QList<QRectF>> CollageTemplates::slotsMm(const CollageTemplate &t,
     // The model carries no imageable rectangle a template may rely on, so the
     // physical sheet is the reference. Borderless printing applies its own
     // scale and offset later, and the margin keeps the content out of the bleed.
-    const QSizeF sheet = geometry.physicalSizeMm();
+    const QSizeF sheet = geometry.sheetSizeMm();
     const QString reference = paperReference(geometry.paper, sheet);
     if (!std::isfinite(sheet.width()) || !std::isfinite(sheet.height()) || sheet.width() <= 0.0 ||
         sheet.height() <= 0.0) {

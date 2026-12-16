@@ -91,8 +91,8 @@ try {
         pp::Page page;
         page.id = pp::makeId(QStringLiteral("page"));
         page.paper.name = QStringLiteral("A4");
-        page.paper.physicalWidthMm = 210.0;
-        page.paper.physicalHeightMm = 297.0;
+        page.paper.sheetWidthMm = 210.0;
+        page.paper.sheetHeightMm = 297.0;
         pp::Frame frame;
         frame.id = pp::makeId(QStringLiteral("frame"));
         frame.sourcePath = source.value().path;

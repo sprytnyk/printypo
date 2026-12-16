@@ -320,8 +320,8 @@ void TestToneEngine::pdfUsesTheSameToneRecipe()
     Page page;
     page.id = QStringLiteral("page");
     page.paper.name = QStringLiteral("A4");
-    page.paper.physicalWidthMm = 210.0;
-    page.paper.physicalHeightMm = 297.0;
+    page.paper.sheetWidthMm = 210.0;
+    page.paper.sheetHeightMm = 297.0;
     page.frames.append(frame);
     DocumentSnapshot document;
     document.pages.append(page);
@@ -391,8 +391,8 @@ void TestToneEngine::brightnessReachesThePdf()
     Page page;
     page.id = QStringLiteral("page");
     page.paper.name = QStringLiteral("A4");
-    page.paper.physicalWidthMm = 210.0;
-    page.paper.physicalHeightMm = 297.0;
+    page.paper.sheetWidthMm = 210.0;
+    page.paper.sheetHeightMm = 297.0;
     page.frames.append(frame);
     DocumentSnapshot document;
     document.pages.append(page);

@@ -177,10 +177,6 @@
         <translation>ページに合わせる</translation>
     </message>
     <message>
-        <source>Paper sheet</source>
-        <translation>用紙シート</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>品質</translation>
     </message>
@@ -1289,20 +1285,12 @@
         <translation>概要</translation>
     </message>
     <message>
-        <source>Previous sheet</source>
-        <translation>前の用紙</translation>
-    </message>
-    <message>
-        <source>Next sheet</source>
-        <translation>次の用紙</translation>
-    </message>
-    <message>
         <source>Warning</source>
         <translation>警告</translation>
     </message>
     <message>
-        <source>%1/%2 sheet</source>
-        <translation>%1/%2 枚目</translation>
+        <source>Page %1 of %2</source>
+        <translation>%1 / %2 ページ</translation>
     </message>
     <message>
         <source>The selected photo cannot be read.</source>
@@ -1391,9 +1379,9 @@
         <translation>整列</translation>
     </message>
     <message numerus="yes">
-        <source>Create (%n sheet)</source>
+        <source>Create (%n page)</source>
         <translation>
-            <numerusform>作成 (%n 枚)</numerusform>
+            <numerusform>作成 (%n ページ)</numerusform>
         </translation>
     </message>
     <message>

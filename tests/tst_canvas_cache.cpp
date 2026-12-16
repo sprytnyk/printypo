@@ -31,8 +31,8 @@ DocumentSnapshot pageWithFrames(int count)
     Page page;
     page.id = QStringLiteral("page-a");
     page.paper.name = QStringLiteral("A4");
-    page.paper.physicalWidthMm = 210.0;
-    page.paper.physicalHeightMm = 297.0;
+    page.paper.sheetWidthMm = 210.0;
+    page.paper.sheetHeightMm = 297.0;
     for (int i = 0; i < count; ++i) {
         Frame frame;
         frame.id = QStringLiteral("frame-%1").arg(i);
@@ -860,8 +860,8 @@ void TestCanvasCache::inFlightBuildIsSupersededByAPaperChange()
     const DocumentSnapshot a4 = centredFrame(); // 210 x 297 mm
     DocumentSnapshot photo = centredFrame();
     photo.pages[0].paper.name = QStringLiteral("10 x 15 cm");
-    photo.pages[0].paper.physicalWidthMm = 100.0;
-    photo.pages[0].paper.physicalHeightMm = 150.0;
+    photo.pages[0].paper.sheetWidthMm = 100.0;
+    photo.pages[0].paper.sheetHeightMm = 150.0;
 
     PageView view;
     view.resize(900, 700);

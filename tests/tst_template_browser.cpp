@@ -84,8 +84,8 @@ PaperSpec tinyPaper()
 {
     PaperSpec paper;
     paper.name = QStringLiteral("Kicsi");
-    paper.physicalWidthMm = 60.0;
-    paper.physicalHeightMm = 80.0;
+    paper.sheetWidthMm = 60.0;
+    paper.sheetHeightMm = 80.0;
     paper.custom = true;
     paper.type = PaperType::Glossy;
     return paper;
@@ -291,8 +291,8 @@ void TestTemplateBrowser::everyCountShowsItsLayoutsAtThePageAspect()
     dialog.show();
     QTest::qWait(20);
 
-    const double width = landscape ? spec.physicalHeightMm : spec.physicalWidthMm;
-    const double height = landscape ? spec.physicalWidthMm : spec.physicalHeightMm;
+    const double width = landscape ? spec.sheetHeightMm : spec.sheetWidthMm;
+    const double height = landscape ? spec.sheetWidthMm : spec.sheetHeightMm;
     const double pageAspect = height / width;
     for (int count = 2; count <= 6; ++count) {
         dialog.selectCount(count);
@@ -543,7 +543,7 @@ void TestTemplateBrowser::staleLayoutIdIsNotClaimed()
 void TestTemplateBrowser::tinyPaperDisablesWithTheMessage()
 {
     PaperSpec paper = tinyPaper();
-    paper.physicalHeightMm = 60.0;
+    paper.sheetHeightMm = 60.0;
 
     // On 60 × 60 mm two photos still map but a row of three does not.
     TemplateBrowserDialog twoOnTiny(requestWith(paper, framesFor(2)));

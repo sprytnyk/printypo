@@ -56,10 +56,10 @@ PrintSelection photoSelection()
 {
     PrintSelection selection;
     selection.paper.name = QStringLiteral("10 × 15 cm");
-    selection.paper.physicalWidthMm = 100.0;
-    selection.paper.physicalHeightMm = 150.0;
-    selection.paper.logicalWidthMm = 101.6;
-    selection.paper.logicalHeightMm = 152.4;
+    selection.paper.sheetWidthMm = 100.0;
+    selection.paper.sheetHeightMm = 150.0;
+    selection.paper.driverPageWidthMm = 101.6;
+    selection.paper.driverPageHeightMm = 152.4;
     selection.paper.type = PaperType::Glossy;
     selection.fineQuality = true;
     selection.color = true;
@@ -70,8 +70,8 @@ PrintSelection a4Selection()
 {
     PrintSelection selection;
     selection.paper.name = QStringLiteral("A4");
-    selection.paper.physicalWidthMm = 210.0;
-    selection.paper.physicalHeightMm = 297.0;
+    selection.paper.sheetWidthMm = 210.0;
+    selection.paper.sheetHeightMm = 297.0;
     return selection;
 }
 
@@ -79,8 +79,8 @@ PrintSelection customSelection(double widthMm, double heightMm)
 {
     PrintSelection selection;
     selection.paper.name = QStringLiteral("Egyedi");
-    selection.paper.physicalWidthMm = widthMm;
-    selection.paper.physicalHeightMm = heightMm;
+    selection.paper.sheetWidthMm = widthMm;
+    selection.paper.sheetHeightMm = heightMm;
     selection.paper.type = PaperType::Glossy;
     selection.paper.custom = true;
     return selection;
@@ -238,14 +238,14 @@ void TestPrinterOptions::adapterMapsNativePhotoPaper()
     if (!ticket)
         QFAIL(qPrintable(ticket.error().message));
     const PrintTicket &value = ticket.value();
-    QCOMPARE(value.pageSizeOption, QStringLiteral("BrPostC4x6_S"));
+    QCOMPARE(value.driverPageSizeOption, QStringLiteral("BrPostC4x6_S"));
     QCOMPARE(value.mediaTypeOption, QStringLiteral("Glossy"));
     QCOMPARE(value.qualityOption, QStringLiteral("Fine"));
     QCOMPARE(value.colorOption, QStringLiteral("FullColor"));
     QCOMPARE(value.duplexOption, QStringLiteral("None"));
     QCOMPARE(value.geometry.landscape, false);
-    QVERIFY(std::abs(value.geometry.logicalSizeMm().width() - 101.6) < 0.05);
-    QVERIFY(std::abs(value.geometry.logicalSizeMm().height() - 152.4) < 0.05);
+    QVERIFY(std::abs(value.geometry.driverPageSizeMm().width() - 101.6) < 0.05);
+    QVERIFY(std::abs(value.geometry.driverPageSizeMm().height() - 152.4) < 0.05);
     QVERIFY(value.geometry.imageableKnown);
     QVERIFY(!value.geometry.offsetVerified);
 }
@@ -256,7 +256,7 @@ void TestPrinterOptions::adapterMapsIppPhotoPaper()
     if (!ticket)
         QFAIL(qPrintable(ticket.error().message));
     const PrintTicket &value = ticket.value();
-    QCOMPARE(value.pageSizeOption, QStringLiteral("4x6"));
+    QCOMPARE(value.driverPageSizeOption, QStringLiteral("4x6"));
     QCOMPARE(value.mediaTypeOption, QStringLiteral("PhotographicGlossy"));
     QCOMPARE(value.qualityOption, QStringLiteral("High"));
     QCOMPARE(value.colorOption, QStringLiteral("RGB"));
@@ -279,11 +279,11 @@ void TestPrinterOptions::unknownDriverGetsNoBrotherOptions()
     const auto ticket = PrinterAdapter::resolve(capabilities, photoSelection());
     if (!ticket)
         QFAIL(qPrintable(ticket.error().message));
-    QCOMPARE(ticket.value().pageSizeOption, QStringLiteral("4x6"));
+    QCOMPARE(ticket.value().driverPageSizeOption, QStringLiteral("4x6"));
     QVERIFY(ticket.value().mediaTypeOption.isEmpty());
     QVERIFY(ticket.value().qualityOption.isEmpty());
     QVERIFY(ticket.value().colorOption.isEmpty());
-    QVERIFY(!ticket.value().pageSizeOption.contains(QStringLiteral("Br")));
+    QVERIFY(!ticket.value().driverPageSizeOption.contains(QStringLiteral("Br")));
 }
 
 void TestPrinterOptions::unsupportedBorderlessIsRejected()
@@ -332,7 +332,7 @@ void TestPrinterOptions::advertisedA4BorderlessIsUsable()
     selection.borderless = true;
     const auto ticket = PrinterAdapter::resolve(capabilities, selection);
     QVERIFY2(ticket.ok(), ticket ? "" : qPrintable(ticket.error().message));
-    QCOMPARE(ticket.value().pageSizeOption, borderless.option);
+    QCOMPARE(ticket.value().driverPageSizeOption, borderless.option);
     QVERIFY(ticket.value().geometry.borderless);
 }
 
@@ -438,7 +438,7 @@ void TestPrinterOptions::driverlessOptionsPreservePaperAndMargins()
     selection.fineQuality = false;
     ticket = PrinterAdapter::resolve(capabilities, selection);
     QVERIFY2(ticket.ok(), ticket ? "" : qPrintable(ticket.error().message));
-    QCOMPARE(ticket.value().geometry.logicalSizeMm(), QSizeF(210, 297));
+    QCOMPARE(ticket.value().geometry.driverPageSizeMm(), QSizeF(210, 297));
     QCOMPARE(ticket.value().ippPrintQuality, 4);
     QCOMPARE(ticket.value().colorOption, QStringLiteral("monochrome"));
     QCOMPARE(ticket.value().mediaCollection,
@@ -469,8 +469,8 @@ void TestPrinterOptions::driverlessOptionsPreservePaperAndMargins()
 void TestPrinterOptions::unknownPaperIsRejected()
 {
     PrintSelection selection = a4Selection();
-    selection.paper.physicalWidthMm = 200.0;
-    selection.paper.physicalHeightMm = 300.0;
+    selection.paper.sheetWidthMm = 200.0;
+    selection.paper.sheetHeightMm = 300.0;
     selection.paper.name = QStringLiteral("200 × 300 mm");
     const auto ticket = PrinterAdapter::resolve(nativeCaps(), selection);
     QVERIFY(!ticket.ok());
@@ -500,14 +500,14 @@ void TestPrinterOptions::borderlessPhotoPaperUsesBorderlessMedia()
     const auto native = PrinterAdapter::resolve(nativeCaps(), selection);
     if (!native)
         QFAIL(qPrintable(native.error().message));
-    QCOMPARE(native.value().pageSizeOption, QStringLiteral("BrPostC4x6_B"));
+    QCOMPARE(native.value().driverPageSizeOption, QStringLiteral("BrPostC4x6_B"));
     QVERIFY(native.value().geometry.borderless);
-    QVERIFY(std::abs(native.value().geometry.logicalSizeMm().width() - 101.6) < 0.05);
+    QVERIFY(std::abs(native.value().geometry.driverPageSizeMm().width() - 101.6) < 0.05);
 
     const auto ipp = PrinterAdapter::resolve(ippCaps(), selection);
     if (!ipp)
         QFAIL(qPrintable(ipp.error().message));
-    QCOMPARE(ipp.value().pageSizeOption, QStringLiteral("4x6.Borderless"));
+    QCOMPARE(ipp.value().driverPageSizeOption, QStringLiteral("4x6.Borderless"));
     QVERIFY(ipp.value().geometry.borderless);
 }
 
@@ -515,40 +515,40 @@ void TestPrinterOptions::smallerPhotoPapersMapToTheirOwnModes()
 {
     PrintSelection nine = photoSelection();
     nine.paper.name = QStringLiteral("9 × 13 cm");
-    nine.paper.physicalWidthMm = 88.9;
-    nine.paper.physicalHeightMm = 127.0;
-    nine.paper.logicalWidthMm = 88.9;
-    nine.paper.logicalHeightMm = 127.0;
+    nine.paper.sheetWidthMm = 88.9;
+    nine.paper.sheetHeightMm = 127.0;
+    nine.paper.driverPageWidthMm = 88.9;
+    nine.paper.driverPageHeightMm = 127.0;
     nine.borderless = true;
     const auto nineNative = PrinterAdapter::resolve(nativeCaps(), nine);
     if (!nineNative)
         QFAIL(qPrintable(nineNative.error().message));
-    QCOMPARE(nineNative.value().pageSizeOption, QStringLiteral("BrPhotoL_B"));
+    QCOMPARE(nineNative.value().driverPageSizeOption, QStringLiteral("BrPhotoL_B"));
     const auto nineIpp = PrinterAdapter::resolve(ippCaps(), nine);
     if (!nineIpp)
         QFAIL(qPrintable(nineIpp.error().message));
-    QCOMPARE(nineIpp.value().pageSizeOption, QStringLiteral("3.5x5.Borderless"));
+    QCOMPARE(nineIpp.value().driverPageSizeOption, QStringLiteral("3.5x5.Borderless"));
 
     PrintSelection thirteen = nine;
     thirteen.paper.name = QStringLiteral("13 × 18 cm");
-    thirteen.paper.physicalWidthMm = 127.0;
-    thirteen.paper.physicalHeightMm = 177.8;
-    thirteen.paper.logicalWidthMm = 127.0;
-    thirteen.paper.logicalHeightMm = 177.8;
+    thirteen.paper.sheetWidthMm = 127.0;
+    thirteen.paper.sheetHeightMm = 177.8;
+    thirteen.paper.driverPageWidthMm = 127.0;
+    thirteen.paper.driverPageHeightMm = 177.8;
     const auto thirteenNative = PrinterAdapter::resolve(nativeCaps(), thirteen);
     if (!thirteenNative)
         QFAIL(qPrintable(thirteenNative.error().message));
-    QCOMPARE(thirteenNative.value().pageSizeOption, QStringLiteral("BrPhoto2L_B"));
+    QCOMPARE(thirteenNative.value().driverPageSizeOption, QStringLiteral("BrPhoto2L_B"));
     const auto thirteenIpp = PrinterAdapter::resolve(ippCaps(), thirteen);
     if (!thirteenIpp)
         QFAIL(qPrintable(thirteenIpp.error().message));
-    QCOMPARE(thirteenIpp.value().pageSizeOption, QStringLiteral("5x7.Borderless"));
+    QCOMPARE(thirteenIpp.value().driverPageSizeOption, QStringLiteral("5x7.Borderless"));
 
     thirteen.borderless = false;
     const auto bordered = PrinterAdapter::resolve(nativeCaps(), thirteen);
     if (!bordered)
         QFAIL(qPrintable(bordered.error().message));
-    QCOMPARE(bordered.value().pageSizeOption, QStringLiteral("BrPhoto2L_S"));
+    QCOMPARE(bordered.value().driverPageSizeOption, QStringLiteral("BrPhoto2L_S"));
 }
 
 void TestPrinterOptions::paperTypesChooseTheirOwnMedia()
@@ -594,17 +594,17 @@ void TestPrinterOptions::customSizeUsesTheCustomOption()
     const auto native = PrinterAdapter::resolve(nativeCaps(), selection);
     if (!native)
         QFAIL(qPrintable(native.error().message));
-    QCOMPARE(native.value().pageSizeOption, QStringLiteral("Custom.120x180mm"));
+    QCOMPARE(native.value().driverPageSizeOption, QStringLiteral("Custom.120x180mm"));
     QCOMPARE(native.value().mediaTypeOption, QStringLiteral("Glossy"));
     QVERIFY(!native.value().geometry.borderless);
-    QVERIFY(std::abs(native.value().geometry.logicalSizeMm().width() - 120.0) < 0.05);
-    QVERIFY(std::abs(native.value().geometry.logicalSizeMm().height() - 180.0) < 0.05);
+    QVERIFY(std::abs(native.value().geometry.driverPageSizeMm().width() - 120.0) < 0.05);
+    QVERIFY(std::abs(native.value().geometry.driverPageSizeMm().height() - 180.0) < 0.05);
 
     const auto ipp = PrinterAdapter::resolve(ippCaps(), selection);
     if (!ipp)
         QFAIL(qPrintable(ipp.error().message));
-    QCOMPARE(ipp.value().pageSizeOption, QStringLiteral("Custom.120x180mm"));
-    QVERIFY(std::abs(ipp.value().geometry.physicalSizeMm().width() - 120.0) < 0.05);
+    QCOMPARE(ipp.value().driverPageSizeOption, QStringLiteral("Custom.120x180mm"));
+    QVERIFY(std::abs(ipp.value().geometry.sheetSizeMm().width() - 120.0) < 0.05);
 
     QVERIFY(PrinterAdapter::customSizeInRange(120.0, 180.0));
     QVERIFY(PrinterAdapter::customSizeInRange(88.9, 127.0));
@@ -637,7 +637,7 @@ void TestPrinterOptions::customSizeUsesTheAdvertisedRange()
     QVERIFY(PrinterAdapter::supportsPaperSize(printer, custom.paper));
     const auto ticket = PrinterAdapter::resolve(printer, custom);
     QVERIFY(ticket);
-    QCOMPARE(ticket->pageSizeOption, QStringLiteral("Custom.70x100mm"));
+    QCOMPARE(ticket->driverPageSizeOption, QStringLiteral("Custom.70x100mm"));
     QVERIFY(!PrinterAdapter::supportsPaperSize(printer, customSelection(220.0, 300.0).paper));
     QVERIFY(!PrinterAdapter::resolve(printer, customSelection(220.0, 300.0)));
 }
@@ -657,7 +657,7 @@ void TestPrinterOptions::customBorderlessIsRejected()
     const auto matchingTicket = PrinterAdapter::resolve(nativeCaps(), matching);
     if (!matchingTicket)
         QFAIL(qPrintable(matchingTicket.error().message));
-    QCOMPARE(matchingTicket.value().pageSizeOption, QStringLiteral("BrPostC4x6_B"));
+    QCOMPARE(matchingTicket.value().driverPageSizeOption, QStringLiteral("BrPostC4x6_B"));
     QVERIFY(matchingTicket.value().geometry.borderless);
 }
 
@@ -842,37 +842,33 @@ void TestPrinterOptions::halfDeclaredLogicalSizeKeepsOneSheet()
     PrintSelection selection;
     selection.queueName = capabilities.queueName;
     selection.paper.name = QStringLiteral("Félig megadott");
-    selection.paper.physicalWidthMm = 95.0;
-    selection.paper.physicalHeightMm = 145.0;
-    selection.paper.logicalWidthMm = 101.6;
-    selection.paper.logicalHeightMm = 0.0;
+    selection.paper.sheetWidthMm = 95.0;
+    selection.paper.sheetHeightMm = 145.0;
+    selection.paper.driverPageWidthMm = 101.6;
+    selection.paper.driverPageHeightMm = 0.0;
 
     const auto ticket = PrinterAdapter::resolve(capabilities, selection);
     if (!ticket)
         QFAIL(qPrintable(ticket.error().message));
-    QCOMPARE(ticket.value().pageSizeOption, QStringLiteral("Physical"));
-    QCOMPARE(ticket.value().geometry.logicalSizeMm(), QSizeF(95.0, 145.0));
+    QCOMPARE(ticket.value().driverPageSizeOption, QStringLiteral("Physical"));
+    QCOMPARE(ticket.value().geometry.driverPageSizeMm(), QSizeF(95.0, 145.0));
 
-    // The driver option and the media box must name the same sheet.
-    const PageSizeCapability *chosen = capabilities.findPageSize(ticket.value().pageSizeOption);
+    const PageSizeCapability *chosen =
+        capabilities.findPageSize(ticket.value().driverPageSizeOption);
     QVERIFY(chosen);
-    QCOMPARE(QSizeF(chosen->widthMm, chosen->heightMm), ticket.value().geometry.logicalSizeMm());
+    QCOMPARE(QSizeF(chosen->widthMm, chosen->heightMm), ticket.value().geometry.driverPageSizeMm());
 
-    // A fully declared logical sheet is still what the driver gets.
-    selection.paper.logicalHeightMm = 145.0;
+    selection.paper.driverPageHeightMm = 145.0;
     const auto declared = PrinterAdapter::resolve(capabilities, selection);
     if (!declared)
         QFAIL(qPrintable(declared.error().message));
-    QCOMPARE(declared.value().pageSizeOption, QStringLiteral("Hybrid"));
-    QCOMPARE(declared.value().geometry.logicalSizeMm(), QSizeF(101.6, 145.0));
+    QCOMPARE(declared.value().driverPageSizeOption, QStringLiteral("Hybrid"));
+    QCOMPARE(declared.value().geometry.driverPageSizeMm(), QSizeF(101.6, 145.0));
 }
 
 void TestPrinterOptions::adapterPageDescribesTheSameSheetAsTheMediaBox()
 {
-    // The PDF media box is built from the logical sheet, so the driver page has
-    // to be the same sheet. A queue that only advertises the physical sheet must
-    // not be given a page of that size behind a logical media box: the content
-    // would land on a smaller sheet, shifted and cropped.
+    // The queue needs an option for the larger driver page size.
     PrinterCapabilities physicalOnly;
     physicalOnly.queueName = QStringLiteral("Test");
     PageSizeCapability physical;
@@ -882,13 +878,11 @@ void TestPrinterOptions::adapterPageDescribesTheSameSheetAsTheMediaBox()
     physical.heightMm = 150.0;
     physicalOnly.pageSizes.append(physical);
 
-    const PrintSelection selection = photoSelection(); // 100 x 150 physical, 101.6 x 152.4 logical
+    const PrintSelection selection = photoSelection();
     const auto rejected = PrinterAdapter::resolve(physicalOnly, selection);
-    QVERIFY2(!rejected.ok(), "a page of the physical size is not the logical sheet");
+    QVERIFY2(!rejected.ok(), "the driver option must match the PDF media box");
     QCOMPARE(rejected.error().code, QStringLiteral("paper-unsupported"));
 
-    // The same queue with the real logical mode resolves, and the page it names
-    // is the rectangle the media box describes.
     PrinterCapabilities matching = physicalOnly;
     PageSizeCapability logicalPage;
     logicalPage.option = QStringLiteral("4x6");
@@ -900,27 +894,25 @@ void TestPrinterOptions::adapterPageDescribesTheSameSheetAsTheMediaBox()
     const auto ticket = PrinterAdapter::resolve(matching, selection);
     if (!ticket)
         QFAIL(qPrintable(ticket.error().message));
-    QCOMPARE(ticket.value().pageSizeOption, QStringLiteral("4x6"));
-    QCOMPARE(ticket.value().geometry.logicalSizeMm(), QSizeF(101.6, 152.4));
-    const PageSizeCapability *chosen = matching.findPageSize(ticket.value().pageSizeOption);
+    QCOMPARE(ticket.value().driverPageSizeOption, QStringLiteral("4x6"));
+    QCOMPARE(ticket.value().geometry.driverPageSizeMm(), QSizeF(101.6, 152.4));
+    const PageSizeCapability *chosen = matching.findPageSize(ticket.value().driverPageSizeOption);
     QVERIFY(chosen);
-    QCOMPARE(QSizeF(chosen->widthMm, chosen->heightMm), ticket.value().geometry.logicalSizeMm());
+    QCOMPARE(QSizeF(chosen->widthMm, chosen->heightMm), ticket.value().geometry.driverPageSizeMm());
 
-    // A custom sheet gets the custom option for the sheet the driver is asked
-    // for, which is the logical one: the option name and the media box agree.
     PrinterCapabilities customQueue;
     customQueue.queueName = QStringLiteral("Test");
     PrintSelection custom = customSelection(120.0, 180.0);
-    custom.paper.logicalWidthMm = 130.0;
-    custom.paper.logicalHeightMm = 190.0;
+    custom.paper.driverPageWidthMm = 130.0;
+    custom.paper.driverPageHeightMm = 190.0;
     const auto customTicket = PrinterAdapter::resolve(customQueue, custom);
     if (!customTicket)
         QFAIL(qPrintable(customTicket.error().message));
-    const QSizeF box = customTicket.value().geometry.logicalSizeMm();
+    const QSizeF box = customTicket.value().geometry.driverPageSizeMm();
     QCOMPARE(box, QSizeF(130.0, 190.0));
-    QCOMPARE(customTicket.value().pageSizeOption,
+    QCOMPARE(customTicket.value().driverPageSizeOption,
              PrinterAdapter::customPageSizeOption(box.width(), box.height()));
-    QCOMPARE(customTicket.value().pageSizeOption, QStringLiteral("Custom.130x190mm"));
+    QCOMPARE(customTicket.value().driverPageSizeOption, QStringLiteral("Custom.130x190mm"));
 }
 
 void TestPrinterOptions::landscapeCustomPageMatchesTheMediaBox()
@@ -936,17 +928,18 @@ void TestPrinterOptions::landscapeCustomPageMatchesTheMediaBox()
     if (!ticket)
         QFAIL(qPrintable(ticket.error().message));
     QVERIFY(ticket.value().geometry.landscape);
-    QCOMPARE(ticket.value().geometry.logicalSizeMm(), QSizeF(190.0, 130.0));
-    QCOMPARE(ticket.value().pageSizeOption, QStringLiteral("Custom.190x130mm"));
-    QCOMPARE(ticket.value().pageSizeOption, PrinterAdapter::customPageSizeOption(190.0, 130.0));
+    QCOMPARE(ticket.value().geometry.driverPageSizeMm(), QSizeF(190.0, 130.0));
+    QCOMPARE(ticket.value().driverPageSizeOption, QStringLiteral("Custom.190x130mm"));
+    QCOMPARE(ticket.value().driverPageSizeOption,
+             PrinterAdapter::customPageSizeOption(190.0, 130.0));
 
     // Portrait keeps the natural order, so the flag is what decides.
     selection.landscape = false;
     const auto portrait = PrinterAdapter::resolve(nativeCaps(), selection);
     if (!portrait)
         QFAIL(qPrintable(portrait.error().message));
-    QCOMPARE(portrait.value().geometry.logicalSizeMm(), QSizeF(130.0, 190.0));
-    QCOMPARE(portrait.value().pageSizeOption, QStringLiteral("Custom.130x190mm"));
+    QCOMPARE(portrait.value().geometry.driverPageSizeMm(), QSizeF(130.0, 190.0));
+    QCOMPARE(portrait.value().driverPageSizeOption, QStringLiteral("Custom.130x190mm"));
 
     // A landscape photo paper keeps the driver's named mode, and its box is the
     // same sheet rotated: 4x6 is 101.6 x 152.4 mm either way round.
@@ -955,54 +948,48 @@ void TestPrinterOptions::landscapeCustomPageMatchesTheMediaBox()
     const auto landscapePhoto = PrinterAdapter::resolve(ippCaps(), photo);
     if (!landscapePhoto)
         QFAIL(qPrintable(landscapePhoto.error().message));
-    QCOMPARE(landscapePhoto.value().pageSizeOption, QStringLiteral("4x6"));
-    QCOMPARE(landscapePhoto.value().geometry.logicalSizeMm(), QSizeF(152.4, 101.6));
+    QCOMPARE(landscapePhoto.value().driverPageSizeOption, QStringLiteral("4x6"));
+    QCOMPARE(landscapePhoto.value().geometry.driverPageSizeMm(), QSizeF(152.4, 101.6));
     QVERIFY(landscapePhoto.value().geometry.landscape);
 }
 
 void TestPrinterOptions::namedModeIsReconciledWithTheMediaBox()
 {
-    // A 10 x 15 cm paper whose logical sheet is declared as 130 x 190: the named
-    // mode would put a 4x6 page behind a 130 x 190 box. The declared sheet and
-    // the driver page describe two different sheets, so nothing is printed.
     PrintSelection contradictory = photoSelection();
-    contradictory.paper.logicalWidthMm = 130.0;
-    contradictory.paper.logicalHeightMm = 190.0;
+    contradictory.paper.driverPageWidthMm = 130.0;
+    contradictory.paper.driverPageHeightMm = 190.0;
     const auto rejected = PrinterAdapter::resolve(ippCaps(), contradictory);
     QVERIFY2(!rejected.ok(), "a 4x6 mode cannot carry a 130 x 190 media box");
     QCOMPARE(rejected.error().code, QStringLiteral("paper-unsupported"));
 
-    // Half a logical size falls back to the physical box, 1.6 mm smaller than
-    // the 4x6 mode. That mismatch must not hide behind the named mode either.
+    // With one dimension declared, the PDF falls back to the smaller sheet size.
     PrintSelection half = photoSelection();
-    half.paper.logicalHeightMm = 0.0;
+    half.paper.driverPageHeightMm = 0.0;
     const auto halfRejected = PrinterAdapter::resolve(ippCaps(), half);
     QVERIFY2(!halfRejected.ok(), "a 4x6 mode cannot carry a 100 x 150 media box");
     QCOMPARE(halfRejected.error().code, QStringLiteral("paper-unsupported"));
 
-    // The shipped mapping is untouched: 10 x 15 cm paper with its declared
-    // logical sheet still gets the 4x6 mode, and the box is that same sheet.
     const auto mapped = PrinterAdapter::resolve(ippCaps(), photoSelection());
     if (!mapped)
         QFAIL(qPrintable(mapped.error().message));
-    QCOMPARE(mapped.value().pageSizeOption, QStringLiteral("4x6"));
-    QCOMPARE(mapped.value().geometry.logicalSizeMm(), QSizeF(101.6, 152.4));
+    QCOMPARE(mapped.value().driverPageSizeOption, QStringLiteral("4x6"));
+    QCOMPARE(mapped.value().geometry.driverPageSizeMm(), QSizeF(101.6, 152.4));
 
-    // A paper that declares nothing is the plain mapping case: the named mode is
-    // the driver's own page, so it decides the sheet and the box follows it.
+    // With neither dimension declared, the named driver option supplies the
+    // size of the PDF media box.
     PrintSelection undeclared = photoSelection();
-    undeclared.paper.logicalWidthMm = 0.0;
-    undeclared.paper.logicalHeightMm = 0.0;
+    undeclared.paper.driverPageWidthMm = 0.0;
+    undeclared.paper.driverPageHeightMm = 0.0;
     const auto byMode = PrinterAdapter::resolve(ippCaps(), undeclared);
     if (!byMode)
         QFAIL(qPrintable(byMode.error().message));
-    QCOMPARE(byMode.value().pageSizeOption, QStringLiteral("4x6"));
-    QCOMPARE(byMode.value().geometry.logicalSizeMm(), QSizeF(101.6, 152.4));
+    QCOMPARE(byMode.value().driverPageSizeOption, QStringLiteral("4x6"));
+    QCOMPARE(byMode.value().geometry.driverPageSizeMm(), QSizeF(101.6, 152.4));
 
     // The native driver behaves the same way for its own page names.
     PrintSelection nativeContradictory = photoSelection();
-    nativeContradictory.paper.logicalWidthMm = 130.0;
-    nativeContradictory.paper.logicalHeightMm = 190.0;
+    nativeContradictory.paper.driverPageWidthMm = 130.0;
+    nativeContradictory.paper.driverPageHeightMm = 190.0;
     const auto nativeRejected = PrinterAdapter::resolve(nativeCaps(), nativeContradictory);
     QVERIFY(!nativeRejected.ok());
     QCOMPARE(nativeRejected.error().code, QStringLiteral("paper-unsupported"));
@@ -1010,12 +997,8 @@ void TestPrinterOptions::namedModeIsReconciledWithTheMediaBox()
 
 void TestPrinterOptions::landscapeOrderedDriverPageIsNormalised()
 {
-    // PageSizeCapability documents a portrait-ordered page only by convention:
-    // a driver may report the 4x6 sheet as 152.4 x 101.6. PaperGeometry rotates
-    // the stored logical sheet by the landscape flag, so copying the driver
-    // numbers through as-is rotated the page a second time and asked for a
-    // portrait media box on a landscape sheet. The sheet is stored portrait
-    // ordered, shortest side first, exactly like the physical sheet.
+    // A driver may report the long side first. The model stores driver page
+    // dimensions short side first and rotates them using the landscape flag.
     PrinterCapabilities capabilities;
     capabilities.queueName = QStringLiteral("Test");
     PageSizeCapability wide;
@@ -1026,14 +1009,14 @@ void TestPrinterOptions::landscapeOrderedDriverPageIsNormalised()
     capabilities.pageSizes.append(wide);
 
     PrintSelection selection = photoSelection();
-    selection.paper.logicalWidthMm = 0.0;
-    selection.paper.logicalHeightMm = 0.0;
+    selection.paper.driverPageWidthMm = 0.0;
+    selection.paper.driverPageHeightMm = 0.0;
 
     const auto portrait = PrinterAdapter::resolve(capabilities, selection);
     if (!portrait)
         QFAIL(qPrintable(portrait.error().message));
-    QCOMPARE(portrait.value().pageSizeOption, QStringLiteral("4x6"));
-    QCOMPARE(portrait.value().geometry.logicalSizeMm(), QSizeF(101.6, 152.4));
+    QCOMPARE(portrait.value().driverPageSizeOption, QStringLiteral("4x6"));
+    QCOMPARE(portrait.value().geometry.driverPageSizeMm(), QSizeF(101.6, 152.4));
 
     // The landscape flag is the only thing that rotates it, once.
     selection.landscape = true;
@@ -1041,7 +1024,7 @@ void TestPrinterOptions::landscapeOrderedDriverPageIsNormalised()
     if (!landscape)
         QFAIL(qPrintable(landscape.error().message));
     QVERIFY(landscape.value().geometry.landscape);
-    QCOMPARE(landscape.value().geometry.logicalSizeMm(), QSizeF(152.4, 101.6));
+    QCOMPARE(landscape.value().geometry.driverPageSizeMm(), QSizeF(152.4, 101.6));
 }
 
 void TestPrinterOptions::toleranceMatchedNamedPageKeepsTheDeclaredSheet()
@@ -1056,27 +1039,27 @@ void TestPrinterOptions::toleranceMatchedNamedPageKeepsTheDeclaredSheet()
 
     PrintSelection thirteen = photoSelection();
     thirteen.paper.name = QStringLiteral("13 × 18 cm");
-    thirteen.paper.physicalWidthMm = 127.0;
-    thirteen.paper.physicalHeightMm = 177.8;
-    thirteen.paper.logicalWidthMm = 127.0;
-    thirteen.paper.logicalHeightMm = 177.8;
+    thirteen.paper.sheetWidthMm = 127.0;
+    thirteen.paper.sheetHeightMm = 177.8;
+    thirteen.paper.driverPageWidthMm = 127.0;
+    thirteen.paper.driverPageHeightMm = 177.8;
 
     const auto ticket = PrinterAdapter::resolve(capabilities, thirteen);
     if (!ticket)
         QFAIL(qPrintable(ticket.error().message));
-    QCOMPARE(ticket.value().pageSizeOption, QStringLiteral("BrPhoto2L_S"));
-    QCOMPARE(ticket.value().geometry.logicalSizeMm(), QSizeF(127.0, 177.8));
+    QCOMPARE(ticket.value().driverPageSizeOption, QStringLiteral("BrPhoto2L_S"));
+    QCOMPARE(ticket.value().geometry.driverPageSizeMm(), QSizeF(127.0, 177.8));
 
     // A paper that declares no logical size is still decided by the mode, so
     // the 10 x 15 cm mapping keeps working: 100 x 150 physical, 4x6 driver page.
     PrintSelection undeclared = photoSelection();
-    undeclared.paper.logicalWidthMm = 0.0;
-    undeclared.paper.logicalHeightMm = 0.0;
+    undeclared.paper.driverPageWidthMm = 0.0;
+    undeclared.paper.driverPageHeightMm = 0.0;
     const auto byMode = PrinterAdapter::resolve(capabilities, undeclared);
     if (!byMode)
         QFAIL(qPrintable(byMode.error().message));
-    QCOMPARE(byMode.value().pageSizeOption, QStringLiteral("BrPostC4x6_S"));
-    QCOMPARE(byMode.value().geometry.logicalSizeMm(), QSizeF(101.6, 152.4));
+    QCOMPARE(byMode.value().driverPageSizeOption, QStringLiteral("BrPostC4x6_S"));
+    QCOMPARE(byMode.value().geometry.driverPageSizeMm(), QSizeF(101.6, 152.4));
 }
 
 void TestPrinterOptions::destinationLookupNeedsTheStatus()

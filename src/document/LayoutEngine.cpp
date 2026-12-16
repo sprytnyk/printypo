@@ -127,7 +127,7 @@ QList<Frame> LayoutEngine::arrangeGrid(const Page &page, const QList<Frame> &fra
     const qsizetype count = result.size();
     if (count < 2)
         return result;
-    const QSizeF size = pageSizeMm(page);
+    const QSizeF size = sheetSizeMm(page);
     if (size.width() <= 0.0 || size.height() <= 0.0)
         return result;
 

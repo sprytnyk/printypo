@@ -44,9 +44,7 @@ QByteArray flate(const QByteArray &input)
     return output;
 }
 
-/// Flate-compresses the page raster one row at a time. A whole-page RGB copy
-/// plus its compressed form would double the peak for every sheet; the row
-/// buffer is the only extra allocation this needs.
+/// Compresses one RGB row at a time to save the memory of a full RGB copy.
 QByteArray flateImage(const QImage &image)
 {
     if (image.isNull())
@@ -216,12 +214,9 @@ void drawSlottedFramePhoto(QPainter &painter, const Frame &frame, const QImage &
     painter.restore();
 }
 
-/// Draws one text block. The glyphs are rasterised into the page image, never
-/// embedded as PDF text: the writer streams one image XObject per sheet, so
-/// there is no font object to subset and Hungarian `ő`/`ű` cannot break. The
-/// block is measured at kTextLayoutPpi and drawn at the output ppi, in device
-/// space, because a point size inside the millimetre painter would be converted
-/// with the paint device's logical DPI instead of the page ppi.
+/// Rasterises text with the page so the PDF needs only the image. Measure at
+/// kTextLayoutPpi, then draw at the output ppi in device space. Qt's point-size
+/// conversion would use the paint device's DPI.
 void drawText(QPainter &painter, const TextItem &item, const QTransform &pageTransform, double ppi)
 {
     const double opacity = std::clamp(item.opacity, 0, 100) / 100.0;
@@ -344,7 +339,7 @@ void paintPageContent(QPainter &painter, const DocumentSnapshot &snapshot, int p
         paintFramePhoto(painter, frame, *it, pageTransform);
     }
 
-    const QList<TextItem> texts = sanitiseTexts(page.texts, pageSizeMm(page));
+    const QList<TextItem> texts = sanitiseTexts(page.texts, sheetSizeMm(page));
     const double ppi = std::hypot(pageTransform.m11(), pageTransform.m12()) * 25.4;
     for (const int index : TextGeometry::paintOrder(texts))
         drawText(painter, texts.at(index), pageTransform, ppi);
@@ -460,8 +455,8 @@ Result<QImage> PageRenderer::renderPageUsing(const DocumentSnapshot &snapshot, i
                      QCoreApplication::translate("Printypo", "The resolution is not valid."));
 
     const Page &page = snapshot.pages.at(pageIndex);
-    const QSizeF pageSize = pageSizeMm(page);
-    if (!(pageSize.width() > 0.0) || !(pageSize.height() > 0.0))
+    const QSizeF sheet = sheetSizeMm(page);
+    if (!(sheet.width() > 0.0) || !(sheet.height() > 0.0))
         return error(QStringLiteral("page-size"),
                      QCoreApplication::translate("Printypo", "The paper size is not valid."));
 
@@ -508,8 +503,8 @@ Result<QImage> PageRenderer::renderPageUsing(const DocumentSnapshot &snapshot, i
         images.insert(frame.id, converted.value());
     }
 
-    const int pixelWidth = std::max(1, qRound(pageSize.width() / 25.4 * ppi));
-    const int pixelHeight = std::max(1, qRound(pageSize.height() / 25.4 * ppi));
+    const int pixelWidth = std::max(1, qRound(sheet.width() / 25.4 * ppi));
+    const int pixelHeight = std::max(1, qRound(sheet.height() / 25.4 * ppi));
 
     PageImages pageImages;
     pageImages.frames = images;
@@ -539,11 +534,7 @@ Result<QImage> PageRenderer::renderPageUsing(const DocumentSnapshot &snapshot, i
     return srgb;
 }
 
-/// Streams the PDF object by object. The page raster is compressed and written
-/// as soon as it is rendered, so the job holds one sheet at a time instead of
-/// the whole document. The object layout is the one the file always had: one
-/// page object, one content stream and one image XObject per sheet, then the
-/// shared sRGB profile, the XMP packet and the document info.
+/// Writes each page raster as soon as it is ready, keeping one page in memory.
 class StreamingPdfWriter
 {
 public:
@@ -804,7 +795,7 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
                          QCoreApplication::translate("Printypo", "The operation was cancelled."));
 
         const Page &page = snapshot.pages.at(i);
-        const QSizeF size = pageSizeMm(page);
+        const QSizeF size = sheetSizeMm(page);
         if (!(size.width() > 0.0) || !(size.height() > 0.0))
             return error(QStringLiteral("page-size"),
                          QCoreApplication::translate("Printypo", "The paper size is not valid."));
@@ -812,9 +803,6 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
                                  ? options.mediaSizeMm
                                  : size;
 
-        // Render, paint, release: the page raster lives for one iteration. The
-        // writer compresses it and drops it, so the job's peak is one sheet and
-        // not the sum of every sheet.
         Result<QImage> rendered = renderPageUsing(snapshot, i, ppi, token, options, &verified);
         if (!rendered)
             return rendered.error();
@@ -849,7 +837,7 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
     artifact.firstPageSizeMm =
         options.mediaSizeMm.width() > 0.0 && options.mediaSizeMm.height() > 0.0
             ? options.mediaSizeMm
-            : pageSizeMm(snapshot.pages.first());
+            : sheetSizeMm(snapshot.pages.first());
     if (artifact.sha256.isEmpty())
         return error(QStringLiteral("pdf-read-back"),
                      QCoreApplication::translate("Printypo", "Saving the PDF did not work."));

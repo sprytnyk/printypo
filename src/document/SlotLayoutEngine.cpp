@@ -209,7 +209,7 @@ QRectF largestVacantCell(const Page &page, const QSizeF &photoSize = {})
 
     // Expand the visible page area by half a gutter to map object bounds
     // from millimetres into the same coordinates as the cells.
-    const double halfGap = SlotGeometry::effectiveGutterMm(page.slotStyle, pageSizeMm(page)) / 2;
+    const double halfGap = SlotGeometry::effectiveGutterMm(page.slotStyle, sheetSizeMm(page)) / 2;
     const QRectF box =
         SlotGeometry::slotCellMm(page, Slot{}).adjusted(-halfGap, -halfGap, halfGap, halfGap);
     if (box.isEmpty())
@@ -251,7 +251,7 @@ QString paperReference(const Page &page)
 {
     if (!page.paper.name.isEmpty())
         return page.paper.name;
-    const QSizeF sheet = pageSizeMm(page);
+    const QSizeF sheet = sheetSizeMm(page);
     return QStringLiteral("%1 × %2 mm").arg(sheet.width()).arg(sheet.height());
 }
 
@@ -727,7 +727,7 @@ Result<Page> removeSlots(Page page, const QSet<QString> &slotIds)
 
 Result<Page> repair(Page page)
 {
-    page.texts = sanitiseTexts(page.texts, pageSizeMm(page));
+    page.texts = sanitiseTexts(page.texts, sheetSizeMm(page));
 
     // Style first: ranges and finiteness are model rules, and a caller that
     // filled the struct directly must not be able to print a negative margin

@@ -68,8 +68,8 @@ DocumentSnapshot fourEmptySlots()
     Page page;
     page.id = QStringLiteral("page-slots");
     page.paper.name = QStringLiteral("A4");
-    page.paper.physicalWidthMm = 210.0;
-    page.paper.physicalHeightMm = 297.0;
+    page.paper.sheetWidthMm = 210.0;
+    page.paper.sheetHeightMm = 297.0;
     page.slotList = {
         Slot{QStringLiteral("slot-evidence-0"), QRectF(0.0, 0.0, 0.5, 0.5)},
         Slot{QStringLiteral("slot-evidence-1"), QRectF(0.5, 0.0, 0.5, 0.5)},
@@ -525,7 +525,7 @@ void TestUiScreens::captureLayoutPanel()
 
     const QList<QRectF> cells = SlotGeometry::cellsMm(page);
     QVERIFY(cells.size() == 4);
-    const QSizeF sheet = pageSizeMm(page);
+    const QSizeF sheet = sheetSizeMm(page);
     const auto cropMm = [&](const QImage &image, const QRectF &regionMm, int scale) {
         const double pxPerMmX = image.width() / sheet.width();
         const double pxPerMmY = image.height() / sheet.height();

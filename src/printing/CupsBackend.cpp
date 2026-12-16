@@ -249,7 +249,7 @@ SubmitOutcome RealCupsBackend::submit(const QString &queue, const ExportArtifact
     };
 
     if (ticket.mediaCollection.isEmpty())
-        add(QStringLiteral("media"), ticket.pageSizeOption);
+        add(QStringLiteral("media"), ticket.driverPageSizeOption);
     else
         add(QStringLiteral("media-col"), ticket.mediaCollection);
     add(QStringLiteral("copies"), QString::number(ticket.copies));

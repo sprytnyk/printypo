@@ -163,7 +163,7 @@ QRectF cellFromUnitRect(const QRectF &unitRect, const QSizeF &sheetMm, double ma
 
 QRectF slotCellMm(const Page &page, const Slot &slot)
 {
-    const QSizeF sheet = pageSizeMm(page);
+    const QSizeF sheet = sheetSizeMm(page);
     const SlotStyle style = sanitiseStyle(page.slotStyle);
     return cellFromUnitRect(slot.unitRect, sheet, effectiveMarginMm(style, sheet),
                             effectiveGutterMm(style, sheet));

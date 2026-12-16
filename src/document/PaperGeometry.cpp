@@ -13,35 +13,32 @@ double usableMm(double value) { return std::isfinite(value) && value > 0.0 ? val
 
 } // namespace
 
-QSizeF PaperGeometry::physicalSizeMm() const
+QSizeF PaperGeometry::sheetSizeMm() const
 {
-    const double width = usableMm(paper.physicalWidthMm);
-    const double height = usableMm(paper.physicalHeightMm);
+    const double width = usableMm(paper.sheetWidthMm);
+    const double height = usableMm(paper.sheetHeightMm);
     return landscape ? QSizeF(height, width) : QSizeF(width, height);
 }
 
-QSizeF PaperGeometry::logicalSizeMm() const
+QSizeF PaperGeometry::driverPageSizeMm() const
 {
-    const double declaredWidth = usableMm(paper.logicalWidthMm);
-    const double declaredHeight = usableMm(paper.logicalHeightMm);
-    // One decision for the whole sheet: either the driver page is declared or
-    // it is not. Falling back per axis produced rectangles that matched neither.
-    const bool declared = declaredWidth > 0.0 && declaredHeight > 0.0;
-    const double width = declared ? declaredWidth : usableMm(paper.physicalWidthMm);
-    const double height = declared ? declaredHeight : usableMm(paper.physicalHeightMm);
+    const double width = usableMm(paper.driverPageWidthMm);
+    const double height = usableMm(paper.driverPageHeightMm);
+    if (width == 0.0 || height == 0.0)
+        return sheetSizeMm();
     return landscape ? QSizeF(height, width) : QSizeF(width, height);
 }
 
-QRectF PaperGeometry::physicalRectMm() const { return QRectF(QPointF(0, 0), physicalSizeMm()); }
+QRectF PaperGeometry::sheetRectMm() const { return QRectF(QPointF(0, 0), sheetSizeMm()); }
 
 PaperGeometry PaperGeometry::forPaper(const PaperSpec &paper, bool landscape)
 {
     PaperGeometry geometry;
     geometry.paper = paper;
     geometry.landscape = landscape;
-    geometry.imageableMm = geometry.physicalRectMm();
+    geometry.imageableMm = geometry.sheetRectMm();
     geometry.imageableKnown = false;
-    geometry.physicalOriginInLogicalMm = QPointF(0, 0);
+    geometry.sheetOriginInDriverPageMm = QPointF(0, 0);
     geometry.offsetVerified = false;
     return geometry;
 }

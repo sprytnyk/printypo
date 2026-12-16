@@ -177,10 +177,6 @@
         <translation>Adatta alla pagina</translation>
     </message>
     <message>
-        <source>Paper sheet</source>
-        <translation>Foglio di carta</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Qualità</translation>
     </message>
@@ -1297,20 +1293,12 @@
         <translation>Riepilogo</translation>
     </message>
     <message>
-        <source>Previous sheet</source>
-        <translation>Foglio precedente</translation>
-    </message>
-    <message>
-        <source>Next sheet</source>
-        <translation>Foglio successivo</translation>
-    </message>
-    <message>
         <source>Warning</source>
         <translation>Avviso</translation>
     </message>
     <message>
-        <source>%1/%2 sheet</source>
-        <translation>%1/%2 foglio</translation>
+        <source>Page %1 of %2</source>
+        <translation>Pagina %1 di %2</translation>
     </message>
     <message>
         <source>The selected photo cannot be read.</source>
@@ -1404,10 +1392,10 @@
         <translation>Disponi</translation>
     </message>
     <message numerus="yes">
-        <source>Create (%n sheet)</source>
+        <source>Create (%n page)</source>
         <translation>
-            <numerusform>Crea (%n foglio)</numerusform>
-            <numerusform>Crea (%n fogli)</numerusform>
+            <numerusform>Crea (%n pagina)</numerusform>
+            <numerusform>Crea (%n pagine)</numerusform>
         </translation>
     </message>
     <message>

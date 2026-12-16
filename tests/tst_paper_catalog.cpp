@@ -62,32 +62,32 @@ void TestPaperCatalog::defaultPaperSizes()
 
     QCOMPARE(papers.at(0).type, PaperType::Plain);
     QVERIFY(!papers.at(0).isPhotoPaper());
-    QCOMPARE(papers.at(1).physicalWidthMm, 148.0);
-    QCOMPARE(papers.at(1).physicalHeightMm, 210.0);
-    QCOMPARE(papers.at(2).physicalWidthMm, 105.0);
-    QCOMPARE(papers.at(2).physicalHeightMm, 148.0);
+    QCOMPARE(papers.at(1).sheetWidthMm, 148.0);
+    QCOMPARE(papers.at(1).sheetHeightMm, 210.0);
+    QCOMPARE(papers.at(2).sheetWidthMm, 105.0);
+    QCOMPARE(papers.at(2).sheetHeightMm, 148.0);
 
     const PaperSpec &nine = papers.at(3);
-    QCOMPARE(nine.physicalWidthMm, 88.9);
-    QCOMPARE(nine.physicalHeightMm, 127.0);
-    QCOMPARE(nine.logicalWidthMm, 88.9);
-    QCOMPARE(nine.logicalHeightMm, 127.0);
+    QCOMPARE(nine.sheetWidthMm, 88.9);
+    QCOMPARE(nine.sheetHeightMm, 127.0);
+    QCOMPARE(nine.driverPageWidthMm, 88.9);
+    QCOMPARE(nine.driverPageHeightMm, 127.0);
 
     const PaperSpec &ten = papers.at(4);
-    QCOMPARE(ten.physicalWidthMm, 100.0);
-    QCOMPARE(ten.physicalHeightMm, 150.0);
-    QCOMPARE(ten.logicalWidthMm, 101.6);
-    QCOMPARE(ten.logicalHeightMm, 152.4);
+    QCOMPARE(ten.sheetWidthMm, 100.0);
+    QCOMPARE(ten.sheetHeightMm, 150.0);
+    QCOMPARE(ten.driverPageWidthMm, 101.6);
+    QCOMPARE(ten.driverPageHeightMm, 152.4);
 
     const PaperSpec &fourBySix = papers.at(5);
-    QCOMPARE(fourBySix.physicalWidthMm, 101.6);
-    QCOMPARE(fourBySix.physicalHeightMm, 152.4);
-    QCOMPARE(fourBySix.logicalWidthMm, 101.6);
-    QCOMPARE(fourBySix.logicalHeightMm, 152.4);
+    QCOMPARE(fourBySix.sheetWidthMm, 101.6);
+    QCOMPARE(fourBySix.sheetHeightMm, 152.4);
+    QCOMPARE(fourBySix.driverPageWidthMm, 101.6);
+    QCOMPARE(fourBySix.driverPageHeightMm, 152.4);
 
     const PaperSpec &thirteen = papers.at(6);
-    QCOMPARE(thirteen.physicalWidthMm, 127.0);
-    QCOMPARE(thirteen.physicalHeightMm, 177.8);
+    QCOMPARE(thirteen.sheetWidthMm, 127.0);
+    QCOMPARE(thirteen.sheetHeightMm, 177.8);
 
     for (const PaperSpec &photo : {nine, ten, fourBySix, thirteen}) {
         QCOMPARE(photo.type, PaperType::Glossy);
@@ -115,8 +115,8 @@ void TestPaperCatalog::printerFormatsHaveReadableLabels()
 {
     PaperSpec square;
     square.name = QStringLiteral("12.7x12.7 · 12,7 × 12,7 cm");
-    square.physicalWidthMm = 127.0;
-    square.physicalHeightMm = 127.0;
+    square.sheetWidthMm = 127.0;
+    square.sheetHeightMm = 127.0;
     QCOMPARE(paperLabel(square), QStringLiteral("Square (12,7 × 12,7 cm)"));
 
     square.name = QStringLiteral("5x5a^3 · 12,7 × 12,7 cm");
@@ -124,8 +124,8 @@ void TestPaperCatalog::printerFormatsHaveReadableLabels()
 
     PaperSpec card;
     card.name = QStringLiteral("5x8 · 12,7 × 20,32 cm");
-    card.physicalWidthMm = 127.0;
-    card.physicalHeightMm = 203.2;
+    card.sheetWidthMm = 127.0;
+    card.sheetHeightMm = 203.2;
     QCOMPARE(paperLabel(card), QStringLiteral("12,7 × 20,32 cm"));
     QCOMPARE(paperLabel(card, QSizeF(203.2, 127.0)), QStringLiteral("20,32 × 12,7 cm"));
 
@@ -145,13 +145,13 @@ void TestPaperCatalog::fixedPhotoSizesAreRecognised()
     QVERIFY(isFixedPhotoSize(papers.at(6)));  // 13 × 18
 
     PaperSpec custom;
-    custom.physicalWidthMm = 120.0;
-    custom.physicalHeightMm = 180.0;
+    custom.sheetWidthMm = 120.0;
+    custom.sheetHeightMm = 180.0;
     QVERIFY(!isFixedPhotoSize(custom));
 
     PaperSpec rotated;
-    rotated.physicalWidthMm = 150.0;
-    rotated.physicalHeightMm = 100.0;
+    rotated.sheetWidthMm = 150.0;
+    rotated.sheetHeightMm = 100.0;
     QVERIFY(isFixedPhotoSize(rotated));
 }
 
@@ -163,8 +163,8 @@ void TestPaperCatalog::customPapersSurviveARestart()
 
     PaperSpec custom;
     custom.name = QStringLiteral("12 × 18 cm (egyedi)");
-    custom.physicalWidthMm = 120.0;
-    custom.physicalHeightMm = 180.0;
+    custom.sheetWidthMm = 120.0;
+    custom.sheetHeightMm = 180.0;
     custom.type = PaperType::Matte;
     custom.custom = true;
     custom.borderlessSupported = false;
@@ -181,8 +181,8 @@ void TestPaperCatalog::customPapersSurviveARestart()
         QCOMPARE(papers.size(), 1);
         const PaperSpec &restored = papers.first();
         QCOMPARE(restored.name, custom.name);
-        QCOMPARE(restored.physicalWidthMm, 120.0);
-        QCOMPARE(restored.physicalHeightMm, 180.0);
+        QCOMPARE(restored.sheetWidthMm, 120.0);
+        QCOMPARE(restored.sheetHeightMm, 180.0);
         QCOMPARE(restored.type, PaperType::Matte);
         QVERIFY(!restored.borderlessSupported);
         const auto removed = store.remove(custom.name);
@@ -201,18 +201,18 @@ void TestPaperCatalog::customPaperWithTheSameNameIsReplaced()
 
     PaperSpec first;
     first.name = QStringLiteral("Négyzet");
-    first.physicalWidthMm = 120.0;
-    first.physicalHeightMm = 120.0;
+    first.sheetWidthMm = 120.0;
+    first.sheetHeightMm = 120.0;
     first.type = PaperType::Plain;
     QVERIFY(store.save(first).ok());
 
     PaperSpec second = first;
-    second.physicalHeightMm = 150.0;
+    second.sheetHeightMm = 150.0;
     second.type = PaperType::Glossy;
     QVERIFY(store.save(second).ok());
 
     QCOMPARE(store.all().size(), 1);
-    QCOMPARE(store.all().first().physicalHeightMm, 150.0);
+    QCOMPARE(store.all().first().sheetHeightMm, 150.0);
     QCOMPARE(store.all().first().type, PaperType::Glossy);
 
     auto unnamed = second;
@@ -228,10 +228,10 @@ void TestPaperCatalog::customPaperKeepsEveryField()
 
     PaperSpec custom;
     custom.name = QStringLiteral("Egyedi");
-    custom.physicalWidthMm = 120.0;
-    custom.physicalHeightMm = 180.0;
-    custom.logicalWidthMm = 121.5;
-    custom.logicalHeightMm = 181.5;
+    custom.sheetWidthMm = 120.0;
+    custom.sheetHeightMm = 180.0;
+    custom.driverPageWidthMm = 121.5;
+    custom.driverPageHeightMm = 181.5;
     custom.borderlessSupported = true;
     custom.hasCheckedOffset = true;
     custom.offsetXMm = 1.5;
@@ -247,10 +247,10 @@ void TestPaperCatalog::customPaperKeepsEveryField()
     QCOMPARE(papers.size(), 1);
     const PaperSpec &restored = papers.first();
     QCOMPARE(restored.name, custom.name);
-    QCOMPARE(restored.physicalWidthMm, custom.physicalWidthMm);
-    QCOMPARE(restored.physicalHeightMm, custom.physicalHeightMm);
-    QCOMPARE(restored.logicalWidthMm, custom.logicalWidthMm);
-    QCOMPARE(restored.logicalHeightMm, custom.logicalHeightMm);
+    QCOMPARE(restored.sheetWidthMm, custom.sheetWidthMm);
+    QCOMPARE(restored.sheetHeightMm, custom.sheetHeightMm);
+    QCOMPARE(restored.driverPageWidthMm, custom.driverPageWidthMm);
+    QCOMPARE(restored.driverPageHeightMm, custom.driverPageHeightMm);
     QCOMPARE(restored.borderlessSupported, custom.borderlessSupported);
     QCOMPARE(restored.hasCheckedOffset, custom.hasCheckedOffset);
     QCOMPARE(restored.offsetXMm, custom.offsetXMm);
@@ -267,17 +267,17 @@ void TestPaperCatalog::namesAreTrimmedOnSave()
 
     PaperSpec custom;
     custom.name = QStringLiteral("  Négyzet  ");
-    custom.physicalWidthMm = 120.0;
-    custom.physicalHeightMm = 120.0;
+    custom.sheetWidthMm = 120.0;
+    custom.sheetHeightMm = 120.0;
     QVERIFY(store.save(custom).ok());
     QCOMPARE(store.all().size(), 1);
     QCOMPARE(store.all().first().name, QStringLiteral("Négyzet"));
 
     custom.name = QStringLiteral("Négyzet ");
-    custom.physicalHeightMm = 130.0;
+    custom.sheetHeightMm = 130.0;
     QVERIFY(store.save(custom).ok());
     QCOMPARE(store.all().size(), 1);
-    QCOMPARE(store.all().first().physicalHeightMm, 130.0);
+    QCOMPARE(store.all().first().sheetHeightMm, 130.0);
 }
 
 void TestPaperCatalog::removingAnUnknownPaperFails()
@@ -289,8 +289,8 @@ void TestPaperCatalog::removingAnUnknownPaperFails()
 
     PaperSpec custom;
     custom.name = QStringLiteral("Marad");
-    custom.physicalWidthMm = 100.0;
-    custom.physicalHeightMm = 150.0;
+    custom.sheetWidthMm = 100.0;
+    custom.sheetHeightMm = 150.0;
     QVERIFY(store.save(custom).ok());
 
     const auto removed = store.remove(QStringLiteral("Nincs ilyen"));
@@ -311,8 +311,8 @@ void TestPaperCatalog::storedPapersAreAlwaysCustom()
     // that is always true is written to the file.
     PaperSpec paper;
     paper.name = QStringLiteral("Saját négyzet");
-    paper.physicalWidthMm = 90.0;
-    paper.physicalHeightMm = 90.0;
+    paper.sheetWidthMm = 90.0;
+    paper.sheetHeightMm = 90.0;
     paper.custom = false;
     QVERIFY(store.save(paper).ok());
 
@@ -351,8 +351,8 @@ void TestPaperCatalog::damagedPaperFileIsNotOverwritten()
 
     PaperSpec paper;
     paper.name = QStringLiteral("Új");
-    paper.physicalWidthMm = 100.0;
-    paper.physicalHeightMm = 150.0;
+    paper.sheetWidthMm = 100.0;
+    paper.sheetHeightMm = 150.0;
     const auto saved = store.save(paper);
     QVERIFY2(!saved.ok(), "saving over a damaged file would lose the old papers");
     QCOMPARE(saved.error().code, QStringLiteral("paper-corrupt"));
@@ -407,8 +407,8 @@ void TestPaperCatalog::unparsablePaperFileKeepsItsReadablePaper()
 
     PaperSpec paper;
     paper.name = QStringLiteral("Új");
-    paper.physicalWidthMm = 100.0;
-    paper.physicalHeightMm = 150.0;
+    paper.sheetWidthMm = 100.0;
+    paper.sheetHeightMm = 150.0;
     // The first read reports the parse damage, but QSettings keeps the parsed
     // values in a process-wide cache: the save's own read sees the paper that
     // was recovered and can repair the file. That is the outcome asserted
@@ -452,8 +452,8 @@ void TestPaperCatalog::corruptPaperEntryIsNotDropped()
 
         PaperSpec paper;
         paper.name = QStringLiteral("Új");
-        paper.physicalWidthMm = 100.0;
-        paper.physicalHeightMm = 150.0;
+        paper.sheetWidthMm = 100.0;
+        paper.sheetHeightMm = 150.0;
         const auto saved = store.save(paper);
         QVERIFY2(!saved.ok(), "saving over an entry the app cannot read loses it");
         QCOMPARE(saved.error().code, QStringLiteral("paper-corrupt"));
@@ -490,8 +490,8 @@ void TestPaperCatalog::truncatedArrayCountIsNotTrusted()
 
     PaperSpec paper;
     paper.name = QStringLiteral("Új");
-    paper.physicalWidthMm = 100.0;
-    paper.physicalHeightMm = 150.0;
+    paper.sheetWidthMm = 100.0;
+    paper.sheetHeightMm = 150.0;
     const auto saved = store.save(paper);
     QVERIFY2(!saved.ok(), "saving would rewrite the file without the hidden paper");
     QCOMPARE(saved.error().code, QStringLiteral("paper-corrupt"));
@@ -539,8 +539,8 @@ void TestPaperCatalog::nonCanonicalArrayIndexIsRejected()
 
         PaperSpec paper;
         paper.name = QStringLiteral("Új");
-        paper.physicalWidthMm = 100.0;
-        paper.physicalHeightMm = 150.0;
+        paper.sheetWidthMm = 100.0;
+        paper.sheetHeightMm = 150.0;
         const auto saved = store.save(paper);
         QVERIFY2(!saved.ok(), "saving would drop the entry QSettings cannot see");
         QCOMPARE(saved.error().code, QStringLiteral("paper-corrupt"));
@@ -580,8 +580,8 @@ void TestPaperCatalog::nonFiniteOffsetsAreRejected()
 
         PaperSpec paper;
         paper.name = QStringLiteral("Új");
-        paper.physicalWidthMm = 100.0;
-        paper.physicalHeightMm = 150.0;
+        paper.sheetWidthMm = 100.0;
+        paper.sheetHeightMm = 150.0;
         QVERIFY(!store.save(paper).ok());
     }
 
@@ -591,8 +591,8 @@ void TestPaperCatalog::nonFiniteOffsetsAreRejected()
     CustomPaperStore store(QDir(dir.path()).filePath(QStringLiteral("papers.ini")));
     PaperSpec paper;
     paper.name = QStringLiteral("Eltolt");
-    paper.physicalWidthMm = 100.0;
-    paper.physicalHeightMm = 150.0;
+    paper.sheetWidthMm = 100.0;
+    paper.sheetHeightMm = 150.0;
     paper.offsetXMm = std::numeric_limits<double>::quiet_NaN();
     const auto nanOffset = store.save(paper);
     QVERIFY2(!nanOffset.ok(), "a NaN offset must not reach the settings file");
@@ -619,27 +619,27 @@ void TestPaperCatalog::nonFiniteSizesAreRejected()
 
     PaperSpec paper;
     paper.name = QStringLiteral("Végtelen");
-    paper.physicalWidthMm = std::numeric_limits<double>::infinity();
-    paper.physicalHeightMm = 150.0;
+    paper.sheetWidthMm = std::numeric_limits<double>::infinity();
+    paper.sheetHeightMm = 150.0;
     const auto infiniteWidth = store.save(paper);
     QVERIFY2(!infiniteWidth.ok(), "+inf passes a bare > 0 test, so it needs its own refusal");
     QCOMPARE(infiniteWidth.error().code, QStringLiteral("paper-size"));
 
-    paper.physicalWidthMm = 100.0;
-    paper.physicalHeightMm = std::numeric_limits<double>::quiet_NaN();
+    paper.sheetWidthMm = 100.0;
+    paper.sheetHeightMm = std::numeric_limits<double>::quiet_NaN();
     const auto nanHeight = store.save(paper);
     QVERIFY(!nanHeight.ok());
     QCOMPARE(nanHeight.error().code, QStringLiteral("paper-size"));
 
-    paper.physicalHeightMm = 150.0;
-    paper.logicalWidthMm = std::numeric_limits<double>::infinity();
-    paper.logicalHeightMm = 152.0;
+    paper.sheetHeightMm = 150.0;
+    paper.driverPageWidthMm = std::numeric_limits<double>::infinity();
+    paper.driverPageHeightMm = 152.0;
     const auto infiniteLogical = store.save(paper);
     QVERIFY(!infiniteLogical.ok());
     QCOMPARE(infiniteLogical.error().code, QStringLiteral("paper-size"));
 
-    paper.logicalWidthMm = 101.6;
-    paper.logicalHeightMm = -1.0;
+    paper.driverPageWidthMm = 101.6;
+    paper.driverPageHeightMm = -1.0;
     const auto negativeLogical = store.save(paper);
     QVERIFY(!negativeLogical.ok());
     QCOMPARE(negativeLogical.error().code, QStringLiteral("paper-size"));
@@ -673,8 +673,8 @@ void TestPaperCatalog::settingsFailureIsNotSticky()
     CustomPaperStore store(path);
     PaperSpec paper;
     paper.name = QStringLiteral("Redo");
-    paper.physicalWidthMm = 120.0;
-    paper.physicalHeightMm = 180.0;
+    paper.sheetWidthMm = 120.0;
+    paper.sheetHeightMm = 180.0;
 
     const auto blocked = store.save(paper);
     QVERIFY(!blocked.ok());
@@ -699,8 +699,8 @@ void TestPaperCatalog::aConcurrentWriterIsRefused()
 
     PaperSpec paper;
     paper.name = QStringLiteral("Verseny");
-    paper.physicalWidthMm = 100.0;
-    paper.physicalHeightMm = 150.0;
+    paper.sheetWidthMm = 100.0;
+    paper.sheetHeightMm = 150.0;
 
     QLockFile lock(path + QStringLiteral(".papers.lock"));
     QVERIFY(lock.tryLock(1000));

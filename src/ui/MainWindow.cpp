@@ -122,12 +122,12 @@ bool automaticBorderless(const PrinterCapabilities *printer, const PaperSpec &pa
 QString printerMargins(const PaperGeometry &geometry)
 {
     const QRectF area = geometry.imageableMm;
-    const QSizeF sheet = geometry.logicalSizeMm();
+    const QSizeF driverPage = geometry.driverPageSizeMm();
     const auto mm = [](double value) { return QLocale().toString(value, 'f', 1); };
     return QCoreApplication::translate(
                "Printypo", "Printer margins in mm (left, top, right, bottom)  %1 / %2 / %3 / %4")
-        .arg(mm(area.left()), mm(area.top()), mm(sheet.width() - area.right()),
-             mm(sheet.height() - area.bottom()));
+        .arg(mm(area.left()), mm(area.top()), mm(driverPage.width() - area.right()),
+             mm(driverPage.height() - area.bottom()));
 }
 
 QThreadPool *previewThreadPool()
@@ -413,7 +413,7 @@ std::optional<double> placedPageMargin(const Page &page, const Frame &frame)
     if (page.frames.size() != 1 || frame.fit != FitMode::Fill || !frame.slotId.isEmpty() ||
         !LayoutEngine::validFrame(frame))
         return std::nullopt;
-    const QSizeF size = pageSizeMm(page);
+    const QSizeF size = sheetSizeMm(page);
     const QRectF bounds = PhotoItem::frameQuadMm(frame).boundingRect();
     const auto [smallestInset, largestInset] =
         std::minmax({bounds.left(), bounds.top(), size.width() - bounds.right(),
@@ -1185,7 +1185,7 @@ void PageView::setDocument(const DocumentSnapshot &document)
     const Page *page = currentPage();
     const bool pageChanged = !page || page->id != previousPageId;
     if (pageIndexChanged || pageChanged) {
-        // A page of the same size can still belong to a different sheet.
+        // The cached image belongs to the previous page even if the size matches.
         m_composed = QImage();
         m_composedPageMm = QSizeF();
         m_allSelected = false;
@@ -1812,7 +1812,7 @@ QSizeF PageView::pageMm() const
     if (m_document.pages.isEmpty() || m_document.currentPage < 0 ||
         m_document.currentPage >= m_document.pages.size())
         return {};
-    return pageSizeMm(m_document.pages.at(m_document.currentPage));
+    return sheetSizeMm(m_document.pages.at(m_document.currentPage));
 }
 
 QImage PageView::composedImage() const
@@ -2421,8 +2421,7 @@ void PageView::paintEvent(QPaintEvent *event)
     }
 
     if (m_cropMode) {
-        // One short line says which gestures crop this page. It sits on a plate
-        // at the bottom of the sheet, so it stays readable on a busy photo.
+        // Put the crop hint on a solid background so it stays readable over photos.
         const QString hint = cropHint();
         if (!hint.isEmpty()) {
             QFont font = painter.font();
@@ -4165,7 +4164,7 @@ void MainWindow::buildUi()
     sideLayout->addWidget(m_inspectorTabs);
 
     m_pageView = new PageView(central);
-    m_pageView->setAccessibleName(QCoreApplication::translate("Printypo", "Paper sheet"));
+    m_pageView->setAccessibleName(QCoreApplication::translate("Printypo", "Page"));
     m_pageView->setAccessibleDescription(panHint);
     m_pageView->onFilesDroppedAt = [this](const QStringList &paths, const QString &slotId) {
         addFilesAt(paths, slotId);
@@ -4654,7 +4653,7 @@ void MainWindow::addText(const TextItem *copiedText)
                         .arg(kMaxTextsPerPage));
         return;
     }
-    const QSizeF sheet = pageSizeMm(page);
+    const QSizeF sheet = sheetSizeMm(page);
     TextItem item = copiedText ? *copiedText : TextItem{};
     item.id = makeId(QStringLiteral("text"));
     if (copiedText) {
@@ -4756,9 +4755,9 @@ QList<PaperSpec> MainWindow::papersForQueue(const QString &queue) const
         if (width <= 0.0 || !std::isfinite(height) || !std::isfinite(width))
             continue;
         const auto matches = [&](const PaperSpec &paper) {
-            const QSizeF sheet = PaperGeometry::forPaper(paper, false).logicalSizeMm();
-            return std::abs(std::min(sheet.width(), sheet.height()) - width) < 0.45 &&
-                   std::abs(std::max(sheet.width(), sheet.height()) - height) < 0.45;
+            const QSizeF driverPage = PaperGeometry::forPaper(paper, false).driverPageSizeMm();
+            return std::abs(std::min(driverPage.width(), driverPage.height()) - width) < 0.45 &&
+                   std::abs(std::max(driverPage.width(), driverPage.height()) - height) < 0.45;
         };
         if (std::any_of(papers.cbegin(), papers.cend(), matches))
             continue;
@@ -4767,8 +4766,8 @@ QList<PaperSpec> MainWindow::papersForQueue(const QString &queue) const
             mode.displayName.isEmpty()
                 ? sizeLabelCm(width, height)
                 : QStringLiteral("%1 · %2").arg(mode.displayName, sizeLabelCm(width, height));
-        paper.physicalWidthMm = width;
-        paper.physicalHeightMm = height;
+        paper.sheetWidthMm = width;
+        paper.sheetHeightMm = height;
         papers.append(paper);
     }
     return papers;
@@ -4835,10 +4834,10 @@ void MainWindow::ensurePaperInCombo(const PaperSpec &paper)
 
 Frame MainWindow::makeInitialFrame(const SourceImage &source, const Page &page) const
 {
-    const QSizeF pageSize = pageSizeMm(page);
+    const QSizeF sheet = sheetSizeMm(page);
     const QSize pixels = source.size();
-    const double maxWidth = pageSize.width() * 0.7;
-    const double maxHeight = pageSize.height() * 0.7;
+    const double maxWidth = sheet.width() * 0.7;
+    const double maxHeight = sheet.height() * 0.7;
     const double ratio =
         pixels.width() > 0 ? static_cast<double>(pixels.height()) / pixels.width() : 1.0;
     double width = maxWidth;
@@ -4852,8 +4851,8 @@ Frame MainWindow::makeInitialFrame(const SourceImage &source, const Page &page) 
     frame.id = makeId(QStringLiteral("frame"));
     frame.sourcePath = source.path;
     frame.sourceSha256 = source.sha256;
-    frame.cx = pageSize.width() / 2.0;
-    frame.cy = pageSize.height() / 2.0;
+    frame.cx = sheet.width() / 2.0;
+    frame.cy = sheet.height() / 2.0;
     frame.width = width;
     frame.height = height;
     frame.fit = FitMode::Full;
@@ -4929,7 +4928,7 @@ void MainWindow::pastePhoto(Frame frame, const QPointF &sourceCellOffset)
         frame.slotId = destinationCell->id;
     } else {
         frame.slotId.clear();
-        offsetPastedItem(frame, page.frames, pageSizeMm(page));
+        offsetPastedItem(frame, page.frames, sheetSizeMm(page));
     }
 
     const auto occupant = destinationCell
@@ -5087,7 +5086,7 @@ void MainWindow::dropFrameAt(const QString &frameId, const QString &slotId,
     if (!page.hasLayout()) {
         // A free canvas has no cells to drop into: the drag moves the photo to
         // the drop point, as one edit, instead of being silently ignored.
-        const QSizeF sheet = pageSizeMm(page);
+        const QSizeF sheet = sheetSizeMm(page);
         if (sheet.width() <= 0.0 || sheet.height() <= 0.0)
             return;
         Page placed = page;
@@ -5197,7 +5196,7 @@ void MainWindow::dropSourceAt(const PhotoSource &source, const QString &slotId,
         // it was dropped, at the default size and its own aspect, but always
         // wholly on the paper. A drop on the grey canvas lands at the nearest
         // edge instead of half off the sheet.
-        const QSizeF sheet = pageSizeMm(result);
+        const QSizeF sheet = sheetSizeMm(result);
         const double halfWidth = std::min(frame.width, sheet.width()) / 2.0;
         const double halfHeight = std::min(frame.height, sheet.height()) / 2.0;
         frame.cx =
@@ -5747,7 +5746,7 @@ void MainWindow::refreshPhotoList()
             else
                 ++it;
         }
-        m_pageInfo->setText(paperLabel(page.paper, pageSizeMm(page)));
+        m_pageInfo->setText(paperLabel(page.paper, sheetSizeMm(page)));
     }
     m_syncing = false;
     syncListSelection();
@@ -6059,7 +6058,7 @@ void MainWindow::syncFrameControls()
     m_photoPageMargin->setVisible(canPlace && !inCell);
     if (currentPage) {
         const QSignalBlocker blocker(m_photoPageMargin);
-        m_photoPageMargin->setMaximum(maxPhotoPageMargin(pageSizeMm(*currentPage)));
+        m_photoPageMargin->setMaximum(maxPhotoPageMargin(sheetSizeMm(*currentPage)));
         const auto margin = frame ? placedPageMargin(*currentPage, *frame) : std::nullopt;
         m_photoPageMargin->setValue(margin.value_or(m_photoPageMarginMm));
     }
@@ -6257,7 +6256,7 @@ void MainWindow::syncLayoutPanel()
 
     // Every control shows the value the page can actually use: a value that was
     // too large for this paper is displayed clamped, not silently kept.
-    const QSizeF sheet = pageSizeMm(*page);
+    const QSizeF sheet = sheetSizeMm(*page);
     const double shortSide = std::min(sheet.width(), sheet.height());
     const double marginLimit =
         std::max(0.0, std::min(SlotGeometry::kMaxMarginMm, shortSide / 2.0 - 2.0));
@@ -6545,7 +6544,7 @@ void MainWindow::placePhoto(const QString &frameId, FitMode mode,
     const Page &page = document.pages.at(document.currentPage);
     int framePage = -1;
     const Frame *frame = findFrame(document, frameId, &framePage);
-    const QSizeF sheet = pageSizeMm(page);
+    const QSizeF sheet = sheetSizeMm(page);
     if (!frame || framePage != document.currentPage || frame->sourcePath.isEmpty() ||
         sheet.isEmpty())
         return;
@@ -6619,7 +6618,7 @@ void MainWindow::placePhoto(const QString &frameId, FitMode mode,
 
 bool MainWindow::pageCutsOffPhoto(const Page &page) const
 {
-    const QRectF sheet(QPointF(), pageSizeMm(page));
+    const QRectF sheet(QPointF(), sheetSizeMm(page));
     if (sheet.isEmpty())
         return false;
     const QRectF sheetWithTolerance = sheet.adjusted(-0.05, -0.05, 0.05, 0.05);
@@ -6894,8 +6893,8 @@ void MainWindow::managePrinterPresets()
                                  {QStringLiteral("queue"), m_queue},
                                  {QStringLiteral("paper"), page.paper.name},
                                  {QStringLiteral("media"), m_mediaTypeCombo->currentData()},
-                                 {QStringLiteral("width"), page.paper.physicalWidthMm},
-                                 {QStringLiteral("height"), page.paper.physicalHeightMm},
+                                 {QStringLiteral("width"), page.paper.sheetWidthMm},
+                                 {QStringLiteral("height"), page.paper.sheetHeightMm},
                                  {QStringLiteral("landscape"), page.landscape},
                                  {QStringLiteral("borderless"), int(page.borderlessOverride)},
                                  {QStringLiteral("quality"), m_qualityCombo->currentIndex()},
@@ -6929,9 +6928,9 @@ void MainWindow::managePrinterPresets()
         const auto paper =
             std::find_if(papers.cbegin(), papers.cend(), [&](const PaperSpec &entry) {
                 return entry.name == preset.value(QStringLiteral("paper")).toString() &&
-                       sameMillimetres(entry.physicalWidthMm,
+                       sameMillimetres(entry.sheetWidthMm,
                                        preset.value(QStringLiteral("width")).toDouble()) &&
-                       sameMillimetres(entry.physicalHeightMm,
+                       sameMillimetres(entry.sheetHeightMm,
                                        preset.value(QStringLiteral("height")).toDouble());
             });
         if (!printer || paper == papers.cend()) {
@@ -7057,8 +7056,8 @@ void MainWindow::manageCustomPapers()
 
     auto updateBorderless = [widthSpin, heightSpin, typeCombo, borderlessCheck] {
         PaperSpec probe;
-        probe.physicalWidthMm = widthSpin->value() * 10.0;
-        probe.physicalHeightMm = heightSpin->value() * 10.0;
+        probe.sheetWidthMm = widthSpin->value() * 10.0;
+        probe.sheetHeightMm = heightSpin->value() * 10.0;
         const bool photo = typeCombo->currentData().toInt() != int(PaperType::Plain);
         const bool allowed = photo && isFixedPhotoSize(probe);
         borderlessCheck->setEnabled(allowed);
@@ -7082,8 +7081,8 @@ void MainWindow::manageCustomPapers()
                     return;
                 const PaperSpec &paper = savedPapers.at(row);
                 nameEdit->setText(paper.name);
-                widthSpin->setValue(paper.physicalWidthMm / 10.0);
-                heightSpin->setValue(paper.physicalHeightMm / 10.0);
+                widthSpin->setValue(paper.sheetWidthMm / 10.0);
+                heightSpin->setValue(paper.sheetHeightMm / 10.0);
                 for (int i = 0; i < typeCombo->count(); ++i) {
                     if (typeCombo->itemData(i).toInt() == int(paper.type))
                         typeCombo->setCurrentIndex(i);
@@ -7095,13 +7094,13 @@ void MainWindow::manageCustomPapers()
     connect(addButton, &QPushButton::clicked, &dialog, [&] {
         PaperSpec paper;
         paper.custom = true;
-        paper.physicalWidthMm = widthSpin->value() * 10.0;
-        paper.physicalHeightMm = heightSpin->value() * 10.0;
+        paper.sheetWidthMm = widthSpin->value() * 10.0;
+        paper.sheetHeightMm = heightSpin->value() * 10.0;
         paper.type = static_cast<PaperType>(typeCombo->currentData().toInt());
         paper.borderlessSupported = borderlessCheck->isEnabled() && borderlessCheck->isChecked();
         paper.name = nameEdit->text().trimmed();
         if (paper.name.isEmpty())
-            paper.name = sizeLabelCm(paper.physicalWidthMm, paper.physicalHeightMm);
+            paper.name = sizeLabelCm(paper.sheetWidthMm, paper.sheetHeightMm);
         for (const PaperSpec &builtin : defaultPapers()) {
             if (paper.name.compare(builtin.name, Qt::CaseInsensitive) == 0) {
                 showWarning(
@@ -7112,7 +7111,7 @@ void MainWindow::manageCustomPapers()
                 return;
             }
         }
-        if (!PrinterAdapter::customSizeInRange(paper.physicalWidthMm, paper.physicalHeightMm)) {
+        if (!PrinterAdapter::customSizeInRange(paper.sheetWidthMm, paper.sheetHeightMm)) {
             showWarning(&dialog, QStringLiteral("Printypo"),
                         QCoreApplication::translate(
                             "Printypo", "Use paper 8.9 to 21.6 cm wide and 12.7 to 35.6 cm long."));
@@ -7542,7 +7541,7 @@ void MainWindow::showDiagnostics()
     QString text = QStringLiteral("Printypo %1\n\n").arg(AboutDialog::versionString());
     if (!document.pages.isEmpty()) {
         const Page &page = document.pages.at(document.currentPage);
-        const QSizeF size = pageSizeMm(page);
+        const QSizeF size = sheetSizeMm(page);
         text += QStringLiteral("Page %1/%2  %3 x %4 mm  landscape=%5\n")
                     .arg(document.currentPage + 1)
                     .arg(document.pages.size())
@@ -7899,9 +7898,10 @@ void MainWindow::submitPrint(const DocumentSnapshot &document, const PrintTicket
         return;
     }
     m_lastPrintSettings = printSettingsReport(document);
-    m_lastPrintSettings += QStringLiteral("  driver  %1\n  paper option  %2\n  IPP quality  %3\n")
-                               .arg(ticket.driverIdentity, ticket.pageSizeOption)
-                               .arg(ticket.ippPrintQuality);
+    m_lastPrintSettings +=
+        QStringLiteral("  driver  %1\n  driver page option  %2\n  IPP quality  %3\n")
+            .arg(ticket.driverIdentity, ticket.driverPageSizeOption)
+            .arg(ticket.ippPrintQuality);
     if (ticket.geometry.imageableKnown)
         m_lastPrintSettings += QStringLiteral("  %1\n").arg(printerMargins(ticket.geometry));
     if (!ticket.mediaCollection.isEmpty())

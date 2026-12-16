@@ -29,17 +29,13 @@ struct JobResult {
     QString pdfPath;
 };
 
-/// Where the rendered physical sheet goes on the logical page for a borderless
-/// print: the smallest uniform enlargement that covers the page, with the
-/// declared physical origin kept whenever it already covers it. A default (0,0)
-/// origin is not a corner anchor: the overshoot is split evenly, as it always
-/// was, so the composition is cropped equally on both sides.
+/// Scale and offset that cover the driver page in borderless printing.
 struct BorderlessPlacement {
     double scale = 1.0;
     QPointF offsetMm;
 };
 
-BorderlessPlacement borderlessPlacement(const QSizeF &physicalMm, const QSizeF &logicalMm,
+BorderlessPlacement borderlessPlacement(const QSizeF &sheetMm, const QSizeF &driverPageMm,
                                         const QPointF &originMm);
 RenderOptions printRenderOptions(const PrintTicket &ticket);
 QList<int> pagesOutsidePrintableArea(const DocumentSnapshot &document,

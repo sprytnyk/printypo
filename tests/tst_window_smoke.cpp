@@ -216,8 +216,8 @@ void TestWindowSmoke::rememberedChoicesComeBack()
 
     PaperSpec custom;
     custom.name = QStringLiteral("Custom square");
-    custom.physicalWidthMm = 150.0;
-    custom.physicalHeightMm = 150.0;
+    custom.sheetWidthMm = 150.0;
+    custom.sheetHeightMm = 150.0;
     QVERIFY(CustomPaperStore(legacyPath).save(custom).ok());
 
     QCOMPARE(appSettings().fileName(), config.filePath(QStringLiteral("settings.ini")));
@@ -468,7 +468,7 @@ void TestWindowSmoke::batchPreviewAndPrinting()
         QCOMPARE(frame.angleDeg, i == 1 ? 90.0 : 0.0);
         const QRectF bounds = PhotoItem::frameQuadMm(frame).boundingRect();
         const double margin = borderless ? 0.0 : 5.0;
-        const QRectF sheet(QPointF(), pageSizeMm(page));
+        const QRectF sheet(QPointF(), sheetSizeMm(page));
         QCOMPARE(bounds, sheet.adjusted(margin, margin, -margin, -margin));
     }
 

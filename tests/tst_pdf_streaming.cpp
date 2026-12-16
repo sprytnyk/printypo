@@ -68,11 +68,11 @@ PaperSpec tenByFifteen()
 {
     PaperSpec paper;
     paper.name = QStringLiteral("10 × 15 cm");
-    paper.physicalWidthMm = 100.0;
-    paper.physicalHeightMm = 150.0;
+    paper.sheetWidthMm = 100.0;
+    paper.sheetHeightMm = 150.0;
     paper.type = PaperType::Glossy;
-    paper.logicalWidthMm = 101.6;
-    paper.logicalHeightMm = 152.4;
+    paper.driverPageWidthMm = 101.6;
+    paper.driverPageHeightMm = 152.4;
     return paper;
 }
 

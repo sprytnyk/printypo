@@ -154,7 +154,7 @@ void rotatePageTo(Page &page, bool targetLandscape)
     // cell it has on the new one, so its composition inside the section
     // survives the turn. The old page is the reference for that mapping.
     const Page before = page;
-    const QSizeF oldSize = pageSizeMm(page);
+    const QSizeF oldSize = sheetSizeMm(page);
     const bool forward = targetLandscape;
     page.landscape = targetLandscape;
     for (Frame &frame : page.frames) {
@@ -198,7 +198,7 @@ void rotatePageTo(Page &page, bool targetLandscape)
 Page fittedPage(const Page &page)
 {
     Page fitted = page;
-    const QSizeF size = pageSizeMm(page);
+    const QSizeF size = sheetSizeMm(page);
     if (size.width() <= 0.0 || size.height() <= 0.0)
         return fitted;
     double factor = 1.0;
@@ -681,7 +681,7 @@ void CanvasController::repairDocument()
     // The invariant is asserted here and tested directly; a debug build stops at
     // the first writer that broke it instead of painting a drifted page.
     for (const Page &page : m_document.pages) {
-        const QSizeF sheet = pageSizeMm(page);
+        const QSizeF sheet = sheetSizeMm(page);
         if (sheet.width() > 0.0 && sheet.height() > 0.0)
             Q_ASSERT(SlotGeometry::layoutConsistent(page));
     }

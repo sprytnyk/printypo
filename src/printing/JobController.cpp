@@ -78,45 +78,31 @@ void removeFile(const QString &path)
 
 } // namespace
 
-BorderlessPlacement borderlessPlacement(const QSizeF &physicalMm, const QSizeF &logicalMm,
+BorderlessPlacement borderlessPlacement(const QSizeF &sheetMm, const QSizeF &driverPageMm,
                                         const QPointF &originMm)
 {
     BorderlessPlacement placement;
     placement.offsetMm = originMm;
-    if (!(physicalMm.width() > 0.0) || !(physicalMm.height() > 0.0))
+    if (!(sheetMm.width() > 0.0) || !(sheetMm.height() > 0.0))
         return placement;
 
-    // Just enough enlargement for the physical composition to reach every
-    // edge of the logical page.
     const double cover =
-        std::max(logicalMm.width() / physicalMm.width(), logicalMm.height() / physicalMm.height());
+        std::max(driverPageMm.width() / sheetMm.width(), driverPageMm.height() / sheetMm.height());
     if (!(cover > 1.0 + 1e-9))
         return placement;
 
-    // Full coverage requires the content to start at or before 0 and to end at
-    // or after the logical edge, so the feasible top-left range is [min, 0].
-    const double minX = logicalMm.width() - physicalMm.width() * cover;
-    const double minY = logicalMm.height() - physicalMm.height() * cover;
-    // Keep the declared origin inside that range: it survives when the
-    // overshoot leaves room for it, otherwise it moves only as far as the page
-    // edge requires. It is never replaced by a constant. The outer min() also
-    // absorbs the rounding case where the ratio leaves minX a hair above zero.
+    // Keep the start at or before zero and the end at or beyond the page edge.
+    const double minX = driverPageMm.width() - sheetMm.width() * cover;
+    const double minY = driverPageMm.height() - sheetMm.height() * cover;
+    // Move the declared origin only enough to cover the page. Rounding can
+    // leave the minimum above zero, so cap the result at zero.
     const auto keepCovered = [](double value, double minimum) {
         return std::min(0.0, std::max(value, minimum));
     };
     placement.scale = cover;
-    // A (0,0) origin is the value PaperGeometry declares when nothing more
-    // specific is known, so it is a default, not an instruction to anchor at
-    // the top-left corner. With mismatched aspect ratios the overshoot belongs
-    // on both sides, which is what the pre-review code did; anchoring it would
-    // push the whole crop onto one edge.
+    // A zero origin means no offset was specified. Centre the crop in that case.
     if (originMm.isNull()) {
-        const auto centre = [](double logical, double covered) {
-            // The outer min() also keeps a rounding-level positive overshoot out.
-            return std::min(0.0, (logical - covered) / 2.0);
-        };
-        placement.offsetMm = QPointF(centre(logicalMm.width(), physicalMm.width() * cover),
-                                     centre(logicalMm.height(), physicalMm.height() * cover));
+        placement.offsetMm = QPointF(std::min(0.0, minX / 2.0), std::min(0.0, minY / 2.0));
         return placement;
     }
     placement.offsetMm = QPointF(keepCovered(originMm.x(), minX), keepCovered(originMm.y(), minY));
@@ -134,12 +120,11 @@ RenderOptions printRenderOptions(const PrintTicket &ticket)
     else if (fine)
         ppi = 600.0;
     options.printPpi = std::clamp(ppi, 150.0, 1200.0);
-    options.mediaSizeMm = ticket.geometry.logicalSizeMm();
-    options.contentOffsetMm = ticket.geometry.physicalOriginInLogicalMm;
+    options.mediaSizeMm = ticket.geometry.driverPageSizeMm();
+    options.contentOffsetMm = ticket.geometry.sheetOriginInDriverPageMm;
     if (ticket.geometry.borderless) {
-        const BorderlessPlacement placement =
-            borderlessPlacement(ticket.geometry.physicalSizeMm(), ticket.geometry.logicalSizeMm(),
-                                ticket.geometry.physicalOriginInLogicalMm);
+        const BorderlessPlacement placement = borderlessPlacement(
+            ticket.geometry.sheetSizeMm(), options.mediaSizeMm, options.contentOffsetMm);
         options.contentScale = placement.scale;
         options.contentOffsetMm = placement.offsetMm;
     }
@@ -151,7 +136,7 @@ QList<int> pagesOutsidePrintableArea(const DocumentSnapshot &document,
 {
     if (geometry.borderless || !geometry.imageableKnown || !geometry.imageableMm.isValid())
         return {};
-    const QRectF sheet = geometry.physicalRectMm();
+    const QRectF sheet = geometry.sheetRectMm();
     // Allow for driver dimensions rounded to fractions of a point.
     const QRectF printable = geometry.imageableMm.adjusted(-0.05, -0.05, 0.05, 0.05);
     if (printable.contains(sheet))
@@ -371,7 +356,7 @@ Result<void> JobController::writeManifest(const QString &path, const QUuid &id,
     manifest.insert(QStringLiteral("queue"), ticket.queueName);
     manifest.insert(QStringLiteral("driverIdentity"), ticket.driverIdentity);
     manifest.insert(QStringLiteral("ppdFingerprint"), ticket.ppdFingerprint);
-    manifest.insert(QStringLiteral("pageSizeOption"), ticket.pageSizeOption);
+    manifest.insert(QStringLiteral("pageSizeOption"), ticket.driverPageSizeOption);
     manifest.insert(QStringLiteral("mediaTypeOption"), ticket.mediaTypeOption);
     manifest.insert(QStringLiteral("qualityOption"), ticket.qualityOption);
     manifest.insert(QStringLiteral("printQuality"), ticket.ippPrintQuality);
@@ -379,8 +364,8 @@ Result<void> JobController::writeManifest(const QString &path, const QUuid &id,
     manifest.insert(QStringLiteral("colorOption"), ticket.colorOption);
     manifest.insert(QStringLiteral("duplexOption"), ticket.duplexOption);
     manifest.insert(QStringLiteral("copies"), ticket.copies);
-    manifest.insert(QStringLiteral("logicalWidthMm"), ticket.geometry.logicalSizeMm().width());
-    manifest.insert(QStringLiteral("logicalHeightMm"), ticket.geometry.logicalSizeMm().height());
+    manifest.insert(QStringLiteral("logicalWidthMm"), ticket.geometry.driverPageSizeMm().width());
+    manifest.insert(QStringLiteral("logicalHeightMm"), ticket.geometry.driverPageSizeMm().height());
     manifest.insert(QStringLiteral("pdfSha256"), QString::fromLatin1(pdfSha.toHex()));
     manifest.insert(QStringLiteral("recipeDigest"),
                     QString::fromLatin1(document.recipe.digest().toHex()));

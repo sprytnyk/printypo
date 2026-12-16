@@ -202,14 +202,13 @@ enum class PaperType {
     Matte   ///< photo paper with a matt surface
 };
 
-/// Physical sheet plus the logical size the printer driver expects.
-/// Slice 1 uses physical size only; later slices fill the logical fields.
+/// Sheet dimensions and optional driver page dimensions.
 struct PaperSpec {
     QString name; ///< everyday name, e.g. "A4" or "10 × 15 cm"
-    double physicalWidthMm = 210.0;
-    double physicalHeightMm = 297.0;
-    double logicalWidthMm = 0.0; ///< 0 means "same as physical"
-    double logicalHeightMm = 0.0;
+    double sheetWidthMm = 210.0;
+    double sheetHeightMm = 297.0;
+    double driverPageWidthMm = 0.0; ///< Zero leaves this dimension unset.
+    double driverPageHeightMm = 0.0;
     bool borderlessSupported = false;
     bool hasCheckedOffset = false;
     double offsetXMm = 0.0;
@@ -308,8 +307,7 @@ struct Page {
     QList<Frame> frames;
     CutGuides cutGuides = CutGuides::None;
     BorderlessOverride borderlessOverride = BorderlessOverride::Auto;
-    /// Cells in fill order. Free pages, including batch sheets, leave this list
-    /// empty and serialise without a layout. Qt reserves the name `slots`.
+    /// Cells in fill order. Free pages have no cells. Qt reserves `slots`.
     QList<Slot> slotList;
     SlotStyle slotStyle;
     /// Catalogue id of the applied layout. A label only: it is never resolved
@@ -425,7 +423,8 @@ Frame *findFrame(DocumentSnapshot &snapshot, const QString &frameId, int *pageIn
 const Page *findPage(const DocumentSnapshot &snapshot, const QString &pageId,
                      int *pageIndex = nullptr);
 int pageIndexOf(const DocumentSnapshot &snapshot, const QString &pageId);
-QSizeF pageSizeMm(const Page &page);
+/// Sheet dimensions in the page's orientation.
+QSizeF sheetSizeMm(const Page &page);
 
 /// Image-side tone actually applied to a frame: the sanitised automatic
 /// suggestion when enabled, plus the clamped manual brightness offset.

@@ -177,10 +177,6 @@
         <translation>पेज में फ़िट करें</translation>
     </message>
     <message>
-        <source>Paper sheet</source>
-        <translation>कागज़ की शीट</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>गुणवत्ता</translation>
     </message>
@@ -1297,20 +1293,12 @@
         <translation>सारांश</translation>
     </message>
     <message>
-        <source>Previous sheet</source>
-        <translation>पिछली शीट</translation>
-    </message>
-    <message>
-        <source>Next sheet</source>
-        <translation>अगली शीट</translation>
-    </message>
-    <message>
         <source>Warning</source>
         <translation>चेतावनी</translation>
     </message>
     <message>
-        <source>%1/%2 sheet</source>
-        <translation>%1/%2 शीट</translation>
+        <source>Page %1 of %2</source>
+        <translation>पेज %1 / %2</translation>
     </message>
     <message>
         <source>The selected photo cannot be read.</source>
@@ -1404,10 +1392,10 @@
         <translation>व्यवस्थित करें</translation>
     </message>
     <message numerus="yes">
-        <source>Create (%n sheet)</source>
+        <source>Create (%n page)</source>
         <translation>
-            <numerusform>बनाएँ (%n शीट)</numerusform>
-            <numerusform>बनाएँ (%n शीटें)</numerusform>
+            <numerusform>बनाएँ (%n पेज)</numerusform>
+            <numerusform>बनाएँ (%n पेज)</numerusform>
         </translation>
     </message>
     <message>

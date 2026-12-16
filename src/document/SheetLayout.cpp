@@ -123,7 +123,7 @@ Sheet sheetOf(const PaperSpec &paper, bool landscape)
 {
     // PaperGeometry already collapses an unusable side to zero, so the layout
     // never sees a negative or inverted sheet.
-    const QSizeF size = PaperGeometry::forPaper(paper, landscape).physicalSizeMm();
+    const QSizeF size = PaperGeometry::forPaper(paper, landscape).sheetSizeMm();
     Sheet sheet;
     if (size.isValid() && size.width() > 0.0 && size.height() > 0.0)
         sheet = Sheet{size.width(), size.height()};
@@ -327,8 +327,7 @@ Frame copyFrameAt(const Frame &source, const QRectF &rect)
     frame.height = rect.height();
     frame.angleDeg = 0.0;
     frame.fit = FitMode::Fill;
-    // A copy is hand work as far as the first-use grid is concerned: a
-    // photograph added later must not reflow the sheet.
+    // Keep the copy in place if another photo is added later.
     frame.autoPlaced = false;
     // Copies don't inherit the source's legacy label.
     frame.label.clear();

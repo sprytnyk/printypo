@@ -24,8 +24,9 @@ size, then preview them with **5 mm border** or **Borderless**. Printypo creates
 one page per photo in filename order. It rotates the photos to match the paper
 and crops them to fill the chosen layout. Adjust any crops before printing.
 
-The paper list follows the selected printer. Choose **10 × 15 cm** for
-100 × 150 mm stock or **4 × 6 in** for 101.6 × 152.4 mm stock.
+The paper list follows the selected printer. Choose **10 × 15 cm** for a
+100 × 150 mm sheet or **4 × 6 in** for a 101.6 × 152.4 mm sheet. Printypo lays
+out the page at the size you choose. Both can use the driver's **4 × 6 in** mode.
 
 Use **Page > Arrange photos… > Into a grid** to arrange several photos with a
 shared margin and gap. The grid crops photos to fill their cells by default.

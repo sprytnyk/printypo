@@ -88,7 +88,7 @@ Result<PrinterCapabilities> LegacyPpdReader::parse(const QByteArray &ppdText,
     capabilities.queueName = queueName;
     capabilities.ppdFingerprint = fingerprint(ppdText);
 
-    QHash<QString, QSizeF> dimensions; // option -> logical size in mm
+    QHash<QString, QSizeF> dimensions; // Driver page size in millimetres by option.
     QHash<QString, Area> areas;        // option -> imageable area in points
     QList<PageSizeCapability> pageSizes;
     QStringList qualityOptions;
