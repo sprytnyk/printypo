@@ -38,19 +38,42 @@ Find the **Release AppImages** run for the tag and check its commit against
 `git rev-parse HEAD`. Wait for all jobs to pass. Stop on a failed check or
 rejected push. Never move a published tag.
 
-## Sign and publish
+## Download and sign
 
-Follow [Releases](../../../README.md#releases) to download `printypo-release`
-into an empty directory. Expect `SHA256SUMS`, `Printypo-X.Y.Z-x86_64.tar.gz`
-and `Printypo-X.Y.Z-aarch64.tar.gz`. Check that the manifest names exactly
-those two archives before verifying the hashes. Use `tar -tvzf` to check that
-each archive contains a single executable AppImage with the matching name.
-Sign the verified manifest locally and check the signature against key
-`0xC00C0F0D647BD3C6`.
+On the machine that holds the release key, download the artifact into an
+empty directory. Replace RUN_ID with the ID of the successful tag run.
 
-Write short notes from the changes since the previous release. Lead with any
-breaking changes to projects, preferences or printing. Include installation
-and checksum verification steps. For the README publication command, replace
-`--generate-notes` with `--notes-file RELEASE_NOTES.md`. Confirm publication
-or draft status with the user if unspecified. Check the release URL and all
-four assets with `gh release view vX.Y.Z --json url,isDraft,assets`.
+```sh
+gh run download RUN_ID -n printypo-release -D build/release-vX.Y.Z
+cd build/release-vX.Y.Z
+```
+
+Check that `SHA256SUMS` lists only `Printypo-X.Y.Z-x86_64.tar.gz` and
+`Printypo-X.Y.Z-aarch64.tar.gz`. Use `tar -tvzf` to check that each archive
+contains a single executable AppImage with the matching name.
+
+Verify the hashes, sign the manifest and check that the signature belongs
+to key `0xC00C0F0D647BD3C6`.
+
+```sh
+sha256sum --strict -c SHA256SUMS &&
+  gpg --local-user 0xC00C0F0D647BD3C6 --armor --detach-sign SHA256SUMS &&
+  gpg --verify SHA256SUMS.asc SHA256SUMS
+```
+
+## Publish
+
+Write `RELEASE_NOTES.md` in the download directory. Summarize the changes
+since the previous release. Lead with any breaking changes to projects,
+preferences or printing. Include installation and checksum verification steps.
+
+If the user hasn't specified whether to publish or save a draft, ask first.
+For a draft, add `--draft` to the command.
+
+```sh
+gh release create vX.Y.Z --verify-tag --title 'Printypo X.Y.Z' \
+  --notes-file RELEASE_NOTES.md ./*.tar.gz SHA256SUMS SHA256SUMS.asc
+```
+
+Check the release URL, draft status and all four assets with
+`gh release view vX.Y.Z --json url,isDraft,assets`.

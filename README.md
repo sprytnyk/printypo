@@ -206,37 +206,6 @@ cmake --build --preset dev
 pre-commit run clang-tidy --hook-stage manual --all-files
 ```
 
-## Releases
-
-Set the version in `CMakeLists.txt`, then push a matching signed `vX.Y.Z`
-tag to start **Release AppImages**. To try a build before tagging, run the
-workflow manually on a branch.
-
-Once the tests pass, GitHub Actions builds each AppImage on its own CPU
-architecture using Debian 12. It extracts each archive, checks that the
-AppImage is executable, starts it and checks its menu entry.
-The `printypo-release` artifact contains both `.tar.gz` archives and
-`SHA256SUMS`.
-
-After the tagged run passes, download the artifact into an empty directory.
-Verify the archives and sign the checksums on the machine that holds the
-release key.
-
-```sh
-gh run download RUN_ID -n printypo-release -D build/release-vX.Y.Z
-cd build/release-vX.Y.Z
-sha256sum --strict -c SHA256SUMS &&
-  gpg --local-user 0xC00C0F0D647BD3C6 --armor --detach-sign SHA256SUMS &&
-  gpg --verify SHA256SUMS.asc SHA256SUMS
-```
-
-Publish both archives, `SHA256SUMS` and `SHA256SUMS.asc` together.
-
-```sh
-gh release create vX.Y.Z --verify-tag --title 'Printypo X.Y.Z' --generate-notes \
-  ./*.tar.gz SHA256SUMS SHA256SUMS.asc
-```
-
 ## License
 
 See [LICENSE](LICENSE) for the MIT license and copyright notices.
