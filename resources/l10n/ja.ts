@@ -1477,12 +1477,12 @@
         <translation>写真をページから外す</translation>
     </message>
     <message>
-        <source>Cropping moves the photo inside the section. Wheel: zoom. Done: exit.</source>
-        <translation>切り抜きはセクション内で写真を動かします。ホイール：ズーム。完了：終了。</translation>
+        <source>Drag to reposition. Scroll to zoom.</source>
+        <translation>ドラッグして位置を調整します。スクロールして拡大・縮小します。</translation>
     </message>
     <message>
-        <source>Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit.</source>
-        <translation>角をドラッグして切り抜き、ハンドルで写真を回転します。ホイール：ズーム。完了：終了。</translation>
+        <source>Photo zoom</source>
+        <translation>写真のズーム</translation>
     </message>
     <message>
         <source>Remove from library</source>

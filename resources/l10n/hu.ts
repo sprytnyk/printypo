@@ -1477,12 +1477,12 @@
             <translation>Fotó levétele a lapról</translation>
         </message>
         <message>
-            <source>Cropping moves the photo inside the section. Wheel: zoom. Done: exit.</source>
-            <translation>A kivágás a hely ablakában mozgatja a képet. Görgő: nagyítás. Kész: kilépés.</translation>
+            <source>Drag to reposition. Scroll to zoom.</source>
+            <translation>Húzd a fotót a mozgatáshoz. A görgővel nagyíthatsz és kicsinyíthetsz.</translation>
         </message>
         <message>
-            <source>Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit.</source>
-            <translation>Húzd a sarkot a kivágáshoz, a fogantyú forgatja a képet. Görgő: nagyítás. Kész: kilépés.</translation>
+            <source>Photo zoom</source>
+            <translation>Fotó nagyítása</translation>
         </message>
         <message>
             <source>Remove from library</source>

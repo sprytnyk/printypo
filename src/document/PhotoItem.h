@@ -23,6 +23,8 @@ Frame adjustCropAfterResize(Frame frame, const QSize &pixels);
 
 Frame fitInside(Frame frame, const QSize &pixels, const QRectF &target);
 
+Frame panCrop(Frame frame, const QPointF &deltaMm, const QSize &pixels);
+
 Frame zoomAt(Frame frame, const QPointF &pagePoint, double factor, const QSize &pixels);
 
 Frame rotateImageTo(Frame frame, double degrees, const QSize &pixels);

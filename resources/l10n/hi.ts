@@ -1491,12 +1491,12 @@
         <translation>फ़ोटो को पेज से हटाएँ</translation>
     </message>
     <message>
-        <source>Cropping moves the photo inside the section. Wheel: zoom. Done: exit.</source>
-        <translation>क्रॉप सेक्शन के अंदर फ़ोटो को खिसकाता है। व्हील: ज़ूम। हो गया: बाहर।</translation>
+        <source>Drag to reposition. Scroll to zoom.</source>
+        <translation>फ़ोटो खिसकाने के लिए खींचें। ज़ूम करने के लिए स्क्रॉल करें।</translation>
     </message>
     <message>
-        <source>Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit.</source>
-        <translation>क्रॉप करने के लिए कोना खींचें; हैंडल फ़ोटो घुमाता है। व्हील: ज़ूम। हो गया: बाहर।</translation>
+        <source>Photo zoom</source>
+        <translation>फ़ोटो का ज़ूम</translation>
     </message>
     <message>
         <source>Remove from library</source>

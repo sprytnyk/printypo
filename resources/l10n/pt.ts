@@ -1491,12 +1491,12 @@
         <translation>Tirar a foto da página</translation>
     </message>
     <message>
-        <source>Cropping moves the photo inside the section. Wheel: zoom. Done: exit.</source>
-        <translation>O recorte move a foto dentro da seção. Roda: zoom. Concluído: sair.</translation>
+        <source>Drag to reposition. Scroll to zoom.</source>
+        <translation>Arraste para reposicionar a foto. Role para ajustar o zoom.</translation>
     </message>
     <message>
-        <source>Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit.</source>
-        <translation>Arraste um canto para recortar; a alça gira a foto. Roda: zoom. Concluído: sair.</translation>
+        <source>Photo zoom</source>
+        <translation>Zoom da foto</translation>
     </message>
     <message>
         <source>Remove from library</source>

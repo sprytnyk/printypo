@@ -151,6 +151,16 @@ Frame fitInside(Frame frame, const QSize &pixels, const QRectF &target)
     return frame;
 }
 
+Frame panCrop(Frame frame, const QPointF &deltaMm, const QSize &pixels)
+{
+    const QSizeF image = LayoutEngine::imageSizeMm(frame, pixels);
+    if (image.isEmpty())
+        return frame;
+    const QPointF delta = rotatePoint(deltaMm, -frame.angleDeg - frame.imageRotationDeg);
+    frame.cropCenter -= QPointF(delta.x() / image.width(), delta.y() / image.height());
+    return clampCrop(frame, pixels);
+}
+
 Frame zoomAt(Frame frame, const QPointF &pagePoint, double factor, const QSize &pixels)
 {
     if (!(factor > 0.0) || !std::isfinite(factor))

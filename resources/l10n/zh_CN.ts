@@ -1477,12 +1477,12 @@
         <translation>从页面取下照片</translation>
     </message>
     <message>
-        <source>Cropping moves the photo inside the section. Wheel: zoom. Done: exit.</source>
-        <translation>裁剪会在区域内移动照片。滚轮：缩放。完成：退出。</translation>
+        <source>Drag to reposition. Scroll to zoom.</source>
+        <translation>拖动调整位置，滚动滚轮缩放。</translation>
     </message>
     <message>
-        <source>Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit.</source>
-        <translation>拖动角进行裁剪，手柄可旋转照片。滚轮：缩放。完成：退出。</translation>
+        <source>Photo zoom</source>
+        <translation>照片缩放</translation>
     </message>
     <message>
         <source>Remove from library</source>

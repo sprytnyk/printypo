@@ -591,7 +591,7 @@ QDialogButtonBox QPushButton:default:focus { border-color: #93c5fd; }
 QPushButton#addButton:disabled, QPushButton#templatesButton:disabled, QPushButton#printButton:disabled,
 QPushButton#batchPhotosCreate:disabled,
 QDialogButtonBox QPushButton:default:disabled { background: @hover; color: @secondary; border-color: @border; }
-QLabel#sectionHeader, QLabel#brightnessValue, QLabel#imageRotationValue { color: @secondary; font-size: 11px; font-weight: 600; margin-top: 10px; }
+QLabel#sectionHeader, QLabel#brightnessValue, QLabel#cropZoomValue, QLabel#imageRotationValue { color: @secondary; font-size: 11px; font-weight: 600; margin-top: 10px; }
 QListWidget { border: none; background: transparent; outline: none; color: @text; }
 QListWidget::item { border-radius: 9px; padding: 4px; color: @text; }
 QWidget#library QListWidget::item { border-radius: 4px; padding: 2px; }
@@ -1151,6 +1151,8 @@ void PageView::setDocument(const DocumentSnapshot &document)
     }
 
     pruneSelection();
+    if (m_selectedId.isEmpty())
+        m_cropMode = false;
     updateAccessibleDescription();
     contentChanged(true);
 }
@@ -1536,6 +1538,8 @@ void PageView::setSelectedFrame(const QString &frameId)
     if (m_selectedId == frameId)
         return;
     m_selectedId = frameId;
+    if (frameId.isEmpty())
+        setCropMode(false);
     if (const Frame *frame = selectedFramePtr())
         m_selectedSlotId = frame->slotId;
     updateAccessibleDescription();
@@ -1667,7 +1671,14 @@ QString PageView::slotAtWidget(const QPointF &widgetPoint) const
 
 void PageView::setCropMode(bool enabled)
 {
-    m_cropMode = enabled && !m_selectedId.isEmpty();
+    enabled = enabled && selectedFramePtr();
+    if (enabled == m_cropMode)
+        return;
+    if (!enabled)
+        flushWheelZoom();
+    m_cropMode = enabled;
+    if (onCropModeChanged)
+        onCropModeChanged(enabled);
     update();
 }
 
@@ -1857,19 +1868,7 @@ void PageView::beginDrag(DragKind kind, int handle, const QPointF &pagePoint, co
     m_nudgePulse.invalidate();
     const auto it = m_images.frames.constFind(frame.id);
     m_drag.pixels = it == m_images.frames.constEnd() ? QSize() : it->size();
-    if (kind == DragKind::CropPan) {
-        setCursor(Qt::ClosedHandCursor);
-    } else if (m_cropMode && kind == DragKind::Resize) {
-        const QPolygonF quad = frameQuadWidget(frame);
-        const QPointF centre = (quad.at(0) + quad.at(2)) / 2.0;
-        const QPointF delta = quad.at(handle) - centre;
-        const bool sameSign = (delta.x() >= 0.0) == (delta.y() >= 0.0);
-        setCursor(sameSign ? Qt::SizeFDiagCursor : Qt::SizeBDiagCursor);
-    } else if (m_cropMode && kind == DragKind::Rotate) {
-        setCursor(Qt::CrossCursor);
-    } else {
-        setCursor(Qt::ArrowCursor);
-    }
+    setCursor(kind == DragKind::CropPan ? Qt::ClosedHandCursor : Qt::ArrowCursor);
 }
 
 void PageView::updateLiveFrame(const Frame &frame, bool markDragChanged)
@@ -1918,11 +1917,7 @@ void PageView::clearSelection()
         return;
     m_selectedId.clear();
     m_selectedSlotId.clear();
-    if (m_cropMode) {
-        m_cropMode = false;
-        if (onCropModeExited)
-            onCropModeExited();
-    }
+    setCropMode(false);
     updateAccessibleDescription();
     update();
     if (onSelectionChanged)
@@ -1933,18 +1928,9 @@ void PageView::clearSelection()
 
 QString PageView::cropHint() const
 {
-    if (!m_cropMode)
+    if (!m_cropMode || !selectedFramePtr())
         return {};
-    const Frame *frame = selectedFramePtr();
-    if (!frame)
-        return {};
-    if (frame->slotId.isEmpty()) {
-        return QCoreApplication::translate(
-            "Printypo",
-            "Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit.");
-    }
-    return QCoreApplication::translate(
-        "Printypo", "Cropping moves the photo inside the section. Wheel: zoom. Done: exit.");
+    return QCoreApplication::translate("Printypo", "Drag to reposition. Scroll to zoom.");
 }
 
 void PageView::updateAccessibleDescription()
@@ -2005,18 +1991,6 @@ Frame PageView::draggedFrame(const QPointF &pagePoint, bool fine) const
         frame = PhotoItem::adjustCropAfterResize(frame, m_drag.pixels);
         break;
     case DragKind::Rotate: {
-        if (m_cropMode) {
-            const QPointF centre(frame.cx, frame.cy);
-            const QPointF start = m_drag.startPage - centre;
-            const QPointF now = pagePoint - centre;
-            const double startAngle = qRadiansToDegrees(std::atan2(start.y(), start.x()));
-            const double nowAngle = qRadiansToDegrees(std::atan2(now.y(), now.x()));
-            double delta = nowAngle - startAngle;
-            if (fine)
-                delta = std::round(delta / 15.0) * 15.0;
-            frame.imageRotationDeg = normalizedImageRotationDeg(frame.imageRotationDeg + delta);
-            break;
-        }
         const double dx = pagePoint.x() - frame.cx;
         const double dy = pagePoint.y() - frame.cy;
         double angle = qRadiansToDegrees(std::atan2(dy, dx)) + 90.0;
@@ -2029,27 +2003,13 @@ Frame PageView::draggedFrame(const QPointF &pagePoint, bool fine) const
         frame.angleDeg = angle;
         break;
     }
-    case DragKind::CropPan: {
-        const QSizeF image = LayoutEngine::imageSizeMm(frame, m_drag.pixels);
-        if (image.width() > 0.0 && image.height() > 0.0) {
-            const QPointF local = PhotoItem::toFrameLocalMm(frame, pagePoint) -
-                                  PhotoItem::toFrameLocalMm(frame, m_drag.startPage);
-            const QPointF inImage(
-                local.x() * std::cos(qDegreesToRadians(-frame.imageRotationDeg)) -
-                    local.y() * std::sin(qDegreesToRadians(-frame.imageRotationDeg)),
-                local.x() * std::sin(qDegreesToRadians(-frame.imageRotationDeg)) +
-                    local.y() * std::cos(qDegreesToRadians(-frame.imageRotationDeg)));
-            frame.cropCenter.setX(frame.cropCenter.x() - inImage.x() / image.width());
-            frame.cropCenter.setY(frame.cropCenter.y() - inImage.y() / image.height());
-            frame = PhotoItem::clampCrop(frame, m_drag.pixels);
-        }
-        break;
-    }
+    case DragKind::CropPan:
+        return PhotoItem::panCrop(frame, pagePoint - m_drag.startPage, m_drag.pixels);
     case DragKind::MoveText:
     case DragKind::None:
         break;
     }
-    if (m_drag.kind != DragKind::CropPan && m_drag.kind != DragKind::None) {
+    if (m_drag.kind != DragKind::None) {
         if (const Page *page = currentPage())
             frame = SlotGeometry::clampFrameToCell(*page, frame);
     }
@@ -2222,41 +2182,8 @@ void PageView::paintEvent(QPaintEvent *event)
         return;
 
     const QPolygonF quad = frameQuadWidget(*frame);
-    if (!m_cropMode)
+    if (!m_cropMode) {
         drawPhotoOutline(quad);
-
-    if (m_cropMode) {
-        QPainterPath visible;
-        if (!frame->slotId.isEmpty()) {
-            if (const Page *page = currentPage()) {
-                if (const Slot *slot = SlotGeometry::slotById(*page, frame->slotId)) {
-                    QPainterPath framePath;
-                    framePath.addPolygon(quad);
-                    framePath.closeSubpath();
-                    QPainterPath cellPath;
-                    cellPath.addRect(
-                        pageToWidget().mapRect(SlotGeometry::slotCellMm(*page, *slot)));
-                    visible = framePath.intersected(cellPath);
-                }
-            }
-        }
-        if (visible.isEmpty()) {
-            visible.addPolygon(quad);
-            visible.closeSubpath();
-        }
-        QPainterPath dim;
-        dim.setFillRule(Qt::OddEvenFill);
-        dim.addRect(page);
-        dim.addPath(visible);
-        painter.fillPath(dim, QColor(255, 255, 255, 170));
-        QPen cropPen(QColor(0x00, 0x7a, 0x5e), 1.4, Qt::DashLine);
-        painter.setPen(cropPen);
-        painter.setBrush(Qt::NoBrush);
-        painter.drawPath(visible);
-    }
-
-    const bool frameHandles = !m_cropMode || frame->slotId.isEmpty();
-    if (frameHandles) {
         const QColor handleFill = palette().color(QPalette::Base);
         const QColor handleOutline = handleOutlineColor();
         painter.setPen(QPen(handleOutline, 1.2));
@@ -2273,21 +2200,47 @@ void PageView::paintEvent(QPaintEvent *event)
         painter.drawLine(topMid, rotate);
         painter.setBrush(handleFill);
         painter.drawEllipse(rotate, 5.0, 5.0);
+        return;
     }
 
-    if (m_cropMode) {
-        const QString hint = cropHint();
-        if (!hint.isEmpty()) {
-            QFont font = painter.font();
-            font.setPointSizeF(std::max(7.0, font.pointSizeF() * 0.9));
-            painter.setFont(font);
-            const QRectF area = page.adjusted(page.width() * 0.04, 0.0, -page.width() * 0.04, -6.0);
-            const QRectF textRect = painter.boundingRect(
-                area, Qt::AlignBottom | Qt::AlignHCenter | Qt::TextWordWrap, hint);
-            painter.fillRect(textRect.adjusted(-8.0, -4.0, 8.0, 4.0), QColor(255, 255, 255, 220));
-            painter.setPen(QColor(0x2c, 0x2c, 0x30));
-            painter.drawText(area, Qt::AlignBottom | Qt::AlignHCenter | Qt::TextWordWrap, hint);
+    QPainterPath visible;
+    if (!frame->slotId.isEmpty()) {
+        if (const Page *page = currentPage()) {
+            if (const Slot *slot = SlotGeometry::slotById(*page, frame->slotId)) {
+                QPainterPath framePath;
+                framePath.addPolygon(quad);
+                framePath.closeSubpath();
+                QPainterPath cellPath;
+                cellPath.addRect(pageToWidget().mapRect(SlotGeometry::slotCellMm(*page, *slot)));
+                visible = framePath.intersected(cellPath);
+            }
         }
+    }
+    if (visible.isEmpty()) {
+        visible.addPolygon(quad);
+        visible.closeSubpath();
+    }
+    QPainterPath dim;
+    dim.setFillRule(Qt::OddEvenFill);
+    dim.addRect(page);
+    dim.addPath(visible);
+    painter.fillPath(dim, QColor(255, 255, 255, 170));
+    QPen cropPen(QColor(0x00, 0x7a, 0x5e), 1.4, Qt::DashLine);
+    painter.setPen(cropPen);
+    painter.setBrush(Qt::NoBrush);
+    painter.drawPath(visible);
+
+    const QString hint = cropHint();
+    if (!hint.isEmpty()) {
+        QFont font = painter.font();
+        font.setPointSizeF(std::max(7.0, font.pointSizeF() * 0.9));
+        painter.setFont(font);
+        const QRectF area = page.adjusted(page.width() * 0.04, 0.0, -page.width() * 0.04, -6.0);
+        const QRectF textRect =
+            painter.boundingRect(area, Qt::AlignBottom | Qt::AlignHCenter | Qt::TextWordWrap, hint);
+        painter.fillRect(textRect.adjusted(-8.0, -4.0, 8.0, 4.0), QColor(255, 255, 255, 220));
+        painter.setPen(QColor(0x2c, 0x2c, 0x30));
+        painter.drawText(area, Qt::AlignBottom | Qt::AlignHCenter | Qt::TextWordWrap, hint);
     }
 }
 
@@ -2515,26 +2468,12 @@ void PageView::mousePressEvent(QMouseEvent *event)
 
     if (m_cropMode) {
         const Frame *frame = selectedFramePtr();
-        if (frame) {
-            if (frame->slotId.isEmpty()) {
-                const int handle = hitHandle(event->position());
-                if (handle >= 0) {
-                    beginDrag(handle == 4 ? DragKind::Rotate : DragKind::Resize, handle, pagePoint,
-                              *frame);
-                    event->accept();
-                    return;
-                }
-            }
-            if (frameQuadWidget(*frame).containsPoint(event->position(), Qt::OddEvenFill)) {
-                beginDrag(DragKind::CropPan, -1, pagePoint, *frame);
-                event->accept();
-                return;
-            }
+        if (frame && frameQuadWidget(*frame).containsPoint(event->position(), Qt::OddEvenFill)) {
+            beginDrag(DragKind::CropPan, -1, pagePoint, *frame);
+            event->accept();
+            return;
         }
-        m_cropMode = false;
-        if (onCropModeExited)
-            onCropModeExited();
-        update();
+        setCropMode(false);
         return;
     }
 
@@ -2616,26 +2555,10 @@ void PageView::mouseMoveEvent(QMouseEvent *event)
             return;
         }
         const Frame *frame = selectedFramePtr();
-        if (frame && m_cropMode) {
-            if (frame->slotId.isEmpty()) {
-                const int handle = hitHandle(event->position());
-                if (handle >= 0) {
-                    if (handle == 4) {
-                        setCursor(Qt::CrossCursor);
-                    } else {
-                        const QPolygonF quad = frameQuadWidget(*frame);
-                        const QPointF centre = (quad.at(0) + quad.at(2)) / 2.0;
-                        const QPointF delta = quad.at(handle) - centre;
-                        const bool sameSign = (delta.x() >= 0.0) == (delta.y() >= 0.0);
-                        setCursor(sameSign ? Qt::SizeFDiagCursor : Qt::SizeBDiagCursor);
-                    }
-                    return;
-                }
-            }
-            if (frameQuadWidget(*frame).containsPoint(event->position(), Qt::OddEvenFill)) {
-                setCursor(Qt::OpenHandCursor);
-                return;
-            }
+        if (frame && m_cropMode &&
+            frameQuadWidget(*frame).containsPoint(event->position(), Qt::OddEvenFill)) {
+            setCursor(Qt::OpenHandCursor);
+            return;
         }
         setCursor(Qt::ArrowCursor);
         return;
@@ -2691,40 +2614,43 @@ void PageView::wheelEvent(QWheelEvent *event)
     }
     const double factor = wheelZoomFactor(event->angleDelta().y());
 
-    Frame target;
-    bool hasTarget = false;
-    if (m_cropMode) {
-        if (const Frame *selected = selectedFramePtr()) {
-            target = *selected;
-            hasTarget = true;
-        }
+    if (const Frame *frame = selectedFramePtr(); m_cropMode && frame) {
+        previewCropZoom(*frame, widgetToPage(position), factor);
+        m_zoomTimer->start();
+    } else {
+        setViewZoom(m_viewZoom * factor);
     }
-    const QString targetId = hasTarget ? target.id : QString();
-
-    if (m_cropMode && hasTarget) {
-        const QSize pixels =
-            m_images.frames.contains(targetId) ? m_images.frames.value(targetId).size() : QSize();
-        const QPointF pagePoint = widgetToPage(position);
-        Frame updated = PhotoItem::zoomAt(target, pagePoint, factor, pixels);
-        if (PhotoItem::clampCrop(updated, pixels).cropCenter != target.cropCenter ||
-            updated.zoom != target.zoom) {
-            if (m_zoomFrameId != targetId) {
-                flushWheelZoom();
-                m_zoomStartFrame = target;
-            }
-            m_zoomFrameId = targetId;
-            m_zoomCurrentFrame = updated;
-            m_cropZoomPulse.start();
-            scheduleSettle();
-            updateLiveFrame(updated, false);
-            m_zoomTimer->start();
-        }
-        event->accept();
-        return;
-    }
-
-    setViewZoom(m_viewZoom * factor);
     event->accept();
+}
+
+void PageView::setCropZoom(double zoom)
+{
+    const Frame *frame = selectedFramePtr();
+    if (!m_cropMode || !frame)
+        return;
+    const Frame &start = m_zoomFrameId == frame->id ? m_zoomStartFrame : *frame;
+    previewCropZoom(start, QPointF(start.cx, start.cy), zoom / start.zoom);
+}
+
+void PageView::previewCropZoom(Frame frame, const QPointF &anchor, double factor)
+{
+    if (m_zoomFrameId != frame.id) {
+        flushWheelZoom();
+        m_zoomStartFrame = frame;
+    }
+    const QSize pixels = m_images.frames.value(frame.id).size();
+    const Frame updated = PhotoItem::zoomAt(frame, anchor, factor, pixels);
+    const Frame &current = m_zoomFrameId.isEmpty() ? frame : m_zoomCurrentFrame;
+    if (updated.zoom == current.zoom && updated.cropCenter == current.cropCenter)
+        return;
+
+    m_zoomFrameId = frame.id;
+    m_zoomCurrentFrame = updated;
+    m_cropZoomPulse.start();
+    scheduleSettle();
+    updateLiveFrame(updated, false);
+    if (onCropZoomChanged)
+        onCropZoomChanged(updated.zoom);
 }
 
 void PageView::copySelection() const
@@ -2807,10 +2733,7 @@ void PageView::keyPressEvent(QKeyEvent *event)
         return;
     case Qt::Key_Escape:
         if (m_cropMode) {
-            m_cropMode = false;
-            if (onCropModeExited)
-                onCropModeExited();
-            update();
+            setCropMode(false);
         } else {
             clearSelection();
         }
@@ -2823,12 +2746,7 @@ void PageView::keyPressEvent(QKeyEvent *event)
             event->accept();
             return;
         }
-        if (m_cropMode) {
-            m_cropMode = false;
-            if (onCropModeExited)
-                onCropModeExited();
-            update();
-        }
+        setCropMode(false);
         event->accept();
         return;
     default:
@@ -2888,10 +2806,14 @@ void PageView::keyPressEvent(QKeyEvent *event)
         return;
     }
     Frame moved = *frame;
-    moved.cx += delta.x();
-    moved.cy += delta.y();
-    if (const Page *page = currentPage())
-        moved = SlotGeometry::clampFrameToCell(*page, moved);
+    if (m_cropMode) {
+        moved = PhotoItem::panCrop(*frame, delta, m_images.frames.value(frame->id).size());
+    } else {
+        moved.cx += delta.x();
+        moved.cy += delta.y();
+        if (const Page *page = currentPage())
+            moved = SlotGeometry::clampFrameToCell(*page, moved);
+    }
     if (moved == *frame) {
         event->accept();
         return;
@@ -2935,10 +2857,7 @@ void PageView::mouseDoubleClickEvent(QMouseEvent *event)
         return;
     }
     if (m_cropMode) {
-        m_cropMode = false;
-        if (onCropModeExited)
-            onCropModeExited();
-        update();
+        setCropMode(false);
         return;
     }
     const Page *page = currentPage();
@@ -2968,10 +2887,7 @@ void PageView::mouseDoubleClickEvent(QMouseEvent *event)
         setSelectedSlot(target->slotId);
         if (onSelectionChanged)
             onSelectionChanged(target->id);
-        m_cropMode = true;
-        if (onCropModeChanged)
-            onCropModeChanged(true);
-        update();
+        setCropMode(true);
     }
 }
 
@@ -3739,8 +3655,21 @@ void MainWindow::buildUi()
     actionRow->addWidget(m_cropButton);
     actionRow->addWidget(m_deleteButton);
     photoLayout->addLayout(actionRow);
-    connect(m_cropButton, &QPushButton::toggled, this, &MainWindow::toggleCrop);
     connect(m_deleteButton, &QPushButton::clicked, this, &MainWindow::deleteSelected);
+
+    m_cropZoomPanel = new QWidget(photoTab);
+    auto *cropLayout = new QVBoxLayout(m_cropZoomPanel);
+    cropLayout->setContentsMargins(0, 0, 0, 0);
+    m_cropZoomSlider = new QSlider(Qt::Horizontal, m_cropZoomPanel);
+    m_cropZoomSlider->setObjectName(QStringLiteral("cropZoomSlider"));
+    m_cropZoomSlider->setAccessibleName(QCoreApplication::translate("Printypo", "Photo zoom"));
+    m_cropZoomSlider->setFocusPolicy(Qt::TabFocus);
+    m_cropZoomSlider->setRange(qRound(kMinFrameZoom * 100), qRound(kMaxFrameZoom * 100));
+    m_cropZoomValue = new QLabel(m_cropZoomPanel);
+    m_cropZoomValue->setObjectName(QStringLiteral("cropZoomValue"));
+    addSectionHeading(*cropLayout, m_cropZoomSlider->accessibleName(), m_cropZoomValue);
+    cropLayout->addWidget(m_cropZoomSlider);
+    photoLayout->addWidget(m_cropZoomPanel);
 
     auto *layerRow = new QHBoxLayout;
     m_forwardButton =
@@ -3935,27 +3864,24 @@ void MainWindow::buildUi()
         m_controller.apply(FrameChange{frame.id, frame});
     };
     m_pageView->onDeleteRequested = [this] { deleteCanvasSelection(); };
-    m_pageView->onCropModeExited = [this] {
-        if (m_cropButton->isChecked()) {
-            m_cropButton->blockSignals(true);
-            m_cropButton->setChecked(false);
-            m_cropButton->blockSignals(false);
-        }
-        m_pageView->setCropMode(false);
-        m_cropButton->setText(QCoreApplication::translate("Printypo", "Adjust crop"));
-    };
+    connect(m_cropButton, &QPushButton::clicked, m_pageView, &PageView::setCropMode);
     m_pageView->onCropModeChanged = [this](bool enabled) {
-        if (m_cropButton->isChecked() != enabled) {
-            m_cropButton->blockSignals(true);
-            m_cropButton->setChecked(enabled);
-            m_cropButton->blockSignals(false);
-        }
-        m_pageView->setCropMode(enabled);
-        m_cropButton->setText(enabled ? QCoreApplication::translate("Printypo", "Done")
-                                      : QCoreApplication::translate("Printypo", "Adjust crop"));
+        syncFrameControls();
+        updateCutOffWarning();
         if (enabled)
             m_pageView->setFocus();
     };
+    m_pageView->onCropZoomChanged = [this](double zoom) { syncCropZoom(zoom); };
+    connect(m_cropZoomSlider, &QSlider::sliderPressed, m_pageView, &PageView::flushWheelBurst);
+    connect(m_cropZoomSlider, &QSlider::sliderReleased, m_pageView, &PageView::flushWheelBurst);
+    connect(m_cropZoomSlider, &QSlider::valueChanged, this, [this](int percent) {
+        const bool dragging = m_cropZoomSlider->isSliderDown();
+        if (!dragging)
+            m_pageView->flushWheelBurst();
+        m_pageView->setCropZoom(percent / 100.0);
+        if (!dragging)
+            m_pageView->flushWheelBurst();
+    });
     m_pageView->onViewZoomChanged = [this](double zoom) {
         int best = -1;
         for (int i = 0; i < m_zoomCombo->count(); ++i) {
@@ -4953,7 +4879,6 @@ void MainWindow::onDocumentChanged()
         m_currentPageId = page ? page->id : QString();
         m_selectedId.clear();
         m_selectedSlotId.clear();
-        m_cropButton->setChecked(false);
     }
     if (page) {
         m_landscape = page->landscape;
@@ -5592,10 +5517,6 @@ void MainWindow::selectFrame(const QString &frameId, bool fromList)
         m_pageView->setSelectedFrame(frameId);
         m_pageView->setSelectedSlot(slotId);
     }
-    if (frameId.isEmpty() && m_cropButton->isChecked()) {
-        m_cropButton->setChecked(false);
-        m_pageView->setCropMode(false);
-    }
     if (!fromList)
         syncListSelection();
     syncFrameControls();
@@ -5630,13 +5551,6 @@ void MainWindow::selectSlot(const QString &slotId)
     if (m_pageView) {
         m_pageView->setSelectedFrame(QString());
         m_pageView->setSelectedSlot(slotId);
-    }
-    if (m_cropButton->isChecked()) {
-        m_cropButton->blockSignals(true);
-        m_cropButton->setChecked(false);
-        m_cropButton->blockSignals(false);
-        m_pageView->setCropMode(false);
-        m_cropButton->setText(QCoreApplication::translate("Printypo", "Adjust crop"));
     }
     syncListSelection();
     syncFrameControls();
@@ -5686,8 +5600,18 @@ void MainWindow::syncFrameControls()
                                 : QCoreApplication::translate("Printypo", "Fit to page"));
     m_fillButton->setText(inCell ? QCoreApplication::translate("Printypo", "Fill cell")
                                  : QCoreApplication::translate("Printypo", "Fill page"));
-    m_fitButton->setEnabled(canPlace);
-    m_fillButton->setEnabled(canPlace);
+    const bool cropping = m_pageView->cropMode();
+    const bool canArrange = hasSelection && !cropping;
+    m_cropButton->setChecked(cropping);
+    m_cropButton->setText(cropping ? QCoreApplication::translate("Printypo", "Done")
+                                   : QCoreApplication::translate("Printypo", "Adjust crop"));
+    m_cropZoomPanel->setVisible(cropping);
+    if (cropping && frame)
+        syncCropZoom(frame->zoom);
+    m_fitButton->setEnabled(canPlace && !cropping);
+    m_fillButton->setEnabled(canPlace && !cropping);
+    m_photoPageMargin->setEnabled(canPlace && !cropping);
+    m_replaceInSlotButton->setEnabled(canArrange && inCell);
     m_photoPageMarginLabel->setVisible(canPlace && !inCell);
     m_photoPageMargin->setVisible(canPlace && !inCell);
     if (currentPage) {
@@ -5698,8 +5622,8 @@ void MainWindow::syncFrameControls()
     }
     m_cropButton->setEnabled(hasSelection);
     m_deleteButton->setEnabled(hasSelection);
-    m_forwardButton->setEnabled(hasSelection);
-    m_backwardButton->setEnabled(hasSelection);
+    m_forwardButton->setEnabled(canArrange);
+    m_backwardButton->setEnabled(canArrange);
     m_autoCheck->setEnabled(hasSelection);
     m_brightnessSlider->setEnabled(hasSelection);
     const PhotoTone autoAdjustment =
@@ -5709,10 +5633,10 @@ void MainWindow::syncFrameControls()
     if (!hasAutoAdjustment && m_showOriginal)
         showOriginalPressed(false);
     if (m_batchButton)
-        m_batchButton->setEnabled(hasSelection);
-    m_widthSpin->setEnabled(hasSelection);
-    m_heightSpin->setEnabled(hasSelection);
-    m_angleSpin->setEnabled(hasSelection);
+        m_batchButton->setEnabled(canArrange);
+    m_widthSpin->setEnabled(canArrange);
+    m_heightSpin->setEnabled(canArrange);
+    m_angleSpin->setEnabled(canArrange);
     if (m_imageRotationSlider)
         m_imageRotationSlider->setEnabled(hasSelection);
     if (m_imageRotateLeftButton)
@@ -6105,20 +6029,12 @@ void MainWindow::dissolvePageLayout()
         showProblem(published.error().message);
 }
 
-void MainWindow::toggleCrop(bool enabled)
+void MainWindow::syncCropZoom(double zoom)
 {
-    if (enabled && !selectedFrame()) {
-        m_cropButton->blockSignals(true);
-        m_cropButton->setChecked(false);
-        m_cropButton->blockSignals(false);
-        return;
-    }
-    m_pageView->setCropMode(enabled);
-    m_cropButton->setText(m_pageView->cropMode()
-                              ? QCoreApplication::translate("Printypo", "Done")
-                              : QCoreApplication::translate("Printypo", "Adjust crop"));
-    if (m_pageView->cropMode())
-        m_pageView->setFocus();
+    const QSignalBlocker blocker(m_cropZoomSlider);
+    const int percent = qRound(zoom * 100);
+    m_cropZoomSlider->setValue(percent);
+    m_cropZoomValue->setText(QStringLiteral("%1%").arg(percent));
 }
 
 void MainWindow::fitPage()
@@ -7686,7 +7602,7 @@ void MainWindow::updateCutOffWarning()
     const bool canFit = page && !page->hasLayout();
     m_overflowLabel->setVisible(cutOff);
     m_fitPageButton->setVisible(cutOff && canFit);
-    m_fitPageButton->setEnabled(canFit);
+    m_fitPageButton->setEnabled(canFit && !m_pageView->cropMode());
 }
 
 bool MainWindow::event(QEvent *event)

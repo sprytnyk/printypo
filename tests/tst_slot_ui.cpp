@@ -549,7 +549,9 @@ private slots:
     void libraryDragMovesSwapsAndDetaches();
     void dragMovesTheFrameInsideItsSlot();
     void cropModePansTheImageInsideTheFrame();
-    void cropModeHandlesResizeRotateAndPan();
+    void cropModeKeepsFreeFrameFixed();
+    void cropControls_data();
+    void cropControls();
     void cropModeOnASlottedPhotoKeepsTheFrame();
     void wheelOverASlotFrameZoomsThePage();
     void keyboardShortcutsZoomThePage();
@@ -1129,7 +1131,7 @@ void TestSlotUi::cropModePansTheImageInsideTheFrame()
     QVERIFY(window.document() == beforePan);
 }
 
-void TestSlotUi::cropModeHandlesResizeRotateAndPan()
+void TestSlotUi::cropModeKeepsFreeFrameFixed()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -1151,97 +1153,123 @@ void TestSlotUi::cropModeHandlesResizeRotateAndPan()
     QCOMPARE(view->selectedFrame(), original.id);
     QTest::mouseDClick(view, Qt::LeftButton, Qt::NoModifier, centre.toPoint());
     QVERIFY2(view->cropMode(), "a double click did not enter crop mode");
-    QVERIFY2(view->cropHint().contains(QStringLiteral("corner")), qPrintable(view->cropHint()));
+    QCOMPARE(view->cropHint(), QStringLiteral("Drag to reposition. Scroll to zoom."));
     QVERIFY(!view->composedImage().isNull());
-    QTest::qWait(30);
     QVERIFY(view->grab().save(evidenceDir() + QStringLiteral("/crop-free.png")));
 
-    const auto cornerWidget = [&](const Frame &frame, int corner) {
-        const double sx = corner == 0 || corner == 3 ? -1.0 : 1.0;
-        const double sy = corner < 2 ? -1.0 : 1.0;
-        return pageToWidget(
-            *view, QPointF(frame.cx + sx * frame.width / 2.0, frame.cy + sy * frame.height / 2.0));
-    };
-    const auto rotateWidget = [&](const Frame &frame) {
-        const QPointF topLeft = cornerWidget(frame, 0);
-        const QPointF topRight = cornerWidget(frame, 1);
-        const QPointF frameCentre = pageToWidget(*view, QPointF(frame.cx, frame.cy));
-        const QPointF topMid = (topLeft + topRight) / 2.0;
-        QPointF direction = topMid - frameCentre;
-        const double length = std::hypot(direction.x(), direction.y());
-        if (length > 0.0)
-            direction /= length;
-        return topMid + direction * 30.0;
-    };
-
-    const QPointF topLeft = cornerWidget(original, 0);
-    QTest::mouseMove(view, topLeft.toPoint());
-    QCOMPARE(view->cursor().shape(), Qt::SizeFDiagCursor);
-
-    const DocumentSnapshot beforeResize = window.document();
-    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, topLeft.toPoint());
-    const QPointF outward = topLeft + QPointF(-28.0, -20.0);
-    QTest::mouseMove(view, outward.toPoint());
-    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, outward.toPoint());
-    QTest::qWait(60);
-
-    Frame resized = window.document().pages.first().frames.first();
-    QVERIFY2(view->cropMode(), "resizing a corner left crop mode");
-    QVERIFY2(resized.width > original.width,
-             qPrintable(QStringLiteral("width %1 -> %2").arg(original.width).arg(resized.width)));
-    QVERIFY2(
-        resized.height > original.height,
-        qPrintable(QStringLiteral("height %1 -> %2").arg(original.height).arg(resized.height)));
-    QCOMPARE(resized.cropCenter, original.cropCenter);
-    QCOMPARE(resized.zoom, original.zoom);
-
-    QAction *undo = undoAction(window);
-    QVERIFY(undo);
-    undo->trigger();
-    QTest::qWait(60);
-    QVERIFY(window.document() == beforeResize);
-
-    const Frame beforeRotate = window.document().pages.first().frames.first();
-    const QPointF rotate = rotateWidget(beforeRotate);
-    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, rotate.toPoint());
-    const QPointF turned = rotate + QPointF(55.0, 25.0);
-    QTest::mouseMove(view, turned.toPoint());
-    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, turned.toPoint());
-    QTest::qWait(60);
-
-    const Frame rotated = window.document().pages.first().frames.first();
-    QVERIFY2(view->cropMode(), "rotating left crop mode");
-    QVERIFY2(std::abs(rotated.imageRotationDeg - beforeRotate.imageRotationDeg) > 1.0,
-             qPrintable(QStringLiteral("image rotation %1 -> %2")
-                            .arg(beforeRotate.imageRotationDeg)
-                            .arg(rotated.imageRotationDeg)));
-    QCOMPARE(rotated.angleDeg, beforeRotate.angleDeg);
-    QCOMPARE(rotated.width, beforeRotate.width);
-    QCOMPARE(rotated.height, beforeRotate.height);
-
-    undo->trigger();
-    QTest::qWait(60);
-    QVERIFY(window.document() == beforeResize);
-
-    const Frame beforePan = window.document().pages.first().frames.first();
-    const QPointF inside = pageToWidget(*view, QPointF(beforePan.cx, beforePan.cy));
-    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, inside.toPoint());
-    QTest::mouseMove(view, (inside + QPointF(24.0, 12.0)).toPoint());
-    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier,
-                        (inside + QPointF(24.0, 12.0)).toPoint());
-    QTest::qWait(60);
-
+    const QPoint corner =
+        pageToWidget(*view, PhotoItem::cornerMm(original, 0)).toPoint() + QPoint(3, 3);
+    QTest::mouseMove(view, corner);
+    QCOMPARE(view->cursor().shape(), Qt::OpenHandCursor);
+    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, corner);
+    const QPoint end = corner + QPoint(24, 12);
+    QTest::mouseMove(view, end);
+    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, end);
+    QVERIFY(view->cropMode());
     const Frame panned = window.document().pages.first().frames.first();
-    QVERIFY2(view->cropMode(), "panning left crop mode");
-    QVERIFY2(panned.cropCenter != beforePan.cropCenter, "the image did not pan");
-    QCOMPARE(panned.width, beforePan.width);
-    QCOMPARE(panned.height, beforePan.height);
+    QVERIFY(panned.cropCenter != original.cropCenter);
+    Frame expected = original;
+    expected.cropCenter = panned.cropCenter;
+    QCOMPARE(panned, expected);
 
     const QPointF outside = pageToWidget(*view, QPointF(2.0, 2.0));
     QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, outside.toPoint());
     QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, outside.toPoint());
     QTest::qWait(40);
-    QVERIFY2(!view->cropMode(), "a press outside the frame did not leave crop mode");
+    QVERIFY(!view->cropMode());
+    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, corner);
+    QTest::mouseMove(view, corner - QPoint(28, 20));
+    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, corner - QPoint(28, 20));
+    QVERIFY(window.document().pages.first().frames.first().width > original.width);
+}
+
+void TestSlotUi::cropControls_data()
+{
+    QTest::addColumn<bool>("inCell");
+    QTest::newRow("free") << false;
+    QTest::newRow("cell") << true;
+}
+
+void TestSlotUi::cropControls()
+{
+    QFETCH(bool, inCell);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("controls.png"), Qt::red);
+    MainWindow window;
+    window.show();
+    auto document = inCell ? documentWithLayout({photo}, 4) : documentWithFreeFrames({photo});
+    Frame &initial = document.pages.first().frames.first();
+    initial.zoom = 1.5;
+    initial.cropCenter = QPointF(0.6, 0.5);
+    QVERIFY(loadDocument(window, dir, document, QStringLiteral("controls.ppj")));
+    QVERIFY(window.waitForPreview());
+    auto *view = window.findChild<PageView *>();
+    auto *crop = window.findChild<QPushButton *>(QStringLiteral("cropButton"));
+    auto *zoom = window.findChild<QSlider *>(QStringLiteral("cropZoomSlider"));
+    auto *rotate = window.findChild<QPushButton *>(QStringLiteral("imageRotateRight"));
+    QVERIFY(view && crop && zoom && rotate);
+    const DocumentSnapshot before = window.document();
+    const Frame &frame = before.pages.first().frames.first();
+    const QPoint centre = pageToWidget(*view, QPointF(frame.cx, frame.cy)).toPoint();
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, centre);
+    QVERIFY(!zoom->isVisible());
+    crop->click();
+    QVERIFY(view->cropMode());
+    QVERIFY(zoom->isVisible());
+    QVERIFY(rotate->isEnabled());
+    for (const char *name : {"widthSpin", "heightSpin", "angleSpin", "fitButton", "fillButton",
+                             "photoPageMargin", "replaceInSlotButton"}) {
+        auto *control = window.findChild<QWidget *>(QString::fromLatin1(name));
+        QVERIFY2(control && !control->isEnabled(), name);
+    }
+    QCOMPARE(window.document(), before);
+    zoom->setSliderDown(true);
+    zoom->setValue(20);
+    zoom->setValue(150);
+    zoom->setSliderDown(false);
+    QCOMPARE(window.document(), before);
+
+    sendWheel(*view, centre, 120);
+    QVERIFY(zoom->value() > qRound(frame.zoom * 100));
+    zoom->setSliderDown(true);
+    zoom->setValue(190);
+    zoom->setValue(200);
+    zoom->setSliderDown(false);
+    QCOMPARE(window.document().pages.first().frames.first().zoom, 2.0);
+    QVERIFY(window.waitForPreview());
+    QVERIFY(!view->composedImage().isNull());
+    auto *percent = window.findChild<QLabel *>(QStringLiteral("cropZoomValue"));
+    QVERIFY(percent);
+    QCOMPARE(percent->text(), QStringLiteral("200%"));
+    QVERIFY(
+        window.grab().save(evidenceDir() + (inCell ? QStringLiteral("/crop-controls-cell.png")
+                                                   : QStringLiteral("/crop-controls-free.png"))));
+    rotate->click();
+    const Frame rotated = window.document().pages.first().frames.first();
+    QTest::keyClick(view, Qt::Key_Right);
+    const Frame nudged = window.document().pages.first().frames.first();
+    QVERIFY(nudged.cropCenter.y() > rotated.cropCenter.y());
+    QCOMPARE(nudged.cropCenter.x(), rotated.cropCenter.x());
+    crop->click();
+    QVERIFY(!view->cropMode());
+    QVERIFY(!zoom->isVisible());
+    QVERIFY(spinNamed(window, "widthSpin")->isEnabled());
+    DocumentSnapshot expected = before;
+    Frame &edited = expected.pages.first().frames.first();
+    edited.zoom = 2.0;
+    edited.autoPlaced = false;
+    edited.imageRotationDeg = 90.0;
+    edited.cropCenter = nudged.cropCenter;
+    QCOMPARE(window.document(), expected);
+    auto *undo = window.undoStackForTest();
+    undo->undo();
+    QCOMPARE(window.document().pages.first().frames.first(), rotated);
+    undo->undo();
+    undo->undo();
+    QVERIFY(window.document().pages.first().frames.first().zoom > frame.zoom);
+    undo->undo();
+    QCOMPARE(window.document(), before);
 }
 
 void TestSlotUi::cropModeOnASlottedPhotoKeepsTheFrame()
@@ -1268,8 +1296,7 @@ void TestSlotUi::cropModeOnASlottedPhotoKeepsTheFrame()
     QTest::mouseDClick(view, Qt::LeftButton, Qt::NoModifier,
                        view->slotRect(slotId).center().toPoint());
     QVERIFY2(view->cropMode(), "a double click did not enter crop mode");
-    QVERIFY2(view->cropHint().contains(QStringLiteral("inside the section")),
-             qPrintable(view->cropHint()));
+    QCOMPARE(view->cropHint(), QStringLiteral("Drag to reposition. Scroll to zoom."));
     QVERIFY(!view->composedImage().isNull());
     QTest::qWait(30);
     QVERIFY(view->grab().save(evidenceDir() + QStringLiteral("/crop-slotted.png")));
@@ -1899,13 +1926,16 @@ void TestSlotUi::nudgeAfterCropIsASeparateEdit()
     view->flushWheelBurst();
     const Frame moved = window.document().pages.first().frames.first();
     QVERIFY(moved.zoom > original.zoom);
-    QCOMPARE(moved.cx, original.cx + 1);
+    QCOMPARE(moved.cx, original.cx);
+    QCOMPARE(moved.cy, original.cy);
+    QVERIFY(moved.cropCenter.x() < original.cropCenter.x());
 
     auto *undo = window.undoStackForTest();
     undo->undo();
     const Frame cropped = window.document().pages.first().frames.first();
     QCOMPARE(cropped.zoom, moved.zoom);
     QCOMPARE(cropped.cx, original.cx);
+    QCOMPARE(cropped.cropCenter, original.cropCenter);
     undo->undo();
     QCOMPARE(window.document(), before);
 }
@@ -1995,22 +2025,22 @@ void TestSlotUi::pageShortcutCommitsTypedWidth()
     QVERIFY(width && width->isEnabled());
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
-    if (cropPending) {
-        QVERIFY(window.waitForPreview());
-        auto *crop = window.findChild<QPushButton *>(QStringLiteral("cropButton"));
-        QVERIFY(crop);
-        crop->click();
-        QVERIFY(view->cropMode());
-    }
+    QVERIFY(window.waitForPreview());
     const DocumentSnapshot before = window.document();
-
     width->setFocus();
     QVERIFY(width->hasFocus());
     width->selectAll();
     QTest::keyClicks(width, "5");
-    if (cropPending)
-        sendWheel(*view, view->pageRect().center(), 120);
     QCOMPARE(window.document(), before);
+    if (cropPending) {
+        auto *crop = window.findChild<QPushButton *>(QStringLiteral("cropButton"));
+        QVERIFY(crop);
+        QTest::mouseClick(crop, Qt::LeftButton);
+        QVERIFY(view->cropMode());
+        QVERIFY(!width->isEnabled());
+        QCOMPARE(window.document().pages.first().frames.first().width, 50.0);
+        sendWheel(*view, view->pageRect().center(), 120);
+    }
 
     if (clickCopyButton) {
         QPushButton *copy = nullptr;
@@ -2048,10 +2078,10 @@ void TestSlotUi::pageShortcutCommitsTypedWidth()
     QCOMPARE(resized.pages.first().frames.first(), edited);
     undo->undo();
     if (cropPending) {
-        const DocumentSnapshot cropped = window.document();
-        QCOMPARE(cropped.pages.first().frames.first().width,
-                 before.pages.first().frames.first().width);
-        QCOMPARE(cropped.pages.first().frames.first().zoom, edited.zoom);
+        const DocumentSnapshot beforeCrop = window.document();
+        QCOMPARE(beforeCrop.pages.first().frames.first().width, 50.0);
+        QCOMPARE(beforeCrop.pages.first().frames.first().zoom,
+                 before.pages.first().frames.first().zoom);
         undo->undo();
     }
     QCOMPARE(window.document(), before);
@@ -4833,6 +4863,14 @@ void TestSlotUi::fitPageStaysHiddenOnALaidOutPageThatOverflows()
                      QStringLiteral("Fit page must be offered on a free canvas: frames %1 slots %2")
                          .arg(window.document().pages.first().frames.size())
                          .arg(window.document().pages.first().slotList.size())));
+        QVERIFY(fit->isEnabled());
+        auto *view = window.findChild<PageView *>();
+        QVERIFY(view);
+        view->setSelectedFrame(outside.id);
+        view->setCropMode(true);
+        QVERIFY(view->cropMode());
+        QVERIFY(!fit->isEnabled());
+        view->setCropMode(false);
         QVERIFY(fit->isEnabled());
     }
 }

@@ -1505,12 +1505,12 @@
         <translation>Прибрати фотографію зі сторінки</translation>
     </message>
     <message>
-        <source>Cropping moves the photo inside the section. Wheel: zoom. Done: exit.</source>
-        <translation>Під час обрізання фотографія переміщується в межах комірки. Колесо змінює масштаб, кнопка «Готово» завершує обрізання.</translation>
+        <source>Drag to reposition. Scroll to zoom.</source>
+        <translation>Перетягуйте фото, щоб перемістити його. Прокручуйте коліщатко, щоб змінити масштаб.</translation>
     </message>
     <message>
-        <source>Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit.</source>
-        <translation>Перетягніть кут, щоб обрізати фотографію. Ручка повертає фото, колесо змінює масштаб, кнопка «Готово» завершує обрізання.</translation>
+        <source>Photo zoom</source>
+        <translation>Масштаб фото</translation>
     </message>
     <message>
         <source>Remove from library</source>

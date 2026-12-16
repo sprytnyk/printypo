@@ -1491,12 +1491,12 @@
         <translation>Retirer la photo de la page</translation>
     </message>
     <message>
-        <source>Cropping moves the photo inside the section. Wheel: zoom. Done: exit.</source>
-        <translation>Le recadrage déplace la photo dans la section. Molette : zoom. Terminé : quitter.</translation>
+        <source>Drag to reposition. Scroll to zoom.</source>
+        <translation>Faites glisser la photo pour la déplacer. Utilisez la molette pour zoomer.</translation>
     </message>
     <message>
-        <source>Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit.</source>
-        <translation>Faites glisser un coin pour recadrer ; la poignée tourne la photo. Molette : zoom. Terminé : quitter.</translation>
+        <source>Photo zoom</source>
+        <translation>Zoom de la photo</translation>
     </message>
     <message>
         <source>Remove from library</source>

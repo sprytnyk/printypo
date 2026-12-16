@@ -127,6 +127,7 @@ public:
     void dragLeaveForTest(QDragLeaveEvent *event) { dragLeaveEvent(event); }
     void dropForTest(QDropEvent *event) { dropEvent(event); }
     void setCropMode(bool enabled);
+    void setCropZoom(double zoom);
     bool cropMode() const { return m_cropMode; }
     void setEmptyHint(const QString &text);
     void setPrintableArea(const QRectF &areaMm);
@@ -153,7 +154,7 @@ public:
     std::function<void(const TextItem &)> onTextMoved;
     std::function<void(const Frame &)> onFrameCommitted;
     std::function<void()> onDeleteRequested;
-    std::function<void()> onCropModeExited;
+    std::function<void(double)> onCropZoomChanged;
     std::function<void(const QStringList &, const QString &)> onFilesDroppedAt;
     std::function<void(Frame, const QPointF &)> onPhotoPasted;
     std::function<void(const TextItem &)> onTextPasted;
@@ -273,6 +274,7 @@ private:
     static ComposeResult composePage(const ComposeJob &job);
     void updateLiveFrame(const Frame &frame, bool markDragChanged = true);
     Frame draggedFrame(const QPointF &pagePoint, bool fine) const;
+    void previewCropZoom(Frame frame, const QPointF &anchor, double factor);
     void flushWheelZoom();
     void positionBusyOverlay();
 
@@ -383,7 +385,7 @@ private slots:
     void applyDiscoveredPrinters(const QList<pp::PrinterCapabilities> &printers);
     void onDocumentChanged();
     void selectFrame(const QString &frameId, bool fromList);
-    void toggleCrop(bool enabled);
+    void syncCropZoom(double zoom);
     void deleteSelected();
     void fitPage();
     void placePhoto(const QString &frameId, FitMode mode,
@@ -571,6 +573,9 @@ private:
     QPushButton *m_fitButton = nullptr;
     QPushButton *m_fillButton = nullptr;
     QPushButton *m_cropButton = nullptr;
+    QWidget *m_cropZoomPanel = nullptr;
+    QSlider *m_cropZoomSlider = nullptr;
+    QLabel *m_cropZoomValue = nullptr;
     QPushButton *m_deleteButton = nullptr;
     QPushButton *m_forwardButton = nullptr;
     QAbstractButton *m_autoCheck = nullptr;

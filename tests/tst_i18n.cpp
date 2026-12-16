@@ -679,10 +679,8 @@ void TestI18n::everyCatalogueTranslatesTheSlotUiMessages()
              QStringLiteral("Return photo to its cell"),
              QStringLiteral("Take the photo off the page"),
              QStringLiteral("Remove photo from library"),
-             QStringLiteral(
-                 "Cropping moves the photo inside the section. Wheel: zoom. Done: exit."),
-             QStringLiteral(
-                 "Drag a corner to crop; the handle turns the photo. Wheel: zoom. Done: exit."),
+             QStringLiteral("Drag to reposition. Scroll to zoom."),
+             QStringLiteral("Photo zoom"),
              QStringLiteral("90° left"),
              QStringLiteral("90° right"),
              QStringLiteral("Reset"),

@@ -16,8 +16,13 @@ The preview shows a photograph by Alan Travers. [Fremantle at Dusk](https://comm
 Click **Add photos** or drag photos onto the page. Select a photo and use
 **Fit to page** to keep the whole image visible or **Fill page** to cover the
 sheet up to the margin. A photo in a template cell has its own fit and fill
-buttons. Use **Adjust crop** to pan or zoom the photo inside the crop. Select
-a photo in the sidebar and press Delete to remove it from the project.
+buttons. Select a photo in the sidebar and press Delete to remove it from the
+project.
+
+Drag a corner to resize a photo on the page. To keep its size and position
+fixed, click **Adjust crop**. Drag the photo or use the arrow keys to move it
+inside the green outline. Scroll or use **Photo zoom** to zoom in or out.
+Use **Photo rotation** to turn the photo, then click **Done**.
 
 Choose **File > Add as batch** or press **Ctrl+B**. Select your photos and paper
 size, then preview them with **5 mm border** or **Borderless**. Printypo creates
