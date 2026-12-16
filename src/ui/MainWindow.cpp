@@ -4644,6 +4644,8 @@ void MainWindow::pastePhoto(Frame frame, const QPointF &sourceCellOffset)
             const auto source = m_store.load(frame.sourcePath, ImportPolicy{});
             if (source)
                 page.landscape = page.paper.landscapeForPhoto(source->size(), page.landscape);
+        }
+        if (page.frames.isEmpty() && page.texts.isEmpty()) {
             placeOnSheet(frame, QPointF(frame.cx, frame.cy), sheetSizeMm(page));
         } else {
             offsetPastedItem(frame, page.frames, sheetSizeMm(page));

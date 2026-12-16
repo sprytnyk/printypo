@@ -110,6 +110,7 @@ private slots:
     void automaticPresetKeepsMixedPages();
     void oversizedCaptionShowsWarning();
     void pasteUsesAutomaticOrientationOnBlankPage();
+    void pasteOnBlankPageKeepsPosition();
     void pasteKeepsPhotoOnNarrowerPage();
     void immediateUndoRevertsWheelCrop();
     void mixedOrientationsCanPrintAndExport();
@@ -768,6 +769,34 @@ void TestDailyFlow::pasteUsesAutomaticOrientationOnBlankPage()
     window.undoStackForTest()->undo();
     QVERIFY(!window.document().pages.last().landscape);
     QVERIFY(window.document().pages.last().frames.isEmpty());
+}
+
+void TestDailyFlow::pasteOnBlankPageKeepsPosition()
+{
+    QTemporaryDir dir;
+    const auto photos = makePhotos(dir.path());
+    QCOMPARE(photos.size(), 3);
+    MainWindow window;
+    window.show();
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+    window.findChild<QComboBox *>(QStringLiteral("pageOrientation"))->setCurrentIndex(0);
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{photos.first()})));
+    QVERIFY(window.waitForPreview());
+    window.findChild<QPushButton *>(QStringLiteral("fillButton"))->click();
+    const auto original = window.document().pages.first().frames.first();
+    QTest::keyClick(view, Qt::Key_C, Qt::ControlModifier);
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage"));
+    QTest::keyClick(view, Qt::Key_V, Qt::ControlModifier);
+    const auto pasted = window.document().pages.last();
+    QCOMPARE(pasted.frames.size(), 1);
+    QCOMPARE(pasted.frames.first().cx, original.cx);
+    QCOMPARE(pasted.frames.first().cy, original.cy);
+    QTest::keyClick(view, Qt::Key_V, Qt::ControlModifier);
+    const auto copies = window.document().pages.last().frames;
+    QCOMPARE(copies.size(), 2);
+    QVERIFY(copies.last().cx != original.cx);
 }
 
 void TestDailyFlow::pasteKeepsPhotoOnNarrowerPage()
