@@ -217,6 +217,7 @@ private slots:
     void arrangePhotosInheritsWindowPalette();
     void arrangePhotosRendersAppTheme();
     void arrangePhotosWaitsForTheCurrentPreview();
+    void alignShowsGreyscalePreviews();
     void alignGridPreservesFieldsAndCentres();
     void alignWarnsOnHeavyCropAndFullPhotoKeepsAll();
     void centreOnPagePreservesPhotoAndPrintSettings();
@@ -842,6 +843,31 @@ void TestSheetUi::livePreviewDoesNotMutate()
     QCOMPARE(window.undoStackForTest()->count(), undoBefore);
     QVERIFY(!align.hasEdit());
     QVERIFY(align.alignPlanForTest().has_value());
+}
+
+void TestSheetUi::alignShowsGreyscalePreviews()
+{
+    const Frame first = frameAt(QStringLiteral("red.png"), {}, 30, 30, 50, 50);
+    const Frame second = frameAt(QStringLiteral("blue.png"), {}, 100, 30, 50, 50);
+    auto document = singlePage(a4(), {first, second});
+    QImage red(120, 120, QImage::Format_RGBA64_Premultiplied);
+    red.fill(Qt::red);
+    QImage blue(120, 120, QImage::Format_RGBA64_Premultiplied);
+    blue.fill(Qt::blue);
+    for (bool grayscale : {false, true}) {
+        document.recipe.grayscale = grayscale;
+        SheetToolsDialog dialog(SheetToolsDialog::Mode::Align, document, 0, std::nullopt,
+                                {{first.id, red}, {second.id, blue}});
+        auto *preview = dialog.findChild<SheetPreview *>();
+        QVERIFY(preview);
+        const auto image = preview->grab().toImage();
+        int saturated = 0;
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x)
+                if (image.pixelColor(x, y).saturation() > 150)
+                    ++saturated;
+        QCOMPARE(saturated == 0, grayscale);
+    }
 }
 
 void TestSheetUi::alignGridPreservesFieldsAndCentres()

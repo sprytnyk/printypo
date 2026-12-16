@@ -35,7 +35,7 @@ public:
 
     void setSheetMm(const SheetLayout::Sheet &sheet);
     void setCopyLayout(int columns, const QList<QRectF> &cells, double minimumMarginMm);
-    void setFrames(const QList<Frame> &frames, const QList<QImage> &images);
+    void setFrames(const QList<Frame> &frames, const QList<QImage> &images, bool grayscale = false);
     void setGuideState(CutGuides guides);
     QString description() const;
 

@@ -110,7 +110,8 @@ void SheetPreview::setCopyLayout(int columns, const QList<QRectF> &cells, double
     update();
 }
 
-void SheetPreview::setFrames(const QList<Frame> &frames, const QList<QImage> &images)
+void SheetPreview::setFrames(const QList<Frame> &frames, const QList<QImage> &images,
+                             bool grayscale)
 {
     m_frames = frames;
     m_images.clear();
@@ -124,7 +125,7 @@ void SheetPreview::setFrames(const QList<Frame> &frames, const QList<QImage> &im
         const qint64 key = image.cacheKey();
         if (!display.contains(key)) {
             display.insert(key, image.format() == QImage::Format_RGBA64_Premultiplied
-                                    ? ColorPipeline::linearToSrgb(image)
+                                    ? ColorPipeline::linearToSrgb(image, grayscale)
                                     : image);
         }
         m_images.append(display.value(key));
@@ -1164,7 +1165,7 @@ void SheetToolsDialog::updatePreview()
         const QList<Frame> frames = copies ? copies.value().at(m_previewPage) : QList<Frame>{};
         images.fill(m_previews.value(m_source->id), frames.size());
         m_preview->setSheetMm(grid.sheet);
-        m_preview->setFrames(frames, images);
+        m_preview->setFrames(frames, images, m_document.recipe.grayscale);
         const auto guides = static_cast<CutGuides>(m_batchGuides->currentData().toInt());
         m_preview->setGuideState(guides);
         const QList<QRectF> &cells = grid.pagesMm.at(m_previewPage);
@@ -1185,7 +1186,7 @@ void SheetToolsDialog::updatePreview()
     for (const Frame &frame : m_alignFrames)
         images.append(m_previews.value(frame.id));
     m_preview->setSheetMm(SheetLayout::sheetOf(page));
-    m_preview->setFrames(m_alignFrames, images);
+    m_preview->setFrames(m_alignFrames, images, m_document.recipe.grayscale);
     m_preview->setGuideState(page.cutGuides);
     m_caption->setText(uiText(QT_TRANSLATE_NOOP("Printypo", "The preview is approximate")));
 }
