@@ -676,6 +676,8 @@ Result<ParsedProject> parseDocument(const QJsonObject &root, const QString &proj
 struct PortableChanges {
     QList<QString> added;
     QList<QPair<QString, QString>> replaced;
+
+    Result<void> backUp(const QString &target);
 };
 
 QString unusedBackupPath(const QString &directory)
@@ -688,6 +690,47 @@ QString unusedBackupPath(const QString &directory)
     probe.close();
     QFile::remove(path);
     return path;
+}
+
+Result<void> PortableChanges::backUp(const QString &target)
+{
+    const QString backup = unusedBackupPath(QFileInfo(target).absolutePath());
+    if (backup.isEmpty() || !QFile::rename(target, backup)) {
+        return error(
+            QStringLiteral("portable-write"),
+            QCoreApplication::translate("Printypo", "The photo could not be put into the copy."));
+    }
+    replaced.append(qMakePair(backup, target));
+    return Result<void>();
+}
+
+QHash<QString, QByteArray> previousPortablePhotos(const QFileInfo &projectFile)
+{
+    QFile previous(projectFile.absoluteFilePath());
+    if (!projectFile.isFile() || !previous.open(QIODevice::ReadOnly))
+        return {};
+    const auto root = QJsonDocument::fromJson(previous.readAll()).object();
+    if (root.value(QStringLiteral("format")).toString() != kProjectFormat)
+        return {};
+
+    QHash<QString, QByteArray> photos;
+    const QString prefix = projectFile.fileName() + QStringLiteral(".files/");
+    for (const auto &page : root.value(QStringLiteral("pages")).toArray()) {
+        const auto object = page.toObject();
+        for (const auto &key : {QStringLiteral("frames"), QStringLiteral("unused")}) {
+            const auto entries = object.value(key).toArray();
+            for (const auto &entry : entries) {
+                const auto photo = entry.toObject();
+                const QString path = photo.value(QStringLiteral("source")).toString();
+                const QString name = QFileInfo(path).fileName();
+                const auto hash = photo.value(QStringLiteral("sha256")).toString().toLatin1();
+                if (!photo.contains(QStringLiteral("original")) && path == prefix + name &&
+                    !hash.isEmpty())
+                    photos.insert(name, hash);
+            }
+        }
+    }
+    return photos;
 }
 
 Result<void> copyPortableSources(const DocumentSnapshot &document, const QString &portableDir,
@@ -755,13 +798,9 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
         if (QFileInfo::exists(target)) {
             if (fileSha256(target) == sha256)
                 return Result<void>();
-            const QString backup = unusedBackupPath(portableDir);
-            if (backup.isEmpty() || !QFile::rename(target, backup)) {
-                return error(QStringLiteral("portable-write"),
-                             QCoreApplication::translate(
-                                 "Printypo", "The photo could not be put into the copy."));
-            }
-            changes->replaced.append(qMakePair(backup, target));
+            const auto saved = changes->backUp(target);
+            if (!saved)
+                return saved;
         }
         if (!QFile::copy(source, target)) {
             return error(QStringLiteral("portable-copy"),
@@ -787,6 +826,18 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
             if (!copied)
                 return copied;
         }
+    }
+
+    auto obsolete = previousPortablePhotos(projectFile);
+    for (const QString &name : names)
+        obsolete.remove(name);
+    for (auto it = obsolete.cbegin(); it != obsolete.cend(); ++it) {
+        const QFileInfo file(QDir(portableDir), it.key());
+        if (file.isSymLink() || !file.isFile() || fileSha256(file.filePath()).toHex() != it.value())
+            continue;
+        const auto saved = changes->backUp(file.filePath());
+        if (!saved)
+            return saved;
     }
     return Result<void>();
 }

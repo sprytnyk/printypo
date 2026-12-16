@@ -215,6 +215,7 @@ private slots:
     void portableCopyRollsBackOnFailure();
     void portableCopyReplacementRollsBack();
     void portableCopyReplacementLeavesNoBackup();
+    void portableReplacementKeepsUnrelatedAndEditedFiles();
     void portableGeneratedNamesNeverShadowPlainNames();
     void portableAnonymousNamesAvoidPlainNames();
     void portableBundleCanBeResaved();
@@ -740,7 +741,8 @@ void TestProjectStore::portableCopyReplacementLeavesNoBackup()
         QFAIL(qPrintable(saved.error().message));
 
     QCOMPARE(fileSha256(carried), other.value().sha256);
-    QCOMPARE(QDir(filesDir).entryList(QDir::Files | QDir::Hidden | QDir::System).size(), 2);
+    QCOMPARE(QDir(filesDir).entryList(QDir::Files | QDir::Hidden | QDir::System),
+             QStringList{QStringLiteral("red.png")});
 
     const auto loaded = store.load(path);
     if (!loaded)
@@ -748,6 +750,33 @@ void TestProjectStore::portableCopyReplacementLeavesNoBackup()
     QVERIFY(loaded.value().issues.isEmpty());
     const Frame frame = loaded.value().document.pages.at(0).frames.at(0);
     QCOMPARE(fileSha256(frame.sourcePath), other.value().sha256);
+}
+
+void TestProjectStore::portableReplacementKeepsUnrelatedAndEditedFiles()
+{
+    const QString path = m_dir.filePath(QStringLiteral("replace-photos.ppj"));
+    ProjectStore store;
+    auto document = sampleDocument(m_red, m_blue);
+    QVERIFY(store.save(path, document, SaveMode::Portable));
+    const QDir files(path + QStringLiteral(".files"));
+    document.pages.removeLast();
+    document.currentPage = 0;
+    document.pages.first().unusedPhotos.append({m_bluePath, m_blue.sha256});
+    QVERIFY(store.save(path, document, SaveMode::Portable));
+    QCOMPARE(fileSha256(files.filePath(QStringLiteral("blue.png"))), m_blue.sha256);
+
+    const QString other = files.filePath(QStringLiteral("other.png"));
+    const QString edited = files.filePath(QStringLiteral("red.png"));
+    QVERIFY(QFile::copy(m_redPath, other));
+    QVERIFY(writeImage(edited, Qt::green));
+    const QByteArray green = fileSha256(edited);
+
+    document.pages.first().unusedPhotos.clear();
+    document.pages.first().frames.clear();
+    QVERIFY(store.save(path, document, SaveMode::Portable));
+    QCOMPARE(fileSha256(other), m_redSha);
+    QCOMPARE(fileSha256(edited), green);
+    QVERIFY(!files.exists(QStringLiteral("blue.png")));
 }
 
 void TestProjectStore::portableGeneratedNamesNeverShadowPlainNames()
