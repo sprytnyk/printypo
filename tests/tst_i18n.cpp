@@ -666,10 +666,6 @@ void TestI18n::everyCatalogueTranslatesTheSlotUiMessages()
     InstalledCatalogue catalogue(code);
     QVERIFY2(catalogue.loaded(), qPrintable(code));
 
-    // Every sentence the slot interaction and the picker added: the canvas hint,
-    // the five undo labels, the picker's current-layout lines and the two
-    // surplus/drop messages, plus the layout panel's own controls and one-line
-    // explanations.
     for (const QString &source : {
              QStringLiteral("Drag a photo here"),
              QStringLiteral("Insert photo"),
@@ -680,7 +676,6 @@ void TestI18n::everyCatalogueTranslatesTheSlotUiMessages()
              QStringLiteral("Current layout: %1"),
              QStringLiteral("Current layout"),
              QStringLiteral("This layout is already on the page."),
-             QStringLiteral("The remaining photos were placed on a new page."),
              QStringLiteral("Replace"),
              QStringLiteral("Layout"),
              // The contextual inspector: its tabs, the section explanation and

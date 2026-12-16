@@ -605,7 +605,6 @@ private:
     /// Add files in one undo step. On a template, an empty slot ID starts at the first empty cell.
     bool addFilesAt(const QStringList &paths, const QString &slotId);
     bool placeSources(const QList<PhotoSource> &sources, const QString &slotId);
-    bool publishPhotoImport(int pageIndex, const Page &page, const QList<Page> &extraPages);
     void pastePhoto(Frame frame, const QPointF &sourceCellOffset);
     /// One photo dragged out of the library: move or swap into a slot, detach to
     /// a free frame outside the layout, or place it on a layout-free page at the

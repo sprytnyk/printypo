@@ -7,6 +7,7 @@
 #include "ProjectStore.h"
 #include "SlotGeometry.h"
 #include "SlotLayoutEngine.h"
+#include "TextGeometry.h"
 #include "Translation.h"
 
 #include <QAction>
@@ -28,6 +29,7 @@
 #include <QImageWriter>
 #include <QLabel>
 #include <QLayout>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
@@ -608,7 +610,10 @@ private slots:
     void importPreservesManualPhotoEdit();
     void importPreservesPreviouslySavedCrop();
     void importAfterCropKeepsBatchVisible();
-    void importOnFullPageUsesNewSheet();
+    void largeImportKeepsPhotosInTheCurrentLibrary_data();
+    void largeImportKeepsPhotosInTheCurrentLibrary();
+    void fileDropUsesPendingWidth();
+    void importLeavesRoomForExistingText();
     void nudgeAfterCropIsASeparateEdit();
     void saveIncludesPendingEdit_data();
     void saveIncludesPendingEdit();
@@ -660,7 +665,7 @@ private slots:
     void addPhotoFillsFirstEmptySlot();
     void applyLayoutToAnEmptyPageThenFill();
     void topUpFillsTheDetachedPhoto();
-    void surplusFilesGoToANewPage();
+    void surplusFilesStayInTheTemplateLibrary();
     void filledCellDropReplacesAndUndoes();
     void hoverOnFilledCellSaysReplace();
     void multiFileDropOnFreeCanvasIsOneUndo();
@@ -1802,37 +1807,174 @@ void TestSlotUi::importAfterCropKeepsBatchVisible()
     QCOMPARE(window.document(), before);
 }
 
-void TestSlotUi::importOnFullPageUsesNewSheet()
+void TestSlotUi::largeImportKeepsPhotosInTheCurrentLibrary_data()
+{
+    QTest::addColumn<bool>("fillPage");
+    QTest::newRow("full page") << true;
+    QTest::newRow("automatic grid") << false;
+}
+
+void TestSlotUi::largeImportKeepsPhotosInTheCurrentLibrary()
+{
+    QFETCH(bool, fillPage);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("first.png"), Qt::red, {120, 80});
+    QVERIFY(!photo.isEmpty());
+    DocumentSnapshot document = documentWithFreeFrames({});
+    Page &page = document.pages.first();
+    page.paper = tenByFifteenPaper();
+    page.landscape = true;
+
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    QVERIFY(loadDocument(window, dir, document, QStringLiteral("full.ppj")));
+    auto *add = window.findChild<QPushButton *>(QStringLiteral("addButton"));
+    auto *list = photoListOf(window);
+    QVERIFY(add && list);
+    const auto choosePhotos = [&](const QStringList &files) {
+        QTimer::singleShot(0, &window, [directory = dir.path(), files] {
+            auto *picker = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+            QVERIFY(picker);
+            QTimer::singleShot(1000, picker, &QFileDialog::reject);
+            picker->setDirectory(directory);
+            auto *name = picker->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
+            QVERIFY(name);
+            QStringList names;
+            for (const QString &path : files)
+                names.append(QLatin1Char('"') + QFileInfo(path).fileName() + QLatin1Char('"'));
+            name->setText(names.join(QLatin1Char(' ')));
+            QMetaObject::invokeMethod(picker, "accept", Qt::QueuedConnection);
+        });
+        QTest::mouseClick(add, Qt::LeftButton);
+    };
+    choosePhotos({photo});
+    QCOMPARE(window.document().pages.first().frames.size(), 1);
+    if (fillPage) {
+        auto *fill = window.findChild<QPushButton *>(QStringLiteral("fillButton"));
+        auto *margin = spinNamed(window, "photoPageMargin");
+        QVERIFY(fill && margin);
+        margin->setValue(0.0);
+        fill->click();
+    }
+    const DocumentSnapshot before = window.document();
+    QStringList paths;
+    for (int i = 0; i < 22; ++i)
+        paths.append(
+            makePhoto(dir.path(), QStringLiteral("next-%1.png").arg(i), Qt::blue, {120, 80}));
+    QVERIFY(!paths.contains(QString()));
+    choosePhotos(paths);
+
+    const DocumentSnapshot after = window.document();
+    QCOMPARE(after.pages.size(), 1);
+    QCOMPARE(after.currentPage, 0);
+    const Page &imported = after.pages.first();
+    QVERIFY(!imported.unusedPhotos.isEmpty());
+    QCOMPARE(list->count(), paths.size() + 1);
+    QSet<QString> importedPaths;
+    for (const Frame &frame : imported.frames) {
+        QVERIFY(frame.width > 0.0 && frame.height > 0.0);
+        importedPaths.insert(frame.sourcePath);
+    }
+    for (const PhotoSource &source : imported.unusedPhotos) {
+        QVERIFY(libraryItemForPath(window, source.path));
+        importedPaths.insert(source.path);
+    }
+    paths.append(photo);
+    QCOMPARE(importedPaths, QSet<QString>(paths.cbegin(), paths.cend()));
+    if (fillPage)
+        QCOMPARE(imported.frames, before.pages.first().frames);
+
+    ImageStore images;
+    PageRenderer renderer(images);
+    const auto rendered = renderer.renderPage(after, after.currentPage, 101.6);
+    QVERIFY(rendered);
+    QVERIFY(countNearColour(rendered.value(), Qt::red, 5) > 0);
+    if (!fillPage)
+        QVERIFY(countNearColour(rendered.value(), Qt::blue, 5) > 0);
+
+    const QString path = dir.filePath(QStringLiteral("imported.ppj"));
+    ProjectStore store;
+    QVERIFY(store.save(path, after, SaveMode::Normal));
+    const auto reopened = store.load(path);
+    QVERIFY(reopened);
+    QCOMPARE(reopened->document, after);
+
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document(), before);
+    window.undoStackForTest()->redo();
+    QCOMPARE(window.document(), after);
+}
+
+void TestSlotUi::fileDropUsesPendingWidth()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString photo = makePhoto(dir.path(), QStringLiteral("first.png"), Qt::red);
     const QString next = makePhoto(dir.path(), QStringLiteral("next.png"), Qt::blue);
-    DocumentSnapshot document = documentWithFreeFrames({photo});
-    Page &page = document.pages.first();
-    page.borderlessOverride = BorderlessOverride::On;
-    const QSizeF sheet = pageSizeMm(page);
-    Frame &frame = page.frames.first();
-    frame.width = sheet.width();
-    frame.height = sheet.height();
-    frame.cx = sheet.width() / 2;
-    frame.cy = sheet.height() / 2;
-
+    QVERIFY(!next.isEmpty());
     MainWindow window;
-    QVERIFY(loadDocument(window, dir, document, QStringLiteral("full.ppj")));
+    window.show();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    QVERIFY(addPhoto(window, photo));
+    auto *view = window.findChild<PageView *>();
+    auto *width = spinNamed(window, "widthSpin");
+    auto *fill = window.findChild<QPushButton *>(QStringLiteral("fillButton"));
+    auto *margin = spinNamed(window, "photoPageMargin");
+    QVERIFY(view && width && fill && margin);
+    margin->setValue(0.0);
+    fill->click();
     const DocumentSnapshot before = window.document();
-    QVERIFY(addPhoto(window, next));
+    QCOMPARE(before.pages.first().frames.first().width, pageSizeMm(before.pages.first()).width());
+
+    width->setFocus();
+    QVERIFY(width->hasFocus());
+    width->selectAll();
+    QTest::keyClicks(width, "5");
+    QCOMPARE(window.document(), before);
+    dropFiles(*view, view->pageRect().center(), {next});
 
     const DocumentSnapshot after = window.document();
-    QCOMPARE(after.pages.size(), 2);
-    QCOMPARE(after.pages.first(), before.pages.first());
-    QCOMPARE(after.currentPage, 1);
-    QCOMPARE(after.pages.last().borderlessOverride, BorderlessOverride::On);
-    QCOMPARE(after.pages.last().frames.size(), 1);
-    QCOMPARE(after.pages.last().frames.first().sourcePath, next);
+    QCOMPARE(after.pages.first().frames.first().width, 50.0);
+    QCOMPARE(after.pages.size(), 1);
+    QCOMPARE(after.pages.first().frames.size(), 2);
+    QCOMPARE(after.pages.first().frames.last().sourcePath, next);
 
-    window.undoStackForTest()->undo();
+    auto *undo = window.undoStackForTest();
+    undo->undo();
+    QCOMPARE(window.document().pages.first().frames.size(), 1);
+    QCOMPARE(window.document().pages.first().frames.first().width, 50.0);
+    undo->undo();
     QCOMPARE(window.document(), before);
+}
+
+void TestSlotUi::importLeavesRoomForExistingText()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("photo.png"), Qt::blue);
+    DocumentSnapshot document = documentWithFreeFrames({});
+    TextItem caption;
+    caption.id = QStringLiteral("caption");
+    caption.text = QStringLiteral("Caption");
+    caption.cx = 105.0;
+    caption.cy = 148.5;
+    document.pages.first().texts.append(caption);
+
+    MainWindow window;
+    QVERIFY(loadDocument(window, dir, document, QStringLiteral("caption.ppj")));
+    const DocumentSnapshot before = window.document();
+    QVERIFY(addPhoto(window, photo));
+
+    const DocumentSnapshot after = window.document();
+    QCOMPARE(after.pages.size(), 1);
+    const Page &page = after.pages.first();
+    QCOMPARE(page.texts, before.pages.first().texts);
+    QCOMPARE(page.frames.size(), 1);
+    const QRectF photoBounds = PhotoItem::frameQuadMm(page.frames.first()).boundingRect();
+    const QRectF captionBounds = TextGeometry::textQuadMm(page.texts.first()).boundingRect();
+    QVERIFY(!photoBounds.intersects(captionBounds));
 }
 
 void TestSlotUi::nudgeAfterCropIsASeparateEdit()
@@ -3623,12 +3765,13 @@ void TestSlotUi::librarySelectAllAndDoubleClickPlacePhotos()
     QTest::keyClick(list, Qt::Key_A, Qt::ControlModifier);
     QTest::keyClick(list, Qt::Key_Return);
     const DocumentSnapshot placed = window.document();
-    QCOMPARE(placed.pages.size(), 2);
+    QCOMPARE(placed.pages.size(), 1);
     QCOMPARE(placed.pages.first().frames.size(), 2);
     QCOMPARE(placed.pages.first().frames.at(0), before.pages.first().frames.at(0));
     QCOMPARE(placed.pages.first().frames.at(1).sourcePath, first);
-    QCOMPARE(placed.pages.at(1).frames.first().sourcePath, second);
-    QVERIFY(placed.pages.first().unusedPhotos.isEmpty());
+    QCOMPARE(placed.pages.first().unusedPhotos.size(), 1);
+    QCOMPARE(placed.pages.first().unusedPhotos.first().path, second);
+    QVERIFY(libraryItemForPath(window, second));
     window.undoStackForTest()->undo();
     QCOMPARE(window.document(), before);
 
@@ -4407,15 +4550,17 @@ void TestSlotUi::topUpFillsTheDetachedPhoto()
     QVERIFY(window.document() == detached);
 }
 
-void TestSlotUi::surplusFilesGoToANewPage()
+void TestSlotUi::surplusFilesStayInTheTemplateLibrary()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString firstPhoto = makePhoto(dir.path(), QStringLiteral("s1.png"), QColor(200, 60, 60));
     const QString secondPhoto =
         makePhoto(dir.path(), QStringLiteral("s2.png"), QColor(60, 200, 60));
+    const QString thirdPhoto = makePhoto(dir.path(), QStringLiteral("s3.png"), QColor(60, 60, 200));
     QVERIFY(!firstPhoto.isEmpty());
     QVERIFY(!secondPhoto.isEmpty());
+    QVERIFY(!thirdPhoto.isEmpty());
 
     MainWindow window;
     window.resize(1280, 800);
@@ -4428,30 +4573,24 @@ void TestSlotUi::surplusFilesGoToANewPage()
     const Page page = before.pages.first();
     QCOMPARE(page.slotList.size(), 2);
 
-    // The extra copy goes to a new page with the same layout.
     dropFiles(*view, view->slotRect(page.slotList.at(0).id).center(),
-              {firstPhoto, secondPhoto, firstPhoto});
+              {firstPhoto, secondPhoto, thirdPhoto});
     QVERIFY(window.waitForPreview(15000));
 
     const DocumentSnapshot after = window.document();
-    QCOMPARE(after.pages.size(), 2);
-    const Page first = after.pages.at(0);
-    QCOMPARE(first.frames.size(), 2);
-    for (const Frame &frame : first.frames)
+    QCOMPARE(after.pages.size(), 1);
+    const Page &imported = after.pages.first();
+    QCOMPARE(imported.frames.size(), 2);
+    for (const Frame &frame : imported.frames)
         QVERIFY(!frame.slotId.isEmpty());
-    const Page second = after.pages.at(1);
-    QVERIFY(second.hasLayout());
-    QCOMPARE(second.layoutId, first.layoutId);
-    QCOMPARE(second.slotList.size(), first.slotList.size());
-    QCOMPARE(second.frames.size(), 1);
-    QCOMPARE(second.frames.first().sourcePath, first.frames.first().sourcePath);
-    QVERIFY(second.frames.first().id != first.frames.first().id);
-    QVERIFY(SlotGeometry::layoutConsistent(second));
-    QVERIFY2(window.statusBar()->currentMessage().contains(
-                 QStringLiteral("The remaining photos were placed on a new page.")),
-             qPrintable(window.statusBar()->currentMessage()));
+    QCOMPARE(imported.slotList, page.slotList);
+    QCOMPARE(imported.layoutId, page.layoutId);
+    QCOMPARE(imported.unusedPhotos.size(), 1);
+    QCOMPARE(imported.unusedPhotos.first().path, thirdPhoto);
+    QVERIFY(SlotGeometry::layoutConsistent(imported));
+    QVERIFY(libraryItemForPath(window, thirdPhoto));
 
-    // One action, one undo: the extra page and the fills go together.
+    // One undo removes the placed photos and the library entry.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
