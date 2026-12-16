@@ -19,7 +19,7 @@ const QString kManifest = QStringLiteral("latest.txt");
 
 bool isSlotName(const QString &name) { return name == kSlotA || name == kSlotB; }
 
-} // namespace
+}
 
 QString RecoveryStore::defaultDirectory()
 {
@@ -41,7 +41,6 @@ QString RecoveryStore::manifestName() const
     if (!manifest.open(QIODevice::ReadOnly))
         return QString();
     const QString name = QString::fromLatin1(manifest.readAll()).trimmed();
-    // The manifest is a file name, never a path: anything else is ignored.
     return isSlotName(name) ? name : QString();
 }
 
@@ -53,10 +52,6 @@ int RecoveryStore::nextSlotFromDisk() const
     if (latest == kSlotB)
         return 0;
 
-    // No usable manifest, so the slots themselves decide. A single slot is the
-    // only complete snapshot there is: the next checkpoint goes to the empty
-    // partner, never over that one. Only when both exist is the older slot the
-    // sacrificial one, so the other complete snapshot stays readable.
     const QFileInfo a(QDir(m_directory).filePath(kSlotA));
     const QFileInfo b(QDir(m_directory).filePath(kSlotB));
     if (!a.exists())
@@ -73,7 +68,6 @@ Result<void> RecoveryStore::checkpoint(const DocumentSnapshot &document)
                      QCoreApplication::translate("Printypo", "The session could not be saved."));
     }
 
-    // nextSlotFromDisk(), checkpoint() and clear() keep m_nextSlot at 0 or 1.
     const int index = m_nextSlot;
     const QString slot = slotName(index);
     ProjectStore store;
@@ -81,10 +75,6 @@ Result<void> RecoveryStore::checkpoint(const DocumentSnapshot &document)
     if (!saved)
         return saved.error();
 
-    // The slot is complete before the manifest names it, so a crash in between
-    // leaves the manifest pointing at the previous complete snapshot. The next
-    // checkpoint picks that older slot's partner from the manifest, which is
-    // exactly the slot that may have been left unannounced.
     QSaveFile manifest(QDir(m_directory).filePath(kManifest));
     if (!manifest.open(QIODevice::WriteOnly)) {
         return error(QStringLiteral("recovery-manifest"),
@@ -124,9 +114,6 @@ Result<LoadedProject> RecoveryStore::loadLatest()
                      QCoreApplication::translate("Printypo", "There is no work to continue."));
     }
 
-    // Newest first: a checkpoint that reached the slot but not the manifest is
-    // still the freshest complete snapshot. Equal timestamps (two checkpoints
-    // in the same millisecond) fall back to the manifest, then to slot order.
     std::stable_sort(candidates.begin(), candidates.end(),
                      [](const Candidate &left, const Candidate &right) {
                          if (left.info.lastModified() != right.info.lastModified())
@@ -162,4 +149,4 @@ Result<void> RecoveryStore::clear()
     return Result<void>();
 }
 
-} // namespace pp
+}

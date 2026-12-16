@@ -14,14 +14,8 @@ namespace pp::SheetLayout {
 
 namespace {
 
-/// The grid floor is compared with the same tolerance everywhere, so a value
-/// that is mathematically an exact fit does not lose a column to one unit in
-/// the last place.
 constexpr double kFitEpsilon = 1e-9;
 
-/// Two scores this close are a tie. The mean visible fraction is a product of
-/// ratios, so an exact comparison would let rounding pick between two shapes the
-/// user cannot tell apart.
 constexpr double kScoreEpsilon = 1e-12;
 constexpr double kAreaEpsilon = 1e-9;
 
@@ -41,11 +35,6 @@ Error noFrames()
 
 QString millimetres(double value) { return QString::number(value); }
 
-/// Cells across one axis for a fixed size and gutter. The formula is
-/// floor((available + gutter) / (size + gutter)); a copy that does not fit
-/// yields zero through the floor itself, so no separate special case is needed.
-/// The result stops at kMaxCopiesPerPage: one page never places more copies than
-/// the page cap, and the block is then centred over the cells it really uses.
 int cellsAlong(double available, double size, double gutter)
 {
     if (!(available > 0.0) || !(size > 0.0) || gutter < 0.0)
@@ -59,9 +48,6 @@ int cellsAlong(double available, double size, double gutter)
     return int(count);
 }
 
-/// Source aspect as height over width, or the frame's current aspect when the
-/// pixel size is unknown. The current aspect is clamped to the documented
-/// 0.1..10 range, so a corrupt frame cannot make a candidate score unreachable.
 double orientedAspect(const Frame &frame, const QList<QSize> &sourcePixels, int index)
 {
     double aspect = 0.0;
@@ -100,10 +86,6 @@ bool samePoint(const QPointF &a, const QPointF &b)
     return std::abs(a.x() - b.x()) <= 1e-6 && std::abs(a.y() - b.y()) <= 1e-6;
 }
 
-/// Two frames with a zero gutter share an edge. Printing or drawing it twice
-/// changes nothing visually, but it makes the line count and any later hit test
-/// wrong, so a coincident line is emitted once. Opposite directions count as the
-/// same edge.
 bool containsLine(const QList<QLineF> &lines, const QLineF &line)
 {
     for (const QLineF &existing : lines) {
@@ -115,14 +97,12 @@ bool containsLine(const QList<QLineF> &lines, const QLineF &line)
     return false;
 }
 
-} // namespace
+}
 
 bool Sheet::isValid() const { return usableSheet(width) && usableSheet(height); }
 
 Sheet sheetOf(const PaperSpec &paper, bool landscape)
 {
-    // PaperGeometry already collapses an unusable side to zero, so the layout
-    // never sees a negative or inverted sheet.
     const QSizeF size = PaperGeometry::forPaper(paper, landscape).sheetSizeMm();
     Sheet sheet;
     if (size.isValid() && size.width() > 0.0 && size.height() > 0.0)
@@ -162,10 +142,6 @@ double visibleFraction(double sourceAspect, double cellAspect)
 
 const QList<CopyPreset> &copyPresets()
 {
-    // Plain data, not branches in the geometry: every preset is laid out by the
-    // same formulas. A custom size needs no entry, it is whatever the width and
-    // height fields hold. The labels are marked for translation here; the
-    // dialog translates them at display time through the Printypo context.
     static const QList<CopyPreset> presets = {
         {QStringLiteral("passport"),
          QString::fromUtf8(QT_TRANSLATE_NOOP("Printypo", "35 × 45 mm (passport photo)")), 35.0,
@@ -228,8 +204,6 @@ Result<BatchGrid> batchGridFor(const Sheet &sheet, const BatchSpec &spec)
         return error(QStringLiteral("copy-too-large"), message);
     }
 
-    // A full sheet reports the page capacity, not the action cap: the two are
-    // separate limits and the dialog names both.
     grid.perPage = int(std::min<qint64>(capacityCells, kMaxCopiesPerPage));
     const int capacityRowsUsed = (grid.perPage + capacityColumns - 1) / capacityColumns;
 
@@ -253,13 +227,9 @@ Result<BatchGrid> batchGridFor(const Sheet &sheet, const BatchSpec &spec)
     }
 
     if (pages == 1) {
-        // Shape the block to the copies that exist: one copy on a sheet of six
-        // belongs in the middle, not in the first cell of the full grid.
         grid.columns = std::min(capacityColumns, grid.count);
         grid.rows = (grid.count + grid.columns - 1) / grid.columns;
     } else {
-        // A multi-sheet stack keeps the full-sheet origin and pitch, so every
-        // sheet can be cut in the same guillotine pass.
         grid.columns = capacityColumns;
         grid.rows = capacityRowsUsed;
     }
@@ -296,7 +266,7 @@ Result<BatchGrid> batchGridFor(const Sheet &sheet, const BatchSpec &spec)
     return grid;
 }
 
-} // namespace
+}
 
 Result<BatchGrid> batchGrid(const Sheet &sheet, const BatchSpec &spec)
 {
@@ -315,8 +285,6 @@ Result<BatchGrid> batchGrid(const Page &page, const BatchSpec &spec)
 
 namespace {
 
-/// One copy at one rectangle. Identity, source and sha, image rotation, crop,
-/// zoom, tone and effect survive; only what a copy owns is overridden.
 Frame copyFrameAt(const Frame &source, const QRectF &rect)
 {
     Frame frame = source;
@@ -327,18 +295,13 @@ Frame copyFrameAt(const Frame &source, const QRectF &rect)
     frame.height = rect.height();
     frame.angleDeg = 0.0;
     frame.fit = FitMode::Fill;
-    // Keep the copy in place if another photo is added later.
     frame.autoPlaced = false;
-    // Copies don't inherit the source's legacy label.
     frame.label.clear();
-    // A copy is a free frame. Keeping the source's slot id would make
-    // batchPages() alone produce a page whose frames all claim one cell, which
-    // the controller rightly refuses.
     frame.slotId.clear();
     return frame;
 }
 
-} // namespace
+}
 
 Result<QList<QList<Frame>>> batchPageFrames(const Frame &source, const BatchGrid &grid)
 {
@@ -461,13 +424,9 @@ Result<AlignPlan> alignGridFor(const QList<Frame> &frames, const Sheet &sheet,
             worstVisible = std::min(worstVisible, visible);
         }
         const double meanVisible = visibleSum / count;
-        // The usage factor charges a grid for its empty cells, so a shape with a
-        // hole has to earn the hole back with a better crop.
         const double score = meanVisible * double(count) / double(columns * rows);
         const double area = cellWidth * cellHeight;
 
-        // Ascending column order makes the earlier candidate the one with fewer
-        // columns, which is the documented tie-break after cell area.
         const bool better =
             !haveBest || score > plan.score + kScoreEpsilon ||
             (std::abs(score - plan.score) <= kScoreEpsilon &&
@@ -540,8 +499,6 @@ Result<DistributePlan> distributeFor(const QList<Frame> &frames, const Sheet &sh
                                  ? std::remainder(frame.angleDeg, 360.0)
                                  : std::numeric_limits<double>::quiet_NaN();
         if (!std::isfinite(turns) || std::abs(turns) > 1e-9) {
-            // Name the offender: on a busy page "one photo is rotated" is not
-            // actionable, and the user does not know which row to look at.
             return error(
                 QStringLiteral("distribute-rotated"),
                 QCoreApplication::translate(
@@ -568,9 +525,6 @@ Result<DistributePlan> distributeFor(const QList<Frame> &frames, const Sheet &sh
         sizes.append(size);
         total += size;
 
-        // Centring on the cross axis puts anything taller than the sheet half
-        // outside it on both sides, so the action refuses instead of producing
-        // a layout the cutter cannot follow.
         const double rawCross = horizontal ? frame.height : frame.width;
         const double crossSize = std::max(0.0, finiteOr(rawCross, 0.0));
         if (crossSize > crossDimension + kFitEpsilon) {
@@ -628,7 +582,7 @@ Result<DistributePlan> distributeFor(const QList<Frame> &frames, const Sheet &sh
     return plan;
 }
 
-} // namespace
+}
 
 Result<AlignPlan> alignGrid(const QList<Frame> &frames, const Sheet &sheet, const AlignSpec &spec,
                             const QList<QSize> &sourcePixels)
@@ -713,8 +667,6 @@ Result<QList<Frame>> distributeFrames(const QList<Frame> &frames, const Sheet &s
     for (int i = 0; i < result.size(); ++i) {
         result[i].cx = plan.value().centresMm.at(i).x();
         result[i].cy = plan.value().centresMm.at(i).y();
-        // A distributed row is hand work too: a later photograph must not
-        // reflow it. Sizes, angle, fit and the image state stay untouched.
         result[i].autoPlaced = false;
     }
     return result;
@@ -731,8 +683,6 @@ QList<QLineF> cutGuideLinesMm(const Page &page)
     for (const Frame &frame : page.frames) {
         if (!cuttable(frame))
             continue;
-        // The quad is the source of truth for a rotated frame; an axis-aligned
-        // box would cut a slant edge as a stair step.
         const QPolygonF quad = PhotoItem::frameQuadMm(frame);
         if (quad.size() != 4)
             continue;
@@ -745,4 +695,4 @@ QList<QLineF> cutGuideLinesMm(const Page &page)
     return lines;
 }
 
-} // namespace pp::SheetLayout
+}

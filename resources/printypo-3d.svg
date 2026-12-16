@@ -42,7 +42,6 @@
   <linearGradient id="yRim" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ffffd7"/><stop offset=".48" stop-color="#ffe86d" stop-opacity=".45"/><stop offset=".82" stop-color="#ffffd7" stop-opacity=".9"/><stop offset="1" stop-color="#ffe86d"/></linearGradient>
   <linearGradient id="yShine" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#fff" stop-opacity="0.55"/><stop offset="1" stop-color="#fff" stop-opacity="0.04"/></linearGradient>
 </defs>
-<!-- Rounded cube, built from independent vector surfaces. -->
 <path fill="url(#body)" stroke="#172235" stroke-width="1.8" d="M75 224 Q74 192 104 171 L273 59 Q310 34 347 59 L516 170 Q546 190 546 225 L546 399 Q546 440 512 463 L347 561 Q310 584 276 562 L108 463 Q75 441 75 402 Z"/>
 <path fill="url(#left)" d="M79 211 Q83 207 94 214 L278 321 Q298 334 308 329 L308 554 Q308 569 296 569 Q287 567 276 561 L108 462 Q76 440 76 402 L76 225 Q76 216 79 211Z"/>
 <path fill="url(#right)" d="M310 329 Q328 329 345 319 L529 211 Q540 205 545 216 L545 399 Q545 439 512 462 L347 560 Q321 576 309 570 Q304 568 304 554 L304 342Z"/>
@@ -53,7 +52,6 @@
 <path fill="none" stroke="url(#topRim)" stroke-width="8" stroke-opacity=".18" d="M85 197 Q84 204 98 213 L278 318 Q311 337 343 318 L523 214 Q539 205 536 195"/>
 <path fill="none" stroke="url(#topRim)" stroke-width="3.5" d="M85 197 Q84 204 98 213 L278 318 Q311 337 343 318 L523 214 Q539 205 536 195"/>
 <path fill="none" stroke="#b4c6df" stroke-opacity=".25" stroke-width="2" d="M91 183 Q99 174 109 168 L276 58 Q310 35 344 58 L512 168 Q530 180 535 190"/>
-<!-- Four ink keys: raised, rounded, glossy surfaces. -->
 <g id="ink-k" transform="translate(312 110)">
   <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 L-14 53 Q0 62 14 53 L81 13 Q94 5 88 -4 Q86 -8 81 -11 L14 -51 Q0 -60 -14 -51Z" transform="translate(0 6) scale(1.055 1.055)" fill="#0a1220" opacity=".55"/>
   <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 L-14 53 Q0 62 14 53 L81 13 Q94 5 88 -4 Q86 -8 81 -11 L14 -51 Q0 -60 -14 -51Z" transform="translate(0 5)" fill="url(#kEdge)" stroke="#101925" stroke-width="1.5"/>
@@ -82,7 +80,6 @@
   <path d="M-81 -11 Q-94 -3 -88 6 Q-86 10 -81 13 Q-33 10 4 -8 Q36 -23 52 -29 L14 -51 Q0 -60 -14 -51Z" fill="url(#yShine)"/>
   <path d="M-85 9 L-14 52 Q0 61 14 52 L83 11" fill="none" stroke="url(#yRim)" stroke-width="1.15" stroke-opacity=".8"/>
 </g>
-<!-- Photo in a bevelled frame, projected onto the left cube face. -->
 <g id="photograph" transform="matrix(1 .60 0 1 104 239)">
   <rect x="-2" y="4" width="178" height="179" rx="25" fill="#101929" opacity=".68"/>
   <rect x="3" y="2" width="173" height="175" rx="23" fill="url(#frameEdge)" stroke="#65788f" stroke-width="1.2"/>

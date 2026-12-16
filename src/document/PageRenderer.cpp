@@ -31,7 +31,6 @@ namespace {
 
 constexpr double kMmToPt = 72.0 / 25.4;
 
-/// zlib stream for a small buffer (the ICC profile and the XMP packet).
 QByteArray flate(const QByteArray &input)
 {
     uLongf bound = compressBound(static_cast<uLong>(input.size()));
@@ -44,7 +43,6 @@ QByteArray flate(const QByteArray &input)
     return output;
 }
 
-/// Compresses one RGB row at a time to save the memory of a full RGB copy.
 QByteArray flateImage(const QImage &image)
 {
     if (image.isNull())
@@ -119,14 +117,13 @@ QString number(double value)
 }
 
 struct Mark {
-    double x1 = 0; // mm from the top-left corner, Y downwards
+    double x1 = 0;
     double y1 = 0;
     double x2 = 0;
     double y2 = 0;
     double widthMm = 0.25;
 };
 
-/// Developer measurement marks: corner marks and one 50 mm ruler element.
 std::vector<Mark> developerMarksMm(const QSizeF &page)
 {
     std::vector<Mark> marks;
@@ -143,7 +140,6 @@ std::vector<Mark> developerMarksMm(const QSizeF &page)
     marks.push_back({w - inset - length, h - inset, w - inset, h - inset, 0.25});
     marks.push_back({w - inset, h - inset - length, w - inset, h - inset, 0.25});
 
-    // 50 mm ruler with end ticks, near the bottom edge.
     const double rulerY = h - 12.0;
     const double startX = 20.0;
     marks.push_back({startX, rulerY, startX + 50.0, rulerY, 0.25});
@@ -174,7 +170,7 @@ QByteArray xmpPacket()
         "<?xpacket end=\"w\"?>");
 }
 
-} // namespace
+}
 
 void paintFramePhoto(QPainter &painter, const Frame &frame, const QImage &image,
                      const QTransform &pageTransform)
@@ -198,10 +194,6 @@ void paintFramePhoto(QPainter &painter, const Frame &frame, const QImage &image,
 
 namespace {
 
-/// Draws one slotted photograph: the cell is the clipping window, and inside it
-/// the photograph is drawn at the frame's own rectangle, size and angle. A photo
-/// smaller than the cell leaves paper around it; a larger one is cut away at the
-/// cell edge.
 void drawSlottedFramePhoto(QPainter &painter, const Frame &frame, const QImage &image,
                            const QTransform &pageTransform, const QRectF &cell)
 {
@@ -214,9 +206,6 @@ void drawSlottedFramePhoto(QPainter &painter, const Frame &frame, const QImage &
     painter.restore();
 }
 
-/// Rasterises text with the page so the PDF needs only the image. Measure at
-/// kTextLayoutPpi, then draw at the output ppi in device space. Qt's point-size
-/// conversion would use the paint device's DPI.
 void drawText(QPainter &painter, const TextItem &item, const QTransform &pageTransform, double ppi)
 {
     const double opacity = std::clamp(item.opacity, 0, 100) / 100.0;
@@ -232,16 +221,13 @@ void drawText(QPainter &painter, const TextItem &item, const QTransform &pageTra
     painter.translate(pageTransform.map(QPointF(item.cx, item.cy)));
     painter.rotate(item.angleDeg);
     painter.setOpacity(opacity);
-    // The canvas is linear Rec.2020, so the picked sRGB colour goes through the
-    // same conversion as a photograph. Painting the raw QColor would print a
-    // #cc0000 caption at about #f08a8a.
     painter.setPen(ColorPipeline::linearColor(item.color));
     const QRgb outline = TextGeometry::outlineColor(item);
     paintTextBlock(painter, item, ppi, outline ? ColorPipeline::linearColor(outline) : QColor());
     painter.restore();
 }
 
-} // namespace
+}
 
 void paintTextBlock(QPainter &painter, const TextItem &item, double ppi, const QColor &outline)
 {
@@ -263,8 +249,6 @@ void paintTextBlock(QPainter &painter, const TextItem &item, double ppi, const Q
     glyphs.setFillRule(Qt::WindingFill);
 
     painter.setFont(font);
-    // The first baseline sits one ascent below the top of the block, so the
-    // block is centred on cx/cy and adding a line grows it symmetrically.
     double baseline = -blockHeightPx / 2.0 + metrics.ascent();
     for (const QString &row : rows) {
         const double width = metrics.horizontalAdvance(row);
@@ -284,7 +268,6 @@ void paintTextBlock(QPainter &painter, const TextItem &item, double ppi, const Q
         stroke.setWidth(strokeMm * pxPerMm);
         stroke.setCapStyle(Qt::RoundCap);
         stroke.setJoinStyle(Qt::RoundJoin);
-        // Paint only the outer edge so translucent captions retain their fill colour.
         painter.fillPath(stroke.createStroke(glyphs).subtracted(glyphs), outline);
         painter.fillPath(glyphs, painter.pen().brush());
     }
@@ -300,9 +283,6 @@ void paintPageContent(QPainter &painter, const DocumentSnapshot &snapshot, int p
     const Page &page = snapshot.pages.at(pageIndex);
     const QTransform pageTransform = painter.transform();
 
-    // One path for both page types. A page without slots simply has nothing to
-    // paint in the slot pass, and every frame lands in the free pass exactly as
-    // it did before the feature existed.
     QSet<QString> painted;
     if (page.hasLayout()) {
         for (const Slot &slot : page.slotList) {
@@ -313,21 +293,12 @@ void paintPageContent(QPainter &painter, const DocumentSnapshot &snapshot, int p
                 const auto it = images.frames.constFind(frame->id);
                 if (it != images.frames.constEnd() && !it->isNull() &&
                     LayoutEngine::validFrame(*frame)) {
-                    // The cell is the section's clipping window. The photograph
-                    // is drawn at the frame's own geometry inside it: smaller
-                    // leaves paper around it, larger is clipped.
                     drawSlottedFramePhoto(painter, *frame, *it, pageTransform, cell);
                 }
             }
-            // An empty cell prints the background and nothing else.
-            // Placeholders are painted by the canvas widget, never here, so
-            // they cannot reach a raster, a PDF or a printer.
         }
     }
 
-    // Free frames paint on top of the layout, exactly as they did before slots.
-    // A frame whose slot id dangles in a caller-built snapshot also lands here,
-    // at its stored geometry, instead of disappearing.
     for (const Frame &frame : page.frames) {
         if (painted.contains(frame.id))
             continue;
@@ -405,15 +376,6 @@ void paintCutGuideInk(QImage &srgbPage, const Page &page, double ppi)
     QTransform pageScale;
     pageScale.scale(ppi / 25.4, ppi / 25.4);
     painter.setTransform(pageScale);
-    // 0.2 mm at 300 ppi is 2.4 px: thin enough not to eat the photograph and
-    // thick enough for the printer to render. Flat caps keep the corner joins
-    // from growing a blob, and the miter join closes the rectangle cleanly.
-    // The line is centred on the trim on purpose: half of it sits on the
-    // photograph, half in the gutter, so a cut along the line's centre removes
-    // 0.1 mm from the copy. That is 0.2 % of a 45 mm side, well inside any print
-    // and cutting tolerance, and it keeps the mark readable on both sides of
-    // the cut. Offsetting it inward would instead leave a grey hairline on the
-    // finished piece.
     QPen pen(QColor(127, 127, 127), 0.2, Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin);
     painter.setPen(pen);
     painter.setBrush(Qt::NoBrush);
@@ -423,21 +385,17 @@ void paintCutGuideInk(QImage &srgbPage, const Page &page, double ppi)
 
 namespace {
 
-/// The `path + sha` identity one verification covers. Copies share both, so a
-/// hundred of them produce one key and one file read.
 QString verificationKey(const Frame &frame)
 {
     return frame.sourcePath + QLatin1Char('\n') + QString::fromLatin1(frame.sourceSha256.toHex());
 }
 
-} // namespace
+}
 
 Result<QImage> PageRenderer::renderPage(const DocumentSnapshot &snapshot, int pageIndex, double ppi,
                                         const std::stop_token &token,
                                         const RenderOptions &options) const
 {
-    // A single call still verifies a source once: a page of copies is one job
-    // as far as the identity check is concerned.
     QHash<QString, SourceImage> verified;
     return renderPageUsing(snapshot, pageIndex, ppi, token, options, &verified);
 }
@@ -470,17 +428,10 @@ Result<QImage> PageRenderer::renderPageUsing(const DocumentSnapshot &snapshot, i
                          QCoreApplication::translate("Printypo", "The operation was cancelled."));
         if (!LayoutEngine::validFrame(frame))
             continue;
-        // The file is hashed once per identity per job, not once per copy: a
-        // hundred 5 MB JPEGs would otherwise read and hash half a gigabyte
-        // before the first page is drawn.
         const auto loadSource = [&]() -> Result<SourceImage> {
             if (!options.verifySources)
                 return m_store.load(frame.sourcePath, ImportPolicy{}, token);
             const QString key = verificationKey(frame);
-            // The verified snapshot is the job's own copy of the photograph.
-            // Reusing it means every copy of a source is identical even if the
-            // file is replaced between page 1 and page 2, and it removes the
-            // store's mtime+size shortcut from the decision entirely.
             const auto known = alreadyVerified->constFind(key);
             if (known != alreadyVerified->constEnd())
                 return *known;
@@ -528,13 +479,10 @@ Result<QImage> PageRenderer::renderPageUsing(const DocumentSnapshot &snapshot, i
         return error(QStringLiteral("colour-conversion"),
                      QCoreApplication::translate(
                          "Printypo", "We cannot prepare the page right now. Try again."));
-    // The ink goes on after the conversion on purpose: writing #7F7F7F into the
-    // linear working space would print it at about 188.
     paintCutGuideInk(srgb, page, ppi);
     return srgb;
 }
 
-/// Writes each page raster as soon as it is ready, keeping one page in memory.
 class StreamingPdfWriter
 {
 public:
@@ -594,8 +542,6 @@ public:
         const double contentWidthPt = sizeMm.width() * contentScale * kMmToPt;
         const double contentHeightPt = sizeMm.height() * contentScale * kMmToPt;
         const double offsetXPt = offsetMm.x() * kMmToPt;
-        // PDF user space has its origin at the bottom-left corner, the model's at
-        // the top-left.
         const double offsetYPt =
             (mediaMm.height() - offsetMm.y() - sizeMm.height() * contentScale) * kMmToPt;
 
@@ -710,15 +656,11 @@ public:
         if (!write(xref, errorText))
             return false;
 
-        // The file ID is the MD5 of everything up to the xref, exactly as the
-        // in-memory writer computed it.
         const QByteArray id = m_hash.result().toHex();
         QByteArray trailer = "trailer\n<< /Size " + QByteArray::number(objectCount + 1) +
                              " /Root 1 0 R" + " /Info " + QByteArray::number(infoNum) +
                              " 0 R /ID [<" + id + "><" + id + ">] >>\n";
         trailer += "startxref\n" + QByteArray::number(xrefOffset) + "\n%%EOF\n";
-        // The trailer is not part of the hashed prefix; writing it through the
-        // hashing path would feed a finalised hash.
         if (m_file.write(trailer) != trailer.size()) {
             *errorText = QStringLiteral("short-write");
             return false;
@@ -778,7 +720,6 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
         return error(QStringLiteral("pdf-write"),
                      QCoreApplication::translate("Printypo", "Saving the PDF did not work."));
 
-    // Release each verified original after the last page that uses it.
     QHash<QString, SourceImage> verified;
     QHash<QString, qsizetype> lastPageBySource;
     if (options.verifySources) {
@@ -817,12 +758,10 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
         QPointF offset = options.contentOffsetMm;
         if (page.landscape != mediaLandscape) {
             if (options.printLandscape.has_value()) {
-                // Rotate the whole sheet so captions and cut guides follow the photos.
                 const int degrees = mediaLandscape ? 90 : -90;
                 rendered.value() = rendered->transformed(QTransform().rotate(degrees));
                 size.transpose();
             } else {
-                // In an exported PDF the paper follows the layout.
                 media.transpose();
                 offset = offset.transposed();
             }
@@ -858,4 +797,4 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
     return artifact;
 }
 
-} // namespace pp
+}

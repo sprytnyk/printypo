@@ -30,10 +30,8 @@ namespace {
 
 const QString kProjectFormat = QStringLiteral("printypo-project");
 
-/// Keep the original bounds when reading a legacy paper adjustment.
 double clampTrialPaperEv(double ev)
 {
-    // std::clamp passes NaN through, and a NaN here poisons every pixel.
     if (!std::isfinite(ev))
         return 0.0;
     return std::clamp(ev, -kTrialPaperEv, kTrialPaperEv);
@@ -68,14 +66,12 @@ PaperSpec paperFromJson(const QJsonObject &object)
     paper.hasCheckedOffset = object.value(QStringLiteral("hasCheckedOffset")).toBool();
     paper.offsetXMm = object.value(QStringLiteral("offsetXMm")).toDouble();
     paper.offsetYMm = object.value(QStringLiteral("offsetYMm")).toDouble();
-    // Older projects only carried isPhotoPaper; it never meant matt.
     const bool legacyPhoto = object.value(QStringLiteral("isPhotoPaper")).toBool();
     paper.type = paperTypeFromKey(object.value(QStringLiteral("type")).toString(), legacyPhoto);
     paper.custom = object.value(QStringLiteral("custom")).toBool();
     return paper;
 }
 
-/// Lexical, symlink-free form of a path, always absolute.
 QString lexicalPath(const QString &path)
 {
     return QDir::cleanPath(QFileInfo(path).absoluteFilePath());
@@ -91,8 +87,6 @@ bool isInsideDirectory(const QString &directory, const QString &path)
     return candidate.startsWith(prefix);
 }
 
-/// Resolves a project-relative `source` only when it stays inside the project
-/// directory. An empty result means the stored path is not trusted.
 QString resolveProjectSource(const QString &projectDir, const QString &stored)
 {
     if (projectDir.isEmpty() || stored.isEmpty() || QDir::isAbsolutePath(stored))
@@ -102,7 +96,6 @@ QString resolveProjectSource(const QString &projectDir, const QString &stored)
     if (!isInsideDirectory(projectDir, joined))
         return QString();
 
-    // A symlink inside the project must not lead the read outside either.
     const QFileInfo info(joined);
     if (info.exists()) {
         const QString canonical = info.canonicalFilePath();
@@ -113,12 +106,6 @@ QString resolveProjectSource(const QString &projectDir, const QString &stored)
     return joined;
 }
 
-/// A portable bundle must be a real directory of its own. The containment rule
-/// is lexical, so a `.files` entry that is a symlink would send every copy into
-/// a directory the project does not own. The canonical path is compared with
-/// the canonical parent plus the entry name: a project inside a symlinked
-/// directory still saves, while the `.files` entry itself may not be a link.
-/// An empty result means the directory cannot be trusted.
 QString canonicalBundleRoot(const QString &portableDir)
 {
     const QFileInfo info(portableDir);
@@ -132,17 +119,6 @@ QString canonicalBundleRoot(const QString &portableDir)
     return QDir::cleanPath(canonical) == expected ? canonical : QString();
 }
 
-/// `original` is the legacy absolute path recorded for relinking. A relative
-/// value is only honoured through the same containment rule as `source`.
-///
-/// An absolute value is the only way a 1.0.0 project reaches a photo that lives
-/// outside the project directory. Following it verbatim would let an untrusted
-/// project name any local file for this app to stat, hash and render, and a
-/// FIFO or device there would block the read. It is therefore followed only
-/// when it still holds the recorded photo: a regular file whose content hash
-/// equals the stored identity. A frame without a recorded identity cannot be
-/// verified at all, so it is treated as missing too; the relink path handles
-/// both cases.
 QString resolveOriginalSource(const QString &projectDir, const QString &original,
                               const QByteArray &expectedSha256)
 {
@@ -160,7 +136,6 @@ QString resolveOriginalSource(const QString &projectDir, const QString &original
     return candidate;
 }
 
-/// Only `path` can supply the photo. Keep the other paths for relinking.
 struct ResolvedSource {
     QString path;
     bool blocked = false;
@@ -176,10 +151,6 @@ ResolvedSource resolveStoredSource(const QString &projectDir, const QJsonObject 
     QString contained;
     if (!stored.isEmpty()) {
         if (QDir::isAbsolutePath(stored)) {
-            // This application never writes an absolute `source`: a normal
-            // project stores the relative path plus an absolute `original`, a
-            // portable copy stores only a contained relative path. A recorded
-            // absolute value is in the same trust class as an escape.
             resolved.refused = QDir::cleanPath(stored);
             resolved.blocked = true;
         } else if (projectDir.isEmpty()) {
@@ -196,8 +167,6 @@ ResolvedSource resolveStoredSource(const QString &projectDir, const QJsonObject 
     if (!contained.isEmpty() && QFileInfo::exists(contained)) {
         resolved.path = contained;
     } else {
-        // The absolute `original` is only worth the stat and the full content
-        // hash when the contained source cannot be used.
         const QString original = object.value(QStringLiteral("original")).toString();
         const QString fallback = resolveOriginalSource(projectDir, original, expectedSha256);
         resolved.path = fallback.isEmpty() ? contained : fallback;
@@ -207,16 +176,6 @@ ResolvedSource resolveStoredSource(const QString &projectDir, const QJsonObject 
     return resolved;
 }
 
-/// Deterministic file names for a portable copy. Unrelated sources with the
-/// same base name get a short content hash, so two different photos can never
-/// overwrite each other. Identical content is copied once and keeps the plain
-/// name, which also keeps 1.0.0 portable copies stable.
-///
-/// Every plain base name is reserved before any generated name is handed out,
-/// and each generated name is checked against all names already taken. A
-/// generated `photo-1.png` therefore can never claim the file another source
-/// stores under its own plain `photo-1.png`. Comparison folds case because the
-/// bundle may be opened on a file system that does too.
 QHash<QString, QString> portableFileNames(const DocumentSnapshot &document)
 {
     QMap<QString, QString> baseBySource;
@@ -241,8 +200,6 @@ QHash<QString, QString> portableFileNames(const DocumentSnapshot &document)
     for (const Page &page : document.pages) {
         for (const Frame &frame : page.frames)
             addSource(frame.sourcePath, frame.sourceSha256);
-        // A photograph the page no longer shows is still in the library, so a
-        // portable copy carries it exactly like one on the page.
         for (const PhotoSource &source : page.unusedPhotos)
             addSource(source.path, source.sha256);
     }
@@ -251,8 +208,6 @@ QHash<QString, QString> portableFileNames(const DocumentSnapshot &document)
     QSet<QString> pending;
     QHash<QString, QString> names;
 
-    // Plain base names first, in a stable order: they are what a bundle of
-    // unique photos has always looked like.
     for (auto it = sourcesByBase.cbegin(); it != sourcesByBase.cend(); ++it) {
         const QString &base = it.key();
         const QSet<QString> hashes = hashesByBase.value(base);
@@ -302,23 +257,13 @@ QHash<QString, QString> portableFileNames(const DocumentSnapshot &document)
     return names;
 }
 
-/// The mat width the old model allowed. A project saved with a mat could not
-/// hold a larger value, because the loader clamped it to this, so migration
-/// clamps a hand-edited file the same way before it becomes a gap.
 constexpr double kLegacyMaxBorderMm = 20.0;
 
-/// Turns a saved mat into the spacing it visibly was. The photograph used to
-/// sit `border` inside its cell, so the white edge of the paper was
-/// `margin + border` and two neighbours were `gutter + 2 * border` apart. The
-/// new model has no inset, so the margin takes the border once and the gutter
-/// takes it twice. Resolve automatic spacing before adding the old border.
 SlotStyle migrateLegacyMat(SlotStyle style, double borderMm, const QSizeF &sheetMm)
 {
     if (!(borderMm > 0.0) || !std::isfinite(borderMm))
         return style;
     const double border = std::clamp(borderMm, 0.0, kLegacyMaxBorderMm);
-    // Resolve both bases before writing either field: an automatic gutter
-    // follows the old margin, not the migrated one.
     const double marginBase = SlotGeometry::effectiveMarginMm(style, sheetMm);
     const double gutterBase = SlotGeometry::effectiveGutterMm(style, sheetMm);
     style.marginMm = std::clamp(marginBase + border, 0.0, SlotGeometry::kMaxMarginMm);
@@ -330,9 +275,6 @@ QJsonObject slotStyleToJson(const SlotStyle &stored)
 {
     const SlotStyle style = SlotGeometry::sanitiseStyle(stored);
     QJsonObject object;
-    // An unset margin or gutter means automatic, so the key is omitted and an
-    // older build keeps its own default. An explicit zero is written: it is a
-    // real choice, not the absence of one.
     if (style.marginMm)
         object.insert(QStringLiteral("marginMm"), *style.marginMm);
     if (style.gutterMm)
@@ -340,10 +282,6 @@ QJsonObject slotStyleToJson(const SlotStyle &stored)
     return object;
 }
 
-/// Reads one page's `layout` object. Every failure is local: a bad slot is
-/// skipped, a slot list that cannot describe one is an empty layout, and an
-/// empty layout drops its style, so a style with no slots never surprises a
-/// later apply with a border the user never saw on a photograph.
 struct ParsedLayout {
     QList<Slot> slotList;
     SlotStyle style;
@@ -388,7 +326,7 @@ ParsedLayout layoutFromJson(const QJsonValue &value, const QSizeF &sheetMm)
         }
     }
     if (slotValues.isEmpty())
-        return parsed; // style and template go with the slots they describe
+        return parsed;
 
     parsed.slotList = slotValues;
     parsed.layoutId = object.value(QStringLiteral("template")).toString();
@@ -396,16 +334,12 @@ ParsedLayout layoutFromJson(const QJsonValue &value, const QSizeF &sheetMm)
     if (styleValue.isObject()) {
         const QJsonObject styleObject = styleValue.toObject();
         SlotStyle style;
-        // A missing key keeps the field unset, which is "automatic"; a present
-        // number, including zero, is an explicit choice.
         const QJsonValue marginValue = styleObject.value(QStringLiteral("marginMm"));
         if (marginValue.isDouble())
             style.marginMm = marginValue.toDouble();
         const QJsonValue gutterValue = styleObject.value(QStringLiteral("gutterMm"));
         if (gutterValue.isDouble())
             style.gutterMm = gutterValue.toDouble();
-        // The old mat is migrated before sanitising, so its width becomes part
-        // of the gutter instead of disappearing with the dropped colour.
         const double borderMm = styleObject.value(QStringLiteral("borderMm")).toDouble(0.0);
         parsed.style = SlotGeometry::sanitiseStyle(migrateLegacyMat(style, borderMm, sheetMm));
     }
@@ -418,8 +352,6 @@ QJsonObject photoSourceToJson(const PhotoSource &source, const QDir &projectDir,
 {
     QJsonObject object;
     if (!portableDir.isEmpty()) {
-        // A portable copy carries its own images and nothing about the
-        // author's disk layout.
         const QString name = portableNames.value(lexicalPath(source.path));
         if (name.isEmpty()) {
             object.insert(QStringLiteral("source"), QString());
@@ -458,12 +390,10 @@ QJsonObject frameToJson(const Frame &frame, const QDir &projectDir, const QStrin
     if (frame.pageMarginMm)
         object.insert(QStringLiteral("pageMarginMm"), *frame.pageMarginMm);
     object.insert(QStringLiteral("autoPlaced"), frame.autoPlaced);
-    // Free frames omit the optional slot ID.
     if (!frame.slotId.isEmpty())
         object.insert(QStringLiteral("slotId"), frame.slotId);
     object.insert(QStringLiteral("autoTone"), frame.autoTone);
     object.insert(QStringLiteral("brightness"), frame.brightness);
-    // Keep saved frame labels and paper adjustments on a round trip.
     object.insert(QStringLiteral("label"), frame.label);
     object.insert(QStringLiteral("paperOverride"), frame.paperOverride);
     object.insert(QStringLiteral("paperEv"), frame.paperEv);
@@ -485,10 +415,6 @@ Frame frameFromJson(const QJsonObject &object)
     frame.width = object.value(QStringLiteral("width")).toDouble();
     frame.height = object.value(QStringLiteral("height")).toDouble();
     frame.angleDeg = object.value(QStringLiteral("angleDeg")).toDouble();
-    // The inspector's ranges are model rules, not a display preference: a
-    // hand-edited or older file never loads a zoom or an in-frame rotation the
-    // sliders and the gestures cannot represent. A non-finite value is
-    // corruption, so it becomes the neutral value instead of saturating.
     const double storedRotation = object.value(QStringLiteral("imageRotationDeg")).toDouble();
     frame.imageRotationDeg =
         std::isfinite(storedRotation)
@@ -510,7 +436,6 @@ Frame frameFromJson(const QJsonObject &object)
     frame.slotId = object.value(QStringLiteral("slotId")).toString();
     frame.autoTone = object.value(QStringLiteral("autoTone")).toBool(true);
     frame.brightness = clampBrightnessEv(object.value(QStringLiteral("brightness")).toDouble());
-    // Absent keys are 1.0.0 projects: plain frames without a trial label.
     frame.label = object.value(QStringLiteral("label")).toString();
     frame.paperOverride = object.value(QStringLiteral("paperOverride")).toBool(false);
     frame.paperEv = clampTrialPaperEv(object.value(QStringLiteral("paperEv")).toDouble());
@@ -521,9 +446,6 @@ Frame frameFromJson(const QJsonObject &object)
     return frame;
 }
 
-/// A library entry whose file cannot be resolved is skipped, not kept with an
-/// empty path: an unused photograph with no file is not a photograph the user
-/// could drag back. The trust rules are the frame's own.
 std::optional<PhotoSource> unusedSourceFromJson(const QJsonObject &object,
                                                 const QString &projectDir)
 {
@@ -531,18 +453,7 @@ std::optional<PhotoSource> unusedSourceFromJson(const QJsonObject &object,
     source.sha256 =
         QByteArray::fromHex(object.value(QStringLiteral("sha256")).toString().toLatin1());
     const ResolvedSource resolved = resolveStoredSource(projectDir, object, source.sha256);
-    // A library entry is kept whenever its path is lexically resolvable, even
-    // when the file is away right now. The row is marked missing and the drop
-    // refuses with a notice, exactly as a frame keeps a missing photograph and
-    // waits for a relink. Only an untrusted or empty path is dropped, because
-    // there is nothing left to point at.
     if (resolved.path.isEmpty()) {
-        // A photograph kept outside the project directory is stored as a relative
-        // path that escapes it, with the absolute original beside it. The
-        // resolver refuses the escape, and the original is gone when the card
-        // is unplugged, so the lexical join is the only thing left to keep.
-        // Dropping it here would delete the entry from the project on the next
-        // save, which is exactly what the library must not do.
         const QString stored = object.value(QStringLiteral("source")).toString();
         if (stored.isEmpty() || QDir::isAbsolutePath(stored) || projectDir.isEmpty())
             return std::nullopt;
@@ -574,8 +485,6 @@ QString textAlignKey(TextAlign align)
 
 TextAlign textAlignFromKey(const QString &key)
 {
-    // A strict whitelist: any other spelling, including a missing key, is the
-    // default rather than a guess at what the author meant.
     if (key == QLatin1String("left"))
         return TextAlign::Left;
     if (key == QLatin1String("right"))
@@ -588,8 +497,6 @@ QJsonObject textToJson(const TextItem &text)
     QJsonObject object;
     object.insert(QStringLiteral("id"), text.id);
     object.insert(QStringLiteral("text"), text.text);
-    // An empty family is the application font, which is what a project written
-    // on one machine should fall back to on the next.
     object.insert(QStringLiteral("font"), text.fontFamily);
     object.insert(QStringLiteral("fontPt"), text.fontPt);
     object.insert(QStringLiteral("color"), colourKey(text.color));
@@ -630,8 +537,6 @@ TextItem textFromJson(const QJsonObject &object)
     text.angleDeg = object.value(QStringLiteral("angleDeg")).toDouble();
     text.opacity = object.value(QStringLiteral("opacity")).toInt(100);
     text.z = object.value(QStringLiteral("z")).toInt(0);
-    // A missing font family is not an error: Qt substitutes at paint time and
-    // the panel says so. Sanitising happens in the repair point.
     return text;
 }
 
@@ -701,8 +606,6 @@ Result<ParsedProject> parseDocument(const QJsonObject &root, const QString &proj
         page.slotList = layout.slotList;
         page.slotStyle = layout.style;
         page.layoutId = layout.layoutId;
-        // Text is optional and independent of the layout too. A malformed entry
-        // is dropped by the sanitiser, not the page.
         const QJsonValue textsValue = pageObject.value(QStringLiteral("texts"));
         if (textsValue.isArray()) {
             for (const QJsonValue textValue : textsValue.toArray()) {
@@ -713,9 +616,6 @@ Result<ParsedProject> parseDocument(const QJsonObject &root, const QString &proj
                 page.texts.append(textFromJson(textValue.toObject()));
             }
         }
-        // The library entries are optional and independent of the layout. A
-        // missing entry is simply not in the library; a malformed one is
-        // skipped and the rest of the page still loads.
         const QJsonValue unusedValue = pageObject.value(QStringLiteral("unused"));
         if (unusedValue.isArray()) {
             for (const QJsonValue sourceValue : unusedValue.toArray()) {
@@ -766,10 +666,6 @@ Result<ParsedProject> parseDocument(const QJsonObject &root, const QString &proj
     }
     parsed.document.currentPage =
         std::clamp(parsed.document.currentPage, 0, int(parsed.document.pages.size()) - 1);
-    // The loader sanitises the slot invariant: dangling and duplicate
-    // assignments become free frames and every remaining slotted frame takes its
-    // slot's geometry. A corrupt file is therefore representable only as "these
-    // photographs are free", never as a frame pointing at nothing.
     auto repaired = SlotLayoutEngine::repair(parsed.document);
     if (!repaired)
         return repaired.error();
@@ -777,17 +673,11 @@ Result<ParsedProject> parseDocument(const QJsonObject &root, const QString &proj
     return parsed;
 }
 
-/// What a portable copy changed on disk, so a failed save can put the previous
-/// bundle back instead of leaving it half rewritten.
 struct PortableChanges {
-    /// Files this save created; removed on rollback.
     QList<QString> added;
-    /// backup -> target. `target` already existed with other content and was
-    /// moved to `backup` first; rollback restores it, a commit drops it.
     QList<QPair<QString, QString>> replaced;
 };
 
-/// A free name in `directory` for a temporary backup of one file.
 QString unusedBackupPath(const QString &directory)
 {
     QTemporaryFile probe(QDir(directory).filePath(QStringLiteral(".ppj-previous-XXXXXX")));
@@ -796,16 +686,10 @@ QString unusedBackupPath(const QString &directory)
     probe.setAutoRemove(false);
     const QString path = probe.fileName();
     probe.close();
-    // QFile::rename() refuses an existing destination, and this empty probe
-    // file is not the backup itself.
     QFile::remove(path);
     return path;
 }
 
-/// Copies every unique source into the portable directory, which the caller has
-/// already checked to be a real directory and not a link (see
-/// canonicalBundleRoot()). The caller rolls the listed changes back when any
-/// later step fails.
 Result<void> copyPortableSources(const DocumentSnapshot &document, const QString &portableDir,
                                  const QFileInfo &projectFile, PortableChanges *changes)
 {
@@ -847,19 +731,12 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
                                                      "The photo could not be put into the copy."));
         }
 
-        // A file loaded from a portable bundle already points at the carried
-        // file, so source and target are the same file. Nothing has to be
-        // copied, and moving the target aside would destroy the only copy this
-        // save could read.
         if (source == target)
             return Result<void>();
 
         if (QFileInfo::exists(target)) {
             if (fileSha256(target) == sha256)
-                return Result<void>(); // already carried by an earlier save
-            // The previous bundle already has a different file under this name.
-            // Move it aside rather than deleting it: a failure later in this
-            // save has to be able to put it back.
+                return Result<void>();
             const QString backup = unusedBackupPath(portableDir);
             if (backup.isEmpty() || !QFile::rename(target, backup)) {
                 return error(QStringLiteral("portable-write"),
@@ -874,7 +751,6 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
                                                      "The photo could not be put into the copy."));
         }
         changes->added.append(target);
-        // Verify the copy of every photograph used on a page.
         if (required && !sha256.isEmpty() && fileSha256(target) != sha256) {
             return error(QStringLiteral("portable-hash"),
                          QCoreApplication::translate(
@@ -890,7 +766,6 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
                 return copied;
         }
     }
-    // A photo left in one page's library may appear on another page.
     for (const Page &page : document.pages) {
         for (const PhotoSource &source : page.unusedPhotos) {
             const auto copied = copySource(source.path, source.sha256, false);
@@ -901,7 +776,7 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
     return Result<void>();
 }
 
-} // namespace
+}
 
 QByteArray ProjectStore::serialize(const DocumentSnapshot &document, const QDir &projectDir,
                                    const QString &portableDir)
@@ -910,7 +785,6 @@ QByteArray ProjectStore::serialize(const DocumentSnapshot &document, const QDir 
 
     QJsonObject root;
     root.insert(QStringLiteral("format"), kProjectFormat);
-    // Version 1 readers silently discard every cell after the twelfth.
     const bool needsVersion2 =
         std::any_of(document.pages.cbegin(), document.pages.cend(),
                     [](const Page &page) { return page.slotList.size() > 12; });
@@ -935,15 +809,12 @@ QByteArray ProjectStore::serialize(const DocumentSnapshot &document, const QDir 
         pageObject.insert(QStringLiteral("id"), page.id);
         pageObject.insert(QStringLiteral("paper"), paperToJson(page.paper));
         pageObject.insert(QStringLiteral("landscape"), page.landscape);
-        // Pages that omit these optional keys read back with the defaults.
         if (page.cutGuides != CutGuides::None)
             pageObject.insert(QStringLiteral("cutGuides"), cutGuidesKey(page.cutGuides));
         if (page.borderlessOverride != BorderlessOverride::Auto) {
             pageObject.insert(QStringLiteral("borderlessOverride"),
                               borderlessOverrideKey(page.borderlessOverride));
         }
-        // Only pages with slots write a layout. Inside it, the template and
-        // style are omitted at their defaults.
         if (page.hasLayout()) {
             QJsonObject layout;
             if (!page.layoutId.isEmpty())
@@ -961,15 +832,12 @@ QByteArray ProjectStore::serialize(const DocumentSnapshot &document, const QDir 
             layout.insert(QStringLiteral("slots"), slotArray);
             pageObject.insert(QStringLiteral("layout"), layout);
         }
-        // Text carries no file, so a portable copy needs nothing extra for it.
         if (!page.texts.isEmpty()) {
             QJsonArray textArray;
             for (const TextItem &text : page.texts)
                 textArray.append(textToJson(text));
             pageObject.insert(QStringLiteral("texts"), textArray);
         }
-        // The library keeps photographs that are no longer on the page and is
-        // omitted when empty.
         if (!page.unusedPhotos.isEmpty()) {
             QJsonArray unusedArray;
             for (const PhotoSource &source : page.unusedPhotos) {
@@ -1018,7 +886,6 @@ Result<DocumentSnapshot> ProjectStore::deserialize(const QByteArray &json)
 Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &document,
                                 SaveMode mode)
 {
-    // An empty project cannot be opened again, so it is not written either.
     if (document.pages.isEmpty()) {
         return error(QStringLiteral("project-empty"),
                      QCoreApplication::translate("Printypo", "There is nothing to save."));
@@ -1039,8 +906,6 @@ Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &doc
     bool createdPortableDir = false;
     PortableChanges changes;
     auto rollback = [&] {
-        // Remove the new copies first: a replaced target holds the half-written
-        // copy at this point, and the backup has to land on a free name.
         for (const QString &file : changes.added)
             QFile::remove(file);
         for (const auto &entry : changes.replaced) {
@@ -1053,7 +918,6 @@ Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &doc
                 QDir().rmdir(portableDir);
         }
     };
-    // The bundle is only rewritable until the project file itself is in place.
     auto discardBackups = [&] {
         for (const auto &entry : changes.replaced)
             QFile::remove(entry.first);
@@ -1067,9 +931,6 @@ Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &doc
                          QCoreApplication::translate(
                              "Printypo", "The directory for the portable copy cannot be created."));
         }
-        // The copies are only allowed inside the bundle. A `.files` entry that
-        // is a symlink would pass the lexical containment check and still write
-        // somewhere else, so the save stops before anything is copied.
         const QString bundleRoot = canonicalBundleRoot(portableDir);
         if (bundleRoot.isEmpty()) {
             return error(QStringLiteral("portable-dir"),
@@ -1143,4 +1004,4 @@ Result<LoadedProject> ProjectStore::load(const QString &path)
     return loaded;
 }
 
-} // namespace pp
+}

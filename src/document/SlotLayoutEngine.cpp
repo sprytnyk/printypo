@@ -39,8 +39,6 @@ Error slotInvalid()
                       QT_TRANSLATE_NOOP("Printypo", "The layout cannot be built on this page."));
 }
 
-/// A photograph is a frame with a source. A source-less frame is a placeholder
-/// with no pixels and must never take a slot.
 bool isPhotograph(const Frame &frame) { return !frame.sourcePath.isEmpty(); }
 
 int frameIndexById(const Page &page, const QString &frameId)
@@ -71,8 +69,6 @@ int emptySlotCount(const Page &page)
     return empty;
 }
 
-/// The catalogue id and the fill index make the id stable, so re-applying the
-/// same template is a no-op instead of a page full of new identities.
 QString slotIdFor(const QString &layoutId, int index)
 {
     const QString stem = layoutId.isEmpty() ? QStringLiteral("layout") : layoutId;
@@ -144,7 +140,6 @@ void keepMaximalRectangle(QList<QRectF> &rectangles, const QRectF &candidate)
     rectangles.append(candidate);
 }
 
-// A vacancy may span several deleted cells. Keep all maximal rectangles around each obstacle.
 void subtractOccupied(QList<QRectF> &vacancies, const QRectF &obstacle)
 {
     QList<QRectF> remaining;
@@ -176,7 +171,6 @@ bool precedesOnPage(const QRectF &a, const QRectF &b)
 qsizetype fillIndexForVacancy(const Page &page, const QRectF &vacancy)
 {
     if (const auto *layout = CollageTemplates::instance().find(page.layoutId)) {
-        // Use the template's fill order only if every surviving cell still matches it.
         qsizetype nextPageCell = 0;
         qsizetype vacancyIndex = -1;
         for (const CollageSlot &templateCell : layout->slotList) {
@@ -207,8 +201,6 @@ QRectF largestVacantCell(const Page &page, const QSizeF &photoSize = {})
     if (vacancies.isEmpty())
         return {};
 
-    // Expand the visible page area by half a gutter to map object bounds
-    // from millimetres into the same coordinates as the cells.
     const double halfGap = SlotGeometry::effectiveGutterMm(page.slotStyle, sheetSizeMm(page)) / 2;
     const QRectF box =
         SlotGeometry::slotCellMm(page, Slot{}).adjusted(-halfGap, -halfGap, halfGap, halfGap);
@@ -233,7 +225,6 @@ QRectF largestVacantCell(const Page &page, const QSizeF &photoSize = {})
         const QRectF mm = SlotGeometry::slotCellMm(page, Slot{QString(), rect});
         if (std::min(mm.width(), mm.height()) < kMinPickerSlotMm - 1e-6)
             continue;
-        // A wide gap can have more area but less room for a portrait.
         QSizeF usable = mm.size();
         if (!photoSize.isEmpty())
             usable = photoSize.scaled(mm.size(), Qt::KeepAspectRatio);
@@ -255,14 +246,6 @@ QString paperReference(const Page &page)
     return QStringLiteral("%1 × %2 mm").arg(sheet.width()).arg(sheet.height());
 }
 
-/// Writes one photograph into one slot, in place. The caller clears the report
-/// once and repairs once; this function only does the assignment.
-///
-/// Replace semantics: whichever frame currently names the slot and is not the
-/// payload itself is removed and reported. A payload whose id is already on the
-/// page is updated and moved; otherwise it is added to the page. A fresh payload
-/// takes Fill, a centred crop and zoom 1. An existing payload keeps its fit and
-/// its crop when the slot aspect is within 15 % of its previous aspect.
 Result<void> assignFrame(Page &page, const QString &slotId, Frame payload, bool forceFill,
                          Report *report)
 {
@@ -306,26 +289,17 @@ Result<void> assignFrame(Page &page, const QString &slotId, Frame payload, bool 
         if (frame.angleDeg != 0.0 && report)
             report->rotationResetIds.append(frame.id);
     } else {
-        // A fresh photograph has no crop worth keeping; the drop rule is the
-        // centre of the image at 1x.
         frame.cropCenter = QPointF(0.5, 0.5);
         frame.zoom = 1.0;
     }
     if (forceFill || !existing)
         frame.fit = FitMode::Fill;
     frame.slotId = slotId;
-    // A laid-out page is hand work as far as the first-use grid is concerned: a
-    // photograph added later must never reflow it.
     frame.autoPlaced = false;
-    // The drop puts the photograph on the cell. From here on the frame's
-    // rectangle, size and angle are the user's: the slot only clips it.
     SlotGeometry::initialiseFrameInSlot(page, *slot, frame);
     return Result<void>();
 }
 
-/// Swaps everything image-side between two frames and leaves identity, geometry,
-/// frame rotation and assignment alone. This is what a library drag between two
-/// filled slots means: the photographs change places, the frames do not.
 void swapImageState(Frame &a, Frame &b)
 {
     std::swap(a.sourcePath, b.sourcePath);
@@ -342,8 +316,6 @@ void swapImageState(Frame &a, Frame &b)
     std::swap(a.label, b.label);
 }
 
-/// The last step of every placement: restore the invariant, count what is still
-/// empty and refuse a result the rest of the program could not trust.
 Result<Page> finish(Page page, Report *report)
 {
     auto repaired = repair(std::move(page));
@@ -356,7 +328,7 @@ Result<Page> finish(Page page, Report *report)
     return repaired;
 }
 
-} // namespace
+}
 
 QList<int> frameIndicesInDisplayOrder(const Page &page)
 {
@@ -373,8 +345,6 @@ QList<int> frameIndicesInDisplayOrder(const Page &page)
             break;
         }
     }
-    // Free frames keep their z-order after the slots. A frame whose slot id is
-    // dangling is not used by any slot loop above, so it lands here too.
     for (int i = 0; i < page.frames.size(); ++i) {
         if (!used.contains(i))
             order.append(i);
@@ -418,17 +388,11 @@ Result<Page> applyTemplate(const Page &page, const CollageTemplate &t, Report *r
         slot.unitRect = unit;
         result.slotList.append(slot);
     }
-    // The layout label is a label only. It is kept verbatim even for a template
-    // built by hand, so a screen can name what the page was laid out from.
     result.layoutId = t.id;
 
-    // Nothing keeps its old assignment: the new layout fills from the first
-    // slot, and any photograph it cannot place becomes a free frame.
     for (Frame &frame : result.frames)
         frame.slotId.clear();
 
-    // The indices point into page.frames, and no frame is added or removed while
-    // every target slot is empty, so they stay valid in `result` as well.
     const QList<int> order = frameIndicesInDisplayOrder(page);
     QList<int> photos;
     photos.reserve(order.size());
@@ -476,8 +440,6 @@ Result<Page> fillEmptySlots(Page page, Report *report)
     if (!page.hasLayout())
         return page;
 
-    // The free photographs are captured before the first assignment, so a frame
-    // moved into a slot cannot be picked up a second time.
     QList<QString> freeIds;
     for (int index : frameIndicesInDisplayOrder(page)) {
         if (page.frames.at(index).slotId.isEmpty() && isPhotograph(page.frames.at(index))) {
@@ -539,9 +501,6 @@ Result<Page> placePhotos(Page page, const QString &slotId, const QList<Frame> &f
         ids.insert(frame.id);
     }
 
-    // The stated slot first (or the first empty one), then the slots that were
-    // empty before the drop, in fill order. Slots occupied at the start never
-    // take a second photograph, even if an earlier payload moves out of one.
     QList<QString> targets;
     if (!slotId.isEmpty()) {
         targets.append(slotId);
@@ -602,9 +561,6 @@ Result<Page> swapPhotos(Page page, const PhotoTransfer &transfer, Report *report
 
     Frame &source = page.frames[sourceIndex];
     Frame &target = page.frames[targetIndex];
-    // Each photograph's crop was tuned for the aspect of the frame it came from;
-    // compare that with the frame it lands in before the payload swaps, because
-    // the geometry does not change.
     const bool keepForSource =
         SlotGeometry::keepCropAcrossAspect(target, QSizeF(source.width, source.height));
     const bool keepForTarget =
@@ -623,8 +579,6 @@ Result<Page> swapPhotos(Page page, const PhotoTransfer &transfer, Report *report
         if (report)
             report->cropResetIds.append(target.id);
     }
-    // Both frames keep their own rectangle, size and angle: a swap exchanges
-    // the photographs, not the places they were composed in.
     return finish(std::move(page), report);
 }
 
@@ -729,12 +683,8 @@ Result<Page> repair(Page page)
 {
     page.texts = sanitiseTexts(page.texts, sheetSizeMm(page));
 
-    // Style first: ranges and finiteness are model rules, and a caller that
-    // filled the struct directly must not be able to print a negative margin
-    // or a NaN gap.
     page.slotStyle = SlotGeometry::sanitiseStyle(page.slotStyle);
 
-    // Collect valid slots before clearing frame assignments to missing slots.
     QList<Slot> keptSlots;
     QSet<QString> slotIds;
     keptSlots.reserve(page.slotList.size());
@@ -760,29 +710,17 @@ Result<Page> repair(Page page)
         assigned.insert(frame.slotId);
     }
 
-    // A style and a label describe slots. With no slot left they describe
-    // nothing, and the loader would drop them on the next open, so the in-memory
-    // page is kept canonical rather than differing from its own saved form.
     if (page.slotList.isEmpty()) {
         page.slotStyle = SlotStyle{};
         page.layoutId.clear();
     }
 
-    // Geometry is the user's composition inside the cell, so it is not
-    // re-derived. It is only clamped: a frame that a hand-edited file or an old
-    // build left fully outside its cell is moved back until a visible part of
-    // the photograph is inside the window, instead of loading invisible.
     for (Frame &frame : page.frames) {
         if (frame.slotId.isEmpty())
             continue;
         frame = SlotGeometry::clampFrameToCell(page, frame);
     }
 
-    // The library keeps the photographs that are no longer on the page. An
-    // entry a frame uses again is not unused (undo restores the frame and this
-    // is what drops the entry in the same step), a duplicate is the same
-    // photograph twice, and an empty path is not a photograph at all. The cap
-    // bounds a hand-edited file.
     QList<PhotoSource> unused;
     unused.reserve(std::min<qsizetype>(page.unusedPhotos.size(), kMaxUnusedPhotos));
     for (const PhotoSource &source : page.unusedPhotos) {
@@ -790,8 +728,6 @@ Result<Page> repair(Page page)
             break;
         if (source.path.isEmpty())
             continue;
-        // An empty hash is a wildcard, so one path cannot enter the library
-        // twice under a hand-edited entry and a real one.
         bool duplicate = false;
         for (const PhotoSource &kept : unused) {
             if (samePhotoSource(kept, source)) {
@@ -818,5 +754,5 @@ Result<DocumentSnapshot> repair(DocumentSnapshot document)
     return document;
 }
 
-} // namespace SlotLayoutEngine
-} // namespace pp
+}
+}

@@ -86,7 +86,7 @@ bool overlaps(const Frame &a, const Frame &b)
     return ra.intersects(rb);
 }
 
-} // namespace
+}
 
 class TestDailyFlow : public QObject
 {
@@ -667,7 +667,6 @@ void TestDailyFlow::mixedOrientationsCanPrintAndExport()
     QVERIFY(before.pages.first().landscape);
     QVERIFY(!before.pages.last().landscape);
 
-    // With no printer configured, printing should reach the printer check.
     QVERIFY(QMetaObject::invokeMethod(&window, "printNow"));
     QCOMPARE(window.statusBar()->currentMessage(), QStringLiteral("Choose a printer."));
 
@@ -812,8 +811,6 @@ void TestDailyFlow::smallWindowKeepsPrintVisible()
     for (QPushButton *button : window.findChildren<QPushButton *>()) {
         if (button->text() == QStringLiteral("Print"))
             printButton = button;
-        // The Hely tab has an add-photos entry of its own; this is the library
-        // button, which must stay on screen whatever the inspector is showing.
         if (button->objectName() == QStringLiteral("addButton"))
             addButton = button;
     }
@@ -1144,7 +1141,6 @@ void TestDailyFlow::keyboardShortcutsCreateCopyAndDeletePages()
     QCOMPARE(window.document().pages.size(), 2);
     QCOMPARE(window.document().currentPage, 1);
     QCOMPARE(window.document().pages.at(1), original);
-    // Send the repeat while D is held and there is still a second page to delete.
     QTest::simulateEvent(window.windowHandle(), true, Qt::Key_D, Qt::ControlModifier,
                          QStringLiteral("d"), true, 1);
     QTest::keyRelease(window.windowHandle(), Qt::Key_D, Qt::ControlModifier);
@@ -1240,8 +1236,6 @@ void TestDailyFlow::selectionReadsStayValidAcrossSelections()
     }
     QCOMPARE(sizeSpins.size(), 2);
 
-    // Every selection reads the selected frame twice and the next selection
-    // reads it again after the earlier value was used and dropped.
     for (int round = 0; round < 2; ++round) {
         for (int row = 0; row < list->count(); ++row) {
             list->setCurrentRow(row);
@@ -1274,7 +1268,6 @@ void TestDailyFlow::cachedSourceStaysValidAfterLaterLoads()
     QCOMPARE(first->path, loaded.value().path);
     QCOMPARE(first->sha256, loaded.value().sha256);
 
-    // Later loads and a clear must not disturb the value already handed out.
     QVERIFY(store.load(photos.at(1), ImportPolicy{}));
     QVERIFY(store.load(photos.at(2), ImportPolicy{}));
     QCOMPARE(first->sha256, loaded.value().sha256);
@@ -1288,19 +1281,15 @@ void TestDailyFlow::cachedSourceStaysValidAfterLaterLoads()
 
 void TestDailyFlow::digestIgnoresSignedZero()
 {
-    // -0.0 compares equal to 0.0, so both must land on the same cache entry.
     ColorRecipe positive;
     ColorRecipe negative;
     negative.tone.exposureEv = -0.0;
     QCOMPARE(negative.digest(), positive.digest());
 
-    // A tiny negative residual rounds to "-0.000000" in the canonical text.
-    // That is the same number as zero for the digest as well.
     ColorRecipe tinyNegative;
     tinyNegative.tone.exposureEv = -1e-9;
     QCOMPARE(tinyNegative.digest(), positive.digest());
 
-    // The normalisation must not swallow real values.
     ColorRecipe different;
     different.tone.exposureEv = -0.001;
     QVERIFY(different.digest() != positive.digest());
@@ -1308,9 +1297,6 @@ void TestDailyFlow::digestIgnoresSignedZero()
 
 void TestDailyFlow::digestIsPinnedToAKnownRecipe()
 {
-    // A hard-coded value: if a Qt upgrade or a formatting change alters the
-    // canonical stream, this fails instead of silently invalidating every
-    // digest already written to a project or a recovery file.
     ColorRecipe recipe;
     recipe.autoEnhance = true;
     recipe.tone = PhotoTone{0.125, 0.25, -0.375};
@@ -1322,8 +1308,6 @@ void TestDailyFlow::digestIsPinnedToAKnownRecipe()
 
 void TestDailyFlow::craftedRecipeStrengthIsClamped()
 {
-    // A project file is data: a huge paper strength or tone must not reach the
-    // renderer. Both the load path and the thumbnail path go through this.
     ColorRecipe recipe;
     recipe.paperStrength = 20.0;
     recipe.tone.exposureEv = 99.0;
@@ -1342,8 +1326,6 @@ void TestDailyFlow::craftedRecipeStrengthIsClamped()
 
 void TestDailyFlow::brightnessSliderAndPipelineRangeAgree()
 {
-    // The slider is the only UI for the manual offset, and the pipeline clamps
-    // to the same range; the endpoint conversions must agree with it.
     QCOMPARE(sliderToBrightnessEv(kBrightnessSliderMin), kMinBrightnessEv);
     QCOMPARE(sliderToBrightnessEv(kBrightnessSliderMax), kMaxBrightnessEv);
     QCOMPARE(sliderToBrightnessEv(kBrightnessSliderNeutral), 0.0);
@@ -1351,22 +1333,17 @@ void TestDailyFlow::brightnessSliderAndPipelineRangeAgree()
     for (int slider = kBrightnessSliderMin; slider <= kBrightnessSliderMax; ++slider)
         QCOMPARE(brightnessEvToSlider(sliderToBrightnessEv(slider)), slider);
 
-    // Out-of-range values cannot walk the slider off its ends.
     QCOMPARE(brightnessEvToSlider(kMaxBrightnessEv + 5.0), kBrightnessSliderMax);
     QCOMPARE(brightnessEvToSlider(kMinBrightnessEv - 5.0), kBrightnessSliderMin);
 }
 
 void TestDailyFlow::infiniteBrightnessSaturatesAtTheBounds()
 {
-    // An infinity is a direction, so it is pulled to the bound it points at
-    // instead of turning into the neutral offset: otherwise a corrupted +inf
-    // silently printed as "no correction".
     QCOMPARE(clampBrightnessEv(std::numeric_limits<double>::infinity()), kMaxBrightnessEv);
     QCOMPARE(clampBrightnessEv(-std::numeric_limits<double>::infinity()), kMinBrightnessEv);
     QCOMPARE(brightnessEvToSlider(std::numeric_limits<double>::infinity()), kBrightnessSliderMax);
     QCOMPARE(brightnessEvToSlider(-std::numeric_limits<double>::infinity()), kBrightnessSliderMin);
 
-    // NaN has no direction and would poison every pixel, so it is neutral.
     QCOMPARE(clampBrightnessEv(std::numeric_limits<double>::quiet_NaN()), 0.0);
 
     Frame frame;
@@ -1376,9 +1353,6 @@ void TestDailyFlow::infiniteBrightnessSaturatesAtTheBounds()
 
 void TestDailyFlow::craftedToneStaysInsideTheSaneRange()
 {
-    // A project file can carry any number in a frame's tone. The document
-    // boundary clamps every finite field and rejects a non-finite one, so the
-    // renderer cannot be driven to solid black or white.
     Frame crafted;
     crafted.autoTone = true;
     crafted.tone.exposureEv = 1.0e9;
@@ -1392,8 +1366,6 @@ void TestDailyFlow::craftedToneStaysInsideTheSaneRange()
     crafted.tone.exposureEv = -1.0e9;
     QCOMPARE(effectiveTone(crafted).exposureEv, kMinToneExposureEv);
 
-    // A non-finite tone field is corruption, not a direction: it becomes
-    // neutral instead of saturating the correction.
     Frame poisoned;
     poisoned.autoTone = true;
     poisoned.tone =
@@ -1401,15 +1373,12 @@ void TestDailyFlow::craftedToneStaysInsideTheSaneRange()
                   std::numeric_limits<double>::quiet_NaN()};
     QCOMPARE(effectiveTone(poisoned), PhotoTone{});
 
-    // The suggested tone and the manual offset together stay in the same range.
     Frame combined;
     combined.autoTone = true;
     combined.tone.exposureEv = kMaxToneExposureEv;
     combined.brightness = kMaxBrightnessEv;
     QCOMPARE(effectiveTone(combined).exposureEv, kMaxToneExposureEv);
 
-    // A valid project is unchanged: every value the tone engine can suggest
-    // passes through, with the manual offset added once.
     Frame valid;
     valid.autoTone = true;
     valid.tone = PhotoTone{0.21, 0.09, 0.03};
@@ -1514,7 +1483,6 @@ void TestDailyFlow::placePhotoOnPage()
         QVERIFY(std::abs(crop.width() - pixels.width()) < 0.001 ||
                 std::abs(crop.height() - pixels.height()) < 0.001);
 
-        // At 127 ppi, the 5 mm border is 25 pixels in the raster used for export.
         ImageStore store;
         const auto rendered = PageRenderer(store).renderPage(window.document(), 0, 127.0);
         QVERIFY2(rendered, rendered ? "" : qPrintable(rendered.error().message));

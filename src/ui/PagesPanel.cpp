@@ -24,14 +24,13 @@ public:
     QSize sizeHint() const override
     {
         QSize size = QScrollArea::sizeHint();
-        // Measure the current buttons after the theme and translations are applied.
         if (widget())
             size.setWidth(widget()->sizeHint().width());
         return size;
     }
 };
 
-} // namespace
+}
 
 PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
 {
@@ -74,7 +73,6 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
     const auto makeButton = [actions, actionsLayout](const QString &text) {
         auto *button = new QPushButton(text, actions);
         button->setMinimumHeight(28);
-        // Keep the visible buttons in place as page actions appear or disappear.
         QSizePolicy policy = button->sizePolicy();
         policy.setRetainSizeWhenHidden(true);
         button->setSizePolicy(policy);
@@ -108,7 +106,6 @@ PagesPanel::PagesPanel(QWidget *parent) : QWidget(parent)
         bindButtonShortcut(button, key, description);
         connect(button, &QPushButton::clicked, this, [this, offset] {
             const int row = m_list->currentRow() + offset;
-            // The document finishes the current edit before updating the list selection.
             if (m_list->item(row) && onSelect)
                 onSelect(row);
         });
@@ -181,4 +178,4 @@ void PagesPanel::setPages(const QList<Page> &pages, int current)
     m_moveLater->setEnabled(hasNext);
 }
 
-} // namespace pp
+}

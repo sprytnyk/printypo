@@ -46,8 +46,6 @@ QString makePhoto(const QString &directory, const QString &name, const QColor &c
     return path;
 }
 
-/// Incompressible pixels, so the source file is large enough that hashing and
-/// decoding costs what a real photograph costs.
 QString makeNoisyPhoto(const QString &directory, const QString &name, QSize size)
 {
     QImage image(size, QImage::Format_RGB32);
@@ -92,16 +90,11 @@ Frame frameAt(const QString &path, const QByteArray &sha, double cx, double cy, 
     return frame;
 }
 
-/// Peak resident set size of this process, in KiB. Linux's high-water mark is
-/// the right number for "did the job retain every page": current RSS would drop
-/// again once the last raster was freed.
 qint64 peakRssKiB()
 {
     QFile status(QStringLiteral("/proc/self/status"));
     if (!status.open(QIODevice::ReadOnly))
         return -1;
-    // readAll(), not an atEnd() loop: /proc files report a size of zero, so
-    // QFile::atEnd() is true before the first read.
     const QByteArray all = status.readAll();
     const qsizetype start = all.indexOf("VmHWM:");
     if (start < 0)
@@ -138,7 +131,7 @@ DocumentSnapshot batchDocument(const QString &photo, const QByteArray &sha, int 
     return document;
 }
 
-} // namespace
+}
 
 class TestPdfStreaming : public QObject
 {
@@ -170,8 +163,6 @@ void TestPdfStreaming::hundredCopiesAtPrintResolutionStayBounded()
     const QByteArray sha = fileSha256(photo);
     QVERIFY(!sha.isEmpty());
 
-    // 100 copied 35 × 45 photos on 10 × 15 cm is 17 sheets: the largest page
-    // count this slice allows, and the worst case for retained rasters.
     DocumentSnapshot document = batchDocument(photo, sha, 100);
     QCOMPARE(document.pages.size(), 17);
     qsizetype copies = 0;
@@ -183,7 +174,6 @@ void TestPdfStreaming::hundredCopiesAtPrintResolutionStayBounded()
     PageRenderer renderer(store);
     RenderOptions options;
     options.verifySources = true;
-    // The real print resolution: Fine on a queue that advertises 600 dpi.
     options.printPpi = 600.0;
 
     const qint64 before = peakRssKiB();
@@ -206,10 +196,6 @@ void TestPdfStreaming::hundredCopiesAtPrintResolutionStayBounded()
     const double retainedMiB = pageMiB * 17.0;
     const double growthMiB = double(after - before) / 1024.0;
 
-    // A retained-page writer would grow by about 570 MiB for these 17 sheets.
-    // One page of raster is about 34 MiB, so the streamed job must stay far
-    // below the sum; 400 MiB leaves room for the encoder, the store and the
-    // allocator while still failing a writer that keeps every page.
     QVERIFY2(growthMiB < 400.0,
              qPrintable(QStringLiteral("peak grew %1 MiB for %2 pages, one page is %3 MiB")
                             .arg(growthMiB)
@@ -228,7 +214,6 @@ void TestPdfStreaming::hundredCopiesAtPrintResolutionStayBounded()
     report.write(QStringLiteral("pdf_bytes=%1\n").arg(QFileInfo(path).size()).toUtf8());
     report.close();
 
-    // The file is a real multi-page PDF, not a truncated stream.
     QProcess pdfinfo;
     pdfinfo.start(QStringLiteral("pdfinfo"), {path});
     QVERIFY(pdfinfo.waitForFinished(15000));
@@ -269,9 +254,6 @@ void TestPdfStreaming::changedSourceMidJobUsesOneVerifiedSnapshot()
     renderer.setAfterPageHookForTest([&](int pageIndex) {
         if (pageIndex != 0)
             return;
-        // The file is replaced between page 1 and page 2. The job must keep the
-        // snapshot it verified, or two versions of one photograph end up in one
-        // document. The store's mtime+size check is never consulted again.
         QImage replacement(QSize(800, 1000), QImage::Format_RGB32);
         replacement.setColorSpace(QColorSpace(QColorSpace::SRgb));
         replacement.fill(newColour);
@@ -288,8 +270,6 @@ void TestPdfStreaming::changedSourceMidJobUsesOneVerifiedSnapshot()
     QCOMPARE(writes, 1);
     QVERIFY(fileSha256(photo) != sha);
 
-    // Rasterise both pages: both must show the colour that was verified at the
-    // start of the job, not the replacement.
     const QString base = dir.filePath(QStringLiteral("mid-job"));
     QProcess poppler;
     poppler.start(QStringLiteral("pdftoppm"),

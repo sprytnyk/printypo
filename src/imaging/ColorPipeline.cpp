@@ -27,11 +27,11 @@ struct WorkingSpace {
 
     WorkingSpace()
     {
-        const cmsCIExyY whitePoint = {0.3127, 0.3290, 1.0}; // D65
+        const cmsCIExyY whitePoint = {0.3127, 0.3290, 1.0};
         const cmsCIExyYTRIPLE primaries = {
-            {0.708, 0.292, 1.0}, // Rec.2020 red
-            {0.170, 0.797, 1.0}, // Rec.2020 green
-            {0.131, 0.046, 1.0}, // Rec.2020 blue
+            {0.708, 0.292, 1.0},
+            {0.170, 0.797, 1.0},
+            {0.131, 0.046, 1.0},
         };
         linearCurve = cmsBuildGamma(nullptr, 1.0);
         cmsToneCurve *curves[3] = {linearCurve, linearCurve, linearCurve};
@@ -70,9 +70,6 @@ void applyTone(double *rgb, const ColorRecipe &recipe)
 
 quint16 to16(double value) { return static_cast<quint16>(std::lround(clamp01(value) * 65535.0)); }
 
-/// One thread's worth of rows to convert. The pointers come from the source and
-/// target QImage once, before any band runs, so no thread touches the QImage
-/// headers.
 struct RowBand {
     const uchar *source = nullptr;
     qsizetype sourceStride = 0;
@@ -87,23 +84,14 @@ struct RowRange {
 
 constexpr int kMaxBands = 16;
 constexpr int kMinRowsPerBand = 64;
-// Banding has fixed costs (thread start-up plus one lcms transform per band,
-// about a millisecond each). Below this pixel count the calling thread finishes
-// first, so small pages are converted serially.
-constexpr qint64 kMinBandedPixels = 262144; // 512 x 512
+constexpr qint64 kMinBandedPixels = 262144;
 
 int availableBands()
 {
-    // Leave one hardware thread for the GUI: a conversion that saturates every
-    // core pushes input and paint latencies into the tens of milliseconds.
     const int hardware = QThread::idealThreadCount();
     return std::clamp(hardware - 1, 1, kMaxBands);
 }
 
-/// Converts the given rows. Each call owns its lcms transform: a
-/// transform holds per-conversion state and must never be shared by threads.
-/// The per-pixel maths is the serial path unchanged, so the result is bit
-/// identical whatever the banding.
 bool convertLinearRows(const RowBand &band, int width, RowRange rows, bool grayscale,
                        const std::stop_token &token)
 {
@@ -127,8 +115,6 @@ bool convertLinearRows(const RowBand &band, int width, RowRange rows, bool grays
         for (int x = 0; x < width; ++x) {
             const size_t offset = static_cast<size_t>(x) * 3;
             const quint16 a = src[x].alpha();
-            // The page is flattened onto white paper: premultiplied colour plus
-            // the remaining white share is the straight linear value.
             const double remaining = 1.0 - a / 65535.0;
             straightened[offset] = static_cast<quint16>(
                 std::min<quint32>(65535, static_cast<quint32>(src[x].red()) +
@@ -140,8 +126,6 @@ bool convertLinearRows(const RowBand &band, int width, RowRange rows, bool grays
                 std::min<quint32>(65535, static_cast<quint32>(src[x].blue()) +
                                              static_cast<quint32>(remaining * 65535.0)));
             if (grayscale) {
-                // Rec.709 luma on the linear values. Neutral input survives the
-                // Rec.2020 -> sRGB transform unchanged, so the result is grey.
                 const double luminance =
                     (0.2126 * straightened[offset] + 0.7152 * straightened[offset + 1] +
                      0.0722 * straightened[offset + 2]) /
@@ -165,7 +149,7 @@ bool convertLinearRows(const RowBand &band, int width, RowRange rows, bool grays
     return complete;
 }
 
-} // namespace
+}
 
 bool ColorPipeline::recipeIsIdentity(const ColorRecipe &recipe)
 {
@@ -293,7 +277,7 @@ QImage ColorPipeline::linearToSrgbBanded(const QImage &linearPremultiplied, bool
     RowBand band;
     band.source = input.constBits();
     band.sourceStride = input.bytesPerLine();
-    band.target = output.bits(); // detaches once, before any band starts
+    band.target = output.bits();
     band.targetStride = output.bytesPerLine();
 
     const int count = bands > 0 ? std::clamp(bands, 1, std::max(1, height / kMinRowsPerBand))
@@ -305,9 +289,6 @@ QImage ColorPipeline::linearToSrgbBanded(const QImage &linearPremultiplied, bool
     }
 
     const int rows = (height + count - 1) / count;
-    // Self-contained bands on plain threads: the number of threads is bounded by
-    // the hardware and by the band count, and no band ever waits on another, so
-    // the conversion cannot deadlock behind a busy thread pool.
     std::atomic<bool> failed{false};
     const auto runBand = [&](RowRange range) {
         if (!convertLinearRows(band, width, range, grayscale, token))
@@ -319,13 +300,12 @@ QImage ColorPipeline::linearToSrgbBanded(const QImage &linearPremultiplied, bool
         const int y0 = index * rows;
         const RowRange range{y0, std::min(height, y0 + rows)};
         if (index + 1 == count) {
-            runBand(range); // the calling thread converts the last band
+            runBand(range);
             break;
         }
         try {
             workers.emplace_back([&runBand, range] { runBand(range); });
         } catch (const std::system_error &) {
-            // The machine cannot give us another thread: convert here instead.
             runBand(range);
         }
     }
@@ -338,14 +318,8 @@ QImage ColorPipeline::linearToSrgbBanded(const QImage &linearPremultiplied, bool
 
 QColor ColorPipeline::linearColor(QRgb srgb)
 {
-    // Alpha is not part of the model's colour: the layer's opacity decides how
-    // see-through it is. Forcing it here also keeps the premultiplied result
-    // equal to the straight value, which is what QColor::fromRgba64 expects.
     const QRgb key = 0xff000000u | (srgb & 0x00ffffffu);
 
-    // A colour dialog drag can produce thousands of distinct values, so the
-    // cache is bounded rather than growing for the life of the process. A page
-    // has a handful of colours; clearing on overflow costs one lcms call each.
     static QMutex mutex;
     static QHash<QRgb, QRgba64> cache;
     {
@@ -448,4 +422,4 @@ QByteArray ColorPipeline::srgbProfileBytes()
     return bytes;
 }
 
-} // namespace pp
+}

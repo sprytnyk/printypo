@@ -29,9 +29,6 @@ bool nearPoint(const QPointF &point, double x, double y)
     return near(point.x(), x) && near(point.y(), y);
 }
 
-/// Message for a failed Result. QVERIFY2 evaluates its description even when
-/// the check passes, and Result::error() asserts on success, so the caller must
-/// never reach for error() directly in a verification message.
 template <typename T> QString failureText(const Result<T> &result)
 {
     return result.ok() ? QStringLiteral("no error") : result.error().message;
@@ -57,8 +54,6 @@ Page pageOfSize(double width, double height, bool landscape = false)
     return page;
 }
 
-/// A frame whose non-geometry fields are all non-default, so a field the layout
-/// forgets to copy shows up as a failed comparison instead of a lucky match.
 Frame sampleFrame(int index)
 {
     Frame frame;
@@ -236,8 +231,6 @@ bool alignPlanIsSane(const AlignPlan &plan, const QList<Frame> &frames, const Sh
             }
         }
     }
-    // A full row spans the content box exactly, so both outer margins are the
-    // requested value; only the last (partial) row grows.
     for (int row = 0; row + 1 < plan.rows; ++row) {
         const int first = row * plan.columns;
         const int last = first + plan.columns - 1;
@@ -277,7 +270,7 @@ QByteArray jsonWithPage(const QByteArray &json, int index, const QJsonObject &pa
     return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
 
-} // namespace
+}
 
 class TestSheetLayout : public QObject
 {
@@ -353,7 +346,6 @@ void TestSheetLayout::presetsAreTheOfferedSizes()
         ids.append(preset.id);
         QVERIFY(!preset.label.isEmpty());
         QVERIFY(preset.widthMm >= kMinCopyMm && preset.heightMm >= kMinCopyMm);
-        // Paper sizes are not copy sizes.
         QVERIFY(preset.widthMm != 90.0 || preset.heightMm != 130.0);
         QVERIFY(preset.widthMm != 100.0 || preset.heightMm != 150.0);
     }
@@ -417,7 +409,6 @@ void TestSheetLayout::sanitisesInputs()
     QCOMPARE(grid.value().marginMm, kMinMarginMm);
     QCOMPARE(grid.value().count, 1);
 
-    // A landscape page swaps the sheet, not the copy.
     const Page landscape = pageOfSize(100.0, 150.0, true);
     const auto pageGrid = batchGrid(landscape, BatchSpec{});
     QVERIFY(pageGrid.ok());
@@ -520,7 +511,6 @@ void TestSheetLayout::batchCentresA4PortraitBlock()
     QCOMPARE(grid.value().perPage, 30);
 
     const QList<QRectF> &rects = grid.value().pagesMm.first();
-    // 30 copies fill five columns and six rows; the last one is bottom-right.
     QVERIFY(nearPoint(rects.first().center(), 29.0, 28.5));
     QVERIFY(nearPoint(rects.last().center(), 181.0, 268.5));
 }
@@ -552,7 +542,6 @@ void TestSheetLayout::batchIsSaneOnEveryPaper()
             QVERIFY2(grid.ok(), qPrintable(where + QStringLiteral(": ") + failureText(grid)));
             const BatchGrid &value = grid.value();
 
-            // Below the hundred-copy cap the fit is exactly the grid.
             QCOMPARE(value.perPage, value.columns * value.rows);
             QString why;
             QVERIFY2(batchGridIsSane(value, &why), qPrintable(where + QStringLiteral(": ") + why));
@@ -578,8 +567,6 @@ void TestSheetLayout::batchSplitsOverflowPages()
     for (int page = 0; page < expected.size(); ++page)
         QCOMPARE(grid.value().pagesMm.at(page).size(), expected.at(page));
 
-    // Every sheet uses the same origin and pitch, so the remainder starts at the
-    // block's top-left cell and the stack can be cut in one pass.
     const QRectF firstOfPageOne = grid.value().pagesMm.at(0).first();
     const QRectF firstOfPageFour = grid.value().pagesMm.at(3).first();
     QVERIFY(nearPoint(firstOfPageOne.center(), 31.0, 27.0));
@@ -621,8 +608,6 @@ void TestSheetLayout::batchCapsAtOneHundredCopies()
         QVERIFY(frame.label.isEmpty());
     }
 
-    // Above the action cap the count is refused, not silently clamped: the
-    // dialog shows maxCount() and a requested 1000 is an error it can explain.
     spec.count = maxCount() + 1;
     const auto capped = batchGrid(sheetOfSize(210.0, 297.0), spec);
     QVERIFY(!capped);
@@ -630,7 +615,6 @@ void TestSheetLayout::batchCapsAtOneHundredCopies()
     QVERIFY2(capped.error().message.contains(QString::number(maxCount())),
              qPrintable(capped.error().message));
 
-    // The page cap is a separate, explainable number.
     QCOMPARE(maxCount(), 100);
     QCOMPARE(maxPages(), 20);
     spec.count = maxCount();
@@ -693,8 +677,6 @@ void TestSheetLayout::batchCountUnderTheFitIsCentred()
     QVERIFY2(grid.ok(), qPrintable(failureText(grid)));
     const BatchGrid &value = grid.value();
 
-    // The capacity is still the full sheet; the block is shaped to the count
-    // that actually exists, so a short count sits in the middle.
     QCOMPARE(value.perPage, perPage);
     QCOMPARE(value.count, count);
     QCOMPARE(value.pageCount(), 1);
@@ -749,7 +731,6 @@ void TestSheetLayout::batchPagesBuildsCompletePages()
     QVERIFY(near(pages.value().first().frames.first().cx, 31.0));
     QVERIFY(near(pages.value().first().frames.first().cy, 27.0));
 
-    // The paper overload carries the orientation through.
     const auto landscape = batchPages(target.paper, true, spec, source);
     QVERIFY(landscape.ok());
     QCOMPARE(landscape.value().size(), 4);
@@ -764,7 +745,6 @@ void TestSheetLayout::batchPagesBuildsCompletePages()
 
 void TestSheetLayout::batchCropWarningUsesVisibleFraction()
 {
-    // Symmetric, 0..1, and unknown aspects never warn.
     QVERIFY(near(visibleFraction(2.0, 1.0), 0.5));
     QVERIFY(near(visibleFraction(1.0, 2.0), 0.5));
     QVERIFY(near(visibleFraction(0.0, 1.0), 1.0));
@@ -773,13 +753,12 @@ void TestSheetLayout::batchCropWarningUsesVisibleFraction()
 
     BatchSpec spec;
     spec.fillPage = true;
-    spec.sourceAspect = 1.5; // a portrait 2:3 photo
+    spec.sourceAspect = 1.5;
     const auto portrait = batchGrid(sheetOfSize(100.0, 150.0), spec);
     QVERIFY(portrait.ok());
     QVERIFY(near(portrait.value().minVisible, 6.0 / 7.0));
     QVERIFY(portrait.value().minVisible > 0.6);
 
-    // A landscape 3:2 photo in the same passport cell loses both sides.
     spec.sourceAspect = 2.0 / 3.0;
     const auto landscape = batchGrid(sheetOfSize(100.0, 150.0), spec);
     QVERIFY(landscape.ok());
@@ -793,8 +772,6 @@ void TestSheetLayout::batchCropWarningUsesVisibleFraction()
 
 void TestSheetLayout::batchUsesPhysicalSheet()
 {
-    // The driver page is larger than the sheet. A grid built on the driver page
-    // would drift against the cutter.
     PaperSpec paper;
     paper.name = QStringLiteral("10 × 15 cm");
     paper.sheetWidthMm = 100.0;
@@ -890,20 +867,17 @@ void TestSheetLayout::batchRefusesBadSheets()
 {
     BatchSpec spec;
 
-    // A copy larger than the content box is refused with the largest size.
     const auto tooLarge = batchGrid(sheetOfSize(60.0, 80.0), BatchSpec{});
     QVERIFY(tooLarge.ok());
     const auto onTiny = batchGrid(sheetOfSize(30.0, 40.0), spec);
     QVERIFY(!onTiny);
     QCOMPARE(onTiny.error().code, QStringLiteral("copy-too-large"));
 
-    // A margin that eats the whole sheet is its own message.
     spec.marginMm = 50.0;
     const auto noRoom = batchGrid(sheetOfSize(100.0, 150.0), spec);
     QVERIFY(!noRoom);
     QCOMPARE(noRoom.error().code, QStringLiteral("batch-margin"));
 
-    // One copy per sheet and a hundred copies is more pages than one action.
     spec.marginMm = kMinMarginMm;
     spec.fillPage = false;
     spec.count = 100;
@@ -919,7 +893,6 @@ void TestSheetLayout::batchTinyCustomSheets()
     BatchSpec spec;
     spec.fillPage = true;
 
-    // 60 × 80 mm holds exactly one passport copy at the minimum margin.
     const auto one = batchGrid(sheetOfSize(60.0, 80.0), spec);
     QVERIFY(one.ok());
     QCOMPARE(one.value().perPage, 1);
@@ -929,7 +902,6 @@ void TestSheetLayout::batchTinyCustomSheets()
     QVERIFY(near(one.value().originXMm, 12.5));
     QVERIFY(near(one.value().originYMm, 17.5));
 
-    // A 60 × 80 sheet used through the Page overload gives the same grid.
     const Page page = pageOfSize(60.0, 80.0);
     const auto throughPage = batchGrid(page, spec);
     QVERIFY(throughPage.ok());
@@ -990,7 +962,6 @@ void TestSheetLayout::alignWorkedExamples()
                              &why),
              qPrintable(why));
 
-    // Four square photos land in a 2 × 2 grid with the documented centres.
     if (count == 4) {
         QVERIFY(nearPoint(plan.value().centresMm.at(0), 55.0, 76.75));
         QVERIFY(nearPoint(plan.value().centresMm.at(1), 155.0, 76.75));
@@ -998,7 +969,6 @@ void TestSheetLayout::alignWorkedExamples()
         QVERIFY(nearPoint(plan.value().centresMm.at(3), 155.0, 220.25));
     }
 
-    // Seven portraits leave the last row with one cell, centred on the page.
     if (count == 7 && frameWidth < frameHeight) {
         const double rowLeft = 10.0 + (190.0 - cellWidth) / 2.0;
         QVERIFY(near(plan.value().centresMm.at(6).x(), rowLeft + cellWidth / 2.0));
@@ -1036,8 +1006,6 @@ void TestSheetLayout::alignIsSaneForTwoToTwelve()
         QList<Frame> frames;
         frames.reserve(count);
         for (int i = 0; i < count; ++i) {
-            // Alternate portrait and landscape sources so the shape search sees
-            // a mixed set, which is the case the usage factor exists for.
             const bool portrait = i % 2 == 0;
             Frame frame = sampleFrame(i);
             frame.width = portrait ? 60.0 : 90.0;
@@ -1103,7 +1071,6 @@ void TestSheetLayout::alignPreservesEveryNonGeometryField()
         QCOMPARE(after.paperEv, was.paperEv);
         QCOMPARE(after.label, was.label);
 
-        // Only the geometry, angle, fit and autoPlaced change.
         QCOMPARE(after.angleDeg, 0.0);
         QVERIFY(after.fit == FitMode::Fill);
         QVERIFY(!after.autoPlaced);
@@ -1182,7 +1149,6 @@ void TestSheetLayout::alignRefusesOverCapacity()
     QVERIFY(!applied);
     QCOMPARE(applied.error().code, QStringLiteral("align-too-many"));
 
-    // No photos or an impossible margin is refused before the search.
     const auto empty = alignFrames({}, sheetOfSize(210.0, 297.0), spec);
     QVERIFY(!empty);
     QCOMPARE(empty.error().code, QStringLiteral("no-frames"));
@@ -1223,8 +1189,6 @@ void TestSheetLayout::alignColumnOverride()
 void TestSheetLayout::alignMinVisibleReportsTheWorstCrop()
 {
     QList<Frame> frames = framesWithAspect(4, 60.0, 60.0);
-    // One very wide photo among three squares: the mean hides it, minVisible
-    // is the number the warning needs.
     frames[3].width = 600.0;
     frames[3].height = 60.0;
 
@@ -1248,15 +1212,11 @@ void TestSheetLayout::alignSourcePixelsRespectRotation()
     spec.marginMm = 10.0;
     spec.gutterMm = 10.0;
 
-    // Without pixel data the frame's own 3:2 landscape shape wins a one-column
-    // stack.
     const auto plain = alignGrid(frames, sheetOfSize(210.0, 297.0), spec);
     QVERIFY(plain.ok());
     QCOMPARE(plain.value().columns, 1);
     QCOMPARE(plain.value().rows, 3);
 
-    // The same 900 × 600 source turned 90 degrees is a portrait photo, and the
-    // shape search must see that, not the frame's old shape.
     QList<QSize> pixels;
     for (int i = 0; i < frames.size(); ++i) {
         frames[i].imageRotationDeg = 90.0;
@@ -1277,7 +1237,7 @@ void TestSheetLayout::alignOneFrameValidatesColumns()
     AlignSpec spec;
     spec.marginMm = 10.0;
     spec.gutterMm = 10.0;
-    spec.columns = 2; // more columns than photos
+    spec.columns = 2;
     const auto bad = alignGrid(frames, sheet, spec);
     QVERIFY(!bad);
     QCOMPARE(bad.error().code, QStringLiteral("align-columns"));
@@ -1321,7 +1281,6 @@ void TestSheetLayout::distributeEqualGaps()
     QVERIFY(near(plan.value().startMm, 25.0));
     QCOMPARE(plan.value().order, QList<int>({0, 2, 1}));
 
-    // Left edges 25, 70 and 125, in the caller's frame order.
     QVERIFY(near(plan.value().centresMm.at(0).x() - 20.0, 25.0));
     QVERIFY(near(plan.value().centresMm.at(2).x() - 25.0, 70.0));
     QVERIFY(near(plan.value().centresMm.at(1).x() - 30.0, 125.0));
@@ -1412,8 +1371,6 @@ void TestSheetLayout::distributeRefusesOverflow()
 
 void TestSheetLayout::distributeRefusesCrossOverflow()
 {
-    // A row is centred on the cross axis too, so a photo taller than the sheet
-    // would hang off both edges.
     QList<Frame> frames = framesWithAspect(2, 40.0, 30.0);
     frames[0].height = 400.0;
 
@@ -1426,7 +1383,6 @@ void TestSheetLayout::distributeRefusesCrossOverflow()
     QVERIFY2(horizontal.error().message.contains(QStringLiteral("Photo 1")),
              qPrintable(horizontal.error().message));
 
-    // The same check on a column, against the sheet width.
     frames[0].height = 30.0;
     frames[1].width = 250.0;
     spec.axis = DistributeAxis::Vertical;
@@ -1447,11 +1403,9 @@ void TestSheetLayout::distributeRefusesRotated()
     const auto plan = distribute(frames, sheetOfSize(210.0, 297.0), spec);
     QVERIFY(!plan);
     QCOMPARE(plan.error().code, QStringLiteral("distribute-rotated"));
-    // The message names which photo to straighten.
     QVERIFY2(plan.error().message.contains(QStringLiteral("Photo 2")),
              qPrintable(plan.error().message));
 
-    // A full turn is not a rotation.
     frames[1].angleDeg = 360.0;
     const auto applied = distributeFrames(frames, sheetOfSize(210.0, 297.0), spec);
     QVERIFY(applied.ok());
@@ -1496,14 +1450,11 @@ void TestSheetLayout::cutGuideLinesFollowTheFrameQuad()
     const QList<QLineF> lines = cutGuideLinesMm(page);
     QCOMPARE(lines.size(), 4);
 
-    // A quarter turn swaps the sides: the true edges are 40 mm vertical and
-    // 20 mm horizontal, not the other way round.
     QCOMPARE(lines.at(0), QLineF(QPointF(110.0, 80.0), QPointF(110.0, 120.0)));
     QCOMPARE(lines.at(1), QLineF(QPointF(110.0, 120.0), QPointF(90.0, 120.0)));
     QCOMPARE(lines.at(2), QLineF(QPointF(90.0, 120.0), QPointF(90.0, 80.0)));
     QCOMPARE(lines.at(3), QLineF(QPointF(90.0, 80.0), QPointF(110.0, 80.0)));
 
-    // An upright frame gets the plain rectangle edges.
     Page upright = pageOfSize(210.0, 297.0);
     Frame flat = frame;
     flat.angleDeg = 0.0;
@@ -1543,10 +1494,9 @@ void TestSheetLayout::cutGuidesDedupeSharedEdge()
     left.height = 40.0;
     Frame right = left;
     right.id = QStringLiteral("right");
-    right.cx = 90.0; // the right edge of `left` at x = 70
+    right.cx = 90.0;
     page.frames = {left, right};
 
-    // Two touching frames share one edge: eight edges become seven lines.
     const QList<QLineF> shared = cutGuideLinesMm(page);
     QCOMPARE(shared.size(), 7);
     int atSeventy = 0;
@@ -1566,7 +1516,6 @@ void TestSheetLayout::cutGuidesDedupeSharedEdge()
     }
     QCOMPARE(atSeventy, 1);
 
-    // Separate frames keep all eight edges.
     right.cy = 200.0;
     page.frames = {left, right};
     QCOMPARE(cutGuideLinesMm(page).size(), 8);
@@ -1604,7 +1553,6 @@ void TestSheetLayout::layoutFieldsSurviveSerialization()
     QCOMPARE(first.value(QStringLiteral("borderlessOverride")).toString(), QStringLiteral("on"));
     const QJsonObject second = pageObjectAt(json, 1);
     QCOMPARE(second.value(QStringLiteral("borderlessOverride")).toString(), QStringLiteral("off"));
-    // A default page carries neither key, which is what an older build reads.
     const QJsonObject third = pageObjectAt(json, 2);
     QVERIFY(!third.contains(QStringLiteral("cutGuides")));
     QVERIFY(!third.contains(QStringLiteral("borderlessOverride")));
@@ -1635,8 +1583,6 @@ void TestSheetLayout::oldProjectsGetTheDefaults()
     QVERIFY(parsed.value().pages.first().borderlessOverride == BorderlessOverride::Auto);
     QCOMPARE(parsed.value(), document);
 
-    // A 1.0.1 file has no page keys at all. Removing them by hand is the same
-    // thing the old writer produced.
     QByteArray json = ProjectStore::serialize(document, QStringLiteral("/var/tmp/pp"));
     QJsonObject root = QJsonDocument::fromJson(json).object();
     QJsonArray pages = root.value(QStringLiteral("pages")).toArray();
@@ -1670,11 +1616,9 @@ void TestSheetLayout::unknownLayoutKeysFailClosed()
 
     const auto parsed = ProjectStore::deserialize(json);
     QVERIFY(parsed.ok());
-    // Fail closed: a corrupt file never puts marks on the paper.
     QVERIFY(parsed.value().pages.first().cutGuides == CutGuides::None);
     QVERIFY(parsed.value().pages.first().borderlessOverride == BorderlessOverride::Auto);
 
-    // The explicit "auto" spelling is understood, not rejected.
     first.insert(QStringLiteral("borderlessOverride"), QStringLiteral("auto"));
     json = jsonWithPage(json, 0, first);
     const auto explicitAuto = ProjectStore::deserialize(json);
@@ -1775,8 +1719,6 @@ void TestSheetLayout::applyLayoutEditNoOpGuard()
     QCOMPARE(controller.document().currentPage, 0);
     QCOMPARE(controller.document(), document);
 
-    // Selecting a different page without changing the layout is navigation,
-    // not an edit, so it adds no undo step either.
     edit.selectPage = 0;
     controller.apply(edit);
     QCOMPARE(controller.undoStack()->count(), 0);
@@ -1868,8 +1810,6 @@ void TestSheetLayout::layoutEditValidatesItsInput()
     badSelect.selectPage = 5;
     QCOMPARE(codeOf(badSelect), QStringLiteral("layout-select-page"));
 
-    // An invalid edit is refused as a whole: nothing is applied and no undo
-    // step is created.
     CanvasController controller;
     controller.setDocument(document);
     const DocumentSnapshot before = controller.document();
@@ -1895,7 +1835,6 @@ void TestSheetLayout::layoutEditSelectionIsNavigation()
     navigation.selectPage = 1;
     controller.apply(navigation);
 
-    // The page changes, but this is navigation, not an editable step.
     QCOMPARE(controller.document().currentPage, 1);
     QCOMPARE(controller.undoStack()->count(), 0);
     QCOMPARE(controller.document().pages, document.pages);
@@ -1932,7 +1871,7 @@ void TestSheetLayout::layoutEditInsertionShiftsTheSelection()
     change.frames = moved;
     edit.pages.append(change);
     edit.newPages.append(inserted);
-    edit.insertIndex = 0; // before page-a, so the changed page moves to index 2
+    edit.insertIndex = 0;
 
     controller.apply(edit);
     QCOMPARE(controller.pageCount(), 3);
@@ -1940,7 +1879,6 @@ void TestSheetLayout::layoutEditInsertionShiftsTheSelection()
     QCOMPARE(controller.document().pages.at(1).id, QStringLiteral("page-a"));
     QCOMPARE(controller.document().pages.at(2).id, QStringLiteral("page-b"));
     QCOMPARE(controller.document().pages.at(2).frames, moved);
-    // The default selection follows the changed page through the insertion.
     QCOMPARE(controller.document().currentPage, 2);
 
     controller.undoStack()->undo();
@@ -1962,9 +1900,6 @@ void TestSheetLayout::sheetLayoutStringsAreTranslated()
     QTranslator translator;
     QVERIFY2(translator.load(QStringLiteral(":/l10n/%1.qm").arg(code)), qPrintable(code));
 
-    // Every sentence the engine can show has a real translation, not the
-    // Hungarian source. The size-only preset labels are allowed to read the
-    // same in a language that uses millimetres unchanged.
     for (const QString &source : {
              QStringLiteral("Invalid paper size."),
              QStringLiteral("There is no photo on this page."),

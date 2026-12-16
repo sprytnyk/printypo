@@ -9,8 +9,6 @@
 
 namespace pp {
 
-/// Short, non-technical error carrier. `code` is for tests and diagnostics,
-/// `message` is the sentence a person may read on screen.
 struct Error {
     QString code;
     QString message;
@@ -33,7 +31,6 @@ public:
     bool ok() const { return std::holds_alternative<T>(m_value); }
     explicit operator bool() const { return ok(); }
 
-    /// Only valid on a successful result; a failed result has no value.
     const T &value() const
     {
         Q_ASSERT_X(ok(), "Result::value", "called on a failed result");
@@ -47,9 +44,6 @@ public:
     const T *operator->() const { return &value(); }
     T *operator->() { return &value(); }
 
-    /// Only valid on a failed result; a successful result carries no error.
-    /// Misuse asserts in a debug build and throws otherwise, exactly like
-    /// Result<void>::error().
     const Error &error() const
     {
         Q_ASSERT_X(!ok(), "Result::error", "called on a successful result");
@@ -60,8 +54,6 @@ private:
     std::variant<T, Error> m_value;
 };
 
-/// A default result represents success. Every Error represents failure, even
-/// if its code is empty.
 template <> class Result<void>
 {
 public:
@@ -71,8 +63,6 @@ public:
     bool ok() const { return !m_error.has_value(); }
     explicit operator bool() const { return ok(); }
 
-    /// Call on a failed result. Calling on success asserts in a debug build
-    /// and throws std::bad_optional_access when assertions are disabled.
     const Error &error() const
     {
         Q_ASSERT_X(!ok(), "Result::error", "called on a successful result");
@@ -83,4 +73,4 @@ private:
     std::optional<Error> m_error;
 };
 
-} // namespace pp
+}

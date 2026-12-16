@@ -11,4 +11,4 @@ QString settingsFilePath();
 QSettings appSettings();
 void configureSettings();
 
-} // namespace pp
+}

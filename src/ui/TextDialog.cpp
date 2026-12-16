@@ -30,9 +30,6 @@ namespace pp {
 
 namespace {
 
-/// The resolution the preview glyphs are rasterised at. It is a screen preview,
-/// so 150 ppi is already sharper than the label can show; the block geometry is
-/// the same 1200 ppi reference the page uses.
 constexpr double kPreviewPpi = 150.0;
 
 QIcon colourSwatch(QRgb colour)
@@ -46,7 +43,7 @@ QIcon colourSwatch(QRgb colour)
     return QIcon(pixmap);
 }
 
-} // namespace
+}
 
 TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
     : QDialog(parent), m_item(item)
@@ -56,8 +53,6 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
                            : QCoreApplication::translate("Printypo", "Text on the page"));
     setModal(true);
     setAttribute(Qt::WA_WindowPropagation);
-    // The height follows the content, so a 1.35x system font grows the dialog
-    // instead of squeezing the preview.
     setMinimumWidth(460);
 
     auto *layout = new QVBoxLayout(this);
@@ -71,8 +66,6 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
     m_editor->setAccessibleName(textLabel->text());
     m_editor->setPlainText(item.text);
     m_editor->setMinimumHeight(96);
-    // Tab moves between the dialog's controls instead of inserting a tab: the
-    // editor is a caption field, not a code editor.
     m_editor->setTabChangesFocus(true);
     layout->addWidget(m_editor);
 
@@ -90,16 +83,10 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
     m_fontCombo = new QFontComboBox(this);
     m_fontCombo->setObjectName(QStringLiteral("textDialogFontCombo"));
     m_fontCombo->setAccessibleName(QCoreApplication::translate("Printypo", "Font"));
-    // A font family is picked from the installed list, not typed.
     m_fontCombo->setEditable(false);
     m_fontCombo->setInsertPolicy(QComboBox::NoInsert);
-    // An empty family is the application font. The combo shows it as the app
-    // font's own family, so the panel never reads as "no font chosen".
     const QString family =
         item.fontFamily.isEmpty() ? QApplication::font().family() : item.fontFamily;
-    // A closed list snaps an unknown family to the first installed one. Keep
-    // the stored name so the hint can say it is missing and an edit of another
-    // property does not silently replace it.
     if (!family.isEmpty() && !QFontDatabase::families().contains(family, Qt::CaseInsensitive)) {
         m_requestedFamily = family;
     }
@@ -159,8 +146,6 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
     form->addRow(outlineLabel, m_outlineCombo);
     layout->addLayout(form);
 
-    // The style toggles and the three alignments share one row: they are the
-    // same kind of choice and the dialog must stay short at a large font.
     auto *styleRow = new QHBoxLayout;
     const auto makeToggle = [this](QLatin1Char text, QLatin1String name,
                                    const QString &accessible) {
@@ -187,7 +172,6 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
     styleRow->addWidget(m_underlineButton);
     styleRow->addSpacing(12);
 
-    // A labelled combo, not three chevrons: the words say what the control does.
     m_alignCombo = new QComboBox(this);
     m_alignCombo->setObjectName(QStringLiteral("textDialogAlignCombo"));
     m_alignCombo->setAccessibleName(QCoreApplication::translate("Printypo", "Alignment"));
@@ -248,7 +232,6 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
         updatePreview();
     });
     connect(m_fontCombo, &QFontComboBox::currentFontChanged, this, [this] {
-        // A pick from the list is a real family; the missing one is gone.
         m_requestedFamily.clear();
         updateFontHint();
         updatePreview();
@@ -279,9 +262,6 @@ TextItem TextDialog::item() const
     result.text = m_editor->toPlainText();
     result.text.replace(QLatin1String("\r\n"), QLatin1String("\n"));
     result.text.replace(QLatin1Char('\r'), QLatin1Char('\n'));
-    // An empty family is the application font. The combo always shows a real
-    // family, so the app font's own name is stored as empty again: a project
-    // written on one machine must not pin a family the next may lack.
     const QString family =
         m_requestedFamily.isEmpty() ? m_fontCombo->currentFont().family() : m_requestedFamily;
     result.fontFamily = family == QApplication::font().family() ? QString() : family;
@@ -299,8 +279,6 @@ bool TextDialog::textIsEmpty() const { return m_editor->toPlainText().trimmed().
 void TextDialog::accept()
 {
     if (textIsEmpty()) {
-        // The dialog stays open: an empty text is not a layer, and closing here
-        // would silently add nothing.
         m_emptyHint->setVisible(true);
         m_editor->setFocus();
         return;
@@ -361,10 +339,6 @@ void TextDialog::updatePreview()
         const double pxPerMm = kPreviewPpi / 25.4;
         const double blockWidth = block.width() * pxPerMm;
         const double blockHeight = block.height() * pxPerMm;
-        // Scale to the plate in both directions: a long caption is made smaller
-        // instead of being cut off, and a small one is made readable instead of
-        // staying a few pixels tall. The cap keeps a single letter from filling
-        // the whole plate.
         const double fit = std::clamp(std::min((size.width() - 16.0) / std::max(1.0, blockWidth),
                                                (size.height() - 16.0) / std::max(1.0, blockHeight)),
                                       0.1, 3.0);
@@ -381,4 +355,4 @@ void TextDialog::updatePreview()
     m_preview->setPixmap(pixmap);
 }
 
-} // namespace pp
+}

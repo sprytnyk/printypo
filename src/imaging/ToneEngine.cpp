@@ -51,14 +51,8 @@ Stats analyse(const QImage &image)
     };
 
     const qsizetype pixelBytes = qsizetype(sizeof(QRgba64));
-    // Both paths read width whole pixels from the start of the line, so a
-    // stride shorter than the pixel data would read past the scanline. Qt
-    // should never hand us one; refusing it keeps the fallback honest.
     if (source.bytesPerLine() < source.width() * pixelBytes)
         return stats;
-    // The fast path reads whole 64-bit pixels straight out of the scanline, so
-    // it is only taken when the layout actually is that: a stride of whole
-    // pixels, starting at an address aligned for QRgba64.
     const bool direct = source.bytesPerLine() % pixelBytes == 0;
 
     for (int y = 0; y < source.height(); ++y) {
@@ -68,8 +62,6 @@ Stats analyse(const QImage &image)
             for (int x = 0; x < source.width(); ++x)
                 accumulate(pixels[x]);
         } else {
-            // Same pixels, read bytewise, so an unexpected layout can never be
-            // interpreted as RGBA64 or read past the scanline.
             for (int x = 0; x < source.width(); ++x) {
                 QRgba64 pixel = qRgba64(0, 0, 0, 0);
                 std::memcpy(&pixel, line + x * pixelBytes, sizeof(QRgba64));
@@ -97,7 +89,7 @@ Stats analyse(const QImage &image)
     return stats;
 }
 
-} // namespace
+}
 
 PhotoTone ToneEngine::suggest(const QImage &linearSample)
 {
@@ -113,11 +105,9 @@ PhotoTone ToneEngine::suggest(const QImage &linearSample)
         if (stats.p995 > 0.0)
             tone.exposureEv =
                 std::min(tone.exposureEv, std::max(0.0, std::log2(0.98 / stats.p995)));
-        // Keep the lift small when even the highlights are dark.
         if (stats.p995 < 0.22)
             tone.exposureEv = std::min(tone.exposureEv, 0.15);
     } else if (stats.p25 > 0.25 && stats.p25 < 0.75) {
-        // Stop darkening as soon as one of these brightness limits is reached.
         const double meanScale = 0.48 / stats.mean;
         const double medianScale = 0.50 / stats.p50;
         const double lowerQuartileScale = 0.25 / stats.p25;
@@ -133,4 +123,4 @@ PhotoTone ToneEngine::suggest(const QImage &linearSample)
     return tone;
 }
 
-} // namespace pp
+}

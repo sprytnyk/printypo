@@ -13,8 +13,6 @@ public:
     int submits = 0;
     QStringList queues;
     ExportArtifact lastArtifact;
-    /// The resolved ticket actually handed to the backend, so tests can check
-    /// that the adapter's decisions survive the trip.
     PrintTicket lastTicket;
 
     SubmitOutcome submit(const QString &queue, const ExportArtifact &artifact,
@@ -28,4 +26,4 @@ public:
     }
 };
 
-} // namespace pp
+}

@@ -148,20 +148,10 @@ constexpr double kHandleHalfPx = 6.0;
 constexpr double kRotateOffsetPx = 30.0;
 constexpr double kRotateHitRadiusPx = 8.0;
 constexpr double kMinPhotoSizeCm = 0.5;
-// Canvas raster policy. The composed page is a page-local bitmap: the view
-// transform (pan) never touches it; only the page content and the resolution
-// do. A zoom or a resize paints the existing bitmap scaled and sharpens once
-// the view stops moving, on a worker thread.
 constexpr int kSettleDelayMs = 120;
-constexpr qint64 kMaxRasterPixels = 8000000; // retained raster ceiling (8 MP)
-constexpr int kEditPulseMs = 200;            // crop zoom or arrow nudge burst
-// A layout style edit follows the spin live and lands as one edit once the user
-// stops: short enough to feel immediate, long enough that a held arrow is one
-// undo step.
+constexpr qint64 kMaxRasterPixels = 8000000;
+constexpr int kEditPulseMs = 200;
 constexpr int kStyleDebounceMs = 180;
-// A raster is kept while it is between 0.98x and 2x the view target: a slightly
-// larger raster is free and sharper than rebuilding a smaller one, and a 2x
-// surplus is still worth keeping. Outside that band the settle rebuilds.
 constexpr double kRasterMinFactor = 0.98;
 constexpr double kRasterMaxFactor = 2.0;
 
@@ -180,7 +170,6 @@ QPointF rotationHandle(const QPolygonF &frameCorners, const QRect &canvas)
     if (!handleBounds.contains(topMidpoint))
         return topMidpoint + outward * kRotateOffsetPx;
 
-    // Shorten the stem along the frame's axis to preserve the drag angle.
     const auto distanceToEdge = [](double start, double direction,
                                    std::pair<double, double> edges) {
         const auto [minEdge, maxEdge] = edges;
@@ -200,7 +189,6 @@ QPointF rotationHandle(const QPolygonF &frameCorners, const QRect &canvas)
 
 double rulerStepMm(double minimumMm)
 {
-    // Round up to 1, 2, or 5 times a power of ten so the ruler has round labels.
     const double decade = std::pow(10.0, std::floor(std::log10(minimumMm)));
     if (minimumMm <= decade)
         return decade;
@@ -287,7 +275,6 @@ class CopiedPhoto final : public QMimeData
 public:
     CopiedPhoto(const Frame &photo, const QPointF &offset) : frame(photo), sourceCellOffset(offset)
     {
-        // The format advertises the copy. The frame stays in this object.
         setData(QStringLiteral("application/x-printypo-copied-photo"), QByteArrayLiteral("1"));
     }
 
@@ -306,7 +293,6 @@ public:
     const TextItem item;
 };
 
-// Check the centres on the page so moving or undoing a paste frees its spot.
 template <typename Item>
 void offsetPastedItem(Item &copy, const QList<Item> &items, const QSizeF &sheet)
 {
@@ -325,7 +311,6 @@ void offsetPastedItem(Item &copy, const QList<Item> &items, const QSizeF &sheet)
     while (paper.contains(centre) && centreIsUsed(centre))
         centre += step;
 
-    // At the edge, start again at the top left. Use a finer grid if it fills up.
     if (!paper.contains(centre)) {
         double spacing = stepMm;
         centre = step;
@@ -345,7 +330,6 @@ void offsetPastedItem(Item &copy, const QList<Item> &items, const QSizeF &sheet)
     copy.cy = centre.y();
 }
 
-/// A light outline behind the ring gives it contrast on dark photos.
 void drawTwoToneRing(QPainter &painter, const QRectF &rect, const QPen &pen, double radius)
 {
     QPen underlay = pen;
@@ -359,9 +343,6 @@ void drawTwoToneRing(QPainter &painter, const QRectF &rect, const QPen &pen, dou
     painter.drawRoundedRect(rect, radius, radius);
 }
 
-/// Marks a label as secondary text. The theme stylesheet owns the colour, so
-/// the label follows light and dark mode and keeps the normal label size
-/// instead of a hardcoded grey at the smallest size.
 void markSecondaryText(QLabel *label)
 {
     if (label)
@@ -370,7 +351,6 @@ void markSecondaryText(QLabel *label)
 
 bool canAutoArrange(const Frame &frame)
 {
-    // Older projects may still mark cropped or rotated photos as automatic.
     return frame.autoPlaced && frame.zoom == 1.0 && frame.cropCenter == QPointF(0.5, 0.5) &&
            frame.imageRotationDeg == 0.0;
 }
@@ -412,7 +392,6 @@ std::optional<double> placedPageMargin(const Page &page, const Frame &frame)
 {
     if (frame.pageMarginMm)
         return frame.pageMarginMm;
-    // Read the border from the crop in batches saved before margins were stored.
     if (page.frames.size() != 1 || frame.fit != FitMode::Fill || !frame.slotId.isEmpty() ||
         !LayoutEngine::validFrame(frame))
         return std::nullopt;
@@ -462,7 +441,6 @@ public:
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter,
                        const QWidget *widget) const override
     {
-        // The themed button border already shows keyboard focus.
         if (element == PE_FrameFocusRect && (qobject_cast<const QPushButton *>(widget) ||
                                              qobject_cast<const QToolButton *>(widget)))
             return;
@@ -810,7 +788,6 @@ private:
     const QString m_shortText;
 };
 
-/// The tab bar draws its own keyboard-focus outline over the stylesheet.
 class InspectorTabBar : public QTabBar
 {
 public:
@@ -844,9 +821,6 @@ private:
     bool m_showFocus = true;
 };
 
-/// A tab widget that installs the painting tab bar. QTabWidget::setTabBar is
-/// protected, so the strip is installed from a subclass instead of from the
-/// window.
 class InspectorTabs : public QTabWidget
 {
 public:
@@ -865,7 +839,6 @@ public:
 
     QSize sizeHint(const QStyleOptionViewItem &, const QModelIndex &) const override
     {
-        // Missing and still-loading thumbnails take the same space as loaded ones.
         return m_view.gridSize();
     }
 
@@ -885,7 +858,7 @@ QPixmap libraryThumbnail(const QImage &image, bool dimmed = false)
     return tile;
 }
 
-} // namespace
+}
 
 class ToggleSwitch : public QAbstractButton
 {
@@ -936,11 +909,6 @@ PhotoListWidget::PhotoListWidget(QWidget *parent) : QListWidget(parent)
     setUniformItemSizes(true);
     setItemDelegate(new PhotoThumbnailDelegate(*this));
 
-    // The list is a library, so a drag out of it is a move for a photo that is
-    // on the page and a put-back for one that is not. The canvas is the only
-    // drop target; the list itself never reorders by dragging. The drag is
-    // started by hand in mouseMoveEvent: the model's own drag flags never began
-    // reliably in an icon grid, which is why a thumbnail could not be dragged.
     setDragEnabled(false);
     setDragDropMode(QAbstractItemView::NoDragDrop);
     setDefaultDropAction(Qt::MoveAction);
@@ -952,7 +920,6 @@ void PhotoListWidget::resizeEvent(QResizeEvent *event)
 {
     QListWidget::resizeEvent(event);
     const int fullWidth = maximumViewportSize().width();
-    // Reserve the scrollbar gutter up front and leave two extra pixels so both columns fit.
     const int gridWidth = fullWidth - verticalScrollBar()->sizeHint().width() - 2;
     const QSize cellSize(std::max(1, gridWidth / 2), std::max(1, fullWidth / 2));
     if (cellSize == gridSize())
@@ -1046,9 +1013,6 @@ void PhotoListWidget::mouseMoveEvent(QMouseEvent *event)
     }
     m_dragStart = QPoint();
 
-    // The thumbnail is the drag image, so the pointer carries the photograph it
-    // picked up. The default action is the fallback when no runner replaces the
-    // blocking platform drag.
     const bool unused = item->data(FrameIdRole).toString().isEmpty();
     QDrag drag(this);
     drag.setMimeData(data);
@@ -1066,12 +1030,10 @@ void PhotoListWidget::mouseMoveEvent(QMouseEvent *event)
 PageView::PageView(QWidget *parent) : QWidget(parent)
 {
     setAcceptDrops(true);
-    // Take focus on left click so a middle-button pan won't commit a pending edit.
     setFocusPolicy(Qt::TabFocus);
     setMouseTracking(true);
     setMinimumSize(180, 140);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    // paintEvent() fills the whole viewport, so Qt must not clear it first.
     setAttribute(Qt::WA_OpaquePaintEvent);
 
     constexpr int wheelNotch = QWheelEvent::DefaultDeltasPerStep;
@@ -1088,29 +1050,20 @@ PageView::PageView(QWidget *parent) : QWidget(parent)
     auto *zoomReset = new QShortcut(Qt::CTRL | Qt::Key_0, this, [this] { setViewZoom(1.0); });
     zoomReset->setWhatsThis(QCoreApplication::translate("Printypo", "Reset zoom"));
 
-    // Zoom and resize draw the existing raster immediately and rebuild it once
-    // the view has been still for a moment.
     m_settleTimer = new QTimer(this);
     m_settleTimer->setSingleShot(true);
     m_settleTimer->setInterval(kSettleDelayMs);
     connect(m_settleTimer, &QTimer::timeout, this, [this] { settleRaster(); });
 
-    // A wheel burst on a photograph is one gesture: the picture follows every
-    // notch live, and a single edit lands once the wheel has stopped.
     m_zoomTimer = new QTimer(this);
     m_zoomTimer->setSingleShot(true);
     m_zoomTimer->setInterval(kEditPulseMs);
     connect(m_zoomTimer, &QTimer::timeout, this, [this] { flushWheelZoom(); });
 
-    // Page rasters are built off the GUI thread. The watcher lives on this
-    // object, so a result arriving after destruction is simply dropped.
     m_composeWatcher = new QFutureWatcher<ComposeResult>(this);
     connect(m_composeWatcher, &QFutureWatcher<ComposeResult>::finished, this,
             [this] { handleComposeFinished(); });
 
-    // Preview generation can take a moment on pages with several photos. The overlay
-    // is a small child in the corner: it never covers the canvas and it is the
-    // only thing that catches the pointer while it is visible.
     m_busyOverlay = new QWidget(this);
     m_busyOverlay->setObjectName(QStringLiteral("previewBusyOverlay"));
     m_busyOverlay->setAttribute(Qt::WA_StyledBackground, true);
@@ -1135,8 +1088,6 @@ PageView::PageView(QWidget *parent) : QWidget(parent)
 
 PageView::~PageView()
 {
-    // The worker owns copies of everything it needs, so it must not keep
-    // rendering a page whose view is gone: stop it and let it unwind.
     if (m_activeStop)
         m_activeStop->request_stop();
 }
@@ -1144,10 +1095,6 @@ PageView::~PageView()
 void PageView::setDocument(const DocumentSnapshot &document)
 {
     const auto pruneSelection = [this] {
-        // A selection survives a document change for as long as the thing it
-        // names still exists. A removed frame clears the frame selection; a
-        // removed slot clears the cell selection; a selected photo keeps its
-        // cell selected.
         if (!m_selectedId.isEmpty() && !findFrame(m_document, m_selectedId))
             m_selectedId.clear();
         const Page *page = currentPage();
@@ -1161,17 +1108,12 @@ void PageView::setDocument(const DocumentSnapshot &document)
         if (const Frame *frame = selectedFramePtr()) {
             m_selectedSlotId = frame->slotId;
         } else if (!m_selectedSlotId.isEmpty() && page) {
-            // The selected cell gained a photograph (an undo, a drop, a top-up):
-            // the photo is what the user wants to act on now.
             if (const Frame *occupant = SlotGeometry::frameInSlot(*page, m_selectedSlotId))
                 m_selectedId = occupant->id;
         }
     };
 
     if (document == m_document) {
-        // Same document: no page pixel changed, so the composed raster stays.
-        // The only visible state that can still be stale is a selection that
-        // points at a frame or a slot which no longer exists.
         const QString frameBefore = m_selectedId;
         const QString slotBefore = m_selectedSlotId;
         pruneSelection();
@@ -1188,7 +1130,6 @@ void PageView::setDocument(const DocumentSnapshot &document)
     const Page *page = currentPage();
     const bool pageChanged = !page || page->id != previousPageId;
     if (pageIndexChanged || pageChanged) {
-        // The cached image belongs to the previous page even if the size matches.
         m_composed = QImage();
         m_composedPageMm = QSizeF();
         m_allSelected = false;
@@ -1202,9 +1143,6 @@ void PageView::setDocument(const DocumentSnapshot &document)
     if (page && page->frames.isEmpty() && page->texts.isEmpty())
         m_allSelected = false;
 
-    // A document replaced from outside (an undo, a project load, another edit)
-    // makes a pending wheel burst stale: committing it would re-apply a zoom the
-    // new document no longer has. Drop the burst instead of landing it.
     if (!m_zoomFrameId.isEmpty()) {
         m_zoomFrameId.clear();
         if (m_zoomTimer)
@@ -1221,7 +1159,7 @@ void PageView::contentChanged(bool supersede)
 {
     m_contentDirty = true;
     ++m_contentRevision;
-    m_composeFailed = false; // a real change earns one more attempt
+    m_composeFailed = false;
     m_blankRetries = 0;
     if (supersede && m_activeStop && m_composeInFlight)
         m_activeStop->request_stop();
@@ -1230,8 +1168,6 @@ void PageView::contentChanged(bool supersede)
 
 void PageView::setPageImages(const PageImages &images)
 {
-    // ImageStore hands out shared copies, so an unchanged set compares cheaply
-    // and must not throw the composed page away.
     if (images == m_images)
         return;
     m_images = images;
@@ -1265,8 +1201,6 @@ QSize PageView::targetRasterSize() const
     const double dpr = devicePixelRatioF();
     const QSize pixels(std::max(1, qRound(page.width() * dpr)),
                        std::max(1, qRound(page.height() * dpr)));
-    // A 300% viewport on a 200% display would be 23 MP; the cap keeps the
-    // retained raster bounded and lets the painter stretch it instead.
     return capRasterSize(pixels, kMaxRasterPixels);
 }
 
@@ -1275,10 +1209,6 @@ QSize PageView::gestureRasterSize() const
     const QSize target = targetRasterSize();
     if (target.isEmpty())
         return target;
-    // A drag composes the page at the fitted scale: the painter stretches it for
-    // the duration of the gesture and the release rebuilds at full scale. That
-    // is the documented "1x coarse raster", so it follows the display scale
-    // instead of hiding an extra cap.
     if (m_viewZoom <= 1.0)
         return target;
     const double factor = 1.0 / m_viewZoom;
@@ -1308,13 +1238,7 @@ bool PageView::interactionActive() const
     return isPanning() || dragActive() || interactionPulseActive();
 }
 
-bool PageView::buildAllowed() const
-{
-    // A held pan never builds while the button is down. A crop zoom is a
-    // gesture, so it builds at the fitted scale like a drag; an arrow-nudge
-    // burst only lets the frame outline move and composes once it ends.
-    return !isPanning() && !nudgePulseActive();
-}
+bool PageView::buildAllowed() const { return !isPanning() && !nudgePulseActive(); }
 
 bool PageView::rasterMatchesTarget() const
 {
@@ -1343,24 +1267,20 @@ void PageView::settleRaster()
     if (!isVisible() || m_document.pages.isEmpty() || pageMm().isEmpty())
         return;
     if (isPanning() || dragActive())
-        return; // the release settles: never compose under a held button
+        return;
     if (interactionPulseActive()) {
         scheduleSettle();
         return;
     }
     if (!m_composeWatcher || m_composeInFlight) {
-        scheduleSettle(); // try again once the running build has landed
+        scheduleSettle();
         return;
     }
     if (m_composeFailed)
-        return; // a failed build waits for a real change or an explicit retry
+        return;
     if (!m_contentDirty && rasterMatchesTarget())
         return;
 
-    // A zoom-out leaves a raster with more pixels than the view needs. The
-    // painter would scale it down anyway, so replace it with the scaled copy
-    // here: that releases the surplus (32 MiB at the cap) before the worker
-    // allocates the replacement, and the interim picture is unchanged.
     const QSize target = targetRasterSize();
     if (!m_composed.isNull() && !m_contentDirty && target.width() > 0 &&
         m_composed.width() > target.width() * 1.02) {
@@ -1377,8 +1297,6 @@ void PageView::startCompose() const
     const QSizeF page = pageMm();
     if (page.isEmpty() || m_document.pages.isEmpty())
         return;
-    // A drag and a crop zoom change the picture under the pointer: both compose
-    // the fitted page and let the release (or the burst end) sharpen it.
     const bool coarse = dragActive() || cropZoomPulseActive();
     const QSize pixels = coarse ? gestureRasterSize() : targetRasterSize();
     if (pixels.isEmpty())
@@ -1413,7 +1331,7 @@ PageView::ComposeResult PageView::composePage(const ComposeJob &job)
         return result;
     }
     if (job.forceFailure)
-        return result; // an empty raster, the way a failed allocation looks
+        return result;
 
     QImage linear(job.pixels, QImage::Format_RGBA64_Premultiplied);
     if (linear.isNull())
@@ -1445,25 +1363,18 @@ void PageView::handleComposeFinished()
         return;
     const ComposeResult result = m_composeWatcher->result();
     if (result.generation == 0 || result.generation == m_handledGeneration)
-        return; // the queued signal and a direct wait can both land here
+        return;
     const bool superseded = m_activeStop && m_activeStop->stop_requested();
     m_handledGeneration = result.generation;
     m_composeInFlight = false;
     m_activeStop.reset();
 
     if (result.cancelled || superseded) {
-        // A newer request can arrive after the worker finishes, before its result lands.
     } else if (result.pageMm != pageMm()) {
-        // The paper changed while the worker ran: those pixels belong to another
-        // page and must not be stretched over this one.
         m_contentDirty = true;
     } else if (result.image.isNull()) {
-        // Keep the current raster and the dirty flag. Retrying on every paint
-        // would spin on a permanent failure, so the guard waits for a change.
         m_composeFailed = true;
         if (m_composed.isNull() && m_blankRetries == 0) {
-            // Nothing to fall back on: a blank canvas gets exactly one retry,
-            // then the guard applies like anywhere else.
             ++m_blankRetries;
             m_composeFailed = false;
         }
@@ -1474,9 +1385,9 @@ void PageView::handleComposeFinished()
     if (m_composeFailed || !isVisible())
         return;
     if (m_contentDirty && buildAllowed())
-        startCompose(); // a newer document arrived while this one was building
+        startCompose();
     else if (!rasterMatchesTarget() && !interactionActive())
-        scheduleSettle(); // the settle that armed this build was consumed
+        scheduleSettle();
 }
 
 void PageView::installCompose(const ComposeResult &result)
@@ -1499,15 +1410,13 @@ void PageView::ensureComposed() const
         return;
     }
     if (!m_composed.isNull() && m_composedPageMm != page) {
-        // Another paper or orientation: the old raster has the wrong aspect and
-        // cannot stand in for the new page.
         m_composed = QImage();
         m_composedPageMm = QSizeF();
         m_contentDirty = true;
     }
     if (!m_contentDirty || m_composeFailed || !buildAllowed())
         return;
-    startCompose(); // no-op while a build is already in flight
+    startCompose();
 }
 
 bool PageView::compositionPending() const { return m_composeInFlight; }
@@ -1544,7 +1453,6 @@ void PageView::cancelInteraction(bool commitEdit)
             return;
         }
         if (commitEdit) {
-            // Losing the mouse-up is not an undo request: keep the edit.
             if (const Frame *frame = selectedFramePtr(); frame && onFrameCommitted) {
                 onFrameCommitted(*frame);
             }
@@ -1563,8 +1471,6 @@ void PageView::setViewZoom(double zoom)
     m_viewZoom = std::clamp(zoom, 0.25, 3.0);
     if (m_viewZoom <= 1.0)
         m_viewPan = QPointF();
-    // The raster is page-local: the new zoom only changes how it is drawn. The
-    // higher resolution arrives once the zooming stops.
     m_composeFailed = false;
     scheduleSettle();
     update();
@@ -1720,8 +1626,6 @@ PageView::SlotState PageView::slotStateFor(const Slot &slot) const
         return SlotState::Empty;
     if (m_images.frames.contains(frame->id) && !m_images.frames.value(frame->id).isNull())
         return SlotState::Filled;
-    // Not decoded yet is "loading", never "missing": a fresh drop goes through
-    // the asynchronous preview and must not flash "not found" on the way.
     if (m_unavailable.contains(frame->id) || frame->sourcePath.isEmpty())
         return SlotState::Missing;
     return SlotState::Loading;
@@ -1820,8 +1724,6 @@ QSizeF PageView::pageMm() const
 
 QImage PageView::composedImage() const
 {
-    // A test and utility accessor, never the paint path: it waits for the build
-    // that matches the current document so the caller can read pixels.
     for (int pass = 0; pass < 8; ++pass) {
         if (!m_composeWatcher)
             break;
@@ -1907,10 +1809,6 @@ int PageView::hitFrame(const QPointF &widgetPoint) const
         const Frame &frame = page.frames.at(i);
         if (!frameQuadWidget(frame).containsPoint(widgetPoint, Qt::OddEvenFill))
             continue;
-        // A slotted photograph is only visible inside its cell, so a click on
-        // the clipped-away part of a larger frame belongs to whatever is under
-        // it, not to a photograph the user cannot see. A dangling slot id is
-        // drawn as a free frame by the renderer, so it is hit as one too.
         if (!frame.slotId.isEmpty()) {
             const Slot *slot = SlotGeometry::slotById(page, frame.slotId);
             if (slot && !SlotGeometry::slotCellMm(page, *slot).contains(pagePoint))
@@ -1926,8 +1824,6 @@ int PageView::hitSlot(const QPointF &widgetPoint) const
     const Page *page = currentPage();
     if (!page || page->slotList.isEmpty())
         return -1;
-    // The model owns the hit rule (cell rectangle, later slots win); the view
-    // only converts the pointer to page millimetres.
     const Slot *slot = SlotGeometry::slotAt(*page, widgetToPage(widgetPoint));
     if (!slot)
         return -1;
@@ -1939,8 +1835,6 @@ int PageView::hitHandle(const QPointF &widgetPoint) const
     const Frame *frame = selectedFramePtr();
     if (!frame)
         return -1;
-    // A slotted frame keeps the original handles: the slot clips the photograph,
-    // it does not forbid resizing or turning it inside the cell.
     const QPolygonF quad = frameQuadWidget(*frame);
     for (int i = 0; i < 4; ++i) {
         if (QLineF(quad.at(i), widgetPoint).length() <= kHandleHalfPx + 4.0)
@@ -1959,15 +1853,13 @@ void PageView::beginDrag(DragKind kind, int handle, const QPointF &pagePoint, co
     m_drag.startPage = pagePoint;
     m_drag.startFrame = frame;
     m_drag.changed = false;
-    m_cropZoomPulse.invalidate(); // a drag supersedes a crop or nudge burst
+    m_cropZoomPulse.invalidate();
     m_nudgePulse.invalidate();
     const auto it = m_images.frames.constFind(frame.id);
     m_drag.pixels = it == m_images.frames.constEnd() ? QSize() : it->size();
     if (kind == DragKind::CropPan) {
         setCursor(Qt::ClosedHandCursor);
     } else if (m_cropMode && kind == DragKind::Resize) {
-        // Keep the resize cursor the user grabbed the corner with, instead of
-        // dropping to an arrow for the length of the drag.
         const QPolygonF quad = frameQuadWidget(frame);
         const QPointF centre = (quad.at(0) + quad.at(2)) / 2.0;
         const QPointF delta = quad.at(handle) - centre;
@@ -1990,8 +1882,6 @@ void PageView::updateLiveFrame(const Frame &frame, bool markDragChanged)
     if (markDragChanged)
         m_drag.changed = true;
     updateAccessibleDescription();
-    // A move inside a drag keeps the running build: the frame preview advances
-    // one composition behind the pointer instead of starving every build.
     contentChanged(false);
 }
 
@@ -2012,7 +1902,6 @@ void PageView::flushWheelZoom()
                          finalFrame.imageRotationDeg != startFrame.imageRotationDeg;
     if (changed && !frameId.isEmpty() && onFrameCommitted)
         onFrameCommitted(finalFrame);
-    // The burst is over: sharpen the raster it left behind.
     scheduleSettle();
 }
 
@@ -2079,8 +1968,6 @@ void PageView::updateAccessibleDescription()
 
 QColor PageView::handleOutlineColor() const
 {
-    // The page may now carry a background, so a light theme colour would
-    // vanish on a light one; the handles also get a light underlay.
     QColor colour = palette().color(QPalette::Text);
     if (colour.lightness() > 140)
         colour = QColor(0x2c, 0x2c, 0x30);
@@ -2092,16 +1979,12 @@ void PageView::updateDropCue()
     QString cue;
     const Page *page = currentPage();
     if (!m_dropSlotId.isEmpty() && page) {
-        // A filled cell is replaced, not filled: the cue says so before the
-        // button is released, so a photo never disappears without warning.
         if (SlotGeometry::frameInSlot(*page, m_dropSlotId))
             cue = QCoreApplication::translate("Printypo", "Replace");
     }
     if (cue == m_dropCue)
         return;
     m_dropCue = cue;
-    // The cue is what a screen reader hears while the drag hovers the cell; the
-    // base description returns as soon as the drag leaves.
     if (!cue.isEmpty())
         setAccessibleDescription(cue);
     else
@@ -2123,9 +2006,6 @@ Frame PageView::draggedFrame(const QPointF &pagePoint, bool fine) const
         break;
     case DragKind::Rotate: {
         if (m_cropMode) {
-            // The frame is the crop window, so the rotate handle turns the
-            // picture inside it, not the window on the page. The angle is the
-            // pointer's own turn around the frame centre.
             const QPointF centre(frame.cx, frame.cy);
             const QPointF start = m_drag.startPage - centre;
             const QPointF now = pagePoint - centre;
@@ -2169,8 +2049,6 @@ Frame PageView::draggedFrame(const QPointF &pagePoint, bool fine) const
     case DragKind::None:
         break;
     }
-    // A move, resize or turn can never take a slotted photograph out of its
-    // window: the frame is pulled back until a visible part stays inside.
     if (m_drag.kind != DragKind::CropPan && m_drag.kind != DragKind::None) {
         if (const Page *page = currentPage())
             frame = SlotGeometry::clampFrameToCell(*page, frame);
@@ -2237,7 +2115,6 @@ void PageView::paintRulers(QPainter &painter, const QRectF &page) const
 void PageView::paintEvent(QPaintEvent *event)
 {
     QPainter painter(this);
-    // WA_OpaquePaintEvent skips Qt's background fill.
     painter.fillRect(rect(), m_canvasColor);
     const QRectF page = pageRect();
     const QRect canvas = canvasRect();
@@ -2257,14 +2134,10 @@ void PageView::paintEvent(QPaintEvent *event)
     painter.fillRect(page.adjusted(2, 4, 2, 6), m_pageShadowColor);
     painter.fillRect(page, Qt::white);
 
-    // The composed raster is page-local, so drawing it is a pure transform of
-    // the view: a pan repaints one blit and never a recomposition. A build that
-    // is still running leaves the last raster for this page on screen.
     ensureComposed();
     if (!m_composed.isNull())
         painter.drawImage(page, m_composed);
 
-    // Preview the printed cut lines at one device pixel at every zoom.
     if (const Page *cutPage = currentPage(); cutPage && cutPage->cutGuides == CutGuides::Print) {
         QPen guidePen(QColor(0x7f, 0x7f, 0x7f), 1.0);
         guidePen.setCosmetic(true);
@@ -2287,9 +2160,6 @@ void PageView::paintEvent(QPaintEvent *event)
         painter.drawRect(printable);
     }
 
-    // A light line just outside the page keeps the sheet edge visible when the
-    // page and the canvas are both dark; on a light canvas it is invisible and
-    // the theme border does the work.
     painter.setPen(QPen(QColor(255, 255, 255, 120), 1));
     painter.setBrush(Qt::NoBrush);
     painter.drawRect(page.adjusted(-1, -1, 1, 1));
@@ -2302,8 +2172,6 @@ void PageView::paintEvent(QPaintEvent *event)
         painter.setFont(font);
         const QRectF hintArea = page.adjusted(page.width() * 0.12, page.height() * 0.42,
                                               -page.width() * 0.12, -page.height() * 0.42);
-        // The page is no longer always white, so the hint sits on a translucent
-        // plate: a fixed grey would disappear on a dark or busy background.
         const QRectF textRect =
             painter.boundingRect(hintArea, Qt::AlignCenter | Qt::TextWordWrap, m_emptyHint);
         painter.fillRect(textRect.adjusted(-8, -4, 8, 4), QColor(255, 255, 255, 210));
@@ -2311,8 +2179,6 @@ void PageView::paintEvent(QPaintEvent *event)
         painter.drawText(hintArea, Qt::AlignCenter | Qt::TextWordWrap, m_emptyHint);
     }
 
-    // Placeholders and the cell selection are editor furniture: they live here,
-    // never in paintPageContent, so no raster, PDF or printer can ever see them.
     if (const Page *current = currentPage()) {
         paintSlotOverlays(painter, *current);
     }
@@ -2356,17 +2222,10 @@ void PageView::paintEvent(QPaintEvent *event)
         return;
 
     const QPolygonF quad = frameQuadWidget(*frame);
-    // In crop mode the green crop line is the boundary. Drawing the blue
-    // selection line under it makes the two alternate along the same pixels, so
-    // the selection line is kept for the normal, non-crop selection only.
     if (!m_cropMode)
         drawPhotoOutline(quad);
 
     if (m_cropMode) {
-        // The crop overlay marks the visible window, not the frame: a slotted
-        // photograph is clipped to its cell, so the dim and the dashed outline
-        // follow the intersection of the frame and the cell. It is painted
-        // before the handles, so the corners stay crisp above the dim.
         QPainterPath visible;
         if (!frame->slotId.isEmpty()) {
             if (const Page *page = currentPage()) {
@@ -2396,15 +2255,8 @@ void PageView::paintEvent(QPaintEvent *event)
         painter.drawPath(visible);
     }
 
-    // The handles belong to the frame's own rectangle. A free frame is its own
-    // crop window, so it keeps them in crop mode. A slotted photo is cropped by
-    // its cell, so its frame keeps no resize or rotate handles there: the cell
-    // must stay put and pan plus wheel are the crop gestures.
     const bool frameHandles = !m_cropMode || frame->slotId.isEmpty();
     if (frameHandles) {
-        // The fill and the outline are theme-aware, and the outline is forced
-        // dark enough to stay visible on a light page; the light underlay keeps
-        // it visible on a dark one.
         const QColor handleFill = palette().color(QPalette::Base);
         const QColor handleOutline = handleOutlineColor();
         painter.setPen(QPen(handleOutline, 1.2));
@@ -2424,7 +2276,6 @@ void PageView::paintEvent(QPaintEvent *event)
     }
 
     if (m_cropMode) {
-        // Put the crop hint on a solid background so it stays readable over photos.
         const QString hint = cropHint();
         if (!hint.isEmpty()) {
             QFont font = painter.font();
@@ -2445,9 +2296,6 @@ void PageView::paintSlotOverlays(QPainter &painter, const Page &page) const
     if (page.slotList.isEmpty())
         return;
     const QColor accent = palette().color(QPalette::Highlight);
-    // The section outline is furniture, not selection: a muted grey that stays
-    // visible on the white page whether the cell is empty or filled. The accent
-    // is reserved for the selected cell.
     const QColor muted(0x8a, 0x8a, 0x92);
     const Slot *firstEmpty = SlotGeometry::firstEmptySlot(page);
     const QTransform transform = pageToWidget();
@@ -2460,9 +2308,6 @@ void PageView::paintSlotOverlays(QPainter &painter, const Page &page) const
         const SlotState state = slotStateFor(slot);
         const bool hovered = m_dropSlotId == slot.id;
         const bool selected = m_selectedSlotId == slot.id || m_selectedCellIds.contains(slot.id);
-        // In crop mode the cropped cell's boundary is the green crop line. Its
-        // own section ring would alternate with the dashes, blue/grey showing
-        // through the gaps, so the crop line is the only boundary there.
         const bool croppedCell = m_cropMode && selected;
         const QRectF ring = cell.adjusted(1.0, 1.0, -1.0, -1.0);
 
@@ -2489,9 +2334,6 @@ void PageView::paintSlotOverlays(QPainter &painter, const Page &page) const
             break;
         }
 
-        // The clip window is always visible, filled or not: without it a
-        // photograph that fills its cell would look like a free frame. The
-        // two-tone ring keeps it readable on a coloured page.
         if (!croppedCell) {
             QPen pen(muted, 1.0);
             if (state != SlotState::Filled)
@@ -2511,8 +2353,6 @@ void PageView::paintSlotOverlays(QPainter &painter, const Page &page) const
                     text, Qt::ElideRight, qRound(ring.width() - 10.0));
                 const QRectF textRect =
                     painter.boundingRect(ring.adjusted(4, 2, -4, -2), Qt::AlignCenter, elided);
-                // The cue sits on a plate for the same reason the empty-page
-                // hint does: a fixed grey disappears on a dark background.
                 painter.fillRect(textRect.adjusted(-4, -2, 4, 2), QColor(255, 255, 255, 210));
                 painter.setPen(state == SlotState::Missing ? border.darker(115) : border);
                 painter.drawText(ring.adjusted(4, 2, -4, -2), Qt::AlignCenter, elided);
@@ -2520,15 +2360,10 @@ void PageView::paintSlotOverlays(QPainter &painter, const Page &page) const
         }
 
         if (selected && !croppedCell) {
-            // A selected cell reads as one object even when the cell is filled:
-            // the photograph's outline and this ring are the same rectangle.
             drawTwoToneRing(painter, ring, QPen(accent, 2.0), 3.0);
         }
 
         if (hovered) {
-            // A filled cell is replaced, so its hover cue is not the accent drop
-            // target: a distinct colour and a `Csere` badge say what the release
-            // will do before the photo disappears.
             const bool occupied = SlotGeometry::frameInSlot(page, slot.id) != nullptr;
             const QColor cue = occupied ? QColor(0xc4, 0x55, 0x00) : accent;
             drawTwoToneRing(painter, cell.adjusted(1.5, 1.5, -1.5, -1.5), QPen(cue, 2.4), 4.0);
@@ -2558,8 +2393,6 @@ void PageView::paintSlotOverlays(QPainter &painter, const Page &page) const
 void PageView::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
-    // The page rect changed size: draw the raster we have, scaled, and rebuild
-    // it at the new scale once the resizing stops.
     m_composeFailed = false;
     positionBusyOverlay();
     scheduleSettle();
@@ -2569,7 +2402,6 @@ void PageView::resizeEvent(QResizeEvent *event)
 void PageView::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
-    // The view may have been resized or moved to another screen while hidden.
     scheduleSettle();
 }
 
@@ -2577,7 +2409,6 @@ void PageView::hideEvent(QHideEvent *event)
 {
     QWidget::hideEvent(event);
     setRulerPointer(std::nullopt);
-    // No mouse-up will arrive for a gesture that was running when we went away.
     flushWheelZoom();
     cancelInteraction(false);
 }
@@ -2585,8 +2416,6 @@ void PageView::hideEvent(QHideEvent *event)
 void PageView::focusOutEvent(QFocusEvent *event)
 {
     QWidget::focusOutEvent(event);
-    // A drag whose release went to another window must not keep moving frames.
-    // A wheel burst that lost focus still made its change: keep it, as one edit.
     flushWheelZoom();
     cancelInteraction(true);
 }
@@ -2595,7 +2424,6 @@ bool PageView::event(QEvent *event)
 {
     switch (event->type()) {
     case QEvent::ShortcutOverride:
-        // Otherwise Undo can skip the pending crop and undo the previous edit.
         if (static_cast<QKeyEvent *>(event)->matches(QKeySequence::Undo))
             flushWheelZoom();
         break;
@@ -2615,8 +2443,6 @@ bool PageView::event(QEvent *event)
     case QEvent::DevicePixelRatioChange:
 #endif
     case QEvent::ScreenChangeInternal:
-        // The raster is in the device pixels of the old screen: keep drawing it
-        // scaled and rebuild once the window has landed on its new screen.
         m_composeFailed = false;
         scheduleSettle();
         update();
@@ -2638,8 +2464,6 @@ void PageView::changeEvent(QEvent *event)
     case QEvent::ActivationChange:
     case QEvent::WindowDeactivate:
     case QEvent::ApplicationDeactivate:
-        // Alt-Tab in the middle of a drag: the mouse-up will never arrive, and
-        // no gesture can be running while the window is being activated.
         if (dragActive() || isPanning() || m_spaceHeld) {
             cancelInteraction(true);
             update();
@@ -2678,7 +2502,6 @@ void PageView::mousePressEvent(QMouseEvent *event)
         return;
     }
     setFocus(Qt::MouseFocusReason);
-    // Keep the crop and the next gesture separate in Undo.
     flushWheelZoom();
     if (event->modifiers().testFlag(Qt::ControlModifier)) {
         const QString slotId = slotAtWidget(event->position());
@@ -2693,10 +2516,6 @@ void PageView::mousePressEvent(QMouseEvent *event)
     if (m_cropMode) {
         const Frame *frame = selectedFramePtr();
         if (frame) {
-            // A free frame is its own crop window, so its corners resize and
-            // its rotate handle turns the picture inside it. A slotted photo is
-            // cropped by its cell: the frame must stay put, and pan plus wheel
-            // are the crop gestures, so no frame handle is accepted there.
             if (frame->slotId.isEmpty()) {
                 const int handle = hitHandle(event->position());
                 if (handle >= 0) {
@@ -2749,16 +2568,11 @@ void PageView::mousePressEvent(QMouseEvent *event)
         setSelectedSlot(frame.slotId);
         if (onSelectionChanged)
             onSelectionChanged(frame.id);
-        // A drag moves the photograph's frame. Inside a cell the picture may be
-        // smaller or larger than the window, and a drag moves the window with
-        // it; crop mode is what pans the image inside the frame.
         beginDrag(DragKind::Move, -1, pagePoint, frame);
         event->accept();
         return;
     }
 
-    // The whole cell is a hit, so clicking a photograph or an empty cell
-    // selects the cell rather than falling through to the paper.
     const int slotIndex = hitSlot(event->position());
     if (slotIndex >= 0 && page) {
         const Slot &slot = page->slotList.at(slotIndex);
@@ -2789,7 +2603,6 @@ void PageView::mouseMoveEvent(QMouseEvent *event)
     if (isPanning()) {
         m_viewPan += event->position() - m_panPosition;
         m_panPosition = event->position();
-        // Panning can reuse the rendered page.
         update();
         return;
     }
@@ -2804,9 +2617,6 @@ void PageView::mouseMoveEvent(QMouseEvent *event)
         }
         const Frame *frame = selectedFramePtr();
         if (frame && m_cropMode) {
-            // A corner is a resize handle only when the frame is the crop
-            // window. On a slotted photo the cell crops, so the frame keeps the
-            // pan hand everywhere.
             if (frame->slotId.isEmpty()) {
                 const int handle = hitHandle(event->position());
                 if (handle >= 0) {
@@ -2848,7 +2658,6 @@ void PageView::mouseReleaseEvent(QMouseEvent *event)
         if (event->button() == m_panButton) {
             m_panButton = Qt::NoButton;
             setCursor(spacePanReady() ? Qt::OpenHandCursor : Qt::ArrowCursor);
-            // Finish any preview render deferred during the pan.
             scheduleSettle();
         }
         event->accept();
@@ -2870,8 +2679,6 @@ void PageView::mouseReleaseEvent(QMouseEvent *event)
             onFrameCommitted(*frame);
         }
     }
-    // The gesture could only afford a coarse raster: schedule the full-scale
-    // rebuild instead of composing inside the event that ends the drag.
     scheduleSettle();
 }
 
@@ -2884,11 +2691,6 @@ void PageView::wheelEvent(QWheelEvent *event)
     }
     const double factor = wheelZoomFactor(event->angleDelta().y());
 
-    // Which photograph, if any, is under the wheel? Only crop mode acts on a
-    // frame; outside it the page zooms, even over a laid-out page. The frame is
-    // copied out of the document first: flushWheelZoom() commits synchronously
-    // and the window may publish a new document in response, so no pointer into
-    // m_document may outlive it.
     Frame target;
     bool hasTarget = false;
     if (m_cropMode) {
@@ -2900,9 +2702,6 @@ void PageView::wheelEvent(QWheelEvent *event)
     const QString targetId = hasTarget ? target.id : QString();
 
     if (m_cropMode && hasTarget) {
-        // Crop mode on a photograph: the wheel magnifies the image inside its
-        // frame, slotted or free. The burst now commits once instead of once
-        // per notch.
         const QSize pixels =
             m_images.frames.contains(targetId) ? m_images.frames.value(targetId).size() : QSize();
         const QPointF pagePoint = widgetToPage(position);
@@ -2924,8 +2723,6 @@ void PageView::wheelEvent(QWheelEvent *event)
         return;
     }
 
-    // Outside crop mode the wheel is the page view's own zoom, exactly as it
-    // was before slots existed. Ctrl is kept as an equivalent spelling.
     setViewZoom(m_viewZoom * factor);
     event->accept();
 }
@@ -2974,7 +2771,6 @@ void PageView::pasteSelection()
 void PageView::keyPressEvent(QKeyEvent *event)
 {
     const Qt::KeyboardModifiers modifiers = event->modifiers();
-    // Ctrl and Shift may still be held from the keyboard zoom shortcut.
     constexpr auto zoomShortcutModifiers = Qt::ControlModifier | Qt::ShiftModifier;
     if (event->key() == Qt::Key_Space && !(modifiers & ~zoomShortcutModifiers)) {
         m_spaceHeld = true;
@@ -3058,13 +2854,11 @@ void PageView::keyPressEvent(QKeyEvent *event)
         return;
     }
 
-    // The next mouse move would overwrite the nudge but leave its undo step.
     if (dragActive()) {
         event->accept();
         return;
     }
     if (m_spaceHeld) {
-        // Space + arrows is still a pan gesture after resetting zoom.
         if (spacePanReady()) {
             constexpr double keyboardPanStepPx = 32.0;
             m_viewPan += arrowDirection * keyboardPanStepPx;
@@ -3073,7 +2867,6 @@ void PageView::keyPressEvent(QKeyEvent *event)
         event->accept();
         return;
     }
-    // A delayed crop would overwrite the nudge.
     flushWheelZoom();
     const double stepMm = modifiers.testFlag(Qt::ShiftModifier) ? 0.1 : 1.0;
     const QPointF delta = arrowDirection * stepMm;
@@ -3104,7 +2897,6 @@ void PageView::keyPressEvent(QKeyEvent *event)
         return;
     }
     moved.autoPlaced = false;
-    // Rebuild the preview after the last nudge.
     m_nudgePulse.start();
     scheduleSettle();
     updateLiveFrame(moved);
@@ -3185,13 +2977,11 @@ void PageView::mouseDoubleClickEvent(QMouseEvent *event)
 
 void PageView::dragEnterEvent(QDragEnterEvent *event)
 {
-    // Commit any pending crop zoom before a drop changes the photo.
     flushWheelZoom();
     const bool frames = event->mimeData()->hasFormat(QString::fromLatin1(kFrameMimeType));
     const bool sources = event->mimeData()->hasFormat(QString::fromLatin1(kSourceMimeType));
     if (event->mimeData()->hasUrls() || frames || sources) {
         dragMoveEvent(event);
-        // Accept entry over a ruler so the drag can continue onto the paper.
         event->acceptProposedAction();
         return;
     }
@@ -3318,8 +3108,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     refreshPrinters();
     const int pendingPrints = JobJournal(jobConfig.journalPath).uncertainCount();
     if (pendingPrints < 0) {
-        // The journal exists but cannot be read: do not claim there is nothing
-        // to check, because a print may be waiting for an answer.
         statusBar()->showMessage(
             QCoreApplication::translate("Printypo", "The print log cannot be read.") +
                 QLatin1Char(' ') +
@@ -3361,16 +3149,11 @@ const PrinterCapabilities *MainWindow::printerByQueue(const QString &queue) cons
 
 MainWindow::~MainWindow()
 {
-    // Spin boxes and the canvas can commit edits when they lose focus. Hide
-    // the window while the controller and its signal receivers still exist.
     hide();
-    // A running CUPS call must not outlive the window that owns its watcher.
     if (m_printWatcher)
         m_printWatcher->waitForFinished();
     if (m_pdfWatcher)
         m_pdfWatcher->waitForFinished();
-    // The preview worker holds a copy of the document and a pointer to the
-    // image store. Stop it and wait so the store is still alive when it exits.
     if (m_previewStop)
         m_previewStop->request_stop();
     if (m_previewWatcher && m_previewWatcher->isRunning())
@@ -3547,7 +3330,6 @@ void MainWindow::buildUi()
     toolbar->addWidget(viewLabel);
     m_zoomCombo = new QComboBox(this);
     m_zoomCombo->setObjectName(QStringLiteral("zoomCombo"));
-    // Tab focuses the control. A click opens its menu and preserves the current editor.
     m_zoomCombo->setFocusPolicy(Qt::TabFocus);
     viewLabel->setBuddy(m_zoomCombo);
     m_zoomCombo->setAccessibleName(QCoreApplication::translate("Printypo", "View zoom"));
@@ -3636,8 +3418,6 @@ void MainWindow::buildUi()
             placeSources({source}, QString());
     });
 
-    // Each inspector tab scrolls independently. Fixed indices keep keyboard
-    // navigation stable, even when the selection disables a tab.
     m_inspectorTabs = new InspectorTabs(side);
     m_inspectorTabs->setObjectName(QStringLiteral("inspectorTabs"));
     m_inspectorTabs->setAccessibleName(QCoreApplication::translate("Printypo", "Settings"));
@@ -3646,16 +3426,12 @@ void MainWindow::buildUi()
     m_inspectorTabs->tabBar()->setDrawBase(false);
     m_inspectorTabs->tabBar()->setFocusPolicy(Qt::StrongFocus);
     connect(m_inspectorTabs, &QTabWidget::currentChanged, this, [this](int index) {
-        // A page opens at the top, whatever it was last left at, and a switch
-        // never inherits the previous page's scroll offset.
         if (index >= 0) {
             if (auto *scroll = qobject_cast<QScrollArea *>(m_inspectorTabs->widget(index)))
                 scroll->verticalScrollBar()->setValue(0);
         }
         if (m_settingInspectorTab || index < 0)
             return;
-        // A click, Ctrl+Tab or an arrow key: the user's choice holds until the
-        // selection context changes, so a slider never flips the panel away.
         m_inspectorTabChosen = true;
     });
 
@@ -3691,19 +3467,12 @@ void MainWindow::buildUi()
     m_inspectorTabs->addTab(photoScroll, QCoreApplication::translate("Printypo", "Photo"));
     m_inspectorTabs->addTab(slotScroll, QCoreApplication::translate("Printypo", "Placement"));
     m_inspectorTabs->addTab(pageScroll, QCoreApplication::translate("Printypo", "Page"));
-    // --- Page: the page's own layout -----------------------------------------
-    // A laid-out page is dressed as a whole, so these controls belong to the
-    // page and not to one photograph. They live in the Page tab, never next to
-    // the photo controls: the layout is invisible while a photo is being edited.
     auto *layoutPanel = new QWidget(pageTab);
     layoutPanel->setObjectName(QStringLiteral("layoutPanel"));
     auto *layoutLayout = new QVBoxLayout(layoutPanel);
     layoutLayout->setContentsMargins(0, 0, 0, 0);
     m_layoutPanel = layoutPanel;
 
-    // The layout's name and how many cells it has. The name is the catalogue's
-    // English suggestion, so it reads the same in every language, exactly as the
-    // picker names its tiles.
     m_layoutNameLabel = new QLabel(layoutPanel);
     m_layoutNameLabel->setObjectName(QStringLiteral("layoutNameLabel"));
     m_layoutNameLabel->setWordWrap(true);
@@ -3716,11 +3485,6 @@ void MainWindow::buildUi()
     markSecondaryText(m_layoutCountLabel);
     layoutLayout->addWidget(m_layoutCountLabel);
 
-    // A length in millimetres. The spin gets the full width of the column, which
-    // is what a "10.0 mm" value needs next to its own arrows. The two automatic
-    // fields share the same shape: a named group title, an "Automatikus" switch
-    // and the value below it. The title names the field, so the switch never has
-    // to repeat it.
     const auto addTitle = [layoutPanel, layoutLayout](const QString &text, QLatin1String name) {
         auto *title = new QLabel(text, layoutPanel);
         title->setObjectName(name);
@@ -3756,8 +3520,6 @@ void MainWindow::buildUi()
                              QCoreApplication::translate("Printypo", "Outer margin"),
                              SlotGeometry::kMaxMarginMm);
 
-    // The gap is the border: the white paper between two photographs. It has
-    // no width and no colour of its own, only the distance.
     addTitle(QCoreApplication::translate("Printypo", "Gap between photos"),
              QLatin1String("gutterTitle"));
     m_gutterAutoCheck = addAutomatic(QCoreApplication::translate("Printypo", "Automatic"),
@@ -3776,9 +3538,6 @@ void MainWindow::buildUi()
     markSecondaryText(m_gutterHint);
     layoutLayout->addWidget(m_gutterHint);
 
-    // Adding a section is a layout action and belongs here. Removing one needs a
-    // selected section, so that action lives in Cell instead of sitting greyed
-    // out in this panel.
     m_addSlotButton =
         new QPushButton(QCoreApplication::translate("Printypo", "Add cell"), layoutPanel);
     m_addSlotButton->setObjectName(QStringLiteral("addSlotButton"));
@@ -3793,12 +3552,6 @@ void MainWindow::buildUi()
     layoutLayout->addWidget(m_dissolveLayoutButton);
     connect(m_dissolveLayoutButton, &QPushButton::clicked, this, &MainWindow::dissolvePageLayout);
 
-    // The template picker is already in the library column, always visible, and
-    // it always acts on the current page. A second entry here would be the same
-    // action twice.
-
-    // One burst timer for the four spins: a value change restarts it, so the
-    // page follows live and the whole burst lands as one undo step.
     if (!m_styleTimer) {
         m_styleTimer = new QTimer(this);
         m_styleTimer->setSingleShot(true);
@@ -3822,8 +3575,6 @@ void MainWindow::buildUi()
         });
     }
     connect(m_marginAutoCheck, &QCheckBox::toggled, this, [this](bool automatic) {
-        // A switch is one action, not a burst: it lands at once, and its spin
-        // follows it.
         m_marginSpin->setEnabled(!automatic);
         cancelPendingStyle();
         applySlotStyleField(SlotStyleField::Margin);
@@ -3836,7 +3587,6 @@ void MainWindow::buildUi()
     layoutPanel->setVisible(false);
     pageTabLayout->addWidget(layoutPanel);
 
-    // The page summary takes the place of layout controls on a free page.
     m_pageSummaryPanel = new QWidget(pageTab);
     m_pageSummaryPanel->setObjectName(QStringLiteral("pageSummaryPanel"));
     auto *summaryLayout = new QVBoxLayout(m_pageSummaryPanel);
@@ -3850,7 +3600,6 @@ void MainWindow::buildUi()
     summaryLayout->addWidget(pageLayoutHint);
     pageTabLayout->addWidget(m_pageSummaryPanel);
 
-    // The Page tab keeps sheet tools available without selecting a photo.
     auto *pageTools = new QWidget(pageTab);
     pageTools->setObjectName(QStringLiteral("pageToolsPanel"));
     auto *pageToolsLayout = new QVBoxLayout(pageTools);
@@ -3883,19 +3632,11 @@ void MainWindow::buildUi()
     pageToolsLayout->addStretch(1);
     pageTabLayout->addWidget(pageTools);
 
-    // The page's own summary line: paper and size. It heads the Page tab, so the
-    // page is identified before either the layout or the no-layout state talks
-    // about it.
     m_pageInfo = new QLabel(pageTab);
     m_pageInfo->setWordWrap(true);
     m_pageInfo->setObjectName(QStringLiteral("pageInfoLabel"));
     pageTabLayout->insertWidget(0, m_pageInfo);
 
-    // --- Cell: the selected empty section ------------------------------------
-    // An empty section is a selection of its own, so this tab earns its open:
-    // the section's facts, the action that fills this exact cell, and the action
-    // that removes it. No layout numbers, no photo controls, no page tools and no
-    // drop hint, because a panel is not a drop target.
     m_slotDetails = new QWidget(slotTab);
     auto *detailsLayout = new QVBoxLayout(m_slotDetails);
     detailsLayout->setContentsMargins(0, 0, 0, 0);
@@ -3934,8 +3675,6 @@ void MainWindow::buildUi()
                               QStringLiteral("slotClipValue"));
     detailsLayout->addLayout(facts);
 
-    // "Add photo" fills this cell, not the first empty one: the panel is
-    // talking about this section, so the file must land here.
     m_slotFillButton =
         new QPushButton(QCoreApplication::translate("Printypo", "Insert photo"), m_slotDetails);
     m_slotFillButton->setObjectName(QStringLiteral("slotAddPhotosButton"));
@@ -3956,7 +3695,6 @@ void MainWindow::buildUi()
     connect(m_slotRemoveButton, &QPushButton::clicked, this, &MainWindow::removeSlotFromPage);
     slotLayout->addStretch(1);
 
-    // Selected photo controls.
     auto *fitRow = new QHBoxLayout;
     m_fitButton = new QPushButton(photoTab);
     m_fitButton->setObjectName(QStringLiteral("fitButton"));
@@ -4067,7 +3805,6 @@ void MainWindow::buildUi()
     connect(m_brightnessSlider, &QSlider::valueChanged, brightnessValue, showBrightness);
     connect(m_brightnessSlider, &QSlider::valueChanged, this, &MainWindow::brightnessChanged);
 
-    // This turns the photo inside its frame. Angle below turns the frame itself.
     m_imageRotationSlider = new QSlider(Qt::Horizontal, photoTab);
     m_imageRotationSlider->setObjectName(QStringLiteral("imageRotationSlider"));
     m_imageRotationSlider->setAccessibleName(
@@ -4075,7 +3812,6 @@ void MainWindow::buildUi()
     m_imageRotationSlider->setRange(int(kMinImageRotationDeg), int(kMaxImageRotationDeg));
     m_imageRotationSlider->setSingleStep(1);
     m_imageRotationSlider->setPageStep(15);
-    // Tracking off: the release is the action, so one drag is one undo step.
     m_imageRotationSlider->setTracking(false);
     m_imageRotationValue = new QLabel(QStringLiteral("0°"), photoTab);
     m_imageRotationValue->setObjectName(QStringLiteral("imageRotationValue"));
@@ -4135,9 +3871,6 @@ void MainWindow::buildUi()
     for (QDoubleSpinBox *spin : {m_widthSpin, m_heightSpin, m_angleSpin})
         connect(spin, &QDoubleSpinBox::editingFinished, this, &MainWindow::applySizeFromControls);
 
-    // A slotted frame can be moved, resized or turned out of its window. The
-    // reset puts it back on the cell; the hint says when part of the picture is
-    // clipped away.
     m_replaceInSlotButton =
         new QPushButton(QCoreApplication::translate("Printypo", "Put the photo back"), photoTab);
     m_replaceInSlotButton->setObjectName(QStringLiteral("replaceInSlotButton"));
@@ -4240,9 +3973,6 @@ void MainWindow::buildUi()
         m_zoomCombo->blockSignals(false);
     };
 
-    // The tab bar is the top of this column and never scrolls away. Each tab page
-    // owns its scroll area instead, so one page's offset can never be another
-    // page's starting position.
     side->setMinimumHeight(0);
     m_inspectorPanel = side;
     layout->addWidget(library);
@@ -4336,20 +4066,16 @@ void MainWindow::buildUi()
 
     applyTheme();
 
-    // Reserve room for the warning icon, Fit to page, and a status ellipsis
-    // so showing a notice doesn't resize the canvas.
     statusMessage->setMinimumWidth(
         statusMessage->fontMetrics().horizontalAdvance(QStringLiteral("…")));
     notices->setMinimumSize(noticeLayout->minimumSize());
     showStatusMessage(statusBar()->currentMessage());
     updateCutOffWarning();
 
-    // Reserve room for both print labels so the page strip stays in place.
     const int twoPagePrintWidth = m_printButton->sizeHint().width();
     m_printButton->setText(printLabel);
     m_printButton->setMinimumWidth(std::max(twoPagePrintWidth, m_printButton->sizeHint().width()));
 
-    // Measure the translated sidebar controls after the stylesheet has set their padding.
     library->ensurePolished();
     const int libraryWidth = std::max(210, libraryLayout->minimumSize().width());
     library->setMinimumWidth(libraryWidth);
@@ -4364,8 +4090,6 @@ void MainWindow::buildUi()
                                   contentWidth + scrollbarWidth + insets.left() + insets.right());
     }
     inspectorWidth += 24;
-    // Give translated controls room when it is available. The tab can scroll
-    // horizontally when the window is too narrow for its contents.
     sideLayout->addSpacerItem(
         new QSpacerItem(inspectorWidth, 0, QSizePolicy::Preferred, QSizePolicy::Fixed));
     side->setMaximumWidth(std::max(330, inspectorWidth));
@@ -4493,7 +4217,6 @@ void MainWindow::buildLanguageMenu(QMenu *parent)
     QMenu *languageMenu = parent->addMenu(QCoreApplication::translate("Printypo", "Language"));
     languageMenu->setObjectName(QStringLiteral("languageMenu"));
 
-    // The language names stay in their own script; the current one is checked.
     const QString selected = pp::i18n::selectedLanguage();
     auto *group = new QActionGroup(languageMenu);
     group->setExclusive(true);
@@ -4520,21 +4243,15 @@ void MainWindow::setLanguage(const QString &code)
         return;
     pp::i18n::saveLanguage(code);
     pp::i18n::installLanguage(pp::i18n::selectedLanguage());
-    // The menu is still running its own event loop while the action fires, so
-    // the rebuild waits until the click is fully delivered.
     QTimer::singleShot(0, this, &MainWindow::rebuildUi);
 }
 
 void MainWindow::rebuildUi()
 {
-    // The browser labels are translated as well; close it rather than leaving
-    // a dialog in the previous language.
     if (m_templateDialog) {
         m_templateDialog->close();
         m_templateDialog = nullptr;
     }
-    // Everything the user was looking at survives the language change, including
-    // which inspector tab was open and whether it was a manual choice.
     const QString selected = m_selectedId;
     const bool dirty = m_dirty;
     const int copies = m_copiesSpin ? m_copiesSpin->value() : 1;
@@ -4605,9 +4322,6 @@ void MainWindow::rebuildUi()
     refreshPrinters();
 
     onDocumentChanged();
-    // The rebuilt tabs start on the auto-selected page. Put the one the user was
-    // reading back, when it still has content; a manual choice survives the
-    // language change just like it survives a slider drag.
     if (m_inspectorTabs && inspectorTab >= 0 && m_inspectorTabs->isTabEnabled(inspectorTab)) {
         setInspectorTab(inspectorTab);
         m_inspectorTabChosen = inspectorTabChosen;
@@ -4818,7 +4532,6 @@ void MainWindow::ensurePaperInCombo(const PaperSpec &paper)
         return;
     const QSignalBlocker blocker(m_paperCombo);
     int index = int(m_papers.indexOf(paper));
-    // The extra entry belongs only to the current project page.
     if (m_projectPaperAppended && index != m_papers.size() - 1) {
         m_paperCombo->removeItem(m_paperCombo->count() - 1);
         m_papers.removeLast();
@@ -5042,7 +4755,6 @@ bool MainWindow::placeSources(const QList<PhotoSource> &sources, const QString &
         }
         page = std::move(placed.value());
 
-        // Remove placed photos from the library first so their entries free room.
         for (const Frame &photo : std::as_const(slotPhotos)) {
             if (!report.leftFreeIds.contains(photo.id))
                 removeFromLibrary(requestedSources.value(photo.id), photo);
@@ -5094,8 +4806,6 @@ void MainWindow::dropFrameAt(const QString &frameId, const QString &slotId,
         return;
 
     if (!page.hasLayout()) {
-        // A free canvas has no cells to drop into: the drag moves the photo to
-        // the drop point, as one edit, instead of being silently ignored.
         const QSizeF sheet = sheetSizeMm(page);
         if (sheet.width() <= 0.0 || sheet.height() <= 0.0)
             return;
@@ -5118,8 +4828,6 @@ void MainWindow::dropFrameAt(const QString &frameId, const QString &slotId,
     }
 
     if (slotId.isEmpty()) {
-        // Dropped outside every cell: the photograph leaves the layout and
-        // becomes a free frame where it stands. One undo puts it back.
         if (source->slotId.isEmpty())
             return;
         Page detached = page;
@@ -5138,7 +4846,7 @@ void MainWindow::dropFrameAt(const QString &frameId, const QString &slotId,
 
     const Frame *occupant = SlotGeometry::frameInSlot(page, slotId);
     if (occupant && occupant->id == frameId) {
-        selectFrame(frameId, false); // dropped on its own cell: a selection
+        selectFrame(frameId, false);
         return;
     }
 
@@ -5164,8 +4872,6 @@ void MainWindow::dropSourceAt(const PhotoSource &source, const QString &slotId,
         return;
     Page page = document.pages.at(document.currentPage);
 
-    // The drag carries the identity, so a stale drag (the entry was removed in
-    // the meantime) changes nothing.
     int unusedIndex = -1;
     for (int i = 0; i < page.unusedPhotos.size(); ++i) {
         const PhotoSource &entry = page.unusedPhotos.at(i);
@@ -5197,15 +4903,9 @@ void MainWindow::dropSourceAt(const PhotoSource &source, const QString &slotId,
             return;
         }
         result = placed.value();
-        // The photograph that was in the cell is not lost either: it moves to
-        // the library unless another frame still shows it.
         if (replaced)
             appendUnusedSource(result, previous);
     } else {
-        // A free page, or a drop outside every cell: the photograph lands where
-        // it was dropped, at the default size and its own aspect, but always
-        // wholly on the paper. A drop on the grey canvas lands at the nearest
-        // edge instead of half off the sheet.
         const QSizeF sheet = sheetSizeMm(result);
         const double halfWidth = std::min(frame.width, sheet.width()) / 2.0;
         const double halfHeight = std::min(frame.height, sheet.height()) / 2.0;
@@ -5228,9 +4928,8 @@ void MainWindow::dropSourceAt(const PhotoSource &source, const QString &slotId,
 bool MainWindow::appendUnusedSource(Page &page, const Frame &frame) const
 {
     if (frame.sourcePath.isEmpty())
-        return true; // no source to keep, so the removal is always safe
+        return true;
     const PhotoSource source{frame.sourcePath, frame.sourceSha256};
-    // Another frame may still show the same photograph; it is not unused then.
     if (pageUsesSource(page, source))
         return true;
     for (const PhotoSource &entry : page.unusedPhotos) {
@@ -5245,14 +4944,11 @@ bool MainWindow::appendUnusedSource(Page &page, const Frame &frame) const
 
 void MainWindow::onDocumentChanged()
 {
-    // A pending style change belongs to the previous document state.
     cancelPendingStyle();
     rebuildPreviewImages();
     const DocumentSnapshot document = m_controller.document();
     const Page *page =
         document.pages.isEmpty() ? nullptr : &document.pages.at(document.currentPage);
-    // Undo can switch pages. Copied pages reuse cell IDs, so checking
-    // the cell ID alone could select a different photo.
     if (!page || page->id != m_currentPageId) {
         m_currentPageId = page ? page->id : QString();
         m_selectedId.clear();
@@ -5270,8 +4966,6 @@ void MainWindow::onDocumentChanged()
     m_pageView->setDocument(document);
     m_pageView->setPageImages(displayedPageImages());
 
-    // Selection survives a document change while its frame or cell still
-    // exists. A selected photograph also selects the cell that owns it.
     if (!m_selectedId.isEmpty() && !findFrame(document, m_selectedId))
         m_selectedId.clear();
     if (!m_selectedSlotId.isEmpty() && (!page || !SlotGeometry::slotById(*page, m_selectedSlotId)))
@@ -5280,12 +4974,9 @@ void MainWindow::onDocumentChanged()
             m_selectedId.isEmpty() ? nullptr : findFrame(document, m_selectedId)) {
         m_selectedSlotId = selected->slotId;
     } else if (!m_selectedSlotId.isEmpty() && page) {
-        // The selected empty cell gained a photograph (an undo, a drop, a
-        // top-up): the photo becomes the selection so the next action acts on it.
         if (const Frame *occupant = SlotGeometry::frameInSlot(*page, m_selectedSlotId))
             m_selectedId = occupant->id;
     }
-    // A frame that left the document cannot be "not found" any more.
     for (auto it = m_unavailableFrames.begin(); it != m_unavailableFrames.end();) {
         if (!findFrame(document, *it))
             it = m_unavailableFrames.erase(it);
@@ -5297,8 +4988,6 @@ void MainWindow::onDocumentChanged()
     m_pageView->setUnavailableFrames(m_unavailableFrames);
     refreshPhotoList();
 
-    // A laid-out page carries its own drop hints on the cells; the page-wide
-    // line would draw a second instruction over them.
     QString emptyHint;
     if (page && !hasLayout && page->frames.isEmpty() && page->texts.isEmpty())
         emptyHint =
@@ -5317,9 +5006,6 @@ void MainWindow::onDocumentChanged()
 
 void MainWindow::rebuildPreviewImages()
 {
-    // Every document change bumps the generation. The GUI thread never renders
-    // a page preview; the previous image stays on screen until the matching
-    // generation arrives and stale results are discarded.
     ++m_previewGeneration;
     m_previewDirty = true;
     const DocumentSnapshot document = m_controller.document();
@@ -5336,7 +5022,7 @@ void MainWindow::rebuildPreviewImages()
         if (m_previewStop)
             m_previewStop->request_stop();
         updateBusyOverlay();
-        return; // handlePreviewFinished starts the newest generation
+        return;
     }
     startPreviewJob();
 }
@@ -5360,9 +5046,6 @@ void MainWindow::startPreviewJob()
     m_previewJobActive = true;
     updateBusyOverlay();
 
-    // The job owns a copy of the document. The store is a member of the
-    // window, and ~MainWindow waits for this future, so the pointer cannot
-    // outlive the store.
     ImageStore *store = &m_store;
     m_previewWatcher->setFuture(QtConcurrent::run(previewThreadPool(), [job, store] {
         PreviewResult result;
@@ -5378,7 +5061,6 @@ void MainWindow::startPreviewJob()
             Result<SourceImage> source = store->load(frame.sourcePath, ImportPolicy{}, token);
             if (!source)
                 continue;
-            // The cache may drop this original before the page preview finishes.
             const auto thumb =
                 store->srgb(source.value(), job->document.recipe, libraryThumbnailSize, token);
             if (thumb)
@@ -5410,8 +5092,6 @@ void MainWindow::handlePreviewFinished()
         return;
     m_previewImages = result.images;
     m_photoThumbnails = result.thumbnails;
-    // What the pass could not decode is exactly the set that may say "not
-    // found". Everything else that is merely absent is still loading.
     const Page &page = document.pages.at(document.currentPage);
     QSet<QString> unavailable;
     for (const Frame &frame : page.frames) {
@@ -5433,8 +5113,6 @@ void MainWindow::handlePreviewFinished()
 
 QString MainWindow::sourceKeyFor(const Frame &frame) const
 {
-    // A frame's untouched layer depends on the file content and the document
-    // recipe (grayscale, paper). Two frames of the same photo share one entry.
     const QString identity = frame.sourceSha256.isEmpty()
                                  ? QStringLiteral("path:") + frame.sourcePath
                                  : QString::fromLatin1(frame.sourceSha256.toHex());
@@ -5444,9 +5122,6 @@ QString MainWindow::sourceKeyFor(const Frame &frame) const
 
 void MainWindow::startOriginalPreview(const Frame &frame)
 {
-    // The untouched layer is lazy: it is rendered the first time Eredeti is
-    // pressed and then cached by source identity. Preparing it for every frame
-    // of every preview batch doubled the work on a page with several photos.
     const QString sourceKey = sourceKeyFor(frame);
     if (m_originalPreviews.contains(sourceKey))
         return;
@@ -5525,8 +5200,6 @@ PageImages MainWindow::displayedPageImages() const
 
 void MainWindow::cancelPreviewWork()
 {
-    // The user asked to stop waiting. Bump both generations, so whatever the
-    // workers still finish is dropped instead of replacing the visible page.
     ++m_previewGeneration;
     if (m_previewStop)
         m_previewStop->request_stop();
@@ -5627,17 +5300,10 @@ bool MainWindow::applyTemplate(const QString &templateId)
         return false;
     const Page &page = document.pages.at(document.currentPage);
 
-    // One engine for every page. The page's own layout is topped up: its cells
-    // and assignments stay, and its empty cells take the free photographs. Any
-    // other page is laid out from scratch, assigning the photographs in display
-    // order. Fewer photographs than cells is legal, and more than cells stay
-    // free; the picker names both before Apply, from the same engine report.
     auto applied = page.layoutId == chosen->id
                        ? SlotLayoutEngine::applyTemplateKeeping(page, *chosen)
                        : SlotLayoutEngine::applyTemplate(page, *chosen);
     if (!applied) {
-        // A refusal belongs where the choice was made. The picker stays open so
-        // the person can see which layout was refused and why.
         if (m_templateDialog)
             m_templateDialog->reportApplyFailure(applied.error().message);
         else
@@ -5645,17 +5311,12 @@ bool MainWindow::applyTemplate(const QString &templateId)
         return false;
     }
 
-    // The same layout on the same page changes nothing: no second undo entry,
-    // and a saved project is not marked dirty by a click that applies nothing.
     if (applied.value() == page) {
         if (m_templateDialog)
             m_templateDialog->accept();
         return true;
     }
 
-    // The slots, the assignments and the derived geometry land as one page
-    // edit, so one undo restores the previous arrangement. Frame ids survive,
-    // so the selection and the cached previews stay valid.
     const auto published = m_controller.publishPage(
         applied.value(), QCoreApplication::translate("Printypo", "Apply template"));
     if (!published) {
@@ -5669,7 +5330,6 @@ bool MainWindow::applyTemplate(const QString &templateId)
 
 QImage MainWindow::photoThumbnail(const Frame &frame, const ColorRecipe &recipe)
 {
-    // A newly imported photo can appear before the first preview finishes.
     if (const auto source = m_store.cached(frame.sourcePath)) {
         if (const auto thumb = m_store.srgb(*source, recipe, libraryThumbnailSize))
             return thumb.value();
@@ -5694,30 +5354,20 @@ void MainWindow::refreshPhotoList()
     const DocumentSnapshot document = m_controller.document();
     if (!document.pages.isEmpty()) {
         const Page &page = document.pages.at(document.currentPage);
-        // Display order: slotted photographs by cell, then free photographs in
-        // z-order. "Photo 1" therefore means the first cell, the same order the
-        // drop handler fills.
         const QList<int> order = SlotLayoutEngine::frameIndicesInDisplayOrder(page);
         for (int position = 0; position < order.size(); ++position) {
             const Frame &frame = page.frames.at(order.at(position));
             auto *item = new QListWidgetItem;
             item->setToolTip(QFileInfo(frame.sourcePath).fileName());
-            // The position of the frame is an index, not a quantity: it has no
-            // plural forms, so it stays a plain %1 placeholder.
             item->setData(Qt::AccessibleTextRole,
                           QCoreApplication::translate("Printypo", "Photo %1").arg(position + 1));
             item->setData(FrameIdRole, frame.id);
             m_photoList->addItem(item);
         }
-        // The photographs the page no longer shows stay in the library, after
-        // the ones on the page. They are visibly marked and can be dragged back
-        // or removed from the library explicitly.
         for (int index = 0; index < page.unusedPhotos.size(); ++index) {
             const PhotoSource &source = page.unusedPhotos.at(index);
             const QString fileName = QFileInfo(source.path).fileName();
             auto *item = new QListWidgetItem;
-            // Every row needs its own name: a screen reader that hears the same
-            // string N times cannot choose one.
             QString accessible = QCoreApplication::translate("Printypo", "Unused photo %1: %2")
                                      .arg(index + 1)
                                      .arg(fileName);
@@ -5739,8 +5389,6 @@ void MainWindow::refreshPhotoList()
             m_photoList->addItem(item);
         }
         refreshPhotoThumbnails(page, order, document.recipe);
-        // The cache is bounded by the page that is on screen, not by the whole
-        // session: a tile for an entry that left the library is dropped here.
         QSet<QString> liveKeys;
         for (const PhotoSource &source : page.unusedPhotos)
             liveKeys.insert(unusedThumbnailKey(source));
@@ -5759,7 +5407,6 @@ void MainWindow::refreshPhotoList()
 void MainWindow::refreshPhotoThumbnails(const Page &page, const QList<int> &frameOrder,
                                         const ColorRecipe &recipe)
 {
-    // Keep the sidebar selection when the preview finishes.
     const ColorRecipe previewRecipe = sanitiseRecipe(recipe);
     for (int row = 0; row < frameOrder.size(); ++row) {
         const Frame &frame = page.frames.at(frameOrder.at(row));
@@ -5805,9 +5452,6 @@ void MainWindow::syncListSelection()
 
 QString MainWindow::unusedThumbnailKey(const PhotoSource &source) const
 {
-    // The colour recipe is part of the identity, exactly as it is for a used
-    // thumbnail: a grayscale or tone change must not leave an old-coloured tile
-    // in the library.
     const ColorRecipe recipe = sanitiseRecipe(m_controller.document().recipe);
     return QString::fromLatin1(recipe.digest().toHex()) + QLatin1Char('\n') + source.path +
            QLatin1Char('\n') + QString::fromLatin1(source.sha256.toHex());
@@ -5844,9 +5488,6 @@ QPixmap MainWindow::unusedThumbnail(const PhotoSource &source)
             image = thumb.value();
     }
     if (image.isNull()) {
-        // A project opened with library entries has not decoded them yet. A
-        // scaled read is cheap, but a full library would still stall the window,
-        // so one refresh decodes only a few and the next refresh fills the rest.
         if (m_unusedDecodeBudget <= 0)
             return {};
         --m_unusedDecodeBudget;
@@ -5962,8 +5603,6 @@ void MainWindow::selectFrame(const QString &frameId, bool fromList)
 
 void MainWindow::selectSlot(const QString &slotId)
 {
-    // A cell and an overlay are exclusive selections: the cell panel only talks
-    // about a section that is really the current one.
     if (slotId.isEmpty()) {
         if (m_selectedSlotId.isEmpty())
             return;
@@ -5980,7 +5619,6 @@ void MainWindow::selectSlot(const QString &slotId)
     const Page &page = document.pages.at(document.currentPage);
     if (!SlotGeometry::slotById(page, slotId))
         return;
-    // A filled cell is a photograph: selecting the cell selects the photo in it.
     if (const Frame *occupant = SlotGeometry::frameInSlot(page, slotId)) {
         selectFrame(occupant->id, false);
         return;
@@ -6008,8 +5646,6 @@ std::optional<Frame> MainWindow::selectedFrame() const
 {
     if (m_selectedId.isEmpty())
         return std::nullopt;
-    // The snapshot is returned by value, so copy the frame out of it here
-    // instead of handing back a pointer into storage that is about to die.
     const DocumentSnapshot document = m_controller.document();
     const Frame *frame = findFrame(document, m_selectedId);
     if (!frame)
@@ -6019,14 +5655,11 @@ std::optional<Frame> MainWindow::selectedFrame() const
 
 void MainWindow::syncFrameControls()
 {
-    // One snapshot for the whole sync: document() returns by value, so each
-    // extra selectedFrame() call copies every page and frame again.
     const DocumentSnapshot document = m_controller.document();
     const Frame *frame = m_selectedId.isEmpty() ? nullptr : findFrame(document, m_selectedId);
     const bool hasSelection = frame != nullptr;
     const Page *currentPage =
         document.pages.isEmpty() ? nullptr : &document.pages.at(document.currentPage);
-    // A selected photo opens the Photo tab. Its cell details are available in Placement.
     const QString selectedSlotId = (currentPage && !m_selectedSlotId.isEmpty() &&
                                     SlotGeometry::slotById(*currentPage, m_selectedSlotId))
                                        ? m_selectedSlotId
@@ -6145,9 +5778,6 @@ void MainWindow::syncSlotFacts(const Page &page, const QString &slotId)
         return;
     }
     const QRectF cell = SlotGeometry::slotCellMm(page, *slot);
-    // A millimetre pair is digits and a unit: the same technical shape in every
-    // language, which is why it is not a catalogue entry. The comma matches the
-    // paper sizes the rest of the interface prints.
     const auto millimetres = [](double value) {
         QString text = QString::number(value, 'f', 1);
         text.replace(QLatin1Char('.'), QLatin1Char(','));
@@ -6177,8 +5807,6 @@ void MainWindow::syncSlotFacts(const Page &page, const QString &slotId)
                     : QCoreApplication::translate("Printypo",
                                                   "The whole photo is inside the section."));
     }
-    // Replacing a filled cell's picture is the canvas drop or the Photo tab, not a
-    // picker here. Hiding the button keeps the tab honest for a full cell.
     if (m_slotFillButton)
         m_slotFillButton->setVisible(occupant == nullptr);
 }
@@ -6191,8 +5819,6 @@ void MainWindow::setInspectorTab(int index)
         return;
     if (m_inspectorTabs->currentIndex() == index)
         return;
-    // The signal below is what normally records a manual choice; this switch is
-    // the programmatic one, so it must not be mistaken for the user.
     const bool wasSetting = m_settingInspectorTab;
     m_settingInspectorTab = true;
     m_inspectorTabs->setCurrentIndex(index);
@@ -6233,8 +5859,6 @@ QString MainWindow::layoutDisplayName(const Page &page) const
         return QCoreApplication::translate("Printypo", "Custom layout");
     if (const CollageTemplate *chosen = CollageTemplates::instance().find(page.layoutId))
         return collageLabel(*chosen);
-    // The label is kept verbatim: an unknown id is still what the page was saved
-    // with, and renaming a catalogue entry must not rename a project.
     return page.layoutId;
 }
 
@@ -6247,29 +5871,20 @@ void MainWindow::syncLayoutPanel()
         document.pages.isEmpty() ? nullptr : &document.pages.at(document.currentPage);
     const bool hasLayout = page && page->hasLayout();
     m_layoutPanel->setVisible(hasLayout);
-    // A page without a layout shows one line saying so instead of a column of
-    // controls that could only clamp to zero. A brand-new document is empty on
-    // purpose: there is nothing to explain yet, so the line stays hidden.
     if (m_pageSummaryPanel)
         m_pageSummaryPanel->setVisible(page && !hasLayout && !page->frames.isEmpty());
     if (!hasLayout)
         return;
 
-    // Every control shows the value the page can actually use: a value that was
-    // too large for this paper is displayed clamped, not silently kept.
     const QSizeF sheet = sheetSizeMm(*page);
     const double shortSide = std::min(sheet.width(), sheet.height());
     const double marginLimit =
         std::max(0.0, std::min(SlotGeometry::kMaxMarginMm, shortSide / 2.0 - 2.0));
-    // The gutter has its own range, so a future change to one constant cannot
-    // silently move the other.
     const double gutterLimit =
         std::max(0.0, std::min(SlotGeometry::kMaxGutterMm, shortSide / 2.0 - 2.0));
     const SlotStyle style = SlotGeometry::sanitiseStyle(page->slotStyle);
     const bool wasSyncing = m_syncing;
     m_syncing = true;
-    // The catalogue name is English by design, the frame around it is the
-    // interface language: "Layout: Four equal photos in a 2x2 grid".
     m_layoutNameLabel->setText(
         QCoreApplication::translate("Printypo", "Layout: %1").arg(layoutDisplayName(*page)));
     const int count = int(page->slotList.size());
@@ -6298,7 +5913,6 @@ void MainWindow::syncPageTools()
     const Page *page =
         document.pages.isEmpty() ? nullptr : &document.pages.at(document.currentPage);
     const bool canArrange = page && !page->frames.isEmpty() && !page->hasLayout();
-    // Pages with a layout use the layout spacing controls.
     m_alignButton->setVisible(canArrange);
 
     const CutGuides guides = page ? page->cutGuides : CutGuides::None;
@@ -6329,12 +5943,8 @@ void MainWindow::queueSlotStyle(SlotStyleField field)
 {
     if (m_syncing || !m_styleTimer)
         return;
-    // A burst belongs to the control it was started in. Moving straight from one
-    // spin to another lands the first one instead of rewriting the burst, so no
-    // accepted value is ever dropped.
     if (m_pendingStyleField && *m_pendingStyleField != field)
         flushSlotStyle();
-    // One spin keeps one undo step no matter how many notches the user clicks.
     m_pendingStyleField = field;
     m_styleTimer->start();
 }
@@ -6366,15 +5976,9 @@ void MainWindow::applySlotStyleField(SlotStyleField field)
     if (!page.hasLayout())
         return;
 
-    // Only the edited field comes from the panel. The other three stay exactly
-    // as the page stores them, so a value this paper clamps on screen (a 20 mm
-    // border on a sheet whose cells only allow 19.1 mm) is never written back
-    // over the stored one because some other control was touched.
     SlotStyle style = page.slotStyle;
     switch (field) {
     case SlotStyleField::Margin:
-        // An unchecked switch pins the value in the spin, so 0 mm is a real
-        // choice and "automatic" is the absence of one.
         style.marginMm = m_marginAutoCheck->isChecked()
                              ? std::nullopt
                              : std::optional<double>(m_marginSpin->value());
@@ -6386,8 +5990,6 @@ void MainWindow::applySlotStyleField(SlotStyleField field)
         break;
     }
     if (style == page.slotStyle) {
-        // The field already holds this value, so there is nothing to undo and no
-        // undo entry is pushed.
         syncLayoutPanel();
         return;
     }
@@ -6441,7 +6043,6 @@ void MainWindow::removeSlotFromPage()
     if (cellIds.isEmpty())
         return;
 
-    // The photos become free frames at their existing positions.
     bool detached = false;
     for (Frame &frame : page.frames) {
         if (!cellIds.contains(frame.slotId))
@@ -6497,7 +6098,6 @@ void MainWindow::dissolvePageLayout()
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes)
         return;
-    // The photographs stay exactly where they are and become free frames again.
     const auto published =
         m_controller.publishPage(SlotLayoutEngine::dissolve(page),
                                  QCoreApplication::translate("Printypo", "Dissolve layout"));
@@ -6584,8 +6184,6 @@ void MainWindow::placePhoto(const QString &frameId, FitMode mode,
         fitted.cy = target.center().y();
         fitted.cropCenter = QPointF(0.5, 0.5);
         fitted.autoPlaced = false;
-        // Use the nearest quarter turn for the frame. The remaining rotation
-        // belongs to the photo so the crop stays aligned with the target.
         const double angle = normalizedImageRotationDeg(frame->angleDeg + frame->imageRotationDeg);
         fitted.angleDeg = normalizedImageRotationDeg(std::round(angle / 90.0) * 90.0);
         fitted.imageRotationDeg = normalizedImageRotationDeg(angle - fitted.angleDeg);
@@ -6630,7 +6228,6 @@ bool MainWindow::pageCutsOffPhoto(const Page &page) const
             return true;
     }
 
-    // On a single-photo page, Fit to page can show the whole photo.
     if (page.hasLayout() || page.frames.size() != 1)
         return false;
     const Frame &frame = page.frames.first();
@@ -6715,7 +6312,6 @@ void MainWindow::deleteCanvasSelection()
 
 bool MainWindow::zoomMenuOpen() const
 {
-    // The popup takes focus from the editor and restores it on close.
     const QWidget *popup = QApplication::activePopupWidget();
     return popup && m_zoomCombo && popup->parentWidget() == m_zoomCombo;
 }
@@ -6727,7 +6323,6 @@ void MainWindow::applySizeFromControls()
     const QString frameId = m_selectedId;
     if (frameId.isEmpty())
         return;
-    // Compare against the displayed values so an untouched field keeps its full precision.
     const double widthCm = m_widthSpin->value();
     const double heightCm = m_heightSpin->value();
     const double angleDeg = m_angleSpin->value();
@@ -6737,8 +6332,6 @@ void MainWindow::applySizeFromControls()
     if (!widthChanged && !heightChanged && !angleChanged)
         return;
 
-    // Committing the wheel crop refreshes the controls. Apply the captured values
-    // to the newly cropped frame.
     m_pageView->flushWheelBurst();
     const std::optional<Frame> frame = selectedFrame();
     if (!frame || frame->id != frameId)
@@ -6770,8 +6363,6 @@ void MainWindow::paperChanged(int index)
     const DocumentSnapshot document = m_controller.document();
     if (document.pages.isEmpty())
         return;
-    // Committing a pending layout edit synchronizes the toolbar with the old
-    // page. Keep the selection that triggered the change before that happens.
     const PaperSpec chosen = m_papers.at(index);
     flushSlotStyle();
     const auto *printer = printerByQueue(m_queue);
@@ -7002,7 +6593,7 @@ void MainWindow::manageCustomPapers()
     auto *widthSpin = new QDoubleSpinBox(&dialog);
     auto *heightSpin = new QDoubleSpinBox(&dialog);
     for (QDoubleSpinBox *spin : {widthSpin, heightSpin}) {
-        spin->setRange(5.0, 50.0); // 50-500 mm, 0.1 mm steps
+        spin->setRange(5.0, 50.0);
         spin->setDecimals(2);
         spin->setSingleStep(0.1);
         spin->setSuffix(QStringLiteral(" cm"));
@@ -7232,7 +6823,6 @@ void MainWindow::syncPrinterMargins()
                 "Printypo", "We cannot print on this paper. Choose another paper.");
             hints << sizeWarning;
         } else if (!supported) {
-            // Show the printer's margins while keeping the project's borderless setting.
             selection.borderless = false;
             if (printer->borderlessUnverified)
                 hints << QCoreApplication::translate(
@@ -7448,8 +7038,6 @@ void MainWindow::exportPdf(bool allPages)
             "Printypo", "The pages differ in borderless printing. Make them the same."));
         return;
     }
-    // The exported page numbers are the document's own, also for a single-page
-    // export: page 3 stays page 3, it is not renumbered to 1 by the narrowing.
     QList<int> guardedPages;
     if (allPages) {
         guardedPages = pagesPrintingCutGuides(document);
@@ -7475,7 +7063,6 @@ void MainWindow::exportPdf(bool allPages)
     options.verifySources = true;
     options.printPpi = selection.fineQuality && !selection.draftQuality ? 600.0 : 300.0;
     if (const PrinterCapabilities *capabilities = printerByQueue(selection.queueName)) {
-        // The PDF can cover the whole sheet even if the printer cannot.
         auto sheet = selection;
         if (sheet.borderless &&
             !PrinterAdapter::supportsBorderless(*capabilities, sheet.paper, sheet.landscape,
@@ -7493,7 +7080,6 @@ void MainWindow::exportPdf(bool allPages)
         showProblem(QCoreApplication::translate("Printypo", "Choose a printer."));
         return;
     }
-    // Use the project's page numbers in the cut guide warning.
     if (!confirmCutGuides(document, guardedPages))
         return;
     const QString path = QFileDialog::getSaveFileName(
@@ -7620,7 +7206,6 @@ void MainWindow::showDiagnostics()
     dialog.setWindowTitle(QCoreApplication::translate("Printypo", "Diagnostics"));
     dialog.resize(680, 430);
     auto *layout = new QVBoxLayout(&dialog);
-    // Mark the editor before it inherits the dialog stylesheet.
     auto *edit = new QPlainTextEdit;
     edit->setObjectName(QStringLiteral("diagnosticsOutput"));
     edit->setProperty("compactScrollBars", true);
@@ -7708,8 +7293,6 @@ void MainWindow::imageRotationChanged(int degrees)
 {
     if (m_syncing)
         return;
-    // A wheel burst that has not settled yet becomes its own edit first, so
-    // the undo stack keeps one step per gesture.
     if (m_pageView)
         m_pageView->flushWheelBurst();
     const std::optional<Frame> frame = selectedFrame();
@@ -7727,8 +7310,6 @@ void MainWindow::rotateImageBy(double degrees)
 {
     if (m_syncing)
         return;
-    // A wheel burst that has not settled yet becomes its own edit first, so
-    // the undo stack keeps one step per gesture.
     if (m_pageView)
         m_pageView->flushWheelBurst();
     const std::optional<Frame> frame = selectedFrame();
@@ -7746,8 +7327,6 @@ void MainWindow::resetImageInsideFrame()
 {
     if (m_syncing)
         return;
-    // A wheel burst that has not settled yet becomes its own edit first, so
-    // the undo stack keeps one step per gesture.
     if (m_pageView)
         m_pageView->flushWheelBurst();
     const std::optional<Frame> frame = selectedFrame();
@@ -7763,8 +7342,6 @@ void MainWindow::replaceFrameInSlot()
 {
     if (m_syncing)
         return;
-    // A wheel burst that has not settled yet becomes its own edit first, so
-    // the undo stack keeps one step per gesture.
     if (m_pageView)
         m_pageView->flushWheelBurst();
     const std::optional<Frame> frame = selectedFrame();
@@ -7793,9 +7370,6 @@ void MainWindow::showOriginalPressed(bool pressed)
                 startOriginalPreview(*frame);
         }
     }
-    // A cached untouched layer swaps instantly. When it is not ready yet, the
-    // current image stays and the busy overlay explains the wait; the worker
-    // installs the original as soon as it exists.
     m_pageView->setPageImages(displayedPageImages());
 }
 
@@ -7830,7 +7404,6 @@ PrintSelection MainWindow::printSelection(const DocumentSnapshot &document) cons
     selection.queueName = m_printerCombo->currentData().toString();
     selection.paper = page.paper;
     selection.mediaTypeOption = m_mediaTypeCombo->currentData().toString();
-    // The first page sets the feed orientation regardless of which page is open.
     selection.landscape = document.pages.first().landscape;
     selection.borderless = wantBorderless(page);
     selection.fineQuality = document.fineQuality;
@@ -7972,17 +7545,12 @@ void MainWindow::openBatchCopies()
         return;
     }
 
-    // A photo the preview pass could not decode must not produce blank
-    // copies: the dialog disables Create and says why.
     const bool sourceReadable = !m_unavailableFrames.contains(source->id);
     SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, document, document.currentPage, source,
                             m_previewImages, sourceReadable, this);
     if (dialog.exec() != QDialog::Accepted || !dialog.hasEdit())
         return;
 
-    // Replacing the page's photographs is destructive in one step even though it
-    // is undoable, so the count is named before anything changes. New pages
-    // leave the current one alone and need no question.
     if (dialog.replacesCurrentPage()) {
         const int frames = int(document.pages.at(document.currentPage).frames.size());
         if (frames > 0) {
@@ -8004,8 +7572,6 @@ void MainWindow::openBatchCopies()
         return;
     }
     dialog.rememberChoices();
-    // The source frame is gone after a replacement, so the selection would fall
-    // back to nothing. The first copy is what the next action should act on.
     const DocumentSnapshot after = m_controller.document();
     if (!after.pages.isEmpty()) {
         const Page &page = after.pages.at(after.currentPage);
@@ -8020,7 +7586,6 @@ void MainWindow::openAlignPhotos()
     if (document.pages.isEmpty() || previewPending())
         return;
     const Page &page = document.pages.at(document.currentPage);
-    // After cancelling a preview, Arrange needs a new pass for photos whose size is unknown.
     const bool needsPreview =
         std::any_of(page.frames.cbegin(), page.frames.cend(), [this](const Frame &frame) {
             return !frame.sourcePath.isEmpty() && !m_previewImages.contains(frame.id) &&
@@ -8140,7 +7705,6 @@ void MainWindow::applyTheme()
 {
     const ThemeColors colors = themeColors();
 #if QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
-    // Leave the application palette available for updates from the system.
     if (qEnvironmentVariableIsEmpty("PRINTYPO_THEME"))
         setPalette(themePalette(colors));
     else if (qApp)
@@ -8197,7 +7761,6 @@ QString MainWindow::suggestedFileBaseName(const DocumentSnapshot &document) cons
 
 void MainWindow::finishPendingEdits()
 {
-    // Ctrl+S can run before the active field loses focus.
     for (auto *spin : {m_widthSpin, m_heightSpin, m_angleSpin}) {
         if (!spin->hasFocus())
             continue;
@@ -8230,10 +7793,6 @@ void MainWindow::saveProjectTo(const QString &path)
     m_projectPath = path;
     m_dirty = false;
     if (const auto cleared = m_recovery.clear(); !cleared) {
-        // The project is saved, but the recovery copy could not be removed, so
-        // it may be offered again on the next start. That failure is the one
-        // the user has to see: the success message would overwrite it on the
-        // status bar before it could be read.
         showProblem(cleared.error().message);
         updateTitle();
         return;
@@ -8250,7 +7809,6 @@ QString MainWindow::chooseProjectPath(const QString &title, const QString &sugge
     if (path.isEmpty() || path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive))
         return path;
 
-    // The dialog checked the name before we added .ppj.
     path += QStringLiteral(".ppj");
     const QFileInfo target(path);
     if (!target.isFile())
@@ -8459,4 +8017,4 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 void MainWindow::showProblem(const QString &message) { statusBar()->showMessage(message, 8000); }
 
-} // namespace pp
+}

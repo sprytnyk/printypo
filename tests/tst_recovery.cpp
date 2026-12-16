@@ -44,7 +44,7 @@ DocumentSnapshot documentWith(const SourceImage &source, double cx)
     return document;
 }
 
-} // namespace
+}
 
 class TestRecovery : public QObject
 {
@@ -108,7 +108,6 @@ void TestRecovery::corruptNewestSlotFallsBackToTheOlderSnapshot()
 
     const QStringList slotNames = {QDir(directory).filePath(QStringLiteral("recovery-a.json")),
                                    QDir(directory).filePath(QStringLiteral("recovery-b.json"))};
-    // The second checkpoint went to slot b; corrupt the newest complete file.
     QFile::remove(slotNames.at(1));
     QFile broken(slotNames.at(1));
     QVERIFY(broken.open(QIODevice::WriteOnly));
@@ -134,8 +133,6 @@ void TestRecovery::restartDoesNotOverwriteTheNewestSlot()
         QVERIFY(recovery.checkpoint(documentWith(loaded.value(), 75.0)).ok());
     }
 
-    // A fresh process must continue with slot a, not overwrite slot b, the
-    // newest complete snapshot.
     RecoveryStore restarted(directory);
     QVERIFY(restarted.checkpoint(documentWith(loaded.value(), 95.0)).ok());
 
@@ -155,8 +152,6 @@ void TestRecovery::oneSlotWithoutManifestUsesTheEmptySlot()
     const auto loaded = store.load(m_imagePath, ImportPolicy{});
     QVERIFY(loaded.ok());
 
-    // Slot a was written and the process died before the manifest named it.
-    // One complete snapshot, no manifest: the next checkpoint must use slot b.
     const QString directory = m_dir.filePath(QStringLiteral("recovery7"));
     {
         RecoveryStore recovery(directory);
@@ -185,7 +180,6 @@ void TestRecovery::oneSlotWithoutManifestUsesTheEmptySlot()
         QFAIL(qPrintable(second.error().message));
     QCOMPARE(second.value().document.pages.at(0).frames.at(0).cx, 65.0);
 
-    // The mirror image: only slot b on disk, so slot a is the free one.
     const QString mirrored = m_dir.filePath(QStringLiteral("recovery8"));
     QVERIFY(QDir().mkpath(mirrored));
     QVERIFY(QFile::copy(QDir(directory).filePath(QStringLiteral("recovery-a.json")),
@@ -216,7 +210,6 @@ void TestRecovery::manifestCannotPointOutsideTheDirectory()
     RecoveryStore recovery(directory);
     QVERIFY(recovery.checkpoint(documentWith(loaded.value(), 45.0)).ok());
 
-    // A hostile manifest must not turn into a path component.
     const QString outside = m_dir.filePath(QStringLiteral("outside.ppj"));
     ProjectStore projects;
     QVERIFY(projects.save(outside, documentWith(loaded.value(), 999.0), SaveMode::Normal).ok());

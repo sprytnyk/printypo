@@ -24,21 +24,13 @@ class QPainter;
 namespace pp {
 
 struct RenderOptions {
-    /// Full source resolution by default; a positive bound limits memory for previews.
     int sourceMaxDimension = 0;
-    /// Resolution of the raster embedded in the PDF.
     double printPpi = 300.0;
-    /// Set the printer's feed orientation or leave unset to export each page as laid out.
     std::optional<bool> printLandscape;
-    /// Driver page size for the first sheet. Leave empty to use each sheet's size.
     QSizeF mediaSizeMm;
-    /// Offset from the driver page's top-left corner to the sheet's top-left corner.
     QPointF contentOffsetMm;
-    /// Enlarges the page content to cover the driver page in borderless printing.
     double contentScale = 1.0;
-    /// Developer marks belong to tests only. They never appear in normal exports.
     bool developerMarks = false;
-    /// Verify the recorded source identity before using pixels.
     bool verifySources = false;
 };
 
@@ -49,43 +41,28 @@ struct ExportArtifact {
     QSizeF firstPageSizeMm;
 };
 
-/// The prepared photographs for one page.
 struct PageImages {
-    QHash<QString, QImage> frames; ///< frame id -> linear premultiplied layer
+    QHash<QString, QImage> frames;
     bool operator==(const PageImages &) const = default;
 };
 
-/// Paints an image in its frame, including its crop and rotation.
 void paintFramePhoto(QPainter &painter, const Frame &frame, const QImage &image,
                      const QTransform &pageTransform);
 
-/// Paints one page from prepared linear layers on a millimetre canvas.
 void paintPageContent(QPainter &painter, const DocumentSnapshot &snapshot, int pageIndex,
                       const PageImages &images);
 
-/// Paints a text block centred on the origin. The caller sets its pen and transform.
 void paintTextBlock(QPainter &painter, const TextItem &item, double ppi, const QColor &outline);
 
-/// Numbered labels for trial sheets, drawn in device pixels after the page.
 void paintFrameLabels(QPainter &painter, const DocumentSnapshot &snapshot, int pageIndex,
                       const QTransform &pageTransform, double ppi);
 
-/// Whether any page carries printed cut guides. Printing and PDF export use
-/// this to decide whether to ask for confirmation.
 bool requiresCutGuideConfirmation(const DocumentSnapshot &document);
 
-/// The pages whose printed guides reach paper, 1-based, in page order. The
-/// confirmation names them so a multi-page job says which sheets carry marks.
 QList<int> pagesPrintingCutGuides(const DocumentSnapshot &document);
 
-/// Draws the printed cut-guide ink onto an already converted sRGB page. A 0.2 mm
-/// solid 50 % grey line at the frame edges: solid beats dashed at print
-/// resolution, and drawing after the conversion is what makes #7F7F7F print as
-/// #7F7F7F instead of a linear-space approximation of it.
 void paintCutGuideInk(QImage &srgbPage, const Page &page, double ppi);
 
-/// Draws the documented millimetre model into pixels. Screen previews and the
-/// PDF use the same page recipe; the PDF raster is never a screen capture.
 class PageRenderer
 {
 public:
@@ -99,21 +76,12 @@ public:
                                     const std::stop_token &token = {},
                                     const RenderOptions &options = {}) const;
 
-    /// Counts source verifications across jobs. Tests use the count to check
-    /// that a batch verifies a shared source once. Workers update it atomically.
     int verificationCount() const { return m_verificationCount.load(std::memory_order_relaxed); }
     void resetVerificationCount() { m_verificationCount.store(0, std::memory_order_relaxed); }
 
-    /// Calls the test hook with the page index after writing the page. A test
-    /// can use it to change a source file during a job.
     void setAfterPageHookForTest(std::function<void(int)> hook) { m_afterPage = std::move(hook); }
 
 private:
-    /// The shared implementation. `verified` is the job-wide map of
-    /// `path + sha` identities to the decoded, verified snapshot. Every copy in
-    /// the job reuses that one snapshot, so a file replaced halfway through a
-    /// job cannot put two versions of it into one document. A null map gives
-    /// this call its own, so even a direct multi-copy render verifies once.
     Result<QImage> renderPageUsing(const DocumentSnapshot &snapshot, int pageIndex, double ppi,
                                    const std::stop_token &token, const RenderOptions &options,
                                    QHash<QString, SourceImage> *verified) const;
@@ -123,4 +91,4 @@ private:
     std::function<void(int)> m_afterPage;
 };
 
-} // namespace pp
+}

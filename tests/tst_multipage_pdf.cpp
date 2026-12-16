@@ -54,7 +54,7 @@ QString runTool(const QString &program, const QStringList &arguments, int *exitC
            QString::fromLocal8Bit(process.readAllStandardError());
 }
 
-} // namespace
+}
 
 class TestMultipagePdf : public QObject
 {

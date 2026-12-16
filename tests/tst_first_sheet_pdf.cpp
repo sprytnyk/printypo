@@ -71,8 +71,6 @@ struct Fixture {
     QString error;
 };
 
-/// A4 page with the real family photo and one synthetic P3 colour field so the
-/// exported PDF proves both real-photo handling and the P3 -> sRGB conversion.
 bool buildFixture(Fixture &fixture, ImageStore &store)
 {
     const auto photo = store.load(kRealPhoto, ImportPolicy{});
@@ -146,7 +144,7 @@ double meanLuminance(const QImage &image, const QRect &area)
     return count > 0 ? sum / double(count) : 0.0;
 }
 
-} // namespace
+}
 
 class TestFirstSheetPdf : public QObject
 {
@@ -184,20 +182,17 @@ void TestFirstSheetPdf::realPhotoIsDrawnOnRealPaper()
     QVERIFY(std::abs(page.width() - 210.0 / 25.4 * 300.0) <= 1.0);
     QVERIFY(std::abs(page.height() - 297.0 / 25.4 * 300.0) <= 1.0);
 
-    // Fit mode leaves white paper beside the portrait photograph.
     const QRect leftBand(qRound(30.0 / 25.4 * 300.0), 0, qRound(15.0 / 25.4 * 300.0),
                          page.height());
     QVERIFY2(
         meanLuminance(page, leftBand) > 254.999,
         qPrintable(QStringLiteral("left band luminance %1").arg(meanLuminance(page, leftBand))));
 
-    // The photograph area is real image content, not a placeholder fill.
     const QRect photoArea(qRound(70.0 / 25.4 * 300.0), qRound(120.0 / 25.4 * 300.0),
                           qRound(40.0 / 25.4 * 300.0), qRound(60.0 / 25.4 * 300.0));
     const double mean = meanLuminance(page, photoArea);
     QVERIFY2(mean < 250.0, qPrintable(QStringLiteral("photo area luminance %1").arg(mean)));
 
-    // Pixel variance proves photographic detail rather than one flat colour.
     QSet<QRgb> colours;
     for (int y = photoArea.top(); y <= photoArea.bottom(); y += 3) {
         for (int x = photoArea.left(); x <= photoArea.right(); x += 3)
@@ -241,7 +236,6 @@ void TestFirstSheetPdf::pdfIsVerifiableWithoutPrinter()
     QVERIFY(pagesMatch.hasMatch());
     QCOMPARE(pagesMatch.captured(1).toInt(), 1);
 
-    // Independent renderer: poppler, not our own rasteriser.
     const QString base = evidenceDir() + QStringLiteral("/first-sheet");
     const QString render =
         runTool(QStringLiteral("pdftoppm"),
@@ -284,7 +278,6 @@ void TestFirstSheetPdf::pdfIsVerifiableWithoutPrinter()
         return total > 0.0 ? weighted / total : -1.0;
     };
 
-    // Top-left corner mark: horizontal stroke sits 5 mm below the top edge.
     const double markY =
         centroidY(qRound(10.0 * pxPerMm), qRound(3.0 * pxPerMm), qRound(7.0 * pxPerMm));
     QVERIFY2(markY > 0.0, "top-left corner mark not found");
@@ -293,7 +286,6 @@ void TestFirstSheetPdf::pdfIsVerifiableWithoutPrinter()
         qPrintable(
             QStringLiteral("corner mark at %1 px, expected %2").arg(markY).arg(5.0 * pxPerMm)));
 
-    // Ruler element: 50 mm between the end tick centres.
     const double rulerYmm = 297.0 - 12.0;
     const int tickRow = qRound((rulerYmm - 2.0) * pxPerMm);
     const double leftTick = centroidX(tickRow, qRound(18.0 * pxPerMm), qRound(22.0 * pxPerMm));
@@ -303,7 +295,6 @@ void TestFirstSheetPdf::pdfIsVerifiableWithoutPrinter()
     QVERIFY2(std::abs(measuredMm - 50.0) < 0.1,
              qPrintable(QStringLiteral("ruler measured %1 mm").arg(measuredMm)));
 
-    // Converted P3 colour fields inside the exported raster.
     const QImage expected = ColorPipeline::toSrgb(m_fixture.patchSource, ColorRecipe{});
     QVERIFY(!expected.isNull());
     const QList<QPoint> patchCentres = {QPoint(175, 15), QPoint(195, 15), QPoint(175, 25),
@@ -334,7 +325,6 @@ void TestFirstSheetPdf::pdfIsVerifiableWithoutPrinter()
     QCOMPARE(exitCode, 0);
     QVERIFY2(images.contains(QStringLiteral("icc")), qPrintable(images));
 
-    // Lossless encoding and a real embedded profile, checked on the bytes.
     QFile pdfFile(pdfPath);
     QVERIFY(pdfFile.open(QIODevice::ReadOnly));
     const QByteArray pdfBytes = pdfFile.readAll();

@@ -29,7 +29,7 @@ double distance(const QPointF &a, const QPointF &b)
     return std::hypot(a.x() - b.x(), a.y() - b.y());
 }
 
-} // namespace
+}
 
 class TestLayout : public QObject
 {
@@ -115,8 +115,6 @@ void TestLayout::oddRotationKeepsImageCentre()
     const QSize pixels(400, 200);
 
     const QTransform transform = LayoutEngine::imageToPage(frame, pixels);
-    // The image centre is not the crop centre; the crop centre must land on
-    // the frame centre instead.
     const QPointF cropPixel(0.65 * 400, 0.35 * 200);
     QVERIFY(distance(transform.map(cropPixel), QPointF(frame.cx, frame.cy)) < 1e-9);
 }
@@ -156,12 +154,10 @@ void TestLayout::invalidFramesAreRejected()
     for (const Frame &frame : frames) {
         QVERIFY(!LayoutEngine::validFrame(frame));
         QCOMPARE(LayoutEngine::baseScale(frame, pixels), 0.0);
-        // A rejected frame must not masquerade as a valid identity mapping.
         QVERIFY(!LayoutEngine::imageToPage(frame, pixels).isInvertible());
         QVERIFY(!LayoutEngine::pageToImage(frame, pixels).isInvertible());
     }
 
-    // A usable frame with no pixels is equally unmappable.
     const Frame usable = makeFrame(100.0, 100.0);
     QVERIFY(!LayoutEngine::imageToPage(usable, QSize(0, 0)).isInvertible());
     QVERIFY(LayoutEngine::imageToPage(usable, pixels).isInvertible());
@@ -185,8 +181,6 @@ void TestLayout::nanRotationAndCropAreRejected()
     nanCrop.cropCenter = QPointF(0.5, std::numeric_limits<double>::quiet_NaN());
     QVERIFY(!LayoutEngine::validFrame(nanCrop));
 
-    // The failure must not look like a valid mapping: identity would be
-    // invertible and would map points to plausible page coordinates.
     const QTransform forward = LayoutEngine::imageToPage(nanCrop, pixels);
     QVERIFY(!forward.isInvertible());
     QVERIFY(forward != QTransform());
@@ -208,7 +202,6 @@ void TestLayout::unusableFrameHasUnknownResolution()
     QCOMPARE(LayoutEngine::resolutionHint(nanRotation, pixels),
              LayoutEngine::ResolutionHint::Unknown);
 
-    // No pixels is also unknown, never "good".
     const Frame frame = makeFrame(100.0, 50.0, FitMode::Fill);
     QCOMPARE(LayoutEngine::effectivePpi(frame, QSize(0, 200)), 0.0);
     QCOMPARE(LayoutEngine::resolutionHint(frame, QSize()), LayoutEngine::ResolutionHint::Unknown);
@@ -218,7 +211,6 @@ void TestLayout::nanCropCentreIsResetNotPropagated()
 {
     const QSize pixels(400, 200);
 
-    // std::clamp lets NaN through, so the guard has to happen before it.
     Frame frame = makeFrame(100.0, 100.0, FitMode::Fill);
     frame.cropCenter =
         QPointF(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity());
@@ -250,7 +242,6 @@ void TestLayout::effectivePpiUsesTheVisibleCrop()
 {
     const Frame frame = makeFrame(100.0, 100.0, FitMode::Fill);
     const QSize pixels(400, 200);
-    // Fill scale is 0.5 mm/px, so 100 mm shows 200 source pixels.
     const double expected = 200.0 / (100.0 / 25.4);
     QVERIFY(std::abs(LayoutEngine::effectivePpi(frame, pixels) - expected) < 1e-6);
 }
@@ -259,7 +250,7 @@ void TestLayout::resizeKeepsAspectAndFixedCorner()
 {
     Frame frame = makeFrame(100.0, 50.0, FitMode::Fill);
     frame.angleDeg = 0.0;
-    const QPointF fixedBefore = PhotoItem::cornerMm(frame, 0); // top-left stays
+    const QPointF fixedBefore = PhotoItem::cornerMm(frame, 0);
     const QPointF target(180.0, 200.0);
     const Frame resized = PhotoItem::resizedFromCorner(frame, 2, target, true);
 
@@ -315,13 +306,11 @@ void TestLayout::imageRotationHelpersClampAndReset()
     QCOMPARE(turned.imageRotationDeg, 45.0);
     QCOMPARE(turned.width, original.width);
     QCOMPARE(turned.angleDeg, original.angleDeg);
-    // The slider clamps instead of wrapping, so its ends are exact values.
     QCOMPARE(PhotoItem::rotateImageTo(original, 999.0, pixels).imageRotationDeg, 180.0);
     QCOMPARE(PhotoItem::rotateImageTo(original, -999.0, pixels).imageRotationDeg, -180.0);
     QCOMPARE(PhotoItem::rotateImageTo(original, std::numeric_limits<double>::quiet_NaN(), pixels),
              original);
 
-    // Gestures wrap inside the same range: a quarter turn from 135 is -135.
     QCOMPARE(PhotoItem::rotateImageBy(original, 90.0, pixels).imageRotationDeg, 90.0);
     Frame nearEdge = original;
     nearEdge.imageRotationDeg = 135.0;
@@ -340,7 +329,6 @@ void TestLayout::imageRotationHelpersClampAndReset()
     QCOMPARE(reset.imageRotationDeg, 0.0);
     QCOMPARE(reset.cropCenter, QPointF(0.5, 0.5));
     QCOMPARE(reset.brightness, 0.0);
-    // Fit is the user's choice and survives a reset.
     QCOMPARE(reset.fit, worked.fit);
     QCOMPARE(reset.width, worked.width);
     QCOMPARE(reset.height, worked.height);
@@ -348,9 +336,6 @@ void TestLayout::imageRotationHelpersClampAndReset()
 
 void TestLayout::rotationNeverForcesACoverZoom()
 {
-    // The defect the old cover rule answered: a rotated Fill photograph leaves
-    // paper at the corners. That is now the user's composition, not something
-    // the model silently fixes. A turn must never change the zoom the user set.
     Frame frame = makeFrame(90.0, 133.5, FitMode::Fill);
     const QSize pixels(400, 600);
     frame.zoom = 0.6;
@@ -366,8 +351,6 @@ void TestLayout::rotationNeverForcesACoverZoom()
         QCOMPARE(turned.angleDeg, frame.angleDeg);
     }
 
-    // A quarter turn of a square lands on 1x because the user asked for 1x, not
-    // because the model computed a cover.
     Frame square = makeFrame(100.0, 100.0, FitMode::Fill);
     const Frame quarter = PhotoItem::rotateImageTo(square, 90.0, pixels);
     QCOMPARE(quarter.imageRotationDeg, 90.0);
@@ -378,8 +361,6 @@ void TestLayout::rotationNeverForcesACoverZoom()
 
 void TestLayout::wheelZoomOutReachesTheModelFloor()
 {
-    // Zooming out with the wheel used to stop at a Fill cover minimum. The
-    // model range is now the only limit, slotted or free.
     Frame frame = makeFrame(90.0, 133.5, FitMode::Fill);
     const QSize pixels(400, 600);
     Frame zoomed = frame;
@@ -479,7 +460,7 @@ void TestLayout::appendPhotoDoesNotDisturbManualWork()
 void TestLayout::cropStaysInsideAfterPageRotation()
 {
     Frame frame = makeFrame(50.0, 50.0, FitMode::Fill);
-    frame.angleDeg = 90.0; // a page turned landscape adds this
+    frame.angleDeg = 90.0;
     frame.imageRotationDeg = 0.0;
     frame.zoom = 1.0;
     frame.cropCenter = QPointF(0.99, 0.02);

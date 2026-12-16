@@ -71,8 +71,6 @@ DocumentSnapshot documentWith(const Frame &frame)
     return document;
 }
 
-/// A laid-out page with two vertical cells, the first one holding `photo`.
-/// Geometry comes from the slot engine, exactly as it would from a project.
 DocumentSnapshot documentWithOneSlotPhoto(const QString &photoPath, const QByteArray &sha256)
 {
     DocumentSnapshot document;
@@ -96,9 +94,6 @@ DocumentSnapshot documentWithOneSlotPhoto(const QString &photoPath, const QByteA
     return document;
 }
 
-/// A page that is exactly one borderless 90 x 133.5 mm portrait cell, filled by
-/// `photo`. The cell rectangle is the whole page, so a corner is a corner of the
-/// page and no margin can hide a cover failure.
 DocumentSnapshot documentWithPortraitSlot(const QString &photoPath, const QByteArray &sha256)
 {
     DocumentSnapshot document;
@@ -144,7 +139,7 @@ bool isBluish(QRgb pixel) { return qBlue(pixel) > 180 && qRed(pixel) < 80 && qGr
 
 bool isWhite(QRgb pixel) { return qRed(pixel) > 248 && qGreen(pixel) > 248 && qBlue(pixel) > 248; }
 
-} // namespace
+}
 
 class TestCanvasEdits : public QObject
 {
@@ -187,8 +182,6 @@ void TestCanvasEdits::initTestCase()
     QImageWriter writer(m_imagePath, "png");
     QVERIFY(writer.write(makeSplitImage()));
 
-    // A flat portrait photograph: every covered corner shows this colour, so a
-    // paper corner is unambiguous.
     m_portraitImagePath = m_dir.filePath(QStringLiteral("portrait.png"));
     QImage portrait(400, 600, QImage::Format_RGB32);
     portrait.setColorSpace(QColorSpace(QColorSpace::SRgb));
@@ -242,8 +235,6 @@ void TestCanvasEdits::removeIsUndoable()
     CanvasController controller;
     controller.setDocument(documentWith(frame));
 
-    // The frame list is one edit, so removing a photograph is one undo step.
-    // The library bookkeeping lives in the window, not in the controller.
     SetFramesEdit edit;
     edit.pageIndex = 0;
     edit.frames = {};
@@ -754,8 +745,6 @@ void TestCanvasEdits::pdfCarriesTheRotatedCrop()
     QVERIFY2(isBluish(samplePdf(rightLocal)), "PDF must carry the same rotation");
     QVERIFY2(isWhite(samplePdf(outside)), "PDF must not paint outside the frame");
 
-    // No editor outline or handles in the export: a line of pixels just outside
-    // the frame stays paper white instead of selection blue.
     for (int step = 0; step < 8; ++step) {
         const QPointF outsidePoint =
             centre + QPointF(-std::sin(qDegreesToRadians(20.0)) * (45.0 + step),
@@ -775,8 +764,6 @@ void TestCanvasEdits::slottedRotationStaysInsideItsCell()
         documentWithOneSlotPhoto(source.value().path, source.value().sha256);
     Frame *frame = findFrame(document, QStringLiteral("frame-slot"));
     QVERIFY(frame);
-    // Tilt and magnify the photo hard: without the cell clip it would spill far
-    // past its own rectangle and cover the neighbour and the gutters.
     frame->imageRotationDeg = 45.0;
     frame->zoom = 3.5;
     frame->cropCenter = QPointF(0.25, 0.5);
@@ -801,8 +788,6 @@ void TestCanvasEdits::slottedRotationStaysInsideItsCell()
         return pageImage.pixel(qRound(mm.x() * pxPerMm), qRound(mm.y() * pxPerMm));
     };
 
-    // Only the slot shows the photograph; the cell covers the page, the gutter
-    // and the margin around it stay paper white.
     QVERIFY2(isReddish(sample(photoRect.center())),
              "the tilted photograph must still fill its own cell");
     QVERIFY2(isWhite(sample(otherRect.center())),
@@ -815,7 +800,6 @@ void TestCanvasEdits::slottedRotationStaysInsideItsCell()
     QVERIFY2(isWhite(sample(QPointF(photoRect.center().x(), photoRect.bottom() + margin))),
              "the bottom margin must not receive photo pixels");
 
-    // The printable page follows the same recipe, so the PDF must match.
     const QString pdfPath = evidenceDir() + QStringLiteral("/slice-slot-rotation.pdf");
     RenderOptions options;
     options.printPpi = ppi;
@@ -864,7 +848,6 @@ void TestCanvasEdits::rotationKeepsTheUserZoomAndTheCellClips()
     const Slot *slot = SlotGeometry::slotById(page, page.slotList.at(0).id);
     QVERIFY(slot);
     const QRectF photoRect = SlotGeometry::slotCellMm(page, *slot);
-    // The cell is the whole 90 x 133.5 mm page: its corners are the page's.
     QCOMPARE(photoRect.width(), 90.0);
     QCOMPARE(photoRect.height(), 133.5);
 
@@ -887,15 +870,12 @@ void TestCanvasEdits::rotationKeepsTheUserZoomAndTheCellClips()
     for (const double degrees : {45.0, 90.0}) {
         *frame = PhotoItem::rotateImageTo(*frame, degrees, pixels);
         QCOMPARE(frame->imageRotationDeg, degrees);
-        // A turn never forces a cover zoom: the user's 1x stays 1x.
         QCOMPARE(frame->zoom, 1.0);
 
         const auto rendered = renderer.renderPage(document, 0, ppi, {}, RenderOptions{});
         if (!rendered)
             QFAIL(qPrintable(rendered.error().message));
         const QImage &pageImage = rendered.value();
-        // The centre is the photograph; a 45 degree turn leaves the cell
-        // corners on the paper, which is the composition the user chose.
         const QRgb centre = pageImage.pixel(qRound(photoRect.center().x() * pxPerMm),
                                             qRound(photoRect.center().y() * pxPerMm));
         QVERIFY2(isPhoto(centre), "the photograph must still be in the middle of its cell");
@@ -967,8 +947,6 @@ void TestCanvasEdits::oversizedFrameIsClippedInThePrint()
                      Slot{QStringLiteral("slot-3"), QRectF(0.5, 0.5, 0.5, 0.5)}};
     page.layoutId = QStringLiteral("hand-made");
 
-    // One photograph in the top-left cell; the other three stay empty paper, so
-    // a bleed from the oversized frame is unambiguous.
     Frame frame;
     frame.id = QStringLiteral("frame-0");
     frame.sourcePath = source.value().path;
@@ -979,8 +957,6 @@ void TestCanvasEdits::oversizedFrameIsClippedInThePrint()
         QFAIL(qPrintable(placed.error().message));
     page = placed.value();
 
-    // The first photograph is larger than its cell and moved off centre: the
-    // cell must clip it, and the neighbour and the gap must stay paper.
     Frame *first = nullptr;
     for (Frame &frame : page.frames) {
         if (frame.id == QStringLiteral("frame-0"))
@@ -1020,7 +996,6 @@ void TestCanvasEdits::oversizedFrameIsClippedInThePrint()
              "the oversized photograph bled into the lower gap");
     QVERIFY(printed.save(evidenceDir() + QStringLiteral("/section-2x2-clipping.png")));
 
-    // The PDF follows the same painter, so it clips the same way.
     const QString pdfPath = evidenceDir() + QStringLiteral("/section-2x2-clipping.pdf");
     RenderOptions options;
     options.printPpi = ppi;

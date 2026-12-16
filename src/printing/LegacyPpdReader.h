@@ -10,8 +10,6 @@ class QFileInfo;
 
 namespace pp {
 
-/// Reads the PPD subset that matters for a correct ticket. Legacy PPD data
-/// stays in this reader.
 class LegacyPpdReader
 {
 public:
@@ -22,4 +20,4 @@ public:
     static QString fingerprint(const QByteArray &ppdText);
 };
 
-} // namespace pp
+}

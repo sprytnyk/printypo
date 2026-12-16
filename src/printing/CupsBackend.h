@@ -12,7 +12,6 @@ class QFileInfo;
 
 namespace pp {
 
-/// Keep only borderless size/type combinations confirmed by the device.
 void restrictBorderlessMedia(PrinterCapabilities &printer, _ipp_s *attributes);
 
 enum class SubmitStatus { KnownJob, Rejected, Uncertain };
@@ -20,11 +19,10 @@ enum class SubmitStatus { KnownJob, Rejected, Uncertain };
 struct SubmitOutcome {
     SubmitStatus status = SubmitStatus::Uncertain;
     qint64 jobId = -1;
-    QString detail;  ///< diagnostic detail for the print log
-    QString message; ///< optional explanation to show in the window
+    QString detail;
+    QString message;
 };
 
-/// Makes one submission attempt per print action.
 class CupsBackend
 {
 public:
@@ -33,12 +31,11 @@ public:
                                  const PrintTicket &ticket) = 0;
 };
 
-/// Result of the libcups call. Tests supply this result without a printer.
 struct CupsCallResult {
     int jobId = 0;
     int ippStatus = 0;
     QString detail;
-    QString mediaCheckError; ///< a failed check before any job was submitted
+    QString mediaCheckError;
     bool unsupportedAttributes = false;
 };
 
@@ -53,7 +50,6 @@ public:
 class RealCupsCall : public CupsCall
 {
 public:
-    /// The caller owns the request. libcups frees it on submission.
     static _ipp_s *makePrintRequest(const QByteArray &printerUri, const QStringList &options,
                                     const char *user);
     static bool mediaCollectionSupported(_ipp_s *request, _ipp_s *printerAttributes);
@@ -74,4 +70,4 @@ private:
     CupsCall *m_call;
 };
 
-} // namespace pp
+}

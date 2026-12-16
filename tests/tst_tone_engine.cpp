@@ -66,7 +66,7 @@ SourceImage rampSource()
     return source;
 }
 
-} // namespace
+}
 
 class TestToneEngine : public QObject
 {
@@ -116,7 +116,7 @@ double srgbToLinear(int value)
     const double v = value / 255.0;
     return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
 }
-} // namespace
+}
 
 void TestToneEngine::underexposedFrameGetsUsefulLift()
 {
@@ -180,11 +180,9 @@ void TestToneEngine::suggestionIsDeterministic()
 
 void TestToneEngine::nonRgba64InputMatchesTheConvertedSample()
 {
-    // The engine is handed whatever the pipeline has; it must not assume the
-    // sample is already RGBA64. Same values in two layouts must agree exactly.
     const int width = 64;
     const int height = 64;
-    const int level8 = 20; // dark enough to produce a real suggestion
+    const int level8 = 20;
     const quint16 level16 = static_cast<quint16>(level8 * 257);
 
     QImage eightBit(width, height, QImage::Format_RGB32);
@@ -203,7 +201,6 @@ void TestToneEngine::nonRgba64InputMatchesTheConvertedSample()
     QCOMPARE(ToneEngine::suggest(eightBit), reference);
     QCOMPARE(ToneEngine::suggest(eightBit.convertToFormat(QImage::Format_Grayscale8)), reference);
 
-    // A null sample stays neutral instead of reading a missing scanline.
     QCOMPARE(ToneEngine::suggest(QImage()), PhotoTone{});
 }
 

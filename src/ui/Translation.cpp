@@ -16,19 +16,11 @@ namespace {
 
 constexpr auto kSettingsKey = "language";
 
-// The translators are owned here, not by the application. QCoreApplication
-// deletes every child it has at shutdown, so a translator parented to it must
-// not be deleted by hand as well; keeping ownership in one place avoids the
-// double delete.
 std::unique_ptr<QTranslator> g_translator;
 std::unique_ptr<QTranslator> g_qtTranslator;
 QString g_active;
 QString g_qtBase;
 
-/// Qt's own catalogue: standard buttons, the colour picker, its alpha controls.
-/// It is installed before the Printypo catalogue, so the application wins
-/// wherever both have an entry. A missing file is not an error, it only leaves
-/// Qt's dialogs in English.
 void installQtBase(QCoreApplication *application, const QString &code)
 {
     if (!application || code.isEmpty())
@@ -53,7 +45,7 @@ QString normalized(const QString &name)
 
 QString sourceLanguage() { return QStringLiteral("en"); }
 
-} // namespace
+}
 
 const QVector<Language> &targetLanguages()
 {
@@ -109,7 +101,6 @@ QString resolveLocale(const QString &localeName)
     }
 
     if (language == QLatin1String("zh")) {
-        // Only Simplified Chinese ships; Traditional Chinese falls back.
         const QString territory = parts.size() > 1 ? parts.at(1).toLower() : QString();
         if (territory.isEmpty() || territory == QLatin1String("cn") ||
             territory == QLatin1String("hans") || territory == QLatin1String("sg"))
@@ -130,7 +121,6 @@ QString selectedLanguage()
     const QVariant saved = settings.value(QString::fromLatin1(kSettingsKey));
     if (saved.isValid()) {
         const QString name = normalized(saved.toString());
-        // Older settings used an empty value for the Hungarian source language.
         if (name.isEmpty())
             return QStringLiteral("hu");
         return resolveLocale(name);
@@ -179,4 +169,4 @@ QString activeLanguage() { return g_active; }
 
 QString installedQtBaseLanguage() { return g_qtBase; }
 
-} // namespace pp::i18n
+}

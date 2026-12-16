@@ -113,8 +113,6 @@ private:
     const bool m_unavailable;
 };
 
-/// The version the build was configured with, read from the same declaration
-/// that feeds the compile definition, so a stale binary is caught.
 QString cmakeProjectVersion()
 {
     QFile file(QStringLiteral(PRINTYPO_SOURCE_DIR "/CMakeLists.txt"));
@@ -127,7 +125,7 @@ QString cmakeProjectVersion()
     return match.hasMatch() ? match.captured(1) : QString();
 }
 
-} // namespace
+}
 
 class TestAboutDialog : public QObject
 {
@@ -203,8 +201,6 @@ void TestAboutDialog::showsApplicationIdentity()
     QVERIFY(text.contains(QStringLiteral("MIT License")));
     QVERIFY(details->text().contains(QStringLiteral("https://sprytnyk.dev/")));
 
-    // The dialog points at the shipped licence file, so the file has to be the
-    // MIT licence it claims to be.
     QFile license(QStringLiteral(PRINTYPO_SOURCE_DIR "/LICENSE"));
     QVERIFY2(license.open(QIODevice::ReadOnly | QIODevice::Text), "LICENSE is missing");
     const QString licenseText = QString::fromUtf8(license.readAll());
@@ -223,12 +219,9 @@ void TestAboutDialog::showsApplicationIdentity()
 
 void TestAboutDialog::versionComesFromTheBuild()
 {
-    // The version is a compile definition from CMake's PROJECT_VERSION.
     const QString expected = cmakeProjectVersion();
     QVERIFY2(!expected.isEmpty(), "CMakeLists.txt does not declare project(Printypo VERSION ...)");
     QCOMPARE(AboutDialog::versionString(), expected);
-    // Only the shape is checked: any digit group count is legitimate, so a 1.0
-    // or 1.0.0.1 bump does not have to touch this test.
     QVERIFY2(QRegularExpression(QStringLiteral("^\\d+(?:\\.\\d+)*$"))
                  .match(AboutDialog::versionString())
                  .hasMatch(),
@@ -275,9 +268,6 @@ void TestAboutDialog::helpMenuOpensTheDialog()
     }
     QVERIFY2(about, "Súgó -> Névjegy is missing");
 
-    // The probe runs inside the modal event loop. Its state lives on the heap
-    // and is captured by value, so nothing dangles if the timer outlives this
-    // stack frame.
     struct Probe {
         bool opened = false;
         bool modal = false;

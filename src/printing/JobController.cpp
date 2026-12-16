@@ -52,8 +52,6 @@ QString messageFor(SubmitStatus status)
     return QCoreApplication::translate("Printypo", "We do not know whether printing started.");
 }
 
-/// Releases the single-flight gate on every exit path, including the early
-/// errors, so a failed job never leaves the controller permanently busy.
 class BusyGuard
 {
 public:
@@ -70,13 +68,11 @@ void removeFile(const QString &path)
 {
     if (path.isEmpty())
         return;
-    // Not an error when the file is already gone; anything else leaves a
-    // spool or a manifest behind that nothing will ever look at again.
     if (QFileInfo::exists(path) && !QFile::remove(path))
         qWarning("JobController: cannot remove %s", qPrintable(path));
 }
 
-} // namespace
+}
 
 BorderlessPlacement borderlessPlacement(const QSizeF &sheetMm, const QSizeF &driverPageMm,
                                         const QPointF &originMm)
@@ -91,16 +87,12 @@ BorderlessPlacement borderlessPlacement(const QSizeF &sheetMm, const QSizeF &dri
     if (!(cover > 1.0 + 1e-9))
         return placement;
 
-    // Keep the start at or before zero and the end at or beyond the page edge.
     const double minX = driverPageMm.width() - sheetMm.width() * cover;
     const double minY = driverPageMm.height() - sheetMm.height() * cover;
-    // Move the declared origin only enough to cover the page. Rounding can
-    // leave the minimum above zero, so cap the result at zero.
     const auto keepCovered = [](double value, double minimum) {
         return std::min(0.0, std::max(value, minimum));
     };
     placement.scale = cover;
-    // A zero origin means no offset was specified. Centre the crop in that case.
     if (originMm.isNull()) {
         placement.offsetMm = QPointF(std::min(0.0, minX / 2.0), std::min(0.0, minY / 2.0));
         return placement;
@@ -141,7 +133,6 @@ QList<int> pagesOutsidePrintableArea(const DocumentSnapshot &document,
         return {};
     const auto clipped = [&](const Page &page) {
         const QRectF sheet(QPointF(), sheetSizeMm(page));
-        // Allow for rounding in the driver's paper dimensions.
         const QRectF printable =
             geometry.printableArea(page.landscape).adjusted(-0.05, -0.05, 0.05, 0.05);
         for (const Frame &frame : page.frames) {
@@ -210,9 +201,6 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
         return error(QStringLiteral("job-empty"),
                      QCoreApplication::translate("Printypo", "There is nothing to print."));
 
-    // The gate is a compare-exchange, not a read followed by a write: two
-    // concurrent calls can both see an idle controller, but only one can take
-    // the slot, so one user action can never submit twice.
     bool idle = false;
     if (!m_busy.compare_exchange_strong(idle, true))
         return error(QStringLiteral("job-busy"),
@@ -226,8 +214,6 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
                          "Printypo", "The print has already started. Wait for the result."));
     }
 
-    // This call now owns the artifact pair: the previous job's paths describe
-    // files that may already be deleted, so they must not be reported again.
     clearArtifacts();
 
     const QUuid id = QUuid::createUuid();
@@ -240,13 +226,10 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
 
     const auto artifact = m_renderer.writePdf(document, pdfPath, token, printRenderOptions(ticket));
     if (!artifact) {
-        removeFile(pdfPath); // a failed write must not leave a half spool behind
+        removeFile(pdfPath);
         return artifact.error();
     }
 
-    // Cancellation is honoured until the journal intent is durable. After that
-    // the single submission must run to completion; stopping between the
-    // intent and the CUPS call would leave a job nobody can ever settle.
     if (token.stop_requested()) {
         removeFile(pdfPath);
         return error(QStringLiteral("cancelled"),
@@ -256,7 +239,6 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
     const auto manifest =
         writeManifest(manifestPath, id, artifact.value().sha256, ticket, document);
     if (!manifest) {
-        // No job exists yet, so the spool is not evidence: drop it.
         removeFile(pdfPath);
         return manifest.error();
     }
@@ -277,11 +259,6 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
         id, ticket.queueName, QString::fromLatin1(artifact.value().sha256.toHex()));
     if (!intent) {
         if (intent.error().code == QLatin1String("journal-uncertain")) {
-            // The record may be on disk after all, even though the journal
-            // could not confirm or withdraw it. Deleting the spool would leave
-            // an intent that no artifact can settle, so the evidence stays and
-            // the reported paths keep pointing at it. The message must say the
-            // print did not start: the submit call below never happened.
             {
                 QMutexLocker locker(&m_artifactMutex);
                 m_lastPdf = pdfPath;
@@ -293,22 +270,16 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
                     "The journal entry could not be removed. Printing did not start, but the "
                     "journal may report an uncertain job, so the print file is kept."));
         }
-        // The intent never became durable, so nothing was submitted and no
-        // evidence has to be kept.
         removeFile(pdfPath);
         removeFile(manifestPath);
         clearArtifacts();
         return intent.error();
     }
 
-    // Start the duplicate-print timer after saving the intent so a failed save
-    // can be retried immediately.
     m_lastStartMsecs.store(QDateTime::currentMSecsSinceEpoch(), std::memory_order_release);
 
     const SubmitOutcome outcome = m_backend->submit(ticket.queueName, artifact.value(), ticket);
 
-    // Report an uncertain job if recording the outcome fails. Recovery also
-    // treats a recorded intent without an outcome as uncertain.
     SubmitStatus status = outcome.status;
     QString message = outcome.message.isEmpty() ? messageFor(status) : outcome.message;
     const auto recorded =
@@ -320,16 +291,12 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
         status = SubmitStatus::Uncertain;
         message = messageFor(status);
         if (!fallback) {
-            // Tell the user when the journal still has only the intent.
             message += QStringLiteral(" ") +
                        QCoreApplication::translate(
                            "Printypo", "The result could not be written to the print log.");
         }
     }
 
-    // Keep the PDF for uncertain jobs so the user can check what was sent.
-    // Recovery leaves submission to the user. Keep the manifest for every
-    // submitted job.
     const bool keepSpool = status == SubmitStatus::Uncertain;
     if (!keepSpool)
         removeFile(pdfPath);
@@ -399,4 +366,4 @@ Result<void> JobController::writeManifest(const QString &path, const QUuid &id,
     return Result<void>();
 }
 
-} // namespace pp
+}

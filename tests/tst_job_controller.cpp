@@ -46,8 +46,6 @@ quint64 inodeOf(const QString &path)
 #endif
 }
 
-/// A journal above the compaction threshold whose live records alone keep it
-/// there, so a rewrite cannot bring it back under the limit.
 void writeFatJournal(const QString &path)
 {
     QFile file(path);
@@ -64,9 +62,6 @@ void writeFatJournal(const QString &path)
     }
 }
 
-/// Fails the durability step and then refuses the rollback: the one combination
-/// that can leave a journal record on disk while the append reports failure. A
-/// healthy filesystem cannot be made to do either on demand.
 class UnwithdrawableJournal : public JobJournal
 {
 public:
@@ -109,7 +104,6 @@ PrintTicket ticketFor(const PaperSpec &paper, int resolutionDpi = 150)
     ticket.driverPageSizeOption = QStringLiteral("A4");
     ticket.mediaTypeOption = QStringLiteral("Glossy");
     ticket.qualityOption = QStringLiteral("Fine");
-    // Most cases exercise job handling and only need a small spool raster.
     ticket.printResolutionDpi = resolutionDpi;
     ticket.colorOption = QStringLiteral("FullColor");
     ticket.duplexOption = QStringLiteral("None");
@@ -136,7 +130,7 @@ DocumentSnapshot documentWith(const SourceImage &source)
     return document;
 }
 
-} // namespace
+}
 
 class TestJobController : public QObject
 {
@@ -205,7 +199,7 @@ void TestJobController::knownJobIsSubmittedExactlyOnce()
     QCOMPARE(backend.submits, 1);
     QCOMPARE(result.value().status, SubmitStatus::KnownJob);
     QCOMPARE(result.value().message, QStringLiteral("Sent to the printer."));
-    QVERIFY(result.value().pdfPath.isEmpty()); // normal closure drops the spool
+    QVERIFY(result.value().pdfPath.isEmpty());
     QVERIFY(QFileInfo::exists(controller.lastManifestPath()));
     QVERIFY(controller.lastPdfPath().isEmpty());
 
@@ -239,8 +233,6 @@ void TestJobController::resolvedTicketReachesTheBackend()
     const auto result = controller.start(documentWith(m_source), ticket);
     QVERIFY(result.ok());
     QCOMPARE(backend.submits, 1);
-    // The adapter's resolved ticket is what the backend saw; nothing is
-    // re-derived or dropped on the way.
     QCOMPARE(backend.lastTicket.duplexOption, QStringLiteral("DuplexNoTumble"));
     QCOMPARE(backend.lastTicket.qualityOption, QStringLiteral("High"));
     QCOMPARE(backend.lastTicket.colorOption, QStringLiteral("RGB"));
@@ -284,8 +276,6 @@ void TestJobController::uncertainSubmitIsJournaledWithoutRetry()
     QCOMPARE(backend.submits, 1);
     QCOMPARE(result.value().status, SubmitStatus::Uncertain);
     QVERIFY(result.value().message.contains(QStringLiteral("do not know")));
-    // Evidence: both the spool and the manifest survive an uncertain job, and
-    // the reported path is the file that really is on disk.
     QVERIFY(QFileInfo::exists(result.value().pdfPath));
     QVERIFY(QFileInfo::exists(controller.lastManifestPath()));
     QCOMPARE(controller.lastPdfPath(), result.value().pdfPath);
@@ -295,7 +285,6 @@ void TestJobController::uncertainSubmitIsJournaledWithoutRetry()
     JobJournal journal(m_config.journalPath);
     QCOMPARE(journal.uncertainCount(), 1);
 
-    // A later controller only reads the journal; it never resubmits.
     FakeCupsBackend secondBackend;
     JobController second(store, m_config, &secondBackend);
     QCOMPARE(secondBackend.submits, 0);
@@ -345,8 +334,6 @@ void TestJobController::concurrentStartsSubmitOnce()
     first.join();
     second.join();
 
-    // Whichever gate stops the second call (busy or the 1200 ms window), one
-    // user action still yields exactly one CUPS submission.
     QCOMPARE(backend.submits, 1);
     QCOMPARE(accepted.load(), 1);
     QVERIFY(!controller.busy());
@@ -384,15 +371,13 @@ void TestJobController::failedJournalIntentLeavesNoSpoolOrManifest()
     ImageStore store;
     JobConfig config;
     config.workDir = m_dir.filePath(QStringLiteral("failed-jobs"));
-    config.journalPath = m_dir.path(); // a directory: the journal cannot open it
+    config.journalPath = m_dir.path();
     JobController controller(store, config, &backend);
 
     const auto result = controller.start(documentWith(m_source), ticketFor(a4()));
     QVERIFY(!result.ok());
     QCOMPARE(result.error().code, QStringLiteral("journal-write"));
     QCOMPARE(backend.submits, 0);
-    // The PDF was already rendered, but without a durable intent no job exists
-    // and nothing may be left behind.
     const QDir workDir(config.workDir);
     QVERIFY2(workDir.entryList(QDir::Files).isEmpty(),
              qPrintable(workDir.entryList(QDir::Files).join(QLatin1Char(' '))));
@@ -418,9 +403,6 @@ void TestJobController::unwithdrawableIntentKeepsTheSpoolAsEvidence()
     QCOMPARE(backend.submits, 0);
     QVERIFY(!controller.busy());
 
-    // The record is on disk after all. Deleting the spool would leave an intent
-    // that nothing can settle, so the spool and the manifest stay and the
-    // reported paths keep pointing at them.
     QCOMPARE(JobJournal(config.journalPath).uncertainCount(), 1);
     QVERIFY(QFileInfo::exists(controller.lastPdfPath()));
     QVERIFY(QFileInfo::exists(controller.lastManifestPath()));
@@ -437,7 +419,7 @@ void TestJobController::failedIntentDoesNotBlockTheRetry()
     ImageStore store;
     JobConfig config;
     config.workDir = m_dir.filePath(QStringLiteral("retry-jobs"));
-    config.journalPath = m_dir.path(); // a directory: the journal cannot open it
+    config.journalPath = m_dir.path();
     JobController controller(store, config, &backend);
 
     const auto first = controller.start(documentWith(m_source), ticketFor(a4()));
@@ -445,9 +427,6 @@ void TestJobController::failedIntentDoesNotBlockTheRetry()
     QCOMPARE(first.error().code, QStringLiteral("journal-write"));
     QCOMPARE(backend.submits, 0);
 
-    // Nothing was submitted, so the double-start window must not have been
-    // opened: an immediate retry has to reach the journal again instead of
-    // being turned away with "A nyomtatás már elindult."
     const auto second = controller.start(documentWith(m_source), ticketFor(a4()));
     QVERIFY(!second.ok());
     QCOMPARE(second.error().code, QStringLiteral("journal-write"));
@@ -460,7 +439,7 @@ void TestJobController::failedIntentDoesNotBlockTheRetry()
 void TestJobController::artifactsAreClearedTogether()
 {
     FakeCupsBackend backend;
-    backend.outcome.status = SubmitStatus::Uncertain; // keeps the spool as evidence
+    backend.outcome.status = SubmitStatus::Uncertain;
     ImageStore store;
     JobController controller(store, m_config, &backend);
 
@@ -471,15 +450,12 @@ void TestJobController::artifactsAreClearedTogether()
     QVERIFY(QFileInfo::exists(manifest));
     QVERIFY(QFileInfo::exists(pdf));
 
-    // The double-start window belongs to a real submission.
     QTest::qWait(1250);
     DocumentSnapshot missing = documentWith(m_source);
     missing.pages[0].frames[0].sourcePath = m_dir.filePath(QStringLiteral("missing.png"));
     const auto second = controller.start(missing, ticketFor(a4()));
     QVERIFY(!second.ok());
 
-    // A half pair would point at the previous job's manifest next to a spool
-    // that no longer belongs to it.
     QVERIFY(controller.lastManifestPath().isEmpty());
     QVERIFY(controller.lastPdfPath().isEmpty());
 
@@ -489,8 +465,6 @@ void TestJobController::artifactsAreClearedTogether()
 }
 
 namespace {
-/// Removes the journal while the submit call is in flight, so the intent is
-/// durable but the outcome cannot be written.
 class JournalBreakingBackend : public CupsBackend
 {
 public:
@@ -506,7 +480,7 @@ public:
         return outcome;
     }
 };
-} // namespace
+}
 
 void TestJobController::unrecordedOutcomeIsReported()
 {
@@ -523,11 +497,8 @@ void TestJobController::unrecordedOutcomeIsReported()
     const auto result = controller.start(documentWith(m_source), ticketFor(a4()));
     QVERIFY(result.ok());
     QCOMPARE(backend.submits, 1);
-    // The intent is on disk, the outcome is not: the job is uncertain and the
-    // message says so instead of reporting a clean send.
     QCOMPARE(result.value().status, SubmitStatus::Uncertain);
     QVERIFY(result.value().message.contains(QStringLiteral("print log")));
-    // The spool survives as the only evidence.
     QVERIFY(QFileInfo::exists(result.value().pdfPath));
 
     QDir(config.workDir).removeRecursively();
@@ -550,8 +521,6 @@ void TestJobController::compactionIsNotRepeatedOnEveryPrint()
 
     const auto first = controller.start(documentWith(m_source), ticketFor(a4()));
     QVERIFY(first.ok());
-    // The live records keep the journal above the threshold, so this print did
-    // rewrite it.
     QVERIFY(QFileInfo(config.journalPath).size() > (qint64{1} << 20));
     const quint64 compactedInode = inodeOf(config.journalPath);
 #if defined(Q_OS_UNIX)
@@ -562,9 +531,6 @@ void TestJobController::compactionIsNotRepeatedOnEveryPrint()
     QTest::qWait(1250);
     const auto second = controller.start(documentWith(m_source), ticketFor(a4()));
     QVERIFY(second.ok());
-    // The next print must not read and rewrite the whole journal again: the
-    // controller keeps one journal for the session, so it still remembers when
-    // it last compacted.
 #if defined(Q_OS_UNIX)
     QCOMPARE(inodeOf(config.journalPath), compactedInode);
 #endif
@@ -612,7 +578,7 @@ public:
         return result;
     }
 };
-} // namespace
+}
 
 void TestJobController::realAdapterClassifiesUncertainWithoutRetry()
 {
@@ -676,7 +642,6 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
     const SubmitOutcome outcome = backend.submit(ticket.queueName, artifact, ticket);
     QCOMPARE(outcome.status, SubmitStatus::KnownJob);
 
-    // Both resolved values reach CUPS instead of being replaced by constants.
     QVERIFY2(call.options.contains(QStringLiteral("Duplex=DuplexNoTumble")),
              qPrintable(call.options.join(QLatin1Char(' '))));
     QVERIFY2(call.options.contains(QStringLiteral("fit-to-page=true")),
@@ -695,7 +660,6 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
     auto *numberUp = ippFindAttribute(request.get(), "number-up", IPP_TAG_INTEGER);
     QVERIFY(numberUp);
     QCOMPARE(ippGetInteger(numberUp, 0), 1);
-    // CUPS uses print-scaling and fit-to-page.
     for (const QString &option : call.options)
         QVERIFY(!option.startsWith(QStringLiteral("cupsScaleToFit")));
 
@@ -708,7 +672,6 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
     withoutDuplex.scaleToFit = false;
     QCOMPARE(plainBackend.submit(withoutDuplex.queueName, artifact, withoutDuplex).status,
              SubmitStatus::KnownJob);
-    // A queue without a legacy Duplex group still gets the single-sided request.
     for (const QString &option : plain.options)
         QVERIFY(!option.startsWith(QStringLiteral("Duplex=")));
     QVERIFY(plain.options.contains(QStringLiteral("fit-to-page=false")));
@@ -736,7 +699,7 @@ void TestJobController::mixedOrientationsUseOnePrintTicket()
     QCOMPARE(pagesOutsidePrintableArea(document, ticket.geometry), QList<int>{2});
 
     FakeCupsBackend backend;
-    backend.outcome.status = SubmitStatus::Uncertain; // Keep the submitted PDF.
+    backend.outcome.status = SubmitStatus::Uncertain;
     ImageStore store;
     JobController controller(store, m_config, &backend);
     const auto result = controller.start(document, ticket);
@@ -750,7 +713,6 @@ void TestJobController::mixedOrientationsUseOnePrintTicket()
     QVERIFY(render.waitForFinished());
     const QImage page(base + QStringLiteral(".png"));
     QVERIFY(!page.isNull());
-    // At one pixel per mm, rotating the sheet moves the centre to (30, 297 - 270).
     QVERIFY(page.pixelColor(30, 27).red() < 180);
 }
 
@@ -853,21 +815,15 @@ void TestJobController::borderlessPlacementCoversThePage()
     QVERIFY(std::abs(plain.scale - 1.016) < 1e-9);
     QCOMPARE(plain.offsetMm, QPointF(0.0, 0.0));
 
-    // A declared origin that still covers (negative, i.e. already bleeding off
-    // the left edge) is kept on that axis instead of being replaced by a
-    // constant; the axis the ratio fills exactly stays at the page edge.
     const BorderlessPlacement kept =
         borderlessPlacement(QSizeF(100.0, 150.0), QSizeF(101.6, 154.0), QPointF(-0.5, -0.5));
     QVERIFY(std::abs(kept.scale - 154.0 / 150.0) < 1e-9);
     QCOMPARE(kept.offsetMm, QPointF(-0.5, 0.0));
 
-    // An origin with a positive margin would leave a white edge, so it moves
-    // just far enough to cover, and no further.
     const BorderlessPlacement moved =
         borderlessPlacement(QSizeF(100.0, 150.0), QSizeF(101.6, 154.0), QPointF(0.5, 0.5));
     QCOMPARE(moved.offsetMm, QPointF(0.0, 0.0));
 
-    // The enlarged content must cover [0, logical] in both directions.
     const QSizeF physical(100.0, 150.0);
     const QSizeF logical(101.6, 154.0);
     for (const QPointF &origin :
@@ -882,7 +838,6 @@ void TestJobController::borderlessPlacementCoversThePage()
                 logical.height() - 1e-9);
     }
 
-    // Degenerate geometry is left untouched instead of dividing by zero.
     const BorderlessPlacement square =
         borderlessPlacement(QSizeF(0.0, 0.0), QSizeF(101.6, 152.4), QPointF(0.0, 0.0));
     QCOMPARE(square.scale, 1.0);
@@ -890,10 +845,6 @@ void TestJobController::borderlessPlacementCoversThePage()
 
 void TestJobController::borderlessCentersTheOvershoot()
 {
-    // Mismatched aspect ratios: the sheet is wider than the page, so the cover
-    // ratio comes from the width and the height overshoots. The declared (0,0)
-    // origin is the default, not a corner anchor: anchoring it there cropped
-    // the photograph on one edge only.
     const QSizeF physical(100.0, 150.0);
     const QSizeF logical(152.4, 101.6);
     const BorderlessPlacement placement = borderlessPlacement(physical, logical, QPointF(0.0, 0.0));
@@ -904,11 +855,8 @@ void TestJobController::borderlessCentersTheOvershoot()
     const double wantY = (logical.height() - physical.height() * cover) / 2.0;
     QVERIFY(std::abs(placement.offsetMm.x() - wantX) < 1e-9);
     QVERIFY(std::abs(placement.offsetMm.y() - wantY) < 1e-9);
-    // About 63.5 mm has to be cut, not zero.
     QVERIFY2(wantY < -60.0, qPrintable(QString::number(wantY)));
 
-    // The enlarged content still reaches every edge, and the same amount is cut
-    // above as below instead of all of it at the bottom.
     const double top = placement.offsetMm.y();
     const double bottom = placement.offsetMm.y() + physical.height() * placement.scale;
     QVERIFY(top <= 0.0);
@@ -917,8 +865,6 @@ void TestJobController::borderlessCentersTheOvershoot()
     QVERIFY(placement.offsetMm.x() <= 0.0);
     QVERIFY(placement.offsetMm.x() + physical.width() * placement.scale >= logical.width() - 1e-9);
 
-    // A genuinely declared, nonzero origin is kept when it can still cover: the
-    // centering applies to the default only.
     const BorderlessPlacement kept = borderlessPlacement(physical, logical, QPointF(0.0, -70.0));
     QCOMPARE(kept.offsetMm, QPointF(0.0, -70.0));
 }
@@ -941,7 +887,6 @@ void TestJobController::borderlessTicketProducesFullBleedPdf()
     frame.height = 150.0;
     frame.fit = FitMode::Fill;
 
-    // Leave the resolution unadvertised to exercise the 600 dpi Fine fallback.
     PrintTicket ticket = ticketFor(photo, 0);
     ticket.geometry = PaperGeometry::forPaper(photo, false);
     ticket.geometry.borderless = true;
@@ -949,7 +894,7 @@ void TestJobController::borderlessTicketProducesFullBleedPdf()
     ticket.mediaTypeOption = QStringLiteral("Glossy");
 
     FakeCupsBackend backend;
-    backend.outcome.status = SubmitStatus::Uncertain; // keeps the spool for inspection
+    backend.outcome.status = SubmitStatus::Uncertain;
     ImageStore store;
     JobController controller(store, m_config, &backend);
     const auto result = controller.start(document, ticket);
@@ -984,7 +929,7 @@ void TestJobController::borderlessTicketProducesFullBleedPdf()
                             .arg(qRed(corner))
                             .arg(qGreen(corner))
                             .arg(qBlue(corner))));
-    QFile::remove(result.value().pdfPath); // uncertain evidence, removed by this test
+    QFile::remove(result.value().pdfPath);
     QFile::remove(m_config.journalPath);
 }
 

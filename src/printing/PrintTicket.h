@@ -21,10 +21,10 @@ struct PageSizeCapability {
     double widthMm = 0.0;
     double heightMm = 0.0;
     bool borderless = false;
-    QRectF imageableMm; ///< Millimetres from the driver page's top-left corner.
+    QRectF imageableMm;
     bool imageableKnown = false;
     bool ippMedia = false;
-    QStringList borderlessMediaTypes{}; ///< Empty if the device does not distinguish paper types.
+    QStringList borderlessMediaTypes{};
 };
 
 struct MediaTypeCapability {
@@ -34,21 +34,20 @@ struct MediaTypeCapability {
 };
 
 struct PrinterCapabilities {
-    QString queueName; ///< CUPS destination, optionally queue/instance
+    QString queueName;
     QString displayName;
     QString manufacturer;
     QString modelName;
     QString nickName;
-    QString driverIdentity; ///< brother-native, ipp-everywhere, unknown
+    QString driverIdentity;
     QString ppdFileName;
     QString ppdFingerprint;
     QString deviceUri;
-    int localIppPort = 0; ///< Local IPP-over-USB endpoint from a driverless PPD.
+    int localIppPort = 0;
     bool borderlessUnverified = false;
     bool online = true;
 
     QList<PageSizeCapability> pageSizes;
-    // Width and height ranges in millimetres. An empty report means fixed sizes only.
     std::optional<QList<QRectF>> customMediaRangesMm;
     QList<MediaTypeCapability> mediaTypes;
     QList<QString> qualityOptions;
@@ -56,8 +55,8 @@ struct PrinterCapabilities {
     int defaultIppQuality = 4;
     QList<QString> colorOptions;
     QList<QString> duplexOptions;
-    QList<QString> resolutionOptions; ///< PPD keywords, e.g. 300dpi, 600dpi
-    QString resolutionOptionName;     ///< the PPD option, normally "Resolution"
+    QList<QString> resolutionOptions;
+    QString resolutionOptionName;
     QString defaultResolution;
 
     QString defaultPageSize;
@@ -70,7 +69,6 @@ struct PrinterCapabilities {
     const PageSizeCapability *findPageSize(const QString &option) const;
 };
 
-/// User-facing choice. Everyday names only; the adapter fills technical options.
 struct PrintSelection {
     QString queueName;
     PaperSpec paper;
@@ -86,11 +84,6 @@ struct PrintSelection {
     bool scaleToFit = false;
 };
 
-/// Fully resolved, explicit print intent. Nothing is left implicit.
-/// The only error channel is the Result returned by PrinterAdapter::resolve();
-/// `valid` exists so that a default-constructed or deserialised ticket is
-/// visibly unusable and is set to true exactly where resolve() succeeds. It is
-/// never a second, contradicting error report.
 struct PrintTicket {
     bool valid = false;
     QString queueName;
@@ -105,7 +98,7 @@ struct PrintTicket {
     int ippPrintQuality = 5;
     QString colorOption;
     QString duplexOption;
-    QString resolutionOption; ///< empty when the queue has no resolution option
+    QString resolutionOption;
     QString resolutionValue;
     int printResolutionDpi = 0;
 
@@ -115,7 +108,6 @@ struct PrintTicket {
     bool scaleToFit = false;
 };
 
-/// Treat sizes within 0.01 mm as equal to allow for rounding.
 inline bool sameMillimetres(double a, double b)
 {
     return std::isfinite(a) && std::isfinite(b) && std::abs(a - b) < 0.01;
@@ -124,11 +116,8 @@ inline bool sameMillimetres(double a, double b)
 class PrinterAdapter
 {
 public:
-    /// Driver option for a user-defined size, e.g. "Custom.120x180mm".
     static QString customPageSizeOption(double widthMm, double heightMm);
 
-    /// True when both dimensions fit the custom range the queue advertises
-    /// (88.9-215.9 mm by 127-355.6 mm, in either orientation).
     static bool customSizeInRange(double widthMm, double heightMm);
 
     static bool supportsPaperSize(const PrinterCapabilities &capabilities, const PaperSpec &paper);
@@ -139,4 +128,4 @@ public:
                                        const PrintSelection &selection);
 };
 
-} // namespace pp
+}

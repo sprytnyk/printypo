@@ -36,7 +36,6 @@ try {
     QApplication::setWindowIcon(launcherIcon);
     pp::configureSettings();
 
-    // Use the saved choice, or English on first launch.
     pp::i18n::installLanguage(pp::i18n::selectedLanguage());
 
     const QStringList arguments = app.arguments();
@@ -108,8 +107,6 @@ try {
         pp::PageRenderer renderer(store);
         const QString pdfPath = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation))
                                     .filePath(QStringLiteral("printypo-benchmark.pdf"));
-        // The benchmark PDF is scratch output: drop it on every exit, including
-        // a failed or partial export.
         const auto removePdf = qScopeGuard([&pdfPath] { QFile::remove(pdfPath); });
         const auto artifact = renderer.writePdf(document, pdfPath, {}, pp::RenderOptions{});
         const qint64 exportMs = timer.elapsed();

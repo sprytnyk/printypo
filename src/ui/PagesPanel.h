@@ -13,7 +13,6 @@ class QPushButton;
 
 namespace pp {
 
-/// Page selector and actions for the current page.
 class PagesPanel : public QWidget
 {
 public:
@@ -37,4 +36,4 @@ private:
     QAction *m_moveLater = nullptr;
 };
 
-} // namespace pp
+}

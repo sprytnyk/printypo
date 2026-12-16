@@ -140,8 +140,6 @@ bool writeJson(const QString &path, const QJsonObject &root)
     return file.write(data) == data.size();
 }
 
-/// Points the first frame of the first page at another stored path, exactly
-/// what a hand-edited or hostile project file can do.
 bool patchFirstFrame(const QString &path, const QString &source, bool keepOriginal)
 {
     QJsonObject root = readJson(path);
@@ -159,8 +157,6 @@ bool patchFirstFrame(const QString &path, const QString &source, bool keepOrigin
     return writeJson(path, root);
 }
 
-/// Rewrites the recorded identity of the first frame, or removes it when the
-/// hash is empty: a project without an identity cannot be verified at all.
 bool patchFirstFrameSha(const QString &path, const QByteArray &sha256)
 {
     QJsonObject root = readJson(path);
@@ -179,8 +175,6 @@ bool patchFirstFrameSha(const QString &path, const QByteArray &sha256)
     return writeJson(path, root);
 }
 
-/// Rewrites the recorded absolute `original` of the first frame, the other
-/// half of what a hand-edited project file can do.
 bool patchFirstFrameOriginal(const QString &path, const QString &original)
 {
     QJsonObject root = readJson(path);
@@ -199,7 +193,7 @@ bool patchFirstFrameOriginal(const QString &path, const QString &original)
     return writeJson(path, root);
 }
 
-} // namespace
+}
 
 class TestProjectStore : public QObject
 {
@@ -279,7 +273,6 @@ void TestProjectStore::roundTripKeepsEveryTransform()
     original.draftQuality = true;
     original.printOptions =
         ProjectPrintOptions{QStringLiteral("Photo queue"), QStringLiteral("Glossy"), 3, true};
-    // Trial-sheet fields: a numbered variant with its own paper tone.
     original.pages[0].frames[0].label = QStringLiteral("3");
     original.pages[0].frames[0].paperOverride = true;
     original.pages[0].frames[0].paperEv = 0.07;
@@ -352,8 +345,6 @@ void TestProjectStore::zeroPageProjectIsRejected()
 
 void TestProjectStore::escapingSourceIsNotRead()
 {
-    // A secret outside the project directory, with a valid image inside it so
-    // the document itself is not the reason for any failure.
     const QString secret = m_dir.filePath(QStringLiteral("secret.txt"));
     QFile secretFile(secret);
     QVERIFY(secretFile.open(QIODevice::WriteOnly));
@@ -383,10 +374,6 @@ void TestProjectStore::escapingSourceIsNotRead()
 
 void TestProjectStore::blockedRelativeSourceKeepsRelinkInformation()
 {
-    // A frame whose stored path escapes and whose recorded `original` is gone
-    // keeps no usable path. The layout is still restored, so the refusal has to
-    // leave something a relink dialog can start from, and the photo must not be
-    // read through the refused path.
     const QString projectDir = m_dir.filePath(QStringLiteral("relink"));
     QVERIFY(QDir().mkpath(projectDir));
     const QString path = QDir(projectDir).filePath(QStringLiteral("r.ppj"));
@@ -411,16 +398,12 @@ void TestProjectStore::blockedRelativeSourceKeepsRelinkInformation()
     QVERIFY(issue.missing);
     QVERIFY(issue.blocked);
     QVERIFY(issue.path.isEmpty());
-    // The hint is the cleaned stored path, not a resolved or verified file.
     QCOMPARE(issue.refusedPath,
              QDir::cleanPath(m_dir.filePath(QStringLiteral("relink-elsewhere.png"))));
 }
 
 void TestProjectStore::absoluteSourceIsRefused()
 {
-    // An absolute `source` is never written by this application, so a project
-    // carrying one is hand-edited or hostile. It may name any file on the
-    // machine, so it must not be opened, hashed or rendered.
     const QString projectDir = m_dir.filePath(QStringLiteral("absolute-source"));
     QVERIFY(QDir().mkpath(projectDir));
     const QString path = QDir(projectDir).filePath(QStringLiteral("a.ppj"));
@@ -442,13 +425,9 @@ void TestProjectStore::absoluteSourceIsRefused()
         QVERIFY(issue.missing);
         QVERIFY(issue.blocked);
         QVERIFY(issue.path.isEmpty());
-        // The refusal is still usable as a relink hint, but it is only text.
         QCOMPARE(issue.refusedPath, QDir::cleanPath(absolute));
     }
 
-    // The legitimate way to reach a photo outside the directory is `original`,
-    // and only that: the absolute `source` must not win even when it names an
-    // existing, valid photo of its own.
     QVERIFY(store.save(path, sampleDocument(m_red, m_blue), SaveMode::Normal).ok());
     QVERIFY(patchFirstFrame(path, QFileInfo(m_bluePath).absoluteFilePath(), true));
 
@@ -459,14 +438,11 @@ void TestProjectStore::absoluteSourceIsRefused()
     QCOMPARE(frame.sourcePath, QFileInfo(m_redPath).absoluteFilePath());
     QCOMPARE(frame.sourceSha256, m_redSha);
     QVERIFY(frame.sourcePath != QFileInfo(m_bluePath).absoluteFilePath());
-    // Resolved through `original`: this is the 1.0.0 layout and it is healthy.
     QVERIFY(loaded.value().issues.isEmpty());
 }
 
 void TestProjectStore::absoluteOriginalKeepsNormalProjectsWorking()
 {
-    // 1.0.0 wrote the relative path even when the photo lived outside the
-    // project directory. That layout must keep opening on the author's machine.
     const QString secret = m_dir.filePath(QStringLiteral("secret2.txt"));
     QFile secretFile(secret);
     QVERIFY(secretFile.open(QIODevice::WriteOnly));
@@ -492,19 +468,12 @@ void TestProjectStore::absoluteOriginalKeepsNormalProjectsWorking()
 
 void TestProjectStore::absoluteOriginalMustMatchTheRecordedPhoto()
 {
-    // `original` is the legacy way back to a photo outside the project directory,
-    // but it arrives from whoever wrote the file. Adopted verbatim, an
-    // untrusted project could name any local file for this app to stat, hash
-    // and render. It is followed only while the file is still the recorded
-    // photo: a regular file whose hash equals the frame's stored identity.
     const QString projectDir = m_dir.filePath(QStringLiteral("original-guard"));
     QVERIFY(QDir().mkpath(projectDir));
     const QString path = QDir(projectDir).filePath(QStringLiteral("g.ppj"));
     ProjectStore store;
     QVERIFY(store.save(path, sampleDocument(m_red, m_blue), SaveMode::Normal).ok());
 
-    // A 1.0.0 shape: the relative source does not resolve, so the absolute
-    // original decides. The frame's recorded identity is the red photo.
     const QString secret = m_dir.filePath(QStringLiteral("secret4.txt"));
     QFile secretFile(secret);
     QVERIFY(secretFile.open(QIODevice::WriteOnly));
@@ -514,7 +483,6 @@ void TestProjectStore::absoluteOriginalMustMatchTheRecordedPhoto()
     QVERIFY(escaping.startsWith(QStringLiteral("..")));
     QVERIFY(patchFirstFrame(path, escaping, false));
 
-    // Another real photo at the recorded path is not the recorded photo.
     QVERIFY(patchFirstFrameOriginal(path, QFileInfo(m_bluePath).absoluteFilePath()));
     {
         const auto loaded = store.load(path);
@@ -526,7 +494,6 @@ void TestProjectStore::absoluteOriginalMustMatchTheRecordedPhoto()
         QVERIFY(loaded.value().issues.first().missing);
     }
 
-    // Neither is a path that no longer exists.
     QVERIFY(patchFirstFrameOriginal(path, m_dir.filePath(QStringLiteral("gone.png"))));
     {
         const auto loaded = store.load(path);
@@ -537,7 +504,6 @@ void TestProjectStore::absoluteOriginalMustMatchTheRecordedPhoto()
         QVERIFY(loaded.value().issues.first().missing);
     }
 
-    // Nor a device: not a regular file, and reading it could block the load.
     if (QFileInfo::exists(QStringLiteral("/dev/null"))) {
         QVERIFY(patchFirstFrameOriginal(path, QStringLiteral("/dev/null")));
         const auto loaded = store.load(path);
@@ -546,9 +512,6 @@ void TestProjectStore::absoluteOriginalMustMatchTheRecordedPhoto()
         QVERIFY(loaded.value().document.pages.at(0).frames.at(0).sourcePath.isEmpty());
     }
 
-    // A frame with no recorded identity cannot be verified at all, so not even
-    // the recorded photo at the recorded path is adopted: it is missing, and
-    // the relink path handles it. The file is never read or hashed.
     QVERIFY(patchFirstFrameSha(path, QByteArray()));
     QVERIFY(patchFirstFrameOriginal(path, QFileInfo(m_redPath).absoluteFilePath()));
     {
@@ -562,8 +525,6 @@ void TestProjectStore::absoluteOriginalMustMatchTheRecordedPhoto()
         QVERIFY(!loaded.value().issues.first().changed);
     }
 
-    // The recorded photo at the recorded path still opens: that is the layout
-    // 1.0.0 wrote and it must keep working.
     QVERIFY(patchFirstFrameSha(path, m_redSha));
     QVERIFY(patchFirstFrameOriginal(path, QFileInfo(m_redPath).absoluteFilePath()));
     const auto loaded = store.load(path);
@@ -589,7 +550,6 @@ void TestProjectStore::portableCopyDoesNotStoreAbsolutePaths()
     QVERIFY(file.open(QIODevice::ReadOnly));
     const QString text = QString::fromUtf8(file.readAll());
     file.close();
-    // Nothing may reveal where the author keeps the photos.
     QVERIFY(!text.contains(m_dir.path()));
     QVERIFY(!text.contains(m_redPath));
     QVERIFY(!text.contains(QStringLiteral("\"original\"")));
@@ -607,10 +567,6 @@ void TestProjectStore::portableCopyDoesNotStoreAbsolutePaths()
 
 void TestProjectStore::portableBundleSymlinkIsRefused()
 {
-    // The containment rule for the copies is lexical, so a `.files` entry that
-    // is a symlink passes it and still writes into a directory the project
-    // does not own. The bundle root is resolved canonically before anything is
-    // copied, and a link is refused.
     const QString projectDir = m_dir.filePath(QStringLiteral("symlink-bundle"));
     QVERIFY(QDir().mkpath(projectDir));
     const QString path = QDir(projectDir).filePath(QStringLiteral("s.ppj"));
@@ -618,9 +574,6 @@ void TestProjectStore::portableBundleSymlinkIsRefused()
     QVERIFY(QDir().mkpath(outside));
 
     const QString bundle = path + QStringLiteral(".files");
-    // QFile::link() makes a symbolic link on Unix and a .lnk shortcut on
-    // Windows, and a file system may refuse the link altogether. The test is
-    // about the link, so there is nothing to check when it cannot be made.
     if (!QFile::link(outside, bundle) || !QFileInfo(bundle).isSymLink())
         QSKIP("symbolic links are not available here");
     QVERIFY(QFileInfo(bundle).isSymLink());
@@ -630,15 +583,12 @@ void TestProjectStore::portableBundleSymlinkIsRefused()
     QVERIFY2(!saved.ok(), "a symlinked bundle directory would receive the photo copies");
     QCOMPARE(saved.error().code, QStringLiteral("portable-dir"));
 
-    // Nothing was copied through the link, the link is untouched and no
-    // half-written project was left behind.
     const QStringList leaked = QDir(outside).entryList(QDir::AllEntries | QDir::Hidden |
                                                        QDir::System | QDir::NoDotAndDotDot);
     QVERIFY2(leaked.isEmpty(), qPrintable(leaked.join(QLatin1Char(','))));
     QVERIFY(QFileInfo(bundle).isSymLink());
     QVERIFY(!QFileInfo::exists(path));
 
-    // A real bundle directory in the same place still works.
     QVERIFY(QFile::remove(bundle));
     QVERIFY(QDir().mkpath(bundle));
     const auto again = store.save(path, sampleDocument(m_red, m_blue), SaveMode::Portable);
@@ -733,9 +683,6 @@ void TestProjectStore::portableCopyReplacementRollsBack()
     const QString carried = QDir(filesDir).filePath(QStringLiteral("red.png"));
     QCOMPARE(fileSha256(carried), m_redSha);
 
-    // Another photo under the same base name would replace the carried copy,
-    // and a later frame fails. Both the previous bundle and the previous
-    // project file have to survive that.
     const QString otherDir = m_dir.filePath(QStringLiteral("replace-rollback-other"));
     QVERIFY(QDir().mkpath(otherDir));
     const QString otherPath = QDir(otherDir).filePath(QStringLiteral("red.png"));
@@ -756,7 +703,6 @@ void TestProjectStore::portableCopyReplacementRollsBack()
     QCOMPARE(saved.error().code, QStringLiteral("source-missing"));
 
     QCOMPARE(fileSha256(carried), m_redSha);
-    // Nothing half-written is left behind, not even a hidden backup.
     QCOMPARE(QDir(filesDir).entryList(QDir::Files | QDir::Hidden | QDir::System).size(), 2);
 
     const auto reloaded = store.load(path);
@@ -792,7 +738,6 @@ void TestProjectStore::portableCopyReplacementLeavesNoBackup()
     if (!saved)
         QFAIL(qPrintable(saved.error().message));
 
-    // The replacement landed and the file it displaced is not kept around.
     QCOMPARE(fileSha256(carried), other.value().sha256);
     QCOMPARE(QDir(filesDir).entryList(QDir::Files | QDir::Hidden | QDir::System).size(), 2);
 
@@ -806,11 +751,6 @@ void TestProjectStore::portableCopyReplacementLeavesNoBackup()
 
 void TestProjectStore::portableGeneratedNamesNeverShadowPlainNames()
 {
-    // Two different photos share the base name `photo.png`, so both need a
-    // generated name. The third source already stores its photo under exactly
-    // the hashed name the first one would get. A generated name must never take
-    // a name another source already owns, or the second copy would silently
-    // replace the first.
     const QString oneDir = m_dir.filePath(QStringLiteral("shadow-a"));
     const QString twoDir = m_dir.filePath(QStringLiteral("shadow-b"));
     const QString shadowDir = m_dir.filePath(QStringLiteral("shadow-c"));
@@ -855,7 +795,6 @@ void TestProjectStore::portableGeneratedNamesNeverShadowPlainNames()
     if (!saved)
         QFAIL(qPrintable(saved.error().message));
 
-    // Three different photos, three different carried files.
     QStringList stored;
     for (const QJsonValue pageValue : readJson(path).value(QStringLiteral("pages")).toArray()) {
         for (const QJsonValue frameValue :
@@ -889,9 +828,6 @@ void TestProjectStore::portableGeneratedNamesNeverShadowPlainNames()
 
 void TestProjectStore::portableAnonymousNamesAvoidPlainNames()
 {
-    // Frames without a recorded hash get a numbered name. Two of those plus one
-    // source whose plain base name is already `photo-1.png` must still end up
-    // on three files.
     const QString oneDir = m_dir.filePath(QStringLiteral("anonymous-a"));
     const QString twoDir = m_dir.filePath(QStringLiteral("anonymous-b"));
     const QString plainDir = m_dir.filePath(QStringLiteral("anonymous-plain"));
@@ -919,7 +855,7 @@ void TestProjectStore::portableAnonymousNamesAvoidPlainNames()
     Page page;
     page.id = QStringLiteral("page");
     Frame hashlessOne = sampleFrame(one.value(), QStringLiteral("frame-hashless-one"));
-    hashlessOne.sourceSha256.clear(); // a project may carry no identity at all
+    hashlessOne.sourceSha256.clear();
     Frame hashlessTwo = sampleFrame(two.value(), QStringLiteral("frame-hashless-two"));
     hashlessTwo.sourceSha256.clear();
     page.frames.append(hashlessOne);
@@ -947,7 +883,6 @@ void TestProjectStore::portableAnonymousNamesAvoidPlainNames()
     for (const QString &name : stored)
         unique.insert(name);
     QCOMPARE(unique.size(), 3);
-    // The plain name stays with the source that owns it.
     QVERIFY2(QFileInfo(stored.at(2)).fileName() == QStringLiteral("photo-1.png"),
              qPrintable(stored.at(2)));
     QCOMPARE(QDir(path + QStringLiteral(".files")).entryList(QDir::Files).size(), 3);
@@ -974,8 +909,6 @@ void TestProjectStore::portableBundleCanBeResaved()
     ProjectStore store;
     QVERIFY(store.save(path, sampleDocument(m_red, m_blue), SaveMode::Portable).ok());
 
-    // Loading a bundle points every frame at the carried file, so a plain
-    // re-save copies each file onto itself and must stay a no-op.
     const auto first = store.load(path);
     if (!first)
         QFAIL(qPrintable(first.error().message));
@@ -989,9 +922,6 @@ void TestProjectStore::portableBundleCanBeResaved()
     QVERIFY(store.save(path, document, SaveMode::Portable).ok());
     QCOMPARE(QDir(filesDir).entryList(QDir::Files | QDir::Hidden | QDir::System).size(), 2);
 
-    // The carried copy no longer matches the hash the project recorded. The
-    // save used to move that file aside and then copy the very file it had just
-    // moved, which could never succeed and made the bundle unsavable.
     const QString carried = QDir(filesDir).filePath(QStringLiteral("red.png"));
     QCOMPARE(fileSha256(carried), m_redSha);
     {
@@ -1011,7 +941,6 @@ void TestProjectStore::portableBundleCanBeResaved()
     QVERIFY(QFileInfo(carried).size() > QFileInfo(m_redPath).size());
     QCOMPARE(QDir(filesDir).entryList(QDir::Files | QDir::Hidden | QDir::System).size(), 2);
 
-    // A relinked source is the real repair: it replaces the stale carried file.
     const QString replacementDir = m_dir.filePath(QStringLiteral("resave-replacement"));
     QVERIFY(QDir().mkpath(replacementDir));
     const QString replacementPath = QDir(replacementDir).filePath(QStringLiteral("red.png"));
@@ -1046,8 +975,6 @@ void TestProjectStore::craftedBrightnessCannotReachTheRenderer()
     ProjectStore store;
     QVERIFY(store.save(path, sampleDocument(m_red, m_blue), SaveMode::Normal).ok());
 
-    // A hand-edited project can carry any number. One page gets a white-out
-    // positive value, the other a black-out negative one.
     QJsonObject root = readJson(path);
     QJsonArray pages = root.value(QStringLiteral("pages")).toArray();
     for (int p = 0; p < pages.size(); ++p) {
@@ -1074,7 +1001,6 @@ void TestProjectStore::craftedBrightnessCannotReachTheRenderer()
     QCOMPARE(effectiveTone(high).exposureEv, high.tone.exposureEv + kMaxBrightnessEv);
     QCOMPARE(effectiveTone(low).exposureEv, low.tone.exposureEv + kMinBrightnessEv);
 
-    // The tone path is guarded on its own, not only through the store.
     Frame inMemory;
     inMemory.autoTone = false;
     inMemory.brightness = 20.0;
@@ -1091,9 +1017,6 @@ void TestProjectStore::craftedZoomAndRotationAreClamped()
     ProjectStore store;
     QVERIFY(store.save(path, sampleDocument(m_red, m_blue), SaveMode::Normal).ok());
 
-    // A hand-edited project can carry a zoom or an in-frame rotation the
-    // inspector and the gestures cannot represent. The load is the model
-    // boundary, so both are clamped there, on both sides of the range.
     QJsonObject root = readJson(path);
     QJsonArray pages = root.value(QStringLiteral("pages")).toArray();
     QCOMPARE(pages.size(), 2);
@@ -1130,14 +1053,8 @@ void TestProjectStore::craftedPaperToneIsClamped()
     ProjectStore store;
     QVERIFY(store.save(path, sampleDocument(m_red, m_blue), SaveMode::Normal).ok());
 
-    // A hand-edited project can carry any number, and the value becomes the
-    // paper exposure through std::pow: a huge positive value blows the cell
-    // out, a huge negative one blacks it out. The trial sheet only ever offers
-    // -kTrialPaperEv .. kTrialPaperEv, so the load clamps to that range.
     QJsonObject root = readJson(path);
     QJsonArray pages = root.value(QStringLiteral("pages")).toArray();
-    // The fixture below is two pages, one per sign. Pinning the count keeps a
-    // grown fixture from indexing past `crafted` below.
     QCOMPARE(pages.size(), 2);
     const double crafted[] = {20.0, -20.0};
     for (int p = 0; p < pages.size(); ++p) {
@@ -1165,11 +1082,6 @@ void TestProjectStore::craftedPaperToneIsClamped()
 
 void TestProjectStore::craftedRecipeCannotReachThePrintPath()
 {
-    // MainWindow clamps the recipe it hands to the preview and the thumbnail
-    // paths. The renderer is the last boundary before the printed pixels, so a
-    // snapshot that still carries a huge paper strength, or a crafted per-frame
-    // trial override, has to produce exactly what the clamped recipe produces.
-    // Otherwise a crafted preset would print a page the preview never showed.
     DocumentSnapshot crafted = singleFrameDocument(m_red, QStringLiteral("frame-crafted"));
     crafted.pages[0].frames[0].paperOverride = true;
     crafted.recipe.paperStrength = 100.0;
@@ -1189,8 +1101,6 @@ void TestProjectStore::craftedRecipeCannotReachThePrintPath()
         QFAIL(qPrintable(preview.error().message));
     QCOMPARE(printed.value(), preview.value());
 
-    // The clamp really is the recipe bound, not a no-op: the same frame through
-    // a neutral recipe differs, so the equality above is not trivially true.
     DocumentSnapshot neutral = sanitised;
     neutral.recipe.paperStrength = 0.0;
     neutral.pages[0].frames[0].paperOverride = false;
@@ -1205,8 +1115,6 @@ void TestProjectStore::versionOneProjectWithoutNewKeysStillLoads()
     ProjectStore store;
     QVERIFY(store.save(path, sampleDocument(m_red, m_blue), SaveMode::Normal).ok());
 
-    // A 1.0.0 file has no trial-sheet keys; they must default to "no label"
-    // instead of making the frame or the project unreadable.
     QJsonObject root = readJson(path);
     QJsonArray pages = root.value(QStringLiteral("pages")).toArray();
     for (int p = 0; p < pages.size(); ++p) {
@@ -1282,8 +1190,6 @@ void TestProjectStore::missingAndChangedSourcesKeepTheLayout()
 
 void TestProjectStore::portableCopyWorksAfterMoving()
 {
-    // The changed-source test appended bytes to the blue file; restore it so
-    // the recorded identity matches again.
     QFile::remove(m_bluePath);
     QVERIFY(QFile::copy(m_dir.filePath(QStringLiteral("blue-original.png")), m_bluePath));
     QCOMPARE(fileSha256(m_bluePath), m_blueSha);
@@ -1328,8 +1234,6 @@ void TestProjectStore::portableCopyWorksAfterMoving()
 
 void TestProjectStore::unusedSourceRoundTripAndOldFile()
 {
-    // A photograph that is only in the library, used by no frame, so repair
-    // keeps the entry instead of folding it into the visible photograph.
     const QString sparePath = m_dir.filePath(QStringLiteral("unused-spare.png"));
     QVERIFY(writeImage(sparePath, QColor(40, 180, 90)));
     const QByteArray spareSha = fileSha256(sparePath);
@@ -1351,8 +1255,6 @@ void TestProjectStore::unusedSourceRoundTripAndOldFile()
     QCOMPARE(restored.unusedPhotos.first().path, QFileInfo(sparePath).absoluteFilePath());
     QCOMPARE(restored.unusedPhotos.first().sha256, spareSha);
 
-    // A page that never removed a photograph writes no key at all, so a build
-    // that knows nothing about the library sees the file it already knows.
     const DocumentSnapshot plain = sampleDocument(m_red, m_blue);
     const QByteArray json = ProjectStore::serialize(plain, QDir());
     const QJsonObject pageObject = QJsonDocument::fromJson(json)
@@ -1366,7 +1268,6 @@ void TestProjectStore::unusedSourceRoundTripAndOldFile()
     QVERIFY(reparsed.ok());
     QVERIFY(reparsed.value().pages.at(0).unusedPhotos.isEmpty());
 
-    // A hand-written 1.0.1 file has the key missing; it loads with no entries.
     const QString oldPath = m_dir.filePath(QStringLiteral("old-unused.ppj"));
     {
         QFile file(oldPath);
@@ -1392,9 +1293,6 @@ void TestProjectStore::missingUnusedSourceSurvivesSave()
     ProjectStore store;
     QVERIFY(store.save(path, document, SaveMode::Normal).ok());
 
-    // The media is away: the library entry must survive the load, exactly as a
-    // frame keeps a missing photograph, instead of being deleted from the
-    // project because the disk is unplugged.
     const QString away = m_dir.filePath(QStringLiteral("unused-missing-away.png"));
     QVERIFY(QFile::rename(sparePath, away));
     const auto loaded = store.load(path);
@@ -1405,8 +1303,6 @@ void TestProjectStore::missingUnusedSourceSurvivesSave()
     QCOMPARE(restored.unusedPhotos.first().sha256, spareSha);
     QVERIFY(!restored.unusedPhotos.first().path.isEmpty());
 
-    // Saving the opened project again keeps the entry, and a second open still
-    // finds it.
     QVERIFY(store.save(path, loaded.value().document, SaveMode::Normal).ok());
     const auto reopened = store.load(path);
     if (!reopened)
@@ -1414,17 +1310,11 @@ void TestProjectStore::missingUnusedSourceSurvivesSave()
     QCOMPARE(reopened.value().document.pages.at(0).unusedPhotos.size(), 1);
     QCOMPARE(reopened.value().document.pages.at(0).unusedPhotos.first().sha256, spareSha);
 
-    // Put the file back so the shared temporary directory is left as it was found.
     QVERIFY(QFile::rename(away, sparePath));
 }
 
 void TestProjectStore::missingUnusedSourceOutsideTheProjectSurvivesSave()
 {
-    // A photograph kept outside the project directory is stored as a relative
-    // path that escapes it, with the absolute original beside it. When the
-    // card is unplugged both are gone, and the entry must still survive: the
-    // library is the project's memory of what was added, not a cache of what
-    // happens to be mounted.
     QTemporaryDir outside;
     QVERIFY(outside.isValid());
     const QString sparePath = outside.filePath(QStringLiteral("card-photo.png"));
@@ -1511,8 +1401,6 @@ void TestProjectStore::portableCopyCarriesUnusedSource()
     if (!saved)
         QFAIL(qPrintable(saved.error().message));
 
-    // The bundle carries the file, and the project still stores no absolute
-    // path the author's disk would reveal.
     const QString bundle = path + QStringLiteral(".files");
     QVERIFY2(QFileInfo::exists(QDir(bundle).filePath(QFileInfo(sparePath).fileName())),
              "the portable copy did not carry the library photo");
@@ -1531,9 +1419,6 @@ void TestProjectStore::portableCopyCarriesUnusedSource()
     QVERIFY(restored.unusedPhotos.first().path.startsWith(bundle));
     QCOMPARE(restored.unusedPhotos.first().sha256, spareSha);
 
-    // A library file that is gone is skipped by the copy, never a reason to
-    // fail the save: the rest of the project is still worth writing. The entry
-    // itself is kept, so plugging the disk back in restores the row.
     const QString otherPath = QDir(projectDir).filePath(QStringLiteral("missing.ppj"));
     DocumentSnapshot missing = sampleDocument(m_red, m_blue);
     missing.pages[0].unusedPhotos.append(

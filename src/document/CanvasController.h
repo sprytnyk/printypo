@@ -12,7 +12,6 @@
 
 namespace pp {
 
-/// One complete replacement of a frame's geometry and inner image state.
 struct FrameChange {
     QString frameId;
     Frame frame;
@@ -20,7 +19,7 @@ struct FrameChange {
 
 struct AddFrameEdit {
     Frame frame;
-    int pageIndex = -1; ///< -1 means the current page
+    int pageIndex = -1;
 };
 
 struct SetPaperEdit {
@@ -55,7 +54,7 @@ struct MovePageEdit {
 
 struct ReorderFrameEdit {
     QString frameId;
-    int delta = 1; ///< +1 towards the top, -1 towards the bottom
+    int delta = 1;
 };
 
 struct SetFramesEdit {
@@ -63,9 +62,6 @@ struct SetFramesEdit {
     QList<Frame> frames;
 };
 
-/// One layout action's change to one existing page. Every field is optional:
-/// a guide-only edit must not have to restate the frames, and an align edit
-/// must not silently reset the page's cut guide state.
 struct PageLayout {
     int pageIndex = -1;
     std::optional<bool> landscape;
@@ -76,35 +72,18 @@ struct PageLayout {
     std::optional<SlotStyle> slotStyle;
     std::optional<QString> layoutId;
     std::optional<QList<TextItem>> texts;
-    /// The library entries for photographs removed from the page. Published
-    /// with the frames, so one undo step restores the photograph and drops its
-    /// unused entry together.
     std::optional<QList<PhotoSource>> unusedPhotos;
 };
 
-/// A batch or align action, applied as one snapshot. The caller supplies the
-/// finished pages; the controller never computes geometry. `insertIndex` is
-/// where the new page block goes (-1 appends), and `selectPage` is the page
-/// left current (-1 picks the first touched page). `actionText` is the undo
-/// text; empty falls back to "Layout".
 struct ApplyLayoutEdit {
     QList<PageLayout> pages;
     QList<Page> newPages;
     int insertIndex = -1;
     int selectPage = -1;
     QString actionText;
-    /// When two edits share a non-empty key and nothing else pushed in between,
-    /// the controller folds them into one undo step. The typing debounce uses
-    /// this so a paragraph is one step; any other action pushes a command with
-    /// a different key (or none) and closes the session.
     QString coalesceKey;
 };
 
-/// Checks an ApplyLayoutEdit against the document it will be applied to. The
-/// controller refuses a malformed edit as a whole, never half applies it: an
-/// unknown page index, a page changed twice, an empty or duplicate new page id,
-/// an insertion index outside the page list, and a selected page that will not
-/// exist. The dialog can call this before it commits its own state.
 Result<void> validateLayoutEdit(const DocumentSnapshot &document, const ApplyLayoutEdit &edit);
 
 struct SetRecipeEdit {
@@ -150,8 +129,6 @@ using DocumentEdit =
                  SetPrintQualityEdit, SetPrintSetupEdit, SetBorderlessEdit,
                  SetProjectPrintOptionsEdit>;
 
-/// Owns the edited document and its undo history. Every user-visible edit goes
-/// through here; a long drag is committed once, not per mouse move.
 class CanvasController : public QObject
 {
     Q_OBJECT
@@ -163,17 +140,9 @@ public:
     int pageCount() const { return static_cast<int>(m_document.pages.size()); }
     void setDocument(const DocumentSnapshot &document);
     void setCurrentPage(int index);
-    /// Applies one edit. Returns an error when the edit is malformed (a bad page
-    /// index, a slot list that disagrees with its frames, an invalid style), so
-    /// a caller never has to guess whether an edit landed. A guard that makes the
-    /// edit a no-op returns success without touching the undo stack.
     Result<void> apply(const DocumentEdit &edit);
     Result<void> disableBorderless(const std::function<bool(const Page &)> &unsupported);
 
-    /// Publishes one finished page as a single undo step. The whole page is
-    /// supplied, so the frames, the slot list, the style and the layout label
-    /// cannot drift apart and a forgotten field cannot silently refuse the edit.
-    /// Returns the validation error instead of dropping it.
     Result<void> publishPage(const Page &page, const QString &actionText = QString(),
                              const QString &coalesceKey = QString());
 
@@ -193,11 +162,10 @@ private:
     void pushPageEdit(DocumentSnapshot after);
     void replaceSnapshot(const DocumentSnapshot &snapshot, bool keepSelection = false);
     void finishEdit();
-    /// Remove invalid and duplicate slot assignments without moving the photos.
     void repairDocument();
 
     DocumentSnapshot m_document;
     QUndoStack *m_undo = nullptr;
 };
 
-} // namespace pp
+}

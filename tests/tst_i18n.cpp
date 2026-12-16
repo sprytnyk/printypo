@@ -26,19 +26,12 @@ using namespace pp;
 
 namespace {
 
-/// Source strings, so the comparison is against what the code actually says.
 const QString kPrint = QStringLiteral("Print");
 const QString kAbout = QStringLiteral("About");
 
-/// The messages that carry a count and therefore have plural forms.
 const QString kPages = QStringLiteral("Print %n page");
 const QString kPageTooltip = QStringLiteral("%1 · %n photo");
 
-/// The browser's result counter. It is counted as well, so every catalogue
-/// needs a numerus entry for it.
-
-/// The position of a photo on the page. It is an index, not a count, so it
-/// carries a plain %1 and has no plural forms.
 const QString kPhotoIndex = QStringLiteral("Photo %1");
 
 QString translated(const char *context, const QString &source)
@@ -53,11 +46,6 @@ QString translatedWithCount(const char *context, const QString &source, int coun
 
 QString cataloguePath(const QString &code) { return QStringLiteral(":/l10n/%1.qm").arg(code); }
 
-/// Installs one catalogue into the application for the lifetime of the object,
-/// which is the path the interface itself takes. QTranslator::translate picks
-/// the plural form but leaves %n in place; the substitution is
-/// QCoreApplication::translate's job, so a test that reads numbers has to go
-/// through it as well.
 class InstalledCatalogue
 {
 public:
@@ -89,7 +77,7 @@ private:
     bool m_loaded = false;
 };
 
-} // namespace
+}
 
 class TestI18n : public QObject
 {
@@ -161,7 +149,6 @@ void TestI18n::translationFileLoads()
     const QString path = cataloguePath(code);
     QVERIFY2(translator.load(path), qPrintable(QStringLiteral("cannot load %1").arg(path)));
 
-    // The print button and the About title are the first things a user reads.
     for (const QString &source : {kPrint, kAbout}) {
         const QString text = translator.translate("Printypo", source.toUtf8().constData());
         QVERIFY2(!text.isEmpty(),
@@ -170,7 +157,6 @@ void TestI18n::translationFileLoads()
                  qPrintable(QStringLiteral("%1: %2 is still English").arg(code, source)));
     }
 
-    // Every shipped file carries the whole context, not a handful of strings.
     QVERIFY2(translator.translate("Printypo", "Language") != QStringLiteral("Language"),
              qPrintable(QStringLiteral("%1: language menu title missing").arg(code)));
     QVERIFY(translator.translate("Printypo", "&Help") != QStringLiteral("&Help"));
@@ -214,8 +200,6 @@ void TestI18n::sourceMessagesHaveTranslations()
     QVERIFY2(messages.size() > 300,
              qPrintable(QStringLiteral("only %1 source messages extracted").arg(messages.size())));
 
-    // These printer-paper labels already fell back to English before the test
-    // started extracting keys from C++. Check placeholders if they are translated.
     const QSet<QString> existingUntranslatedPaperLabels{
         QStringLiteral("Automatic selection"),
         QStringLiteral("Generic photo paper"),
@@ -275,7 +259,6 @@ void TestI18n::languageSettingRoundTrips()
     i18n::saveLanguage(QStringLiteral("zh_CN"));
     QCOMPARE(i18n::selectedLanguage(), QStringLiteral("zh_CN"));
 
-    // An explicit Hungarian choice survives a supported system locale.
     i18n::saveLanguage(QStringLiteral("hu"));
     QCOMPARE(i18n::selectedLanguage(), QStringLiteral("hu"));
     QCOMPARE(appSettings().value(QStringLiteral("language")).toString(), QStringLiteral("hu"));
@@ -290,7 +273,6 @@ void TestI18n::languageSettingRoundTrips()
 void TestI18n::englishIsTheDefault()
 {
     appSettings().remove(QStringLiteral("language"));
-    // Nothing saved uses English regardless of the system locale.
     QCOMPARE(i18n::selectedLanguage(), QStringLiteral("en"));
     QCOMPARE(i18n::resolveLocale(QStringLiteral("ko_KR")), QStringLiteral("en"));
 }
@@ -331,7 +313,6 @@ void TestI18n::unsupportedLocaleFallsBackToEnglish()
     QFETCH(QString, expected);
     QCOMPARE(i18n::resolveLocale(locale), expected);
 
-    // An unsupported language leaves the interface in the source language.
     QVERIFY(i18n::installLanguage(locale));
     QCOMPARE(i18n::activeLanguage(), expected);
     if (expected == QStringLiteral("en"))
@@ -353,7 +334,6 @@ void TestI18n::installedTranslatorChangesTheInterface()
     QVERIFY(translated("Printypo", kPrint) != kPrint);
     QVERIFY(translated("Printypo", kAbout) != kAbout);
 
-    // Returning to English also loads its plural forms.
     QVERIFY(i18n::installLanguage(QString()));
     QCOMPARE(i18n::activeLanguage(), QStringLiteral("en"));
     QCOMPARE(translated("Printypo", kPrint), kPrint);
@@ -440,7 +420,6 @@ void TestI18n::choosingALanguageAppliesImmediately()
     window.statusBar()->showMessage(warning);
     german->trigger();
 
-    // Switching languages replaces the button, so look it up on each attempt.
     const QPushButton *printButton = nullptr;
     QVERIFY(QTest::qWaitFor([&] {
         printButton = window.findChild<QPushButton *>(QStringLiteral("printButton"));
@@ -499,8 +478,6 @@ void TestI18n::singularFormIsUsedForOne_data()
     QTest::addColumn<QString>("singular");
     QTest::addColumn<QString>("plural");
 
-    // A count of one has to select the singular form. The button used to be
-    // handed the plural noun unconditionally, which gave "1 Seiten drucken".
     QTest::newRow("en") << QStringLiteral("en") << QStringLiteral("Print 1 page")
                         << QStringLiteral("Print 2 pages");
     QTest::newRow("de") << QStringLiteral("de") << QStringLiteral("1 Seite drucken")
@@ -518,14 +495,11 @@ void TestI18n::singularFormIsUsedForOne()
 
     QCOMPARE(translatedWithCount("Printypo", kPages, 1), singular);
     QCOMPARE(translatedWithCount("Printypo", kPages, 2), plural);
-    // Eleven is plural in both languages, so the singular must not come back.
     QVERIFY(translatedWithCount("Printypo", kPages, 11) != singular);
 }
 
 void TestI18n::pageTooltipKeepsThePaperAndPluralises()
 {
-    // The page list tooltip is "%1 · %n photo": the paper name stays a
-    // placeholder and the photo count is the numerus argument.
     for (const auto &[code, one, two] :
          {std::tuple<QString, QString, QString>{QStringLiteral("en"),
                                                 QStringLiteral("A4 · 1 photo"),
@@ -559,11 +533,6 @@ void TestI18n::everyCatalogueTranslatesCountedMessages()
     InstalledCatalogue catalogue(code);
     QVERIFY2(catalogue.loaded(), qPrintable(code));
 
-    // Both counted messages carry a numerus entry in every catalogue. The
-    // number always comes from the argument: a text that is still the
-    // Hungarian fallback, or one without the number in it, would mean the
-    // entry was never converted. A leftover %n cannot be observed from here:
-    // QCoreApplication::translate substitutes it before the text comes back.
     for (const QString &source : {kPages, kPageTooltip}) {
         for (const int count : {1, 2, 5, 22}) {
             const QString text = translatedWithCount("Printypo", source, count);
@@ -572,14 +541,9 @@ void TestI18n::everyCatalogueTranslatesCountedMessages()
             QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(": empty")));
             QVERIFY2(catalogue.contains(source, count),
                      qPrintable(where + QStringLiteral(": catalogue entry is missing")));
-            // %1 is the paper name and stays a placeholder here; it can itself
-            // hold the digits of the count ("%1 · 1 photo"), so it is taken out
-            // before the count is looked for.
             const QString withoutPaper = QString(text).replace(QStringLiteral("%1"), QString());
             QVERIFY2(withoutPaper.contains(QString::number(count)),
                      qPrintable(where + QStringLiteral(": the count is missing")));
-            // %1 is filled in later by the caller. It has to survive exactly
-            // when the source has it.
             QCOMPARE(text.contains(QStringLiteral("%1")), source.contains(QStringLiteral("%1")));
         }
     }
@@ -599,8 +563,6 @@ void TestI18n::everyCatalogueTranslatesThePhotoIndex()
     InstalledCatalogue catalogue(code);
     QVERIFY2(catalogue.loaded(), qPrintable(code));
 
-    // The photo index is an ordinal, not a quantity, so it is translated as a
-    // plain %1 message with no numerus entry.
     const QString text = translated("Printypo", kPhotoIndex).arg(4);
     const QString where = QStringLiteral("%1: %2").arg(code, kPhotoIndex);
     QVERIFY2(!text.isEmpty(), qPrintable(where + QStringLiteral(" is empty")));
@@ -626,9 +588,6 @@ void TestI18n::everyCatalogueTranslatesTheLayoutMessages()
     InstalledCatalogue catalogue(code);
     QVERIFY2(catalogue.loaded(), qPrintable(code));
 
-    // Every slot-layout sentence a person can read, including the errors the
-    // picker or the canvas can show. Internal codes and diagnostics are English
-    // and are not in this list.
     for (const QString &source : {
              QStringLiteral("A template must have exactly one slot for every photo."),
              QStringLiteral("One of the template's slots is invalid."),
@@ -678,8 +637,6 @@ void TestI18n::everyCatalogueTranslatesTheSlotUiMessages()
              QStringLiteral("This layout is already on the page."),
              QStringLiteral("Replace"),
              QStringLiteral("Layout"),
-             // The contextual inspector: its tabs, the section explanation and
-             // the accessible name of the whole tab strip.
              QStringLiteral("Photo"),
              QStringLiteral("Settings"),
              QStringLiteral("An empty section is a cut-out on the page; a photo goes here."),
@@ -709,7 +666,6 @@ void TestI18n::everyCatalogueTranslatesTheSlotUiMessages()
                  "The layout goes away and the photos stay where they are as free photos."),
              QStringLiteral("Set margin"),
              QStringLiteral("Set gap"),
-             // The compact photo-rotation control and the section reset.
              QStringLiteral("Photo rotation"),
              QStringLiteral("Put the photo back"),
              QStringLiteral("Fits the photo back onto its place."),
@@ -717,14 +673,12 @@ void TestI18n::everyCatalogueTranslatesTheSlotUiMessages()
              QStringLiteral("Part of the photo is outside the section."),
              QStringLiteral("The whole photo is inside the section."),
              QStringLiteral("There is no photo in the section."),
-             // The library keeps a photograph that left the page.
              QStringLiteral("Unused photo %1: %2"),
              QStringLiteral("Remove from library"),
              QStringLiteral("The library is full. Remove a photo from the list first."),
              QStringLiteral("Return photo to its cell"),
              QStringLiteral("Take the photo off the page"),
              QStringLiteral("Remove photo from library"),
-             // The two crop-mode instructions.
              QStringLiteral(
                  "Cropping moves the photo inside the section. Wheel: zoom. Done: exit."),
              QStringLiteral(
@@ -756,8 +710,6 @@ void TestI18n::everyCataloguePluralisesTheSlotCounts()
     InstalledCatalogue catalogue(code);
     QVERIFY2(catalogue.loaded(), qPrintable(code));
 
-    // The three quantity lines are %n messages with numerus entries, not %1
-    // arguments substituted by the caller.
     for (const QString &source :
          {QStringLiteral("%n empty cell remains."), QStringLiteral("%n photo stays free."),
           QStringLiteral("%n cell")}) {
@@ -798,8 +750,6 @@ void TestI18n::everyCatalogueTranslatesTheSheetToolMessages()
     InstalledCatalogue catalogue(code);
     QVERIFY2(catalogue.loaded(), qPrintable(code));
 
-    // Every sentence the two sheet tools and the cut-guide control add: dialog
-    // labels, hints, refusals, the print guard and the page panel.
     for (const QString &source : {
              QStringLiteral("Print multiple copies"),
              QStringLiteral("Arrange photos"),
@@ -909,7 +859,6 @@ void TestI18n::everyCataloguePluralisesTheSheetToolCounts()
                      qPrintable(where + QStringLiteral(": the count is missing")));
             QVERIFY2(!text.contains(QStringLiteral("%n")),
                      qPrintable(where + QStringLiteral(": %n was left in the text")));
-            // The source's %1 placeholders must survive in the same shape.
             QCOMPARE(text.contains(QStringLiteral("%1")), source.contains(QStringLiteral("%1")));
         }
         const bool hasPluralForms = code != QStringLiteral("ja") &&
@@ -937,8 +886,6 @@ void TestI18n::everyCatalogueDroppedTheClippedBadge()
     InstalledCatalogue catalogue(code);
     QVERIFY2(catalogue.loaded(), qPrintable(code));
 
-    // The canvas badge is gone, so no catalogue may still carry its text. The
-    // inspector's full sentence stays: it is the hint that replaced the badge.
     QCOMPARE(translated("Printypo", QStringLiteral("Levágva")), QStringLiteral("Levágva"));
     QVERIFY(translated("Printypo", QStringLiteral("Part of the photo is clipped.")) !=
             QStringLiteral("Part of the photo is clipped."));
@@ -960,8 +907,6 @@ void TestI18n::hungarianInstallsTheQtCatalogue()
                  QStringLiteral("A&lpha channel:"),
              "the colour picker's alpha control is still English in Hungarian");
 
-    // A target language gets its own Qt catalogue, never a leftover Hungarian
-    // one from the previous choice.
     QVERIFY(i18n::installLanguage(QStringLiteral("de")));
     QVERIFY(i18n::installedQtBaseLanguage() != QStringLiteral("hu"));
     QVERIFY(i18n::installLanguage(QStringLiteral("hu")));
@@ -980,15 +925,6 @@ void TestI18n::hungarianCatalogueSubstitutesTheCount()
 
 void TestI18n::repeatedLanguageSwitchingLeavesTranslatorsUnparented()
 {
-    // Switching languages repeatedly keeps working, and every translator stays
-    // unparented while it is installed. Translation.cpp is their only owner;
-    // the shutdown double free this guards against cannot be observed from
-    // inside a test, but its cause can: a translator parented to the
-    // application would be deleted by QCoreApplication as well.
-    //
-    // A platform theme may install translators of its own as children of the
-    // application before the window is built, so the baseline is what the
-    // process started with; switching a language must add none of ours.
     QSet<QTranslator *> baseline;
     for (QTranslator *translator : QCoreApplication::instance()->findChildren<QTranslator *>())
         baseline.insert(translator);

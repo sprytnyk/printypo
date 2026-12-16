@@ -31,18 +31,10 @@ namespace pp {
 
 namespace {
 
-/// A preview raster is capped in device pixels, so a 200 % or 300 % display does
-/// not build four or nine times the raster of a thumbnail nobody zooms into.
 constexpr int kMaxPreviewPx = 260;
 constexpr int kNumberBadge = 14;
-/// One rebuild per burst of edits. Adding a photo, nudging a frame or changing
-/// the paper all publish document changes; six previews are not re-rendered for
-/// every one of them.
 constexpr int kSyncDelayMs = 120;
 
-/// The paper aspect a preview is drawn at. A paper that cannot describe a sheet
-/// falls back to the 10 × 15 cm ratio instead of dividing by zero; the slots
-/// themselves already fail with template-too-small on such a page.
 QSizeF safePageMm(const QSizeF &pageMm)
 {
     if (std::isfinite(pageMm.width()) && std::isfinite(pageMm.height()) && pageMm.width() > 0.0 &&
@@ -51,9 +43,6 @@ QSizeF safePageMm(const QSizeF &pageMm)
     return QSizeF(100.0, 150.0);
 }
 
-/// One count chip. A checkable button gets focus, a click and a screen reader
-/// for free; the arrows move the whole selection, which is what a chip row is
-/// for.
 class CountChip : public QPushButton
 {
 public:
@@ -93,7 +82,7 @@ private:
     int m_count;
 };
 
-} // namespace
+}
 
 TemplateBrowserDialog::TemplateBrowserDialog(const TemplateBrowserRequest &request, QWidget *parent)
     : QDialog(parent), m_request(request)
@@ -132,15 +121,11 @@ void TemplateBrowserDialog::buildUi()
 {
     auto *outer = new QVBoxLayout(this);
 
-    // The page the picker describes: its paper and its orientation, so it is
-    // clear which sheet the layouts are mapped onto.
     m_subtitle = new QLabel(this);
     m_subtitle->setObjectName(QStringLiteral("templateSubtitle"));
     m_subtitle->setProperty("secondary", true);
     outer->addWidget(m_subtitle);
 
-    // The layout the page already uses, named by its catalogue label. It is a
-    // label only, so an unknown id simply does not name a layout.
     m_currentLabel = new QLabel(this);
     m_currentLabel->setObjectName(QStringLiteral("templateCurrentLayout"));
     m_currentLabel->setWordWrap(true);
@@ -155,8 +140,6 @@ void TemplateBrowserDialog::buildUi()
     chipHeader->setFont(headerFont);
     outer->addWidget(chipHeader);
 
-    // Every count 2..10 is browsable, whatever the page holds: the chip is a
-    // filter, never a gate. An empty page can pick a layout and fill it later.
     m_chipRow = new QWidget(this);
     m_chipRow->setObjectName(QStringLiteral("templateCountChips"));
     m_chipRow->setAccessibleName(QCoreApplication::translate("Printypo", "Photo count"));
@@ -221,16 +204,11 @@ void TemplateBrowserDialog::buildUi()
             return;
         const int row = m_grid->currentRow();
         m_selectedId = row >= 0 && row < m_tiles.size() ? m_tiles.at(row).id : QString();
-        // A new choice is a new question: the previous refusal does not apply.
         m_applyError.clear();
         refreshSelection();
         refreshStatus();
     });
     connect(m_grid, &QListWidget::itemActivated, this, [this](QListWidgetItem *) {
-        // Activation arrives from inside the view's own event handling. Applying
-        // publishes an edit, and the sync may rebuild this grid; clearing the
-        // item under the emitting view is not safe, so the choice runs after the
-        // emission has returned.
         QMetaObject::invokeMethod(this, [this] { chooseSelected(); }, Qt::QueuedConnection);
     });
 }
@@ -284,9 +262,6 @@ QString TemplateBrowserDialog::effectiveLayoutId() const
     const CollageTemplate *layout = templateFor(m_request.layoutId);
     if (!layout || m_request.slotList.size() != layout->slotList.size())
         return QString();
-    // The label is only honest while the page still has the layout's cells, in
-    // the layout's order and shape. Adding, removing or re-mapping a cell turns
-    // the page into a hand-made layout, and the label goes away.
     constexpr double epsilon = 1e-6;
     for (int i = 0; i < layout->slotList.size(); ++i) {
         const QRectF &stored = m_request.slotList.at(i).unitRect;
@@ -367,9 +342,6 @@ QSizeF TemplateBrowserDialog::pageMm() const
 
 QSize TemplateBrowserDialog::previewSize() const
 {
-    // The width is the requested logical width; the cap applies to the device
-    // raster, so a HiDPI screen gets a sharper preview up to the same budget
-    // instead of a raster that grows with the scale factor.
     const QSizeF mm = pageMm();
     const qreal dpr = std::max<qreal>(1.0, devicePixelRatioF());
     const int logicalWidth = std::max(40, m_request.tileLogicalPx);
@@ -382,16 +354,11 @@ QSize TemplateBrowserDialog::previewSize() const
 
 QString TemplateBrowserDialog::signature() const
 {
-    // Everything a preview depends on. The frames' geometry is deliberately
-    // absent: moving a photo does not change any thumbnail, and rebuilding six
-    // of them for a nudge is exactly the cost this guards.
     QStringList parts;
     parts << m_request.paper.name << QString::number(m_request.paper.sheetWidthMm, 'f', 3)
           << QString::number(m_request.paper.sheetHeightMm, 'f', 3)
           << (m_request.landscape ? QStringLiteral("landscape") : QStringLiteral("portrait"))
           << QString::number(currentChipCount()) << effectiveLayoutId();
-    // The cells themselves: an add/remove/re-map while the dialog is open must
-    // rebuild the tiles so the current-layout mark stays truthful.
     for (const Slot &slot : m_request.slotList) {
         parts << slot.id << QString::number(slot.unitRect.x(), 'f', 6)
               << QString::number(slot.unitRect.y(), 'f', 6)
@@ -408,9 +375,6 @@ void TemplateBrowserDialog::scheduleSync() { m_syncTimer->start(); }
 void TemplateBrowserDialog::runPendingSync()
 {
     if (signature() == m_builtSignature) {
-        // Only the photographs' positions changed, so nothing a preview shows is
-        // stale; the guidance can still change, because the crop report reads
-        // the frames.
         refreshStatus();
         return;
     }
@@ -442,8 +406,6 @@ void TemplateBrowserDialog::setPage(const PaperSpec &paper, bool landscape,
         m_request.photos.resize(m_request.frames.size());
     orderByDisplay();
 
-    // Follow the page: the current layout's count when it has one, the photo
-    // count otherwise. A count the chips do not offer is not pretended.
     const int target = preferredCount();
     if (target != currentChipCount()) {
         m_building = true;
@@ -461,9 +423,6 @@ void TemplateBrowserDialog::orderByDisplay()
     if (m_request.frames.size() < 2 || m_request.slotList.isEmpty())
         return;
 
-    // The page's own fill order, not the z-order the frames happen to be stored
-    // in: a slotted page lists its photographs by slot index first. Both lists
-    // are parallel, so they are reordered with the same indices.
     Page page;
     page.paper = m_request.paper;
     page.landscape = m_request.landscape;
@@ -504,7 +463,6 @@ void TemplateBrowserDialog::rebuildTiles()
         TemplateTileState tile;
         tile.id = t.id;
         tile.photoCount = t.photoCount;
-        // `slots` is a Qt macro keyword, so the local carries the mapping.
         const auto mapping = catalogue.slotsMm(t, m_request.paper, m_request.landscape);
         tile.mapped = mapping.ok();
         if (tile.mapped)
@@ -523,19 +481,12 @@ void TemplateBrowserDialog::rebuildTiles()
         item->setTextAlignment(Qt::AlignHCenter);
         item->setData(Qt::UserRole, t.id);
         item->setData(Qt::AccessibleTextRole, templateAccessibleName(t.id));
-        // A layout that does not fit this paper stays selectable: the page has
-        // to be able to say why it cannot be used, and Apply stays off for it.
         item->setToolTip(tile.mapped ? label : tile.paperMessage);
         if (!tile.mapped)
             item->setForeground(palette().color(QPalette::Disabled, QPalette::WindowText));
         m_tiles.append(tile);
     }
 
-    // Keep the choice only while it still maps. A layout that stopped fitting
-    // after a paper or orientation change is dropped, never swapped for another:
-    // silently choosing a second layout would apply something nobody picked.
-    // With no choice yet, the page's own layout is selected, so it is marked
-    // and applying it is the explained no-op.
     int keep = indexOfTemplate(m_selectedId);
     if (keep < 0 && !currentId.isEmpty())
         keep = indexOfTemplate(currentId);
@@ -575,8 +526,6 @@ QPixmap TemplateBrowserDialog::renderPreview(const QList<QRectF> &slotRects, boo
     const double scaleY = sheet.height() / mm.height();
 
     if (slotRects.isEmpty()) {
-        // No mappable layout on this paper: the page stays empty and a single
-        // diagonal line says "nothing fits here" without claiming a layout.
         painter.setPen(QPen(QColor(0, 0, 0, 55), 1.0, Qt::DashLine));
         painter.drawLine(sheet.topLeft() + QPointF(4, 4), sheet.bottomRight() - QPointF(4, 4));
         painter.drawLine(sheet.bottomLeft() + QPointF(4, -4), sheet.topRight() + QPointF(-4, 4));
@@ -597,14 +546,9 @@ QPixmap TemplateBrowserDialog::renderPreview(const QList<QRectF> &slotRects, boo
         clip.addRoundedRect(box, 2.0, 2.0);
         painter.save();
         painter.setClipPath(clip);
-        // Slot i is the i-th photograph of the page: the fill order is the
-        // page's own order, so the preview never invents a new sequence.
         const QImage photo = m_request.photos.value(i);
         const bool empty = photo.isNull();
         if (!empty) {
-            // Crop at the device raster, not at the logical box, so a HiDPI
-            // preview shows the crop it will print instead of an upscale of a
-            // screen-sized one.
             const QSize target((box.size() * dpr).toSize());
             const QImage scaled =
                 photo.scaled(target, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
@@ -612,8 +556,6 @@ QPixmap TemplateBrowserDialog::renderPreview(const QList<QRectF> &slotRects, boo
             const int cropY = std::max(0, (scaled.height() - target.height()) / 2);
             painter.drawImage(box, scaled, QRectF(cropX, cropY, target.width(), target.height()));
         } else {
-            // An empty cell is a placeholder, not a dark hole: a tinted fill and
-            // the fill-order number say "this is where the next photo lands".
             painter.fillRect(box, QColor(0xe4, 0xe8, 0xef));
         }
         painter.restore();
@@ -623,7 +565,6 @@ QPixmap TemplateBrowserDialog::renderPreview(const QList<QRectF> &slotRects, boo
         painter.setBrush(Qt::NoBrush);
         painter.drawRoundedRect(box, 2.0, 2.0);
 
-        // The number is the fill order, drawn even when a photo fills the slot.
         if (box.width() >= kNumberBadge + 3 && box.height() >= kNumberBadge + 3) {
             const QRectF badge(box.left() + 3.0, box.top() + 3.0, kNumberBadge, kNumberBadge);
             painter.setPen(Qt::NoPen);
@@ -635,9 +576,6 @@ QPixmap TemplateBrowserDialog::renderPreview(const QList<QRectF> &slotRects, boo
     }
 
     if (current) {
-        // The page's own layout is marked in the bottom-left corner: the
-        // selection check is bottom-right and the slot numbers are top-left, so
-        // the three marks never cover each other.
         const QRectF ring(sheet.left() + 4.0, sheet.bottom() - 17.0, 12.0, 12.0);
         painter.setPen(QPen(palette().color(QPalette::Highlight), 1.6));
         painter.setBrush(Qt::NoBrush);
@@ -648,10 +586,6 @@ QPixmap TemplateBrowserDialog::renderPreview(const QList<QRectF> &slotRects, boo
     }
 
     if (marked) {
-        // The chosen layout carries a check, so the choice does not rest on the
-        // selection colour alone. It sits in the bottom-right corner: slot
-        // numbers are drawn in the top-left corner of their slot, so the badge
-        // can never cover one.
         const QRectF badge(sheet.right() - 20.0, sheet.bottom() - 20.0, 15.0, 15.0);
         painter.setPen(Qt::NoPen);
         painter.setBrush(palette().color(QPalette::Highlight));
@@ -692,8 +626,6 @@ void TemplateBrowserDialog::refreshSelection()
         }
         QListWidgetItem *item = m_grid->item(i);
         item->setIcon(QIcon(pixmap));
-        // The selection and the current layout are exposed to a screen reader as
-        // words, not only as the painted marks.
         QStringList states;
         if (chosen)
             states.append(chosenLabel);
@@ -750,8 +682,6 @@ QString TemplateBrowserDialog::templateAccessibleName(const QString &id) const
     const CollageTemplate *t = templateFor(id);
     if (!t)
         return QString();
-    // The count and the layout name, because the visible label is the single
-    // English product name and nothing else.
     return QStringLiteral("%1 · %2").arg(countLabel(t->photoCount), collageLabel(*t));
 }
 
@@ -838,9 +768,6 @@ QString TemplateBrowserDialog::positionNotice(const TemplateTileState &tile) con
     if (!t)
         return QString();
 
-    // The prediction uses the same engine copy and the same compatibility rule
-    // as MainWindow: the page's own layout is topped up, anything else is laid
-    // out from scratch. What the line says is therefore what Apply does.
     const Page page = requestPage();
     SlotLayoutEngine::Report report;
     auto applied = page.layoutId == t->id
@@ -871,8 +798,6 @@ QString TemplateBrowserDialog::positionNotice(const TemplateTileState &tile) con
         notice = QCoreApplication::translate("Printypo",
                                              "The new layout puts every photo in its own place.");
     }
-    // What the layout cannot hold is named here, once, before Apply: fewer
-    // photos than cells leave empty cells, more photos stay free.
     if (report.emptySlotsAfter > 0) {
         notice +=
             QLatin1Char(' ') + QCoreApplication::translate("Printypo", "%n empty cell remains.",
@@ -896,8 +821,6 @@ void TemplateBrowserDialog::refreshStatus()
                                          ? QCoreApplication::translate("Printypo", "Landscape")
                                          : QCoreApplication::translate("Printypo", "Portrait")));
 
-    // The page's own layout, named from the catalogue. A label only: an unknown
-    // id names nothing rather than showing an internal key.
     QString currentLine;
     if (const CollageTemplate *current = templateFor(effectiveLayoutId())) {
         currentLine = QCoreApplication::translate("Printypo", "Current layout: %1")
@@ -907,9 +830,6 @@ void TemplateBrowserDialog::refreshStatus()
     m_currentLabel->setAccessibleName(currentLine);
     m_currentLabel->setVisible(!currentLine.isEmpty());
 
-    // A paper message belongs to the chosen layout. With nothing chosen it still
-    // explains the selected count, and it can never sit next to an enabled
-    // Apply, because Apply needs a mapped layout.
     QString paperMessage;
     if (tile && !tile->mapped) {
         paperMessage = tile->paperMessage;
@@ -925,9 +845,6 @@ void TemplateBrowserDialog::refreshStatus()
     m_paperLabel->setAccessibleName(paperMessage);
     m_paperLabel->setVisible(!paperMessage.isEmpty());
 
-    // What Apply would do, from the engine's own report: a count is never a
-    // gate, so an empty page can create cells and a page with more photos than
-    // cells is told how many stay free.
     const QString notice = tile && tile->mapped ? positionNotice(*tile) : QString();
     m_noticeLabel->setText(notice);
     m_noticeLabel->setAccessibleName(notice);
@@ -937,8 +854,6 @@ void TemplateBrowserDialog::refreshStatus()
     m_errorLabel->setAccessibleName(m_applyError);
     m_errorLabel->setVisible(!m_applyError.isEmpty());
 
-    // Apply only needs a mapped layout: the count is a filter, and an empty page
-    // applies happily to gain sections for later.
     m_applyButton->setEnabled(tile && tile->mapped);
 
     announce();
@@ -946,9 +861,6 @@ void TemplateBrowserDialog::refreshStatus()
 
 void TemplateBrowserDialog::announce()
 {
-    // Everything the footer currently tells the person, in reading order. A
-    // change is announced once instead of being left for a screen reader to
-    // discover on its next pass.
     QStringList lines;
     for (const QLabel *label : {m_currentLabel, m_paperLabel, m_noticeLabel, m_errorLabel}) {
         if (label && label->isVisible() && !label->text().isEmpty())
@@ -977,16 +889,12 @@ void TemplateBrowserDialog::chooseSelected()
     const int index = indexOfTemplate(m_selectedId);
     if (index < 0 || !m_tiles.at(index).mapped || !applyEnabled())
         return;
-    // The dialog never applies and never closes itself: the receiver publishes
-    // the edit, and a refusal comes back through reportApplyFailure().
     emit templateChosen(m_selectedId);
 }
 
 void TemplateBrowserDialog::showEvent(QShowEvent *event)
 {
     QDialog::showEvent(event);
-    // A deliberate start: the chosen layout when there is one, otherwise the
-    // chip row, because nothing is selected and Apply is off.
     QAbstractButton *chip = m_chipGroup->checkedButton();
     if (m_grid->currentRow() < 0 && chip)
         chip->setFocus();
@@ -994,4 +902,4 @@ void TemplateBrowserDialog::showEvent(QShowEvent *event)
         m_grid->setFocus();
 }
 
-} // namespace pp
+}

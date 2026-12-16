@@ -43,9 +43,6 @@ LocatedFrame locate(const DocumentSnapshot &snapshot, const QString &frameId)
 Result<void> validateSlotState(const QList<Slot> &slotValues, const QList<Frame> &frames,
                                const SlotStyle &style)
 {
-    // The editor may only publish a style it could have produced: an
-    // out-of-range margin or gap, or a non-finite radius, is a bug in the
-    // caller, not something to sanitise silently behind its back.
     if (!(SlotGeometry::sanitiseStyle(style) == style)) {
         return error(QStringLiteral("layout-slot-style"),
                      QCoreApplication::translate(
@@ -83,7 +80,7 @@ Result<void> validateSlotState(const QList<Slot> &slotValues, const QList<Frame>
     return Result<void>();
 }
 
-} // namespace
+}
 
 Result<void> validateLayoutEdit(const DocumentSnapshot &document, const ApplyLayoutEdit &edit)
 {
@@ -100,9 +97,6 @@ Result<void> validateLayoutEdit(const DocumentSnapshot &document, const ApplyLay
         }
         touched.insert(change.pageIndex);
 
-        // The slot invariant is validated on the page the edit produces, not on
-        // the edit's fields alone: replacing only the frames or only the slot
-        // list must not be able to create a dangling assignment.
         const Page &page = document.pages.at(change.pageIndex);
         const QList<Slot> &slotValues = change.slotList ? *change.slotList : page.slotList;
         const QList<Frame> &frames = change.frames ? *change.frames : page.frames;
@@ -150,9 +144,6 @@ void rotatePageTo(Page &page, bool targetLandscape)
 {
     if (page.landscape == targetLandscape)
         return;
-    // A slotted frame is re-mapped from the cell it had on the old sheet to the
-    // cell it has on the new one, so its composition inside the section
-    // survives the turn. The old page is the reference for that mapping.
     const Page before = page;
     const QSizeF oldSize = sheetSizeMm(page);
     const bool forward = targetLandscape;
@@ -176,7 +167,6 @@ void rotatePageTo(Page &page, bool targetLandscape)
         while (frame.angleDeg <= -180.0)
             frame.angleDeg += 360.0;
     }
-    // A caption turns with the sheet.
     for (TextItem &text : page.texts) {
         const double oldX = text.cx;
         const double oldY = text.cy;
@@ -203,9 +193,6 @@ Page fittedPage(const Page &page)
         return fitted;
     double factor = 1.0;
     for (const Frame &frame : page.frames) {
-        // A slotted photograph is clipped to its cell, so it can never overflow
-        // the sheet and fitting it would only break the composition inside the
-        // section.
         if (!frame.slotId.isEmpty())
             continue;
         if (!LayoutEngine::validFrame(frame))
@@ -249,8 +236,6 @@ public:
         setText(text);
     }
 
-    /// A non-empty key makes consecutive edits with the same key fold into one
-    /// step: the typing debounce uses this so a paragraph is one undo.
     int id() const override { return m_coalesceKey.isEmpty() ? -1 : 1; }
 
     bool mergeWith(const QUndoCommand *other) override
@@ -258,8 +243,6 @@ public:
         const auto *next = static_cast<const SnapshotCommand *>(other);
         if (m_coalesceKey.isEmpty() || next->m_coalesceKey != m_coalesceKey)
             return false;
-        // Keep this command's "before" and take the newer "after", so one undo
-        // restores the state before the session started.
         m_after = next->m_after;
         return true;
     }
@@ -275,7 +258,6 @@ public:
 
 private:
     CanvasController *m_controller;
-    // QUndoStack exposes const commands. Their saved pages follow manual print settings.
     mutable DocumentSnapshot m_before;
     mutable DocumentSnapshot m_after;
     QString m_coalesceKey;
@@ -302,8 +284,6 @@ Result<void> CanvasController::applyPrintChange(const PrintChange &change)
     auto repaired = SlotLayoutEngine::repair(std::move(after));
     if (!repaired)
         return repaired.error();
-    // Paper and orientation also move the artwork. Apply the same change to
-    // both sides of each canvas edit, including edits waiting to be redone.
     for (int i = 0; i < m_undo->count(); ++i)
         static_cast<const SnapshotCommand *>(m_undo->command(i))->updatePrintSettings(change);
     if (repaired.value() == m_document)
@@ -339,10 +319,6 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                 const LocatedFrame located = locate(m_document, value.frameId);
                 if (located.frameIndex < 0)
                     return Result<void>();
-                // Repair the proposed state before the no-op comparison, so a
-                // FrameChange that repairs to the current document (a dangling
-                // slot id, say) does not push a dead undo step. Geometry is not
-                // repaired: a slotted frame's rectangle is the user's.
                 DocumentSnapshot probe = m_document;
                 if (Frame *target = findFrame(probe, value.frameId)) {
                     *target = value.frame;
@@ -509,9 +485,6 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                     return Result<void>();
                 DocumentSnapshot after = m_document;
                 after.pages[value.pageIndex].frames = value.frames;
-                // Repair the slot assignments first; if the result equals the
-                // current document it is not an edit and must not push a dead
-                // undo step. Frame geometry is the user's and is kept.
                 auto repaired = SlotLayoutEngine::repair(std::move(after));
                 if (!repaired)
                     return repaired.error();
@@ -558,15 +531,11 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                 for (int i = 0; i < value.newPages.size(); ++i)
                     after.pages.insert(insertAt + i, value.newPages.at(i));
 
-                // Repair before the no-op comparison. A stale-geometry edit that
-                // repairs to the current document is navigation, not an edit.
                 auto repaired = SlotLayoutEngine::repair(std::move(after));
                 if (!repaired)
                     return repaired.error();
                 after = repaired.value();
 
-                // A page selection alone is navigation, not an edit: it changes
-                // currentPage and emits the document, but adds no undo step.
                 if (after == m_document) {
                     if (value.selectPage >= 0 && value.selectPage != m_document.currentPage)
                         setCurrentPage(value.selectPage);
@@ -622,9 +591,6 @@ Result<void> CanvasController::publishPage(const Page &page, const QString &acti
         return error(QStringLiteral("page-missing"),
                      QCoreApplication::translate("Printypo", "Invalid page number."));
     }
-    // Every field of the finished page is published, so a caller cannot forget
-    // the slot list, the style or the label: the page it computed is the page
-    // that lands, and a validation failure comes back to the caller.
     ApplyLayoutEdit edit;
     PageLayout change;
     change.pageIndex = index;
@@ -678,8 +644,6 @@ void CanvasController::repairDocument()
         return;
     m_document = repaired.value();
 #ifndef QT_NO_DEBUG
-    // The invariant is asserted here and tested directly; a debug build stops at
-    // the first writer that broke it instead of painting a drifted page.
     for (const Page &page : m_document.pages) {
         const QSizeF sheet = sheetSizeMm(page);
         if (sheet.width() > 0.0 && sheet.height() > 0.0)
@@ -688,4 +652,4 @@ void CanvasController::repairDocument()
 #endif
 }
 
-} // namespace pp
+}

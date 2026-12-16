@@ -44,7 +44,7 @@ QString evidenceDir()
 const QString kRealPhoto =
     qEnvironmentVariable("PRINTYPO_TEST_PHOTO", QStringLiteral("/tmp/printypo-test-photo.jpg"));
 
-} // namespace
+}
 
 class TestWindowSmoke : public QObject
 {
@@ -103,7 +103,6 @@ void TestWindowSmoke::emptyStateUsesPlainLanguage()
     auto *list = window.findChild<QListWidget *>();
     QVERIFY(list);
     QCOMPARE(list->count(), 0);
-    // No technical vocabulary belongs to the starting surface.
     const QString forbidden = QStringLiteral("ICC sRGB P3 DPI PPI CUPS driver profil render");
     const QStringList words = forbidden.split(QLatin1Char(' '));
     for (QWidget *widget : window.findChildren<QWidget *>()) {
@@ -172,7 +171,6 @@ void TestWindowSmoke::printChoicesReachTheDocument()
     }
     QVERIFY(quality);
     QVERIFY(colour);
-    // Everyday defaults: best quality and colour.
     QCOMPARE(quality->currentIndex(), 0);
     QCOMPARE(colour->currentIndex(), 0);
 
@@ -240,7 +238,7 @@ void TestWindowSmoke::rememberedChoicesComeBack()
             if (combos.at(1)->itemText(i).startsWith(QStringLiteral("10 × 15 cm")))
                 combos.at(1)->setCurrentIndex(i);
         }
-        combos.at(2)->setCurrentIndex(1); // landscape
+        combos.at(2)->setCurrentIndex(1);
         QTest::qWait(80);
 
         Page other;
@@ -526,7 +524,6 @@ void TestWindowSmoke::batchPreviewAndPrinting()
     ticket.value().printResolutionDpi = 150;
     ImageStore store;
     FakeCupsBackend backend;
-    // An uncertain result keeps the PDF so the test can check the printed border.
     backend.outcome.status = SubmitStatus::Uncertain;
     JobController job(
         store,

@@ -21,9 +21,6 @@
 #include <memory>
 #include <utility>
 
-// Some CUPS 2.x libraries export this setter even though the public headers omit it.
-// Declare it at global scope for external linkage. The weak reference stays null
-// if libcups omits the symbol, so the app still links.
 extern "C" __attribute__((weak)) void _cupsSetError(ipp_status_t status, const char *message,
                                                     int localize);
 
@@ -57,7 +54,6 @@ QList<UsbPrinter> usbPrinters(const QDir &devices)
         if (separator < 0)
             continue;
 
-        // Class 07 is a printer interface. The parent device holds the model and serial number.
         const QDir interface(devices.filePath(entry));
         if (readUsbAttribute(interface, QStringLiteral("bInterfaceClass")) != "07")
             continue;
@@ -104,8 +100,6 @@ void checkLocalMedia(PrinterCapabilities &printer)
     if (port < 1024)
         return;
 
-    // The scheduler can advertise zero margins for every size even when
-    // only a few photo sizes support them. Ask the local device once per queue.
     std::unique_ptr<http_t, decltype(&httpClose)> connection(
         httpConnect2("localhost", port, nullptr, AF_UNSPEC, HTTP_ENCRYPTION_NEVER, 1, 500, nullptr),
         httpClose);
@@ -316,7 +310,6 @@ PrinterCapabilities readQueue(cups_dest_t *dest, const QString &name)
     if (ppdPath) {
         const QString tempPpd = QString::fromLocal8Bit(ppdPath);
         const auto parsed = LegacyPpdReader::readFile(QFileInfo(tempPpd), name);
-        // CUPS leaves the temporary PPD for the caller to delete.
         if (!QFile::remove(tempPpd))
             qWarning("Could not remove the temporary PPD %s", qUtf8Printable(tempPpd));
         if (parsed)
@@ -337,7 +330,7 @@ PrinterCapabilities readQueue(cups_dest_t *dest, const QString &name)
     return capabilities;
 }
 
-} // namespace
+}
 
 void clearCupsError()
 {
@@ -349,7 +342,6 @@ LookupAnswer classifyDestinationLookup(int count, int lastError)
 {
     if (count > 0)
         return LookupAnswer::Printers;
-    // Both an empty scheduler and a failed lookup can return zero.
     if (count < 0 || lastError != IPP_STATUS_OK)
         return LookupAnswer::Unavailable;
     return LookupAnswer::NoPrinters;
@@ -360,12 +352,10 @@ PrinterConnection PrinterCatalog::checkConnection(const QString &queue)
     if (!localScheduler())
         return PrinterConnection::Unknown;
 
-    // Instances share the same physical device as the base queue.
     const QByteArray queueName = queue.section(QLatin1Char('/'), 0, 0).toUtf8();
     if (queueName.isEmpty())
         return PrinterConnection::Unknown;
 
-    // Suppress password prompts during the check, then restore the thread's default callback.
     const auto skipPasswordPrompt = [](const char *, http_t *, const char *, const char *,
                                        void *) -> const char * { return nullptr; };
     cupsSetPasswordCB2(skipPasswordPrompt, nullptr);
@@ -390,14 +380,12 @@ PrinterConnection PrinterCatalog::checkUsbConnection(const QString &deviceUri,
     if (!devices.isReadable())
         return PrinterConnection::Unknown;
 
-    // cups-browsed picks the destination when printing. The queue gives us the model to look for.
     if (deviceUri.startsWith(QLatin1String("implicitclass://")))
         return checkDiscoveredUsbPrinter(usbPrinters(devices), printerNames);
     constexpr auto usbPrefix = QLatin1String("usb://");
     if (!deviceUri.startsWith(usbPrefix))
         return PrinterConnection::Unknown;
 
-    // The manufacturer can contain escaped spaces, which a URL hostname parser would reject.
     const QString device = deviceUri.mid(usbPrefix.size()).section(QLatin1Char('?'), 0, 0);
     const QString manufacturer =
         QUrl::fromPercentEncoding(device.section(QLatin1Char('/'), 0, 0).toUtf8());
@@ -429,7 +417,6 @@ PrinterConnection PrinterCatalog::checkUsbConnection(const QString &deviceUri,
 
 Result<QList<PrinterCapabilities>> PrinterCatalog::refresh(const std::stop_token &token) const
 {
-    // CUPS can leave the previous error in place after a successful empty lookup.
     clearCupsError();
     cups_dest_t *dests = nullptr;
     const int count = cupsGetDests(&dests);
@@ -602,4 +589,4 @@ PrinterCapabilities capabilitiesFromJson(const QJsonObject &object)
     return capabilities;
 }
 
-} // namespace pp
+}

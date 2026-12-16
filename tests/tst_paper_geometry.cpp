@@ -140,7 +140,7 @@ double centroidX(const QImage &image, int y, int xFrom, int xTo)
     return total > 0.0 ? weighted / total : -1.0;
 }
 
-} // namespace
+}
 
 class TestPaperGeometry : public QObject
 {
@@ -202,8 +202,6 @@ void TestPaperGeometry::degenerateSizesAreNormalised()
         for (const bool landscape : {false, true}) {
             const PaperGeometry geometry = PaperGeometry::forPaper(paper, landscape);
 
-            // Neither an inverted nor a non-finite rectangle may reach the
-            // print path; the unusable axis collapses to zero instead.
             const QRectF rect = geometry.sheetRectMm();
             QVERIFY(std::isfinite(rect.width()) && rect.width() >= 0.0);
             QVERIFY(std::isfinite(rect.height()) && rect.height() >= 0.0);
@@ -223,7 +221,6 @@ void TestPaperGeometry::degenerateSizesAreNormalised()
 
 void TestPaperGeometry::logicalFallbackKeepsTheSheetWhole()
 {
-    // With only one driver page dimension declared, use both sheet dimensions.
     PaperSpec half = a4Paper();
     half.sheetWidthMm = 100.0;
     half.sheetHeightMm = 150.0;
@@ -333,8 +330,6 @@ void TestPaperGeometry::marksSitAtPhysicalMillimetres()
     QVERIFY(inspect(path, evidenceDir() + QStringLiteral("/paper-marks"), &page));
     const double pxPerMm = 300.0 / 25.4;
 
-    // Horizontal corner stroke sits exactly 5 mm below the physical top edge,
-    // with no second margin offset on top of it.
     const double markY = centroidY(page.raster, qRound(10.0 * pxPerMm), qRound(3.0 * pxPerMm),
                                    qRound(8.0 * pxPerMm));
     QVERIFY2(markY > 0.0, "corner mark not found");

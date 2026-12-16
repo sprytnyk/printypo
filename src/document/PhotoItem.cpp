@@ -38,7 +38,7 @@ QSizeF cropSpanInImageAxes(const Frame &frame)
                   frame.width * sine + frame.height * cosine);
 }
 
-} // namespace
+}
 
 QPolygonF frameQuadMm(const Frame &frame)
 {
@@ -100,19 +100,12 @@ Frame resizedFromCorner(const Frame &frame, int corner, const QPointF &pagePoint
 
 Frame clampCrop(Frame frame, const QSize &pixels)
 {
-    // std::clamp compares with `<`, and every comparison involving NaN is
-    // false, so a NaN centre passes through untouched. Reset unusable centres
-    // before clamping instead of trusting the clamp.
     if (!std::isfinite(frame.cropCenter.x()) || !std::isfinite(frame.cropCenter.y()))
         frame.cropCenter = QPointF(0.5, 0.5);
 
     const QSizeF image = LayoutEngine::imageSizeMm(frame, pixels);
     if (image.width() <= 0.0 || image.height() <= 0.0)
         return frame;
-    // The crop centre is a point in the photograph's own axes. Only the
-    // photograph's rotation inside the frame changes which part of the image
-    // the frame sees; the frame's own page rotation does not, so including
-    // angleDeg here over-restricted slotted and turned frames alike.
     const QSizeF span = cropSpanInImageAxes(frame);
     if (!std::isfinite(span.width()) || !std::isfinite(span.height()))
         return frame;
@@ -164,8 +157,6 @@ Frame zoomAt(Frame frame, const QPointF &pagePoint, double factor, const QSize &
         return frame;
     if (!std::isfinite(pagePoint.x()) || !std::isfinite(pagePoint.y()))
         return frame;
-    // A non-finite or non-positive zoom poisons every scale below; treat it as
-    // the neutral value instead of propagating NaN into the crop centre.
     if (!std::isfinite(frame.zoom) || frame.zoom <= 0.0)
         frame.zoom = 1.0;
     const QSizeF before = LayoutEngine::imageSizeMm(frame, pixels);
@@ -202,8 +193,6 @@ Frame rotateImageTo(Frame frame, double degrees, const QSize &pixels)
         frame.imageRotationDeg = target;
         frame.autoPlaced = false;
     }
-    // A turn never changes the zoom: the photograph may show paper at the
-    // corners, which is the user's composition, not a defect to correct.
     return clampCrop(frame, pixels);
 }
 
@@ -223,4 +212,4 @@ Frame resetInsideFrame(Frame frame)
     return frame;
 }
 
-} // namespace pp::PhotoItem
+}

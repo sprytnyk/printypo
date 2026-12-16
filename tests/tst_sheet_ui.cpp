@@ -63,8 +63,6 @@ QString evidenceDir()
     return dir;
 }
 
-/// QVERIFY2 evaluates its description eagerly, so a failure message must not
-/// call Result::error() on a successful result.
 QString mmTextExpected(double value)
 {
     QString text = QLocale().toString(value, 'f', 1);
@@ -89,9 +87,6 @@ QString makePhoto(const QString &directory, const QString &name, const QColor &c
     return path;
 }
 
-/// A photograph whose PNG is large enough that hashing it is measurable: a
-/// flat colour compresses to a few kilobytes and hides the cost of a
-/// per-copy verification.
 QString makeNoisyPhoto(const QString &directory, const QString &name, QSize size)
 {
     QImage image(size, QImage::Format_RGB32);
@@ -186,8 +181,6 @@ bool loadDocument(MainWindow &window, const QTemporaryDir &dir, const DocumentSn
     return window.waitForPreview(15000);
 }
 
-/// The 0.2 mm print line, sampled at the top edge's midpoint, as one luminance
-/// value. A white photo on white paper makes any darkening the line's own.
 int lineLuma(const QImage &page, double xMm, double yMm, double ppi)
 {
     const int px = std::clamp(qRound(xMm / 25.4 * ppi), 0, page.width() - 1);
@@ -196,7 +189,7 @@ int lineLuma(const QImage &page, double xMm, double yMm, double ppi)
     return qGray(pixel);
 }
 
-} // namespace
+}
 
 class TestSheetUi : public QObject
 {
@@ -301,12 +294,9 @@ void TestSheetUi::batchDefaultsShowFitAndMargins()
     QVERIFY(std::abs(grid->blockHeightMm - 141.0) < 1e-6);
     QVERIFY(std::abs(grid->leftMarginMm - 13.5) < 1e-6);
     QVERIFY(std::abs(grid->topMarginMm - 4.5) < 1e-6);
-    // The first copy centre is the documented (31, 27).
     QVERIFY(std::abs(grid->pagesMm.first().first().center().x() - 31.0) < 1e-6);
     QVERIFY(std::abs(grid->pagesMm.first().first().center().y() - 27.0) < 1e-6);
 
-    // The dialog reports the fit count and the effective margins, so the
-    // "margin is a minimum" rule is visible before commit.
     QVERIFY2(dialog.summaryTextForTest().contains(QStringLiteral("6")),
              qPrintable(dialog.summaryTextForTest()));
     QVERIFY2(dialog.captionTextForTest().contains(mmTextExpected(13.5)),
@@ -319,8 +309,6 @@ void TestSheetUi::batchDefaultsShowFitAndMargins()
     QVERIFY2(exact->text().contains(QStringLiteral("Borderless printing to Off")),
              qPrintable(exact->text()));
 
-    // The screen reader gets the same fit count and warnings through the
-    // preview's accessible description.
     auto *preview = dialog.findChild<SheetPreview *>(QStringLiteral("sheetPreview"));
     QVERIFY(preview);
     QVERIFY2(preview->accessibleDescription().contains(QStringLiteral("6")),
@@ -352,9 +340,8 @@ void TestSheetUi::batchMarginUpdatesPreviewWhileTyping()
     fill->setChecked(false);
     count->setValue(1);
 
-    // A 100 × 150 mm sheet fits at 2 px/mm with a 14 px inset on each edge.
     preview->setFixedSize(228, 328);
-    const QPoint nearEdge(34, 184); // 10 mm from the left paper edge
+    const QPoint nearEdge(34, 184);
     const QPoint centre(114, 164);
     const auto colourAt = [preview](const QPoint &point) {
         const QPixmap image = preview->grab();
@@ -382,7 +369,6 @@ void TestSheetUi::batchMarginUpdatesPreviewWhileTyping()
     fill->setChecked(true);
     QCOMPARE(count->value(), 2);
     QVERIFY(preview->description().endsWith(QStringLiteral("2")));
-    // The two copies have a vertical gap centred on the sheet.
     const QColor gapMarker = colourAt(centre);
     QVERIFY(gapMarker.red() > gapMarker.blue());
 }
@@ -405,7 +391,6 @@ void TestSheetUi::batchPresetAndCustomSize()
     auto *swap = dialog.findChild<QPushButton *>(QStringLiteral("batchSwap"));
     QVERIFY(preset && width && height && swap);
 
-    // 50 × 70 on 10 × 15 portrait fits one column and two rows.
     const int fiftyBySeventy = preset->findData(QStringLiteral("id50x70"));
     QVERIFY(fiftyBySeventy >= 0);
     preset->setCurrentIndex(fiftyBySeventy);
@@ -419,7 +404,6 @@ void TestSheetUi::batchPresetAndCustomSize()
     QCOMPARE(grid->rows, 2);
     QCOMPARE(grid->perPage, 2);
 
-    // Swap changes the copy, never the photo orientation.
     swap->click();
     QVERIFY(std::abs(width->value() - 7.0) < 1e-9);
     QVERIFY(std::abs(height->value() - 5.0) < 1e-9);
@@ -429,7 +413,6 @@ void TestSheetUi::batchPresetAndCustomSize()
     QVERIFY(std::abs(grid->copyWidthMm - 70.0) < 1e-6);
     QVERIFY(std::abs(grid->copyHeightMm - 50.0) < 1e-6);
 
-    // Typing a size switches the preset to Custom and the grid follows it.
     width->setValue(3.0);
     height->setValue(4.0);
     QCOMPARE(preset->currentIndex(), preset->count() - 1);
@@ -470,8 +453,6 @@ void TestSheetUi::batchCountSplitsPages()
     QCOMPARE(grid->pagesMm.at(2).size(), 6);
     QCOMPARE(grid->pagesMm.at(3).size(), 2);
     QVERIFY(dialog.lastSheetNoteVisibleForTest());
-    // The last sheet starts at the same origin as every other sheet, so a stack
-    // can be cut in one pass.
     QCOMPARE(grid->pagesMm.at(3).first().topLeft(), grid->pagesMm.at(0).first().topLeft());
     QVERIFY(dialog.summaryTextForTest().contains(QStringLiteral("4")));
 }
@@ -530,8 +511,6 @@ void TestSheetUi::batchCapRefusesTooManyPages()
     auto *count = dialog.findChild<QSpinBox *>(QStringLiteral("batchCount"));
     QVERIFY(fill && width && height && count);
     fill->setChecked(false);
-    // One 90 × 130 mm copy per 10 × 15 sheet: 100 copies is 100 pages, above the
-    // 20 page cap. Both numbers are named in the message.
     width->setValue(9.0);
     height->setValue(13.0);
     count->setValue(100);
@@ -554,8 +533,6 @@ void TestSheetUi::tinyPaperRefusesAndCustomCopyFits()
     const QByteArray sha = fileSha256(photo);
     const Frame source = frameAt(photo, sha, 20.0, 30.0, 35.0, 45.0);
 
-    // A 40 × 60 mm custom sheet cannot hold a 35 × 45 copy with the 3.5 mm
-    // margin: the tool refuses and names the largest that would fit.
     const DocumentSnapshot tiny =
         singlePage(paperMm(QStringLiteral("40 × 60 mm"), 40.0, 60.0, PaperType::Plain), {source});
     SheetToolsDialog refused(SheetToolsDialog::Mode::Batch, tiny, 0, source, previewsFor(tiny));
@@ -564,7 +541,6 @@ void TestSheetUi::tinyPaperRefusesAndCustomCopyFits()
     QVERIFY2(refused.summaryTextForTest().contains(QStringLiteral("33")),
              qPrintable(refused.summaryTextForTest()));
 
-    // A 60 × 80 mm sheet holds exactly one.
     const DocumentSnapshot custom =
         singlePage(paperMm(QStringLiteral("60 × 80 mm"), 60.0, 80.0, PaperType::Plain), {source});
     SheetToolsDialog fits(SheetToolsDialog::Mode::Batch, custom, 0, source, previewsFor(custom));
@@ -694,7 +670,6 @@ void TestSheetUi::batchNewPagesLeaveCurrentPageAlone()
     QVERIFY2(applied.ok(), qPrintable(why(applied)));
     const DocumentSnapshot after = window.document();
     QCOMPARE(after.pages.size(), 3);
-    // The source page keeps its single photograph and its id.
     QCOMPARE(after.pages.at(0).id, before.pages.at(0).id);
     QCOMPARE(after.pages.at(0).frames.size(), 1);
     QCOMPARE(after.pages.at(0).frames.at(0).id, before.pages.at(0).frames.at(0).id);
@@ -753,7 +728,7 @@ void TestSheetUi::batchHundredCopiesAcrossSeventeenPages()
     qsizetype copies = 0;
     for (const Page &page : after.pages)
         copies += page.frames.size();
-    QCOMPARE(copies, 101); // the source page's own photo plus the hundred copies
+    QCOMPARE(copies, 101);
     QVERIFY2(after.pages.at(1).hasLayout() == false, "a copy sheet is a free page");
 
     window.undoStackForTest()->undo();
@@ -796,7 +771,6 @@ void TestSheetUi::batchDissolvesTargetLayout()
     SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, before, 0,
                             before.pages.at(0).frames.at(0), window.previewImagesForTest(), true,
                             &window);
-    // The batch warns that the page's layout is dissolved in the same step.
     QVERIFY2(dialog.warningTextForTest().contains(QStringLiteral("layout is removed")),
              qPrintable(dialog.warningTextForTest()));
     dialog.accept();
@@ -843,17 +817,13 @@ void TestSheetUi::livePreviewDoesNotMutate()
         count->setValue(1 + i);
         guides->setCurrentIndex(i % guides->count());
     }
-    // Every control moved; the document and the undo history did not.
     QVERIFY(window.document() == before);
     QCOMPARE(window.undoStackForTest()->count(), undoBefore);
     auto *preview = dialog.findChild<SheetPreview *>(QStringLiteral("sheetPreview"));
     QVERIFY(preview);
     QVERIFY(!preview->grab().isNull());
-    // No accept, no edit.
     QVERIFY(!dialog.hasEdit());
 
-    // The align tab has the same contract: browsing rebuilds its preview and
-    // leaves both the document and the undo stack alone.
     SheetToolsDialog align(SheetToolsDialog::Mode::Align, before, 0, std::nullopt,
                            previewsFor(before), true, &window);
     auto *gridMode = align.findChild<QRadioButton *>(QStringLiteral("alignGridMode"));
@@ -979,11 +949,9 @@ void TestSheetUi::alignWarnsOnHeavyCropAndFullPhotoKeepsAll()
     margin->setValue(10.0);
     gutter->setValue(10.0);
     QVERIFY(whole);
-    QVERIFY(!whole->isChecked()); // crop to fill by default
+    QVERIFY(!whole->isChecked());
     QVERIFY2(dialog.warningTextForTest().contains(QStringLiteral("crops more than half")),
              qPrintable(dialog.warningTextForTest()));
-    // The alternative it offers is a real action in this dialog, not a promise
-    // to spread the photos over more pages.
     QVERIFY2(dialog.warningTextForTest().contains(QStringLiteral("Equalise gaps")),
              qPrintable(dialog.warningTextForTest()));
     QVERIFY2(!dialog.warningTextForTest().contains(QStringLiteral("more pages")),
@@ -1124,8 +1092,6 @@ void TestSheetUi::alignTooManyPhotosRefused()
     margin->setValue(10.0);
     gutter->setValue(10.0);
     QVERIFY(!dialog.createEnabledForTest());
-    // 8 columns x 11 rows of 15 mm cells is the readable maximum; the message
-    // names both the limit and the current count.
     QVERIFY2(dialog.summaryTextForTest().contains(QStringLiteral("88")),
              qPrintable(dialog.summaryTextForTest()));
     QVERIFY2(dialog.summaryTextForTest().contains(QStringLiteral("120")),
@@ -1198,7 +1164,6 @@ void TestSheetUi::distributeKeepsSizesAndEqualGaps()
     dialog.accept();
     QVERIFY(dialog.hasEdit());
     const QList<Frame> after = dialog.edit().pages.first().frames.value_or(QList<Frame>{});
-    // Sizes and order survive; only the centres move.
     QCOMPARE(after.size(), 3);
     QCOMPARE(after.at(0).width, 40.0);
     QCOMPARE(after.at(1).width, 60.0);
@@ -1238,7 +1203,6 @@ void TestSheetUi::distributeShrinksGapAndRefusesOverflow()
     QVERIFY2(dialog.warningTextForTest().contains(QStringLiteral("20")),
              qPrintable(dialog.warningTextForTest()));
 
-    // Three 80 mm photos cannot fit a 190 mm span even at zero gap.
     QList<Frame> wide;
     for (int i = 0; i < 3; ++i)
         wide.append(frameAt(photo, sha, 40.0 + i * 85.0, 148.5, 80.0, 30.0));
@@ -1310,8 +1274,6 @@ void TestSheetUi::printedCutGuidesHaveSolidPreview()
                        view->pageRect().top() + yMm * scaleY);
     };
 
-    // A guide pixel is one that differs from the same pixel in the guide-free
-    // grab: the photograph's own antialiased edge is identical in both.
     const auto countChanged = [&](const QImage &image, const QImage &bare) {
         int changed = 0;
         int total = 0;
@@ -1326,9 +1288,6 @@ void TestSheetUi::printedCutGuidesHaveSolidPreview()
                            std::abs(qBlue(a) - qBlue(b)) >
                        40;
             };
-            // A 1 px line can land on either side of the photograph's own
-            // antialiased edge, so a narrow window decides whether this row
-            // carries ink at all.
             bool ink = false;
             for (int dx = -2; dx <= 2 && !ink; ++dx) {
                 const int sx = std::clamp(px + dx, 0, image.width() - 1);
@@ -1340,7 +1299,6 @@ void TestSheetUi::printedCutGuidesHaveSolidPreview()
         return std::pair<int, int>(changed, total);
     };
 
-    // None: no mark at all.
     view->setSelectedFrame(QString());
     QTest::qWait(60);
     const QImage bare = view->grab().toImage();
@@ -1390,14 +1348,11 @@ void TestSheetUi::cutGuidesPrintInkIsHalfGrey()
     auto printed = renderer.renderPage(document, 0, ppi);
     QVERIFY2(printed.ok(), qPrintable(why(printed)));
     const int printedLuma = lineLuma(printed.value(), edgeX, edgeY, ppi);
-    // #7F7F7F is 127; the antialiased 0.2 mm line may blend a step either way.
     QVERIFY2(printedLuma >= 105 && printedLuma <= 150, qPrintable(QString::number(printedLuma)));
     QVERIFY(printedLuma < noneLuma);
-    // The ink is thin: a couple of millimetres inside the copy is white again.
     const int insideLuma = lineLuma(printed.value(), edgeX, edgeY + 3.0, ppi);
     QVERIFY2(insideLuma > 245, qPrintable(QString::number(insideLuma)));
 
-    // Evidence: the printed sheet as the PDF sees it.
     const QString path = evidenceDir() + QStringLiteral("/sheet-guides-print-ink.png");
     QVERIFY(printed.value().save(path));
 }
@@ -1433,7 +1388,6 @@ void TestSheetUi::printGuardNamesPrintedPages()
     const QList<int> printed = pagesPrintingCutGuides(window.document());
     QCOMPARE(printed, QList<int>{2});
 
-    // No: the job must not proceed, and the box named the page list.
     QString boxText;
     {
         QTimer timer;
@@ -1450,7 +1404,6 @@ void TestSheetUi::printGuardNamesPrintedPages()
     }
     QVERIFY2(boxText.contains(QStringLiteral("2")), qPrintable(boxText));
 
-    // Yes: the same question, answered the other way.
     {
         QTimer timer;
         timer.setInterval(10);
@@ -1511,7 +1464,6 @@ void TestSheetUi::guidesComboIsUndoable()
     auto *align = window.findChild<QPushButton *>(QStringLiteral("alignPhotosButton"));
     QVERIFY(combo && align);
     QCOMPARE(combo->currentIndex(), 0);
-    // A single photo is a legal align: it is centred without resizing.
     QVERIFY(align->isEnabled());
 
     combo->setCurrentIndex(combo->findData(int(CutGuides::Print)));
@@ -1521,7 +1473,6 @@ void TestSheetUi::guidesComboIsUndoable()
     QCOMPARE(window.document().pages.at(0).cutGuides, CutGuides::None);
     QCOMPARE(combo->currentIndex(), 0);
 
-    // The batch entry is enabled only when a photo is selected.
     auto *batch = window.findChild<QPushButton *>(QStringLiteral("batchCopiesButton"));
     QVERIFY(batch);
     const QString frameId = window.document().pages.at(0).frames.at(0).id;
@@ -1552,9 +1503,6 @@ void TestSheetUi::unavailableFramesFeedTheBatchDialog()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    // A file that exists but cannot be decoded: the preview pass marks the frame
-    // unavailable, and that set is what disables the batch action. A missing
-    // file would raise the project's find-the-photo prompt instead.
     const QString brokenPath = dir.filePath(QStringLiteral("broken.png"));
     {
         QFile bad(brokenPath);
@@ -1689,7 +1637,6 @@ void TestSheetUi::fillCapIsNamed()
     const auto grid = dialog.batchGridForTest();
     if (!grid)
         QFAIL("Expected a copy grid");
-    // A4 holds 580 of these cells, but one sheet is capped at 100.
     QCOMPARE(grid->perPage, 100);
     QVERIFY2(dialog.summaryTextForTest().contains(QStringLiteral("At most 100")),
              qPrintable(dialog.summaryTextForTest()));
@@ -1831,7 +1778,6 @@ void TestSheetUi::canvasRulersAfterApplyingSheetTool()
         QVERIFY(!pageOnly.isNull());
         const QPointF tick = pointAt(QPointF(100, 100));
         const QPointF pointer = pointAt(QPointF(120, 90));
-        // The offscreen desktop can be smaller than this window at 2×.
         QMouseEvent move(QEvent::MouseMove, pointer, view->mapToGlobal(pointer), Qt::NoButton,
                          Qt::NoButton, Qt::NoModifier);
         QApplication::sendEvent(view, &move);
@@ -1984,8 +1930,6 @@ void TestSheetUi::alignDoesNotClaimReplacement()
                             previewsFor(document));
     dialog.accept();
     QVERIFY(dialog.hasEdit());
-    // Align edits a page but keeps its frames' identity; it is not the
-    // destructive replacement the batch asks about.
     QVERIFY(!dialog.replacesCurrentPage());
 }
 
@@ -2090,8 +2034,6 @@ void TestSheetUi::printGuardNamesTheGivenPages()
         }
     });
     timer.start();
-    // The export path names the document's pages, so a current-page export of
-    // page 3 stays "3" instead of being renumbered to 1.
     QVERIFY(!window.confirmCutGuides(window.document(), QList<int>{4, 7}));
     timer.stop();
     QVERIFY2(boxText.contains(QStringLiteral("4, 7")), qPrintable(boxText));
@@ -2142,8 +2084,6 @@ void TestSheetUi::borderlessOverridePinsExactCopySize()
         return created;
     }();
 
-    // The tri-state rule: Off wins over a borderless printer, Auto follows it,
-    // On pins it.
     QVERIFY(resolvedBorderless(page, true));
     QVERIFY(!resolvedBorderless(page, false));
     Page off = page;
@@ -2155,14 +2095,12 @@ void TestSheetUi::borderlessOverridePinsExactCopySize()
     QVERIFY(resolvedBorderless(on, false));
     QVERIFY(resolvedBorderless(on, true));
 
-    // A driver that accepts the 4x6 borderless variant.
     PrinterCapabilities capabilities;
     capabilities.queueName = QStringLiteral("TestQueue");
     capabilities.driverIdentity = QStringLiteral("test");
     PageSizeCapability bordered;
     bordered.option = QStringLiteral("4x6");
     bordered.displayName = QStringLiteral("4x6");
-    // The 4 × 6 in driver page is 1.6 mm wider than the 10 × 15 cm sheet.
     bordered.widthMm = 101.6;
     bordered.heightMm = 152.4;
     bordered.borderless = false;
@@ -2187,18 +2125,13 @@ void TestSheetUi::borderlessOverridePinsExactCopySize()
     const auto exact = PrinterAdapter::resolve(capabilities, selection);
     QVERIFY2(exact.ok(), qPrintable(why(exact)));
     QVERIFY(!exact.value().geometry.borderless);
-    // The print and export paths only scale when the ticket is borderless, so a
-    // bordered batch sheet keeps contentScale 1.
     const double exactScale = exact.value().geometry.borderless ? 1.016 : 1.0;
     QCOMPARE(exactScale, 1.0);
-    // 35 x 45 stays 35 x 45: no bleed enlargement stretches it.
     const double exactWidth = 35.0 * exactScale;
     const double exactHeight = 45.0 * exactScale;
     QVERIFY(std::abs(exactWidth - 35.0) < 1e-9);
     QVERIFY(std::abs(exactHeight - 45.0) < 1e-9);
 
-    // Auto on the same printer is borderless, and the bleed scales the copy by
-    // the 10 x 15 cover factor: the 35 x 45 copy would print 35.6 x 45.7.
     selection.borderless = resolvedBorderless(page, true);
     const auto bleedTicket = PrinterAdapter::resolve(capabilities, selection);
     QVERIFY2(bleedTicket.ok(), qPrintable(why(bleedTicket)));
@@ -2256,13 +2189,11 @@ void TestSheetUi::verifyOncePerPrintJob()
     QCOMPARE(artifact.value().pageCount, 17);
     QCOMPARE(renderer.verificationCount(), 1);
 
-    // A direct render of one page of copies is one verification as well.
     renderer.resetVerificationCount();
     const auto single = renderer.renderPage(document, 0, 72.0, {}, options);
     QVERIFY2(single.ok(), qPrintable(why(single)));
     QCOMPARE(renderer.verificationCount(), 1);
 
-    // Measurement: the job verifies once; the old path hashed once per copy.
     ImageStore naiveStore;
     QElapsedTimer naiveTimer;
     naiveTimer.start();
@@ -2349,7 +2280,6 @@ void TestSheetUi::captureSheetToolDialogs()
 
     QVERIFY(batch.grab().save(evidenceDir() + QStringLiteral("/sheet-batch-dialog.png")));
 
-    // Navigation keeps the preview in place.
     auto *fill = batch.findChild<QCheckBox *>(QStringLiteral("batchFill"));
     auto *count = batch.findChild<QSpinBox *>(QStringLiteral("batchCount"));
     auto *next = batch.findChild<QPushButton *>(QStringLiteral("sheetNextPage"));
@@ -2382,7 +2312,6 @@ void TestSheetUi::captureSheetToolDialogs()
     }
     batchGuides->setCurrentIndex(batchGuides->findData(int(CutGuides::None)));
 
-    // Align in grid mode on the three-photo page, before the batch replaces it.
     SheetToolsDialog align(SheetToolsDialog::Mode::Align, window.document(),
                            window.document().currentPage, std::nullopt,
                            window.previewImagesForTest(), true, &window);
@@ -2392,8 +2321,6 @@ void TestSheetUi::captureSheetToolDialogs()
     QVERIFY(align.grab().save(evidenceDir() + QStringLiteral("/sheet-align-dialog.png")));
     align.close();
 
-    // Distribute mode on a page of three differently sized photos, which is the
-    // case it exists for.
     DocumentSnapshot distributeDoc;
     {
         Page page;
@@ -2419,7 +2346,6 @@ void TestSheetUi::captureSheetToolDialogs()
     QVERIFY(distribute.grab().save(evidenceDir() + QStringLiteral("/sheet-align-distribute.png")));
     distribute.close();
 
-    // Apply the batch and show the canvas with the copies on it.
     count->setValue(20);
     QCoreApplication::processEvents();
     QVERIFY(next->isHidden());
@@ -2432,7 +2358,6 @@ void TestSheetUi::captureSheetToolDialogs()
     QTest::qWait(300);
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/sheet-batch-applied.png")));
 
-    // Raise the application font to check the settings and feedback still fit.
     const QFont previousFont = QApplication::font();
     QFont largeFont = previousFont;
     largeFont.setPointSizeF(previousFont.pointSizeF() + 5.0);
@@ -2455,7 +2380,6 @@ void TestSheetUi::captureSheetToolDialogs()
     large.close();
     QApplication::setFont(previousFont);
 
-    // Print guard: the modal itself as evidence.
     auto *guides = window.findChild<QComboBox *>(QStringLiteral("cutGuidesCombo"));
     QVERIFY(guides);
     guides->setCurrentIndex(guides->findData(int(CutGuides::Print)));

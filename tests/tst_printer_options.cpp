@@ -10,11 +10,6 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-// The same declaration PrinterCatalog.cpp uses, at global scope for the same
-// reason: an extern "C" declaration inside the unnamed namespace would claim
-// internal linkage for a function libcups defines in another translation unit.
-// Weak, so a libcups that stops exporting the setter leaves the reference null
-// and the test skips instead of failing to link.
 extern "C" __attribute__((weak)) void _cupsSetError(ipp_status_t status, const char *message,
                                                     int localize);
 
@@ -86,7 +81,7 @@ PrintSelection customSelection(double widthMm, double heightMm)
     return selection;
 }
 
-} // namespace
+}
 
 class TestPrinterOptions : public QObject
 {
@@ -650,8 +645,6 @@ void TestPrinterOptions::customBorderlessIsRejected()
     QVERIFY(!ticket.ok());
     QCOMPARE(ticket.error().code, QStringLiteral("borderless-unsupported"));
 
-    // A user-defined sheet that is exactly 10 × 15 cm still uses the fixed,
-    // verified borderless mode instead of the uncertain custom borderless.
     PrintSelection matching = customSelection(100.0, 150.0);
     matching.borderless = true;
     const auto matchingTicket = PrinterAdapter::resolve(nativeCaps(), matching);
@@ -704,8 +697,6 @@ void TestPrinterOptions::resolutionGroupIsRead()
                                   QStringLiteral("1200dpi")};
     QCOMPARE(capabilities.resolutionOptions, expected);
     QCOMPARE(capabilities.defaultResolution, QStringLiteral("600dpi"));
-    // Resolution keywords must not leak into the quality list: those are
-    // cupsPrintQuality values, and sending 600dpi as one would be invalid.
     QVERIFY(!capabilities.qualityOptions.contains(QStringLiteral("600dpi")));
 }
 
@@ -755,8 +746,6 @@ void TestPrinterOptions::highResolutionQueueKeepsItsOption()
     normal.fineQuality = false;
     const auto ticket = PrinterAdapter::resolve(capabilities, normal);
     QVERIFY(ticket.ok());
-    // The queue has no lower option, so the keyword stays 1200dpi; the raster
-    // itself is still capped at 600 ppi by JobController.
     QCOMPARE(ticket.value().printResolutionDpi, 1200);
     QCOMPARE(ticket.value().resolutionValue, QStringLiteral("1200dpi"));
 }
@@ -809,7 +798,6 @@ void TestPrinterOptions::twoSidedDefaultDoesNotReplaceSingleSided()
     QVERIFY(!ticket.ok());
     QCOMPARE(ticket.error().code, QStringLiteral("single-sided-unsupported"));
 
-    // The ordinary queue keeps resolving to single-sided.
     const auto everyday = PrinterAdapter::resolve(nativeCaps(), photoSelection());
     if (!everyday)
         QFAIL(qPrintable(everyday.error().message));
@@ -818,10 +806,6 @@ void TestPrinterOptions::twoSidedDefaultDoesNotReplaceSingleSided()
 
 void TestPrinterOptions::halfDeclaredLogicalSizeKeepsOneSheet()
 {
-    // One logical axis declared, one not: the driver page must fall back to the
-    // physical sheet as a whole, exactly like the PDF media box does. Falling
-    // back per axis asked for a 101.6 x 145 mm page (a sheet that exists
-    // nowhere) while the media box described 95 x 145 mm.
     PrinterCapabilities capabilities;
     capabilities.queueName = QStringLiteral("Test");
 
@@ -868,7 +852,6 @@ void TestPrinterOptions::halfDeclaredLogicalSizeKeepsOneSheet()
 
 void TestPrinterOptions::adapterPageDescribesTheSameSheetAsTheMediaBox()
 {
-    // The queue needs an option for the larger driver page size.
     PrinterCapabilities physicalOnly;
     physicalOnly.queueName = QStringLiteral("Test");
     PageSizeCapability physical;
@@ -917,10 +900,6 @@ void TestPrinterOptions::adapterPageDescribesTheSameSheetAsTheMediaBox()
 
 void TestPrinterOptions::landscapeCustomPageMatchesTheMediaBox()
 {
-    // The option and the media box are built from the same rotated sheet. The
-    // target used to be computed with a hard-coded portrait flag, so a custom
-    // landscape sheet asked the driver for Custom.130x190mm while the PDF
-    // described a 190 x 130 box.
     PrintSelection selection = customSelection(130.0, 190.0);
     selection.landscape = true;
 
@@ -933,7 +912,6 @@ void TestPrinterOptions::landscapeCustomPageMatchesTheMediaBox()
     QCOMPARE(ticket.value().driverPageSizeOption,
              PrinterAdapter::customPageSizeOption(190.0, 130.0));
 
-    // Portrait keeps the natural order, so the flag is what decides.
     selection.landscape = false;
     const auto portrait = PrinterAdapter::resolve(nativeCaps(), selection);
     if (!portrait)
@@ -941,8 +919,6 @@ void TestPrinterOptions::landscapeCustomPageMatchesTheMediaBox()
     QCOMPARE(portrait.value().geometry.driverPageSizeMm(), QSizeF(130.0, 190.0));
     QCOMPARE(portrait.value().driverPageSizeOption, QStringLiteral("Custom.130x190mm"));
 
-    // A landscape photo paper keeps the driver's named mode, and its box is the
-    // same sheet rotated: 4x6 is 101.6 x 152.4 mm either way round.
     PrintSelection photo = photoSelection();
     photo.landscape = true;
     const auto landscapePhoto = PrinterAdapter::resolve(ippCaps(), photo);
@@ -962,7 +938,6 @@ void TestPrinterOptions::namedModeIsReconciledWithTheMediaBox()
     QVERIFY2(!rejected.ok(), "a 4x6 mode cannot carry a 130 x 190 media box");
     QCOMPARE(rejected.error().code, QStringLiteral("paper-unsupported"));
 
-    // With one dimension declared, the PDF falls back to the smaller sheet size.
     PrintSelection half = photoSelection();
     half.paper.driverPageHeightMm = 0.0;
     const auto halfRejected = PrinterAdapter::resolve(ippCaps(), half);
@@ -975,8 +950,6 @@ void TestPrinterOptions::namedModeIsReconciledWithTheMediaBox()
     QCOMPARE(mapped.value().driverPageSizeOption, QStringLiteral("4x6"));
     QCOMPARE(mapped.value().geometry.driverPageSizeMm(), QSizeF(101.6, 152.4));
 
-    // With neither dimension declared, the named driver option supplies the
-    // size of the PDF media box.
     PrintSelection undeclared = photoSelection();
     undeclared.paper.driverPageWidthMm = 0.0;
     undeclared.paper.driverPageHeightMm = 0.0;
@@ -986,7 +959,6 @@ void TestPrinterOptions::namedModeIsReconciledWithTheMediaBox()
     QCOMPARE(byMode.value().driverPageSizeOption, QStringLiteral("4x6"));
     QCOMPARE(byMode.value().geometry.driverPageSizeMm(), QSizeF(101.6, 152.4));
 
-    // The native driver behaves the same way for its own page names.
     PrintSelection nativeContradictory = photoSelection();
     nativeContradictory.paper.driverPageWidthMm = 130.0;
     nativeContradictory.paper.driverPageHeightMm = 190.0;
@@ -997,8 +969,6 @@ void TestPrinterOptions::namedModeIsReconciledWithTheMediaBox()
 
 void TestPrinterOptions::landscapeOrderedDriverPageIsNormalised()
 {
-    // A driver may report the long side first. The model stores driver page
-    // dimensions short side first and rotates them using the landscape flag.
     PrinterCapabilities capabilities;
     capabilities.queueName = QStringLiteral("Test");
     PageSizeCapability wide;
@@ -1018,7 +988,6 @@ void TestPrinterOptions::landscapeOrderedDriverPageIsNormalised()
     QCOMPARE(portrait.value().driverPageSizeOption, QStringLiteral("4x6"));
     QCOMPARE(portrait.value().geometry.driverPageSizeMm(), QSizeF(101.6, 152.4));
 
-    // The landscape flag is the only thing that rotates it, once.
     selection.landscape = true;
     const auto landscape = PrinterAdapter::resolve(capabilities, selection);
     if (!landscape)
@@ -1029,13 +998,10 @@ void TestPrinterOptions::landscapeOrderedDriverPageIsNormalised()
 
 void TestPrinterOptions::toleranceMatchedNamedPageKeepsTheDeclaredSheet()
 {
-    // 13 x 18 cm photo paper declares 127 x 177.8 mm. The native 5x7 mode is
-    // 126.65 x 178.18 mm. The tolerance lets the driver name the mode, while
-    // the geometry still uses the declared sheet for the PDF media box.
     const PrinterCapabilities capabilities = nativeCaps();
     const PageSizeCapability *mode = capabilities.findPageSize(QStringLiteral("BrPhoto2L_S"));
     QVERIFY(mode);
-    QVERIFY(std::abs(mode->widthMm - 127.0) < 0.45); // accepted by sameSize()
+    QVERIFY(std::abs(mode->widthMm - 127.0) < 0.45);
 
     PrintSelection thirteen = photoSelection();
     thirteen.paper.name = QStringLiteral("13 × 18 cm");
@@ -1050,8 +1016,6 @@ void TestPrinterOptions::toleranceMatchedNamedPageKeepsTheDeclaredSheet()
     QCOMPARE(ticket.value().driverPageSizeOption, QStringLiteral("BrPhoto2L_S"));
     QCOMPARE(ticket.value().geometry.driverPageSizeMm(), QSizeF(127.0, 177.8));
 
-    // A paper that declares no logical size is still decided by the mode, so
-    // the 10 x 15 cm mapping keeps working: 100 x 150 physical, 4x6 driver page.
     PrintSelection undeclared = photoSelection();
     undeclared.paper.driverPageWidthMm = 0.0;
     undeclared.paper.driverPageHeightMm = 0.0;
@@ -1064,8 +1028,6 @@ void TestPrinterOptions::toleranceMatchedNamedPageKeepsTheDeclaredSheet()
 
 void TestPrinterOptions::destinationLookupNeedsTheStatus()
 {
-    // libcups answers "cannot reach the scheduler" with the same zero count as
-    // "no queues configured"; only the status separates the two answers.
     QCOMPARE(int(classifyDestinationLookup(2, int(IPP_STATUS_OK))), int(LookupAnswer::Printers));
     QCOMPARE(int(classifyDestinationLookup(2, int(IPP_STATUS_ERROR_INTERNAL))),
              int(LookupAnswer::Printers));
@@ -1082,14 +1044,6 @@ void TestPrinterOptions::destinationLookupNeedsTheStatus()
 
 void TestPrinterOptions::stickyCupsErrorIsClearedBeforeTheLookup()
 {
-    // libcups keeps the last error for the life of the process, and it survives
-    // a successful call, so an empty enumeration must not be classified against
-    // a failure left behind earlier. No scheduler is needed to see this.
-    //
-    // This is also the probe for the weak libcups setter: if the declaration in
-    // PrinterCatalog.cpp were folded to a null reference, clearCupsError() would
-    // be a no-op and the last QCOMPARE below would keep the stale error. Without
-    // the export there is nothing to probe, so the test skips.
     if (!_cupsSetError)
         QSKIP("this libcups does not export _cupsSetError");
     clearCupsError();

@@ -120,7 +120,7 @@ void addMenuSections(QTreeWidget &tree, const QMenuBar &menuBar)
     }
 }
 
-} // namespace
+}
 
 void showShortcutsDialog(QMainWindow &window, const QWidget &pages, const QWidget &canvas,
                          const QWidget &refreshButton, const QWidget &printButton)
@@ -133,7 +133,6 @@ void showShortcutsDialog(QMainWindow &window, const QWidget &pages, const QWidge
     auto *layout = new QVBoxLayout(&dialog);
     layout->setContentsMargins(20, 20, 20, 16);
     layout->setSpacing(14);
-    // Set the scrollbar property before the layout gives the tree a parent and a stylesheet.
     auto *tree = new QTreeWidget;
     tree->setObjectName(QStringLiteral("keyboardShortcutsList"));
     tree->setProperty("compactScrollBars", true);
@@ -213,4 +212,4 @@ void showShortcutsDialog(QMainWindow &window, const QWidget &pages, const QWidge
     dialog.exec();
 }
 
-} // namespace pp
+}

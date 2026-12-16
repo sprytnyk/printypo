@@ -22,7 +22,7 @@ QStringList paperNames(const QList<PaperSpec> &papers)
     return names;
 }
 
-} // namespace
+}
 
 class TestPaperCatalog : public QObject
 {
@@ -138,11 +138,11 @@ void TestPaperCatalog::printerFormatsHaveReadableLabels()
 void TestPaperCatalog::fixedPhotoSizesAreRecognised()
 {
     const QList<PaperSpec> papers = defaultPapers();
-    QVERIFY(!isFixedPhotoSize(papers.at(0))); // A4
-    QVERIFY(isFixedPhotoSize(papers.at(3)));  // 9 × 13
-    QVERIFY(isFixedPhotoSize(papers.at(4)));  // 10 × 15
-    QVERIFY(isFixedPhotoSize(papers.at(5)));  // 4 × 6 in
-    QVERIFY(isFixedPhotoSize(papers.at(6)));  // 13 × 18
+    QVERIFY(!isFixedPhotoSize(papers.at(0)));
+    QVERIFY(isFixedPhotoSize(papers.at(3)));
+    QVERIFY(isFixedPhotoSize(papers.at(4)));
+    QVERIFY(isFixedPhotoSize(papers.at(5)));
+    QVERIFY(isFixedPhotoSize(papers.at(6)));
 
     PaperSpec custom;
     custom.sheetWidthMm = 120.0;
@@ -306,9 +306,6 @@ void TestPaperCatalog::storedPapersAreAlwaysCustom()
     const QString path = QDir(dir.path()).filePath(QStringLiteral("papers.ini"));
     CustomPaperStore store(path);
 
-    // This store only holds sheets the user made, so the flag follows from the
-    // store: a paper handed in as a built-in comes back as custom, and nothing
-    // that is always true is written to the file.
     PaperSpec paper;
     paper.name = QStringLiteral("Saját négyzet");
     paper.sheetWidthMm = 90.0;
@@ -328,9 +325,6 @@ void TestPaperCatalog::storedPapersAreAlwaysCustom()
 
 void TestPaperCatalog::damagedPaperFileIsNotOverwritten()
 {
-    // A truncated write whose array count key was lost. QSettings reads it as
-    // "no papers" without any error at all, so the key heuristic is the only
-    // signal that the file is damaged.
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString path = QDir(dir.path()).filePath(QStringLiteral("papers.ini"));
@@ -346,7 +340,6 @@ void TestPaperCatalog::damagedPaperFileIsNotOverwritten()
     const auto read = store.readAll();
     QVERIFY2(!read.ok(), "a damaged file must not look like an empty store");
     QCOMPARE(read.error().code, QStringLiteral("paper-corrupt"));
-    // The plain accessor still answers, so the read-only callers keep working.
     QVERIFY(store.all().isEmpty());
 
     PaperSpec paper;
@@ -361,12 +354,9 @@ void TestPaperCatalog::damagedPaperFileIsNotOverwritten()
     QVERIFY2(!removed.ok(), "removing from a damaged file would rewrite it too");
     QCOMPARE(removed.error().code, QStringLiteral("paper-corrupt"));
 
-    // The damage stays on disk, so the user or a later repair can still get
-    // the papers back.
     QFile file(path);
     QVERIFY(file.open(QIODevice::ReadOnly));
     QCOMPARE(file.readAll(), content);
-    // And the store keeps reporting it instead of settling on an empty list.
     const auto again = store.readAll();
     QVERIFY(!again.ok());
     QCOMPARE(again.error().code, QStringLiteral("paper-corrupt"));
@@ -374,11 +364,6 @@ void TestPaperCatalog::damagedPaperFileIsNotOverwritten()
 
 void TestPaperCatalog::unparsablePaperFileKeepsItsReadablePaper()
 {
-    // A file the INI parser rejects outright (a section header that was never
-    // closed). The first read in a process reports the damage. QSettings keeps
-    // the parse in memory afterwards, so a later read of the same file can see
-    // the complete paper it did manage to read; refusing that paper, or writing
-    // it away, is what must never happen.
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString path = QDir(dir.path()).filePath(QStringLiteral("papers.ini"));
@@ -393,11 +378,6 @@ void TestPaperCatalog::unparsablePaperFileKeepsItsReadablePaper()
     QVERIFY(!read.ok());
     QCOMPARE(read.error().code, QStringLiteral("paper-corrupt"));
 
-    // The repair below is only reachable because QSettings keeps the values it
-    // did manage to parse in a process-wide cache. That is an implementation
-    // detail, not a promise: assert the precondition instead of assuming it, so
-    // a QSettings that forgets the partial parse skips this test rather than
-    // failing it for a behaviour the store does not control.
     {
         QSettings probe(path, QSettings::IniFormat);
         if (probe.value(QStringLiteral("customPapers/1/name")).toString() != QStringLiteral("Regi"))
@@ -409,10 +389,6 @@ void TestPaperCatalog::unparsablePaperFileKeepsItsReadablePaper()
     paper.name = QStringLiteral("Új");
     paper.sheetWidthMm = 100.0;
     paper.sheetHeightMm = 150.0;
-    // The first read reports the parse damage, but QSettings keeps the parsed
-    // values in a process-wide cache: the save's own read sees the paper that
-    // was recovered and can repair the file. That is the outcome asserted
-    // below, without a branch.
     const auto saved = store.save(paper);
     QVERIFY2(saved.ok(), "the readable paper lets the save repair the file");
 
@@ -423,10 +399,6 @@ void TestPaperCatalog::unparsablePaperFileKeepsItsReadablePaper()
 
 void TestPaperCatalog::corruptPaperEntryIsNotDropped()
 {
-    // Both files still claim an entry the app would never write: a truncated
-    // second paper that lost its name, and a zero width. Skipping either one and
-    // returning success would let the next save() rewrite the file from the
-    // shorter list, and the paper would be gone without a word.
     const QList<QByteArray> damaged = {
         QByteArray("[customPapers]\nsize=2\n1\\name=Regi\n1\\widthMm=100\n1\\heightMm=150\n"
                    "2\\widthMm=100\n2\\heightMm=150\n"),
@@ -466,10 +438,6 @@ void TestPaperCatalog::corruptPaperEntryIsNotDropped()
 
 void TestPaperCatalog::truncatedArrayCountIsNotTrusted()
 {
-    // A count that is too small is the same loss as a missing one, only harder
-    // to see: QSettings reads exactly one paper, reports no error, and the next
-    // save rewrites the file from that shorter list. QSettings numbers array
-    // entries from 1, so entry 2 above a count of 1 can only be damage.
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString path = QDir(dir.path()).filePath(QStringLiteral("papers.ini"));
@@ -507,11 +475,6 @@ void TestPaperCatalog::truncatedArrayCountIsNotTrusted()
 
 void TestPaperCatalog::nonCanonicalArrayIndexIsRejected()
 {
-    // QSettings resolves the array entry `customPapers/1/...` and nothing else.
-    // `01/name` and `+1/name` parse as the index 1 for toInt(), so the old key
-    // check accepted a second paper stored beside the canonical entry: it was
-    // read past (never looked up) and silently dropped by the next save. The
-    // index has to be spelled exactly the way QString::number() writes it.
     const QList<QByteArray> damaged = {
         QByteArray("[customPapers]\nsize=1\n1\\name=Regi\n1\\widthMm=100\n1\\heightMm=150\n"
                    "01\\name=Masik\n01\\widthMm=120\n01\\heightMm=180\n"),
@@ -553,9 +516,6 @@ void TestPaperCatalog::nonCanonicalArrayIndexIsRejected()
 
 void TestPaperCatalog::nonFiniteOffsetsAreRejected()
 {
-    // The offsets are added to the placement, so a hand-edited NaN or infinity
-    // is not a correction but a paper no geometry can draw. Any finite value,
-    // either sign, stays valid.
     const QList<QByteArray> damaged = {
         QByteArray("[customPapers]\nsize=1\n1\\name=Regi\n1\\widthMm=100\n1\\heightMm=150\n"
                    "1\\offsetXMm=nan\n"),
@@ -585,7 +545,6 @@ void TestPaperCatalog::nonFiniteOffsetsAreRejected()
         QVERIFY(!store.save(paper).ok());
     }
 
-    // The write side refuses the same values.
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     CustomPaperStore store(QDir(dir.path()).filePath(QStringLiteral("papers.ini")));
@@ -602,7 +561,6 @@ void TestPaperCatalog::nonFiniteOffsetsAreRejected()
     paper.offsetYMm = std::numeric_limits<double>::infinity();
     QVERIFY(!store.save(paper).ok());
 
-    // A finite offset keeps its sign and survives the round trip.
     paper.offsetYMm = 2.25;
     QVERIFY(store.save(paper).ok());
     QCOMPARE(store.all().size(), 1);
@@ -646,7 +604,6 @@ void TestPaperCatalog::nonFiniteSizesAreRejected()
 
     QVERIFY(store.all().isEmpty());
 
-    // The same refusal on the read side: a stored infinite size is not a paper.
     const QString corruptPath = QDir(dir.path()).filePath(QStringLiteral("corrupt.ini"));
     QFile file(corruptPath);
     QVERIFY(file.open(QIODevice::WriteOnly));
@@ -661,10 +618,6 @@ void TestPaperCatalog::nonFiniteSizesAreRejected()
 
 void TestPaperCatalog::settingsFailureIsNotSticky()
 {
-    // QSettings::status() stays set for the lifetime of the object, and the app
-    // keeps one store for its whole run, so a single transient failure would
-    // otherwise block every later save until a restart. A directory in the
-    // file's place makes the settings object fail without any permission games.
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString path = QDir(dir.path()).filePath(QStringLiteral("papers.ini"));
@@ -689,9 +642,6 @@ void TestPaperCatalog::settingsFailureIsNotSticky()
 
 void TestPaperCatalog::aConcurrentWriterIsRefused()
 {
-    // save() and remove() rewrite the whole array from a fresh read. Two writers
-    // doing that at once lose one of the papers, so a held lock must be reported
-    // instead of being ignored.
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString path = QDir(dir.path()).filePath(QStringLiteral("papers.ini"));

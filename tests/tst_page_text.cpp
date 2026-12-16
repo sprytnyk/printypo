@@ -131,7 +131,7 @@ int closestDistance(const QImage &image, QRgb expected)
     return best;
 }
 
-} // namespace
+}
 
 class TestPageText : public QObject
 {
@@ -316,8 +316,6 @@ void TestPageText::textRendersInThePickedColour()
     item.color = qRgb(0xcc, 0x00, 0x00);
     const QImage page = render(textDocument({item}));
     QVERIFY(!page.isNull());
-    // The glyph interior is exactly the picked sRGB colour: the linear
-    // conversion and the sRGB flattening round-trip to within 1/255.
     const int distance = closestDistance(page, qRgb(0xcc, 0x00, 0x00));
     QVERIFY2(distance <= 2,
              qPrintable(QStringLiteral("closest pixel is %1/255 from #cc0000").arg(distance)));
@@ -352,7 +350,6 @@ void TestPageText::dialogAddsEditsAndRefusesEmpty()
     item.bold = true;
     item.align = TextAlign::Left;
 
-    // Add: the dialog returns what the user typed and chose.
     {
         TextDialog dialog(item);
         dialog.show();
@@ -365,8 +362,6 @@ void TestPageText::dialogAddsEditsAndRefusesEmpty()
         QVERIFY(size);
         QVERIFY(spacing);
         QVERIFY(font);
-        // A family is chosen from the installed list; typing a name was never
-        // a route to a font that exists.
         QVERIFY(!font->isEditable());
         editor->setPlainText(QStringLiteral("Nyár\n2026"));
         size->setValue(30.0);
@@ -379,14 +374,11 @@ void TestPageText::dialogAddsEditsAndRefusesEmpty()
         QCOMPARE(result.lineSpacing, 1.5);
         QVERIFY(result.bold);
         QCOMPARE(result.align, TextAlign::Left);
-        // The geometry the dialog was built with is kept: editing never moves
-        // the caption.
         QCOMPARE(result.cx, item.cx);
         QCOMPARE(result.cy, item.cy);
         QCOMPARE(result.id, item.id);
     }
 
-    // Empty is refused with the dialog still open.
     {
         TextDialog dialog(item);
         dialog.show();
@@ -402,7 +394,6 @@ void TestPageText::dialogAddsEditsAndRefusesEmpty()
         QVERIFY(hint->isVisible());
     }
 
-    // Cancel adds nothing.
     {
         TextDialog dialog(item);
         dialog.show();
@@ -411,7 +402,6 @@ void TestPageText::dialogAddsEditsAndRefusesEmpty()
         QCOMPARE(dialog.result(), int(QDialog::Rejected));
     }
 
-    // A missing font is reported, not a crash.
     {
         TextItem missing = item;
         missing.fontFamily = QStringLiteral("No Such Font 12345");
@@ -534,8 +524,6 @@ void TestPageText::printMatchesTheScreenRender()
     const QImage pdfPage(base + QStringLiteral(".png"));
     QVERIFY(!pdfPage.isNull());
 
-    // The PDF is the same raster, so the ink and the paper must agree. The probe
-    // sits deep inside a glyph, where a sub-pixel shift cannot change the value.
     const QPoint ink = solidInkPoint(rendered.value());
     QVERIFY(!ink.isNull());
     QVERIFY2(

@@ -69,7 +69,7 @@ void splitOption(const QString &raw, QString *option, QString *display)
         *display = *option;
 }
 
-} // namespace
+}
 
 QString LegacyPpdReader::fingerprint(const QByteArray &ppdText)
 {
@@ -88,8 +88,8 @@ Result<PrinterCapabilities> LegacyPpdReader::parse(const QByteArray &ppdText,
     capabilities.queueName = queueName;
     capabilities.ppdFingerprint = fingerprint(ppdText);
 
-    QHash<QString, QSizeF> dimensions; // Driver page size in millimetres by option.
-    QHash<QString, Area> areas;        // option -> imageable area in points
+    QHash<QString, QSizeF> dimensions;
+    QHash<QString, Area> areas;
     QList<PageSizeCapability> pageSizes;
     QStringList qualityOptions;
     QStringList colorOptions;
@@ -127,8 +127,6 @@ Result<PrinterCapabilities> LegacyPpdReader::parse(const QByteArray &ppdText,
         else if (key == QLatin1String("PCFileName"))
             capabilities.ppdFileName = value;
         else if (key == QLatin1String("cupsStringsURI") && optionRaw.isEmpty()) {
-            // For cups-browsed queues the device URI names a class. The generated
-            // PPD points back to the local IPP-over-USB service.
             const QUrl uri(value);
             if (uri.host() == QLatin1String("localhost") && uri.port() >= 1024)
                 capabilities.localIppPort = uri.port();
@@ -202,8 +200,6 @@ Result<PrinterCapabilities> LegacyPpdReader::parse(const QByteArray &ppdText,
                 QString display;
                 splitOption(optionRaw, &option, &display);
                 if (key == QLatin1String("Resolution")) {
-                    // CUPS presets such as Draft/Normal/High come from
-                    // cupsPrintQuality; a Resolution group holds dpi keywords.
                     resolutionOptionName = key;
                     if (!resolutionOptions.contains(option))
                         resolutionOptions.append(option);
@@ -312,4 +308,4 @@ const PageSizeCapability *PrinterCapabilities::findPageSize(const QString &optio
     return nullptr;
 }
 
-} // namespace pp
+}

@@ -37,7 +37,7 @@ QString cacheKey(const QString &mode, const QString &path, const QByteArray &sha
         .arg(maxDimension);
 }
 
-} // namespace
+}
 
 QByteArray fileSha256(const QString &path)
 {
@@ -55,7 +55,7 @@ struct ImageStore::Private {
     QCache<QString, QImage> previews;
     QMutex mutex;
 
-    Private() : originals(256 * kKiB), previews(320 * kKiB) {} // cost unit is 1 KiB
+    Private() : originals(256 * kKiB), previews(320 * kKiB) {}
 };
 
 ImageStore::ImageStore() : d(std::make_unique<Private>()) {}
@@ -236,4 +236,4 @@ void ImageStore::clear()
     d->previews.clear();
 }
 
-} // namespace pp
+}

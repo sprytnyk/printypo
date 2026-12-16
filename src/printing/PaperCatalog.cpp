@@ -26,7 +26,6 @@ bool sameSize(double width, double height, double otherWidth, double otherHeight
            (close(width, otherHeight) && close(height, otherWidth));
 }
 
-/// Centimetre text without trailing zeros: 210 -> "21", 297 -> "29,7".
 QString cm(double millimetres)
 {
     QString text = QString::number(millimetres / 10.0, 'f', 2);
@@ -75,10 +74,8 @@ void writeAll(QSettings &settings, const QList<PaperSpec> &papers)
 
 bool usableSheetMm(double value) { return std::isfinite(value) && value > 0.0; }
 
-/// Zero leaves a driver page dimension unspecified.
 bool usableDriverPageMm(double value) { return std::isfinite(value) && value >= 0.0; }
 
-/// Check offsets too. A non-finite offset would carry through to print placement.
 bool isUsableStoredPaper(const PaperSpec &paper)
 {
     return !paper.name.isEmpty() && usableSheetMm(paper.sheetWidthMm) &&
@@ -93,26 +90,17 @@ Result<QList<PaperSpec>> corruptPaperFile()
                  QCoreApplication::translate("Printypo", "The paper settings file is damaged."));
 }
 
-/// Write lock for one store file, shared by every instance (and every copy of
-/// the app) that rewrites it. save() and remove() are read-modify-write cycles,
-/// so without it two writers silently drop each other's papers.
-///
-/// The name is deliberately not "<file>.lock": QSettings takes that lock itself
-/// while it syncs a file, so a lock of our own on the same name would wait for
-/// the QSettings lock inside writeAll() and freeze the caller.
 std::unique_ptr<QLockFile> acquireWriteLock(const QString &lockPath)
 {
     if (!QDir().mkpath(QFileInfo(lockPath).absolutePath()))
         return nullptr;
     auto lock = std::make_unique<QLockFile>(lockPath);
-    // Called on the GUI thread: fail fast with the real reason instead of
-    // freezing the window behind another instance's lock.
     if (!lock->tryLock(250))
         return nullptr;
     return lock;
 }
 
-} // namespace
+}
 
 QList<PaperSpec> defaultPapers()
 {
@@ -131,7 +119,6 @@ QList<PaperSpec> defaultPapers()
     a6.sheetWidthMm = 105.0;
     a6.sheetHeightMm = 148.0;
 
-    // 10 × 15 cm paper uses the driver's 4 × 6 in mode.
     const QSizeF fourBySixSize(101.6, 152.4);
     PaperSpec tenByFifteen = photoPaper(QStringLiteral("10 × 15 cm"), QSizeF(100.0, 150.0));
     tenByFifteen.driverPageWidthMm = fourBySixSize.width();
@@ -160,7 +147,6 @@ QString paperLabel(const PaperSpec &paper, const QSizeF &sheetSize)
         paper.name == QLatin1String("A6"))
         return QStringLiteral("%1 (%2)").arg(paper.name, displaySize);
 
-    // Projects and presets store printer paper names as "name · size".
     const QString sizeSuffix = QStringLiteral(" · ") + storedSize;
     if (paper.custom || !paper.name.endsWith(sizeSuffix)) {
         if (showOrientedSize)
@@ -169,7 +155,6 @@ QString paperLabel(const PaperSpec &paper, const QSizeF &sheetSize)
     }
 
     const QString formatName = paper.name.chopped(sizeSuffix.size());
-    // Drivers can append suffixes to size codes. The dimensions come from the paper entry.
     static const QRegularExpression sizeCodePrefix(
         QStringLiteral(R"(^(?:[a-z]+_[a-z0-9._-]+_)?\d+(?:[.,]\d+)?\s*[x×]\s*\d+)"),
         QRegularExpression::CaseInsensitiveOption);
@@ -227,7 +212,6 @@ QString printerMediaTypeLabel(const MediaTypeCapability &media)
             return QCoreApplication::translate("Printypo", type.label);
     }
 
-    // Dots and digits can be part of a vendor code.
     static const QRegularExpression keyword(QStringLiteral("^[A-Za-z]+(?:[-_][A-Za-z]+)*$"));
     if (!keyword.match(option).hasMatch())
         return option;
@@ -277,8 +261,6 @@ CustomPaperStore::~CustomPaperStore() = default;
 
 std::unique_ptr<QSettings> CustomPaperStore::openSettings() const
 {
-    // A new object per operation, on purpose: see the header. Constructing it is
-    // cheap and does not read the file until the first value access.
     const QString path = m_settingsFile.isEmpty() ? settingsFilePath() : m_settingsFile;
     return std::make_unique<QSettings>(path, QSettings::IniFormat);
 }
@@ -308,11 +290,7 @@ Result<QList<PaperSpec>> CustomPaperStore::readAll() const
         paper.hasCheckedOffset = settings->value(QStringLiteral("hasCheckedOffset")).toBool();
         paper.offsetXMm = settings->value(QStringLiteral("offsetXMm")).toDouble();
         paper.offsetYMm = settings->value(QStringLiteral("offsetYMm")).toDouble();
-        // Everything in this store was defined by the user: the flag follows
-        // from the store, it is not a second piece of information to keep.
         paper.custom = true;
-        // An entry the app would never write (no name, no usable size) is
-        // damage, not a paper to drop quietly: the array still claims it exists.
         if (!isUsableStoredPaper(paper)) {
             damaged = true;
             break;
@@ -324,9 +302,6 @@ Result<QList<PaperSpec>> CustomPaperStore::readAll() const
     if (damaged)
         return corruptPaperFile();
 
-    // A list rebuilt from a half-read file would be written straight back by the
-    // next save(), and every paper the file still held would be gone. Report the
-    // damage instead of pretending the user has no papers.
     switch (settings->status()) {
     case QSettings::NoError:
         break;
@@ -337,22 +312,6 @@ Result<QList<PaperSpec>> CustomPaperStore::readAll() const
                      QCoreApplication::translate("Printypo", "The paper settings cannot be read."));
     }
 
-    // QSettings reads an unparsable array count as "no entries" without any
-    // error, which looks exactly like an empty store. The count key is written
-    // by every save, so entries without it can only come from a damaged file.
-    //
-    // A count that is merely too small is the same loss, only harder to notice:
-    // a file with `size=1` but entries 1 and 2 is read as one paper, and the
-    // next save rewrites it from the shorter list. Every key under the prefix is
-    // therefore checked against the count. QSettings numbers array entries from
-    // 1, so the only scalar key allowed there is `size`; an index below 1 or
-    // above the count, or a key that is not exactly "<index>/<field>", is
-    // damage.
-    //
-    // The index must be the canonical spelling as well. QSettings resolves the
-    // array entry `1/name` and nothing else, so a key such as `01/name` or
-    // `+1/name` is an entry this store would read, but never write or look up
-    // again: the paper would be silently dropped on the next save.
     const QString prefix = QStringLiteral("customPapers/");
     for (const QString &key : settings->allKeys()) {
         if (!key.startsWith(prefix))
@@ -384,15 +343,10 @@ Result<void> CustomPaperStore::save(const PaperSpec &paper)
     if (stored.name.isEmpty())
         return error(QStringLiteral("paper-name"),
                      QCoreApplication::translate("Printypo", "Give the paper a name."));
-    // A size that cannot describe a sheet (zero, negative, infinite, NaN) is
-    // rejected here, so the file never holds a paper no geometry can draw.
     if (!isUsableStoredPaper(stored))
         return error(QStringLiteral("paper-size"),
                      QCoreApplication::translate("Printypo", "The paper size is not valid."));
 
-    // The lock comes first: the settings object below is created after it, so
-    // the read-modify-write cannot be based on a snapshot taken before another
-    // writer finished.
     const std::unique_ptr<QLockFile> lock = acquireWriteLock(writeLockPath());
     if (!lock)
         return error(QStringLiteral("paper-lock"),
@@ -447,4 +401,4 @@ Result<void> CustomPaperStore::remove(const QString &name)
     return Result<void>();
 }
 
-} // namespace pp
+}

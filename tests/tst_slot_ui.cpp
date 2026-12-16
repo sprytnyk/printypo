@@ -60,10 +60,7 @@ using namespace pp;
 
 namespace {
 
-// The wheel burst commit waits 200 ms after the last notch.
 constexpr int kZoomBurstMs = 200;
-// A layout style burst lands 180 ms after the last change; the test waits a
-// little longer than that.
 constexpr int kStyleBurstMs = 320;
 
 PaperSpec a4Paper()
@@ -76,8 +73,6 @@ PaperSpec a4Paper()
     return paper;
 }
 
-/// The smallest catalogue sheet: every clamp in the layout panel has a visible
-/// effect on it.
 PaperSpec tenByFifteenPaper()
 {
     PaperSpec paper;
@@ -88,7 +83,6 @@ PaperSpec tenByFifteenPaper()
     return paper;
 }
 
-/// A sheet small enough that a 15 mm half-cell is impossible: the split refuses.
 PaperSpec tinyPaper()
 {
     PaperSpec paper;
@@ -113,8 +107,6 @@ QString makePhoto(const QString &directory, const QString &name, const QColor &c
     return path;
 }
 
-/// Where the section evidence screenshots land, the same place the other UI
-/// captures use.
 QString evidenceDir()
 {
 #ifdef PRINTYPO_EVIDENCE_DIR
@@ -126,8 +118,6 @@ QString evidenceDir()
     return dir;
 }
 
-/// How many pixels near a cell's top edge are close to `colour`. The section
-/// outline is one device pixel, so a small band is sampled.
 int countNearCellEdge(const QImage &image, const QRectF &cell, const QColor &colour, int tolerance)
 {
     int count = 0;
@@ -146,8 +136,6 @@ int countNearCellEdge(const QImage &image, const QRectF &cell, const QColor &col
     return count;
 }
 
-/// A tiling grid of `count` slots, in fill order. The rectangles are split
-/// evenly, so a cell always exists on the default automatic margin.
 QList<Slot> gridSlots(int count)
 {
     QList<Slot> cells;
@@ -165,9 +153,6 @@ QList<Slot> gridSlots(int count)
     return cells;
 }
 
-/// A page with a real layout: `slotCount` cells and the first photographs
-/// assigned to the first cells, in fill order. Geometry comes from the engine,
-/// exactly as it would on a page loaded from a project.
 DocumentSnapshot documentWithLayout(const QStringList &photos, int slotCount,
                                     const PaperSpec &paper = a4Paper())
 {
@@ -197,8 +182,6 @@ DocumentSnapshot documentWithLayout(const QStringList &photos, int slotCount,
     return document;
 }
 
-/// A page without slots and one free frame per path, large enough to crop and
-/// zoom. The ids are stable so a test can address them directly.
 DocumentSnapshot documentWithFreeFrames(const QStringList &photos)
 {
     DocumentSnapshot document;
@@ -224,9 +207,6 @@ DocumentSnapshot documentWithFreeFrames(const QStringList &photos)
     return document;
 }
 
-/// A page that is exactly one 90 x 133.5 mm portrait cell, filled by `photo`.
-/// No margin, so the slot rectangle is the whole page; this is the portrait
-/// cell the Fill cover rule is about, and the camera of the 400x600 photo.
 DocumentSnapshot documentWithPortraitSlot(const QString &photo)
 {
     DocumentSnapshot document;
@@ -256,8 +236,6 @@ DocumentSnapshot documentWithPortraitSlot(const QString &photo)
     return document;
 }
 
-/// Loads a document through the real project path, so the window sees a layout
-/// the way it sees one from disk: no test-only setter, no private shortcut.
 bool loadDocument(MainWindow &window, const QTemporaryDir &dir, const DocumentSnapshot &document,
                   const QString &name)
 {
@@ -321,9 +299,6 @@ void dropSource(PageView &view, const QPointF &position, const PhotoSource &sour
     view.dropForTest(&event);
 }
 
-/// A laid-out page with `used` photographs in the first cells and `unused`
-/// sources in the library. The entries are the same pair a removal writes, so
-/// the page is exactly what the window would have produced.
 DocumentSnapshot documentWithUnused(const QStringList &used, const QStringList &unused,
                                     int slotCount)
 {
@@ -386,14 +361,11 @@ const Frame *frameInSlot(const Page &page, const QString &slotId)
     return SlotGeometry::frameInSlot(page, slotId);
 }
 
-/// One of the layout panel's spin boxes, by object name.
 QDoubleSpinBox *spinNamed(MainWindow &window, const char *name)
 {
     return window.findChild<QDoubleSpinBox *>(QString::fromLatin1(name));
 }
 
-/// Finishes a spin edit the way the panel commits one: the editing finished,
-/// not every keystroke. A test cannot type, so it delivers the same signal.
 void commitSpin(QDoubleSpinBox *spin)
 {
     if (!spin)
@@ -401,7 +373,6 @@ void commitSpin(QDoubleSpinBox *spin)
     QMetaObject::invokeMethod(spin, "editingFinished");
 }
 
-/// The window's contextual inspector: Fotó (0), Hely (1) and Lap (2).
 QTabWidget *inspectorTabs(MainWindow &window)
 {
     return window.findChild<QTabWidget *>(QStringLiteral("inspectorTabs"));
@@ -412,8 +383,6 @@ bool insideTab(QWidget *tabPage, QWidget *widget)
     return tabPage && widget && tabPage != widget && tabPage->isAncestorOf(widget);
 }
 
-/// True when the widget sits wholly inside the scroll area's viewport, so the
-/// user can actually act on it.
 bool insideViewport(QScrollArea *scroll, QWidget *widget)
 {
     if (!scroll || !widget || !scroll->widget() || !scroll->widget()->isAncestorOf(widget))
@@ -422,7 +391,6 @@ bool insideViewport(QScrollArea *scroll, QWidget *widget)
     return scroll->viewport()->rect().contains(rect);
 }
 
-/// WCAG relative luminance of one sRGB channel.
 double linearChannel(int value)
 {
     const double channel = value / 255.0;
@@ -435,8 +403,6 @@ double relativeLuminance(const QColor &colour)
            0.0722 * linearChannel(colour.blue());
 }
 
-/// The WCAG contrast ratio between two opaque colours. 1.0 is invisible text,
-/// 4.5 is the AA target for body text and 3.0 the floor for large text.
 double contrastRatio(const QColor &a, const QColor &b)
 {
     const double first = relativeLuminance(a);
@@ -444,8 +410,6 @@ double contrastRatio(const QColor &a, const QColor &b)
     return (std::max(first, second) + 0.05) / (std::min(first, second) + 0.05);
 }
 
-/// The colour a themed style sheet actually uses for one selector, so the
-/// contrast test measures the shipped palette and not a copy of it.
 QColor colourFromStyleSheet(const QString &sheet, const QString &pattern)
 {
     const QRegularExpression expression(pattern);
@@ -471,16 +435,12 @@ int countNearColour(const QImage &image, const QColor &colour, int tolerance)
     return count;
 }
 
-/// The undo action's text for one command: the stack prefixes its own title.
 bool undoLabelIs(MainWindow &window, const QString &label)
 {
     QAction *action = undoAction(window);
     return action && action->text() == QStringLiteral("Undo ") + label;
 }
 
-/// Answers the next modal question with `button`. A modal dialog runs its own
-/// event loop, so a timer is what reaches into it; the flag is on the heap
-/// because the timer may outlive this call's frame when no dialog ever appears.
 void answerNextQuestionWith(QMessageBox::StandardButton button)
 {
     auto tries = std::make_shared<int>(0);
@@ -502,7 +462,6 @@ void answerNextQuestionWith(QMessageBox::StandardButton button)
     timer->start();
 }
 
-/// The paper picker in the toolbar: the one whose first entry is the A4 sheet.
 QComboBox *paperCombo(MainWindow &window)
 {
     for (QComboBox *combo : window.findChildren<QComboBox *>()) {
@@ -512,10 +471,6 @@ QComboBox *paperCombo(MainWindow &window)
     return nullptr;
 }
 
-/// The mean colour of a small square of millimetres. A mean over a block that
-/// sits wholly inside one flat area is the only way to compare a screen raster
-/// with a print raster at different resolutions without measuring their
-/// antialiasing against each other.
 QColor meanColourMm(const QImage &image, const QSizeF &pageMm, const QPointF &centre, double sizeMm)
 {
     if (image.isNull() || pageMm.isEmpty())
@@ -545,8 +500,6 @@ QColor meanColourMm(const QImage &image, const QSizeF &pageMm, const QPointF &ce
     return QColor(int(red / count), int(green / count), int(blue / count));
 }
 
-/// Sets the application font for one scope and puts the old one back however the
-/// test ends.
 class FontScale
 {
 public:
@@ -568,8 +521,6 @@ private:
     QFont m_saved;
 };
 
-/// The linear layer the window's preview job prepares for the page raster, so
-/// the canvas can be compared with the print raster of the same page.
 QImage preparedPixels(const QString &path)
 {
     ImageStore store;
@@ -580,7 +531,7 @@ QImage preparedPixels(const QString &path)
     return pixels ? pixels.value() : QImage();
 }
 
-} // namespace
+}
 
 class TestSlotUi : public QObject
 {
@@ -720,9 +671,6 @@ private:
 
 void TestSlotUi::initTestCase()
 {
-    // The window reads and writes settings and a recovery checkpoint. Keep both
-    // out of the real profile: a checkpoint left by an earlier run would raise a
-    // modal question nobody answers, and a suite must never wait for a click.
     QVERIFY(m_settingsDir.isValid());
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
@@ -730,9 +678,6 @@ void TestSlotUi::initTestCase()
     QCoreApplication::setApplicationName(QStringLiteral("PrintypoSlotUiTest"));
     QSettings().clear();
     QVERIFY(i18n::installLanguage(QStringLiteral("en")));
-    // No recovery checkpoint, no settings file and no printer discovery: each of
-    // them can raise a modal or wait on the machine, and a test binary must not
-    // depend on the profile it happens to be run from.
     qputenv("PRINTYPO_NO_RECOVERY", "1");
     qputenv("PRINTYPO_NO_SETTINGS", "1");
     qputenv("PRINTYPO_NO_CUPS", "1");
@@ -758,7 +703,6 @@ void TestSlotUi::clickSelectsSlotAndEscapeClears()
     view.show();
     QVERIFY(QTest::qWaitForWindowExposed(&view));
 
-    // An empty cell is a first-class selection.
     QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier,
                       view.slotRect(emptySlot).center().toPoint());
     QCOMPARE(view.selectedSlot(), emptySlot);
@@ -768,13 +712,11 @@ void TestSlotUi::clickSelectsSlotAndEscapeClears()
     QVERIFY(view.selectedSlot().isEmpty());
     QVERIFY(view.selectedFrame().isEmpty());
 
-    // Clicking the photograph of a filled cell selects the photo and its cell.
     QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier,
                       view.slotRect(filledSlot).center().toPoint());
     QCOMPARE(view.selectedFrame(), frameId);
     QCOMPARE(view.selectedSlot(), filledSlot);
 
-    // Click beside the paper, clear of the rulers.
     const QPoint padding = (view.pageRect().topLeft() + QPointF(-12, 12)).toPoint();
     QVERIFY(!view.pageRect().contains(padding));
     QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, padding);
@@ -797,7 +739,6 @@ void TestSlotUi::selectionSurvivesDocumentChange()
     view.setSelectedSlot(slotId);
     QCOMPARE(view.selectedSlot(), slotId);
 
-    // A document change that keeps the cell keeps the selection.
     DocumentSnapshot moved = document;
     moved.pages[0].slotStyle.gutterMm = 3.0;
     auto restyled = SlotLayoutEngine::repair(moved.pages.at(0));
@@ -806,7 +747,6 @@ void TestSlotUi::selectionSurvivesDocumentChange()
     view.setDocument(moved);
     QCOMPARE(view.selectedSlot(), slotId);
 
-    // Removing the cell clears the selection instead of leaving a stale id.
     auto removed = SlotLayoutEngine::removeSlot(moved.pages.at(0), slotId);
     QVERIFY(removed.ok());
     DocumentSnapshot withoutSlot = moved;
@@ -830,18 +770,15 @@ void TestSlotUi::placeholderStates()
     PageView view;
     view.resize(900, 700);
     view.setDocument(document);
-    // Nothing decoded yet: a fresh drop is loading, never "not found".
     view.setFrameImages({});
     QCOMPARE(view.slotState(filledSlot), PageView::SlotState::Loading);
     QCOMPARE(view.slotState(emptySlot), PageView::SlotState::Empty);
     QCOMPARE(view.slotState(QStringLiteral("slot-that-does-not-exist")),
              PageView::SlotState::Empty);
 
-    // The window proves the source unreadable only after a preview pass.
     view.setUnavailableFrames({frameId});
     QCOMPARE(view.slotState(filledSlot), PageView::SlotState::Missing);
 
-    // Decoded pixels are the only thing that makes a cell filled.
     QImage pixels(40, 30, QImage::Format_RGB32);
     pixels.fill(QColor(90, 160, 90));
     view.setFrameImages({{frameId, pixels}});
@@ -866,8 +803,6 @@ void TestSlotUi::placeholdersNeverPrint()
     QVERIFY(QTest::qWaitForWindowExposed(&view));
     QTest::qWait(100);
 
-    // The composed raster is the page content the PDF path shares: an empty
-    // cell is white paper, never the dashed editor placeholder.
     const QImage composed = view.composedImage();
     QVERIFY(!composed.isNull());
     const Slot *empty = SlotGeometry::slotById(page, emptySlot);
@@ -880,9 +815,6 @@ void TestSlotUi::placeholdersNeverPrint()
                             .arg(qGreen(centre))
                             .arg(qBlue(centre))));
 
-    // The widget does show the editor's placeholder inside that cell: the dashed
-    // ring and its tint. Counted against the paper rather than against a named
-    // colour, so a desktop accent of any hue counts.
     const QRectF cell = view.slotRect(emptySlot);
     const QImage screen = view.grab().toImage();
     int marked = 0;
@@ -926,8 +858,6 @@ void TestSlotUi::fileDropOnSlotIsOneUndo()
         qPrintable(QStringLiteral("state before drop %1").arg(int(view->slotState(target.id)))));
 
     dropFiles(*view, centre, {photo});
-    // The drop decodes through the normal preview path; it must not claim the
-    // photo is missing while the pixels are still on their way.
     QVERIFY(view->slotState(target.id) != PageView::SlotState::Empty);
     QTest::qWait(50);
     QVERIFY(view->slotState(target.id) != PageView::SlotState::Missing);
@@ -974,7 +904,6 @@ void TestSlotUi::backgroundDropFillsFirstEmptySlot()
 
     const DocumentSnapshot before = window.document();
     const Page page = before.pages.first();
-    // A point inside the paper but outside every cell: the automatic margin.
     const QPointF background = view->pageRect().topLeft() + QPointF(4.0, 4.0);
     QVERIFY(view->pageRect().contains(background));
     QVERIFY(view->slotAtWidget(background).isEmpty());
@@ -1021,8 +950,6 @@ void TestSlotUi::multiFileDropIsOneUndo()
 
     const Page after = window.document().pages.first();
     QCOMPARE(after.frames.size(), 3);
-    // The first file lands on the target cell, the rest fill the following
-    // empty cells in slot order.
     for (int i = 0; i < photos.size(); ++i) {
         const Frame *placed = frameInSlot(after, page.slotList.at(i).id);
         QVERIFY(placed);
@@ -1061,7 +988,6 @@ void TestSlotUi::libraryDragMovesSwapsAndDetaches()
     const QString originalA = frameInSlot(page, slot0)->sourcePath;
     const QString originalB = frameInSlot(page, slot1)->sourcePath;
 
-    // Move: an empty target cell takes the photograph and the old cell empties.
     const DocumentSnapshot beforeMove = window.document();
     dropFrame(*view, view->slotRect(slot2).center(), frameA);
     QTest::qWait(50);
@@ -1076,7 +1002,6 @@ void TestSlotUi::libraryDragMovesSwapsAndDetaches()
     QTest::qWait(50);
     QVERIFY(window.document() == beforeMove);
 
-    // Swap: a filled target cell exchanges the photographs, not the frames.
     const DocumentSnapshot beforeSwap = window.document();
     dropFrame(*view, view->slotRect(slot1).center(), frameA);
     QTest::qWait(50);
@@ -1091,8 +1016,6 @@ void TestSlotUi::libraryDragMovesSwapsAndDetaches()
     QTest::qWait(50);
     QVERIFY(window.document() == beforeSwap);
 
-    // Detach: dropped outside every cell, the photo becomes a free frame and
-    // the cell stays empty. One undo puts it back.
     const DocumentSnapshot beforeDetach = window.document();
     const QPointF background = view->pageRect().topLeft() + QPointF(4.0, 4.0);
     QVERIFY(view->slotAtWidget(background).isEmpty());
@@ -1134,8 +1057,6 @@ void TestSlotUi::dragMovesTheFrameInsideItsSlot()
     const Frame before = *frameInSlot(window.document().pages.first(), slotId);
     const DocumentSnapshot beforeDrag = window.document();
 
-    // Select first: the inspector appears and the canvas changes width, so the
-    // gesture starts from the cell's current position.
     const QPointF start = view->slotRect(slotId).center();
     QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, start.toPoint());
     QTest::mouseMove(view, (start + QPointF(40.0, 25.0)).toPoint());
@@ -1144,7 +1065,6 @@ void TestSlotUi::dragMovesTheFrameInsideItsSlot()
     QTest::qWait(50);
 
     const Frame after = *frameInSlot(window.document().pages.first(), slotId);
-    // The frame moved; the cell (the clipping window) did not.
     QVERIFY2(after.cx > before.cx,
              qPrintable(QStringLiteral("cx %1 -> %2").arg(before.cx).arg(after.cx)));
     QVERIFY2(after.cy > before.cy,
@@ -1156,7 +1076,6 @@ void TestSlotUi::dragMovesTheFrameInsideItsSlot()
     const QRectF cellBefore = view->slotRect(slotId);
     QCOMPARE(view->slotAtWidget(cellBefore.center()), slotId);
 
-    // One gesture, one undo: the page returns exactly to its pre-drag state.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
@@ -1184,7 +1103,6 @@ void TestSlotUi::cropModePansTheImageInsideTheFrame()
     const QString slotId = page.slotList.at(0).id;
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(slotId).center().toPoint());
-    // Crop mode is the gesture that pans the photograph inside its frame.
     QTest::mouseDClick(view, Qt::LeftButton, Qt::NoModifier,
                        view->slotRect(slotId).center().toPoint());
     QVERIFY(view->cropMode());
@@ -1199,7 +1117,6 @@ void TestSlotUi::cropModePansTheImageInsideTheFrame()
     QTest::qWait(50);
 
     const Frame after = *frameInSlot(window.document().pages.first(), slotId);
-    // The image moved inside the frame; the frame rectangle did not.
     QVERIFY(after.cropCenter != before.cropCenter);
     QCOMPARE(after.cx, before.cx);
     QCOMPARE(after.cy, before.cy);
@@ -1257,13 +1174,10 @@ void TestSlotUi::cropModeHandlesResizeRotateAndPan()
         return topMid + direction * 30.0;
     };
 
-    // The corner is a resize handle, and the pointer says so before the press.
     const QPointF topLeft = cornerWidget(original, 0);
     QTest::mouseMove(view, topLeft.toPoint());
     QCOMPARE(view->cursor().shape(), Qt::SizeFDiagCursor);
 
-    // A corner press resizes the frame and stays in crop mode. It must not be
-    // taken as a pan: the crop centre and the zoom do not move.
     const DocumentSnapshot beforeResize = window.document();
     QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, topLeft.toPoint());
     const QPointF outward = topLeft + QPointF(-28.0, -20.0);
@@ -1287,8 +1201,6 @@ void TestSlotUi::cropModeHandlesResizeRotateAndPan()
     QTest::qWait(60);
     QVERIFY(window.document() == beforeResize);
 
-    // The rotate handle turns the picture inside the frame and stays in crop
-    // mode. The frame angle is the non-crop gesture and must not move.
     const Frame beforeRotate = window.document().pages.first().frames.first();
     const QPointF rotate = rotateWidget(beforeRotate);
     QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, rotate.toPoint());
@@ -1311,7 +1223,6 @@ void TestSlotUi::cropModeHandlesResizeRotateAndPan()
     QTest::qWait(60);
     QVERIFY(window.document() == beforeResize);
 
-    // A press inside the frame, away from every handle, still pans the image.
     const Frame beforePan = window.document().pages.first().frames.first();
     const QPointF inside = pageToWidget(*view, QPointF(beforePan.cx, beforePan.cy));
     QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, inside.toPoint());
@@ -1326,7 +1237,6 @@ void TestSlotUi::cropModeHandlesResizeRotateAndPan()
     QCOMPARE(panned.width, beforePan.width);
     QCOMPARE(panned.height, beforePan.height);
 
-    // A press outside the frame still leaves crop mode.
     const QPointF outside = pageToWidget(*view, QPointF(2.0, 2.0));
     QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, outside.toPoint());
     QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, outside.toPoint());
@@ -1367,7 +1277,6 @@ void TestSlotUi::cropModeOnASlottedPhotoKeepsTheFrame()
     const DocumentSnapshot beforeCrop = window.document();
     const Frame before = *frameInSlot(page, slotId);
     const QRectF cellMm = SlotGeometry::slotCellMm(page, slot);
-    // The cell is the crop window: the frame must still cover it.
     QVERIFY2(
         before.width >= cellMm.width() - 0.5,
         qPrintable(QStringLiteral("frame %1 < cell %2").arg(before.width).arg(cellMm.width())));
@@ -1375,8 +1284,6 @@ void TestSlotUi::cropModeOnASlottedPhotoKeepsTheFrame()
         before.height >= cellMm.height() - 0.5,
         qPrintable(QStringLiteral("frame %1 < cell %2").arg(before.height).arg(cellMm.height())));
 
-    // A slotted photo keeps no frame handles in crop mode: a point on the frame
-    // corner (where a handle would be) is the pan surface, not a resize handle.
     const QPointF topLeft = pageToWidget(
         *view, QPointF(before.cx - before.width / 2.0, before.cy - before.height / 2.0));
     const QPointF insideCorner = topLeft + QPointF(4.0, 4.0);
@@ -1400,8 +1307,6 @@ void TestSlotUi::cropModeOnASlottedPhotoKeepsTheFrame()
     QVERIFY2(resized.width >= cellMm.width() - 0.5, "the frame shrank inside the cell");
     QVERIFY2(resized.height >= cellMm.height() - 0.5, "the frame shrank inside the cell");
 
-    // The visible window is still the photograph, not a white band: the cell
-    // edges and the cell centre read the same colour.
     const QImage raster = view->composedImage();
     QVERIFY(!raster.isNull());
     const QSizeF pageMm = view->pageMm();
@@ -1453,8 +1358,6 @@ void TestSlotUi::wheelOverASlotFrameZoomsThePage()
     QVERIFY(stack);
     const int edits = stack->count();
 
-    // Outside crop mode the wheel is the page view's own zoom, even over a
-    // slotted photograph. It is a view state, not a document edit.
     for (int notch = 0; notch < 3; ++notch) {
         sendWheel(*view, view->slotRect(slotId).center(), 120);
         QTest::qWait(20);
@@ -1468,8 +1371,6 @@ void TestSlotUi::wheelOverASlotFrameZoomsThePage()
     QCOMPARE(afterPageZoom.width, before.width);
     QCOMPARE(stack->count(), edits);
 
-    // Crop mode keeps the image zoom: the wheel magnifies the photograph inside
-    // its frame and leaves the page view alone.
     QTest::mouseDClick(view, Qt::LeftButton, Qt::NoModifier,
                        view->slotRect(slotId).center().toPoint());
     QVERIFY(view->cropMode());
@@ -1730,8 +1631,7 @@ void TestSlotUi::importPreservesManualPhotoEdit()
     QCOMPARE(frames.first(), edited.pages.first().frames.first());
     QCOMPARE(frames.last().width / frames.last().height, 4.0 / 3.0);
 
-    // A new photo can cover the original without changing its frame.
-    constexpr double ppi = 101.6; // Four pixels per millimetre.
+    constexpr double ppi = 101.6;
     ImageStore store;
     PageRenderer renderer(store);
     const auto beforeImport = renderer.renderPage(edited, 0, ppi);
@@ -2029,7 +1929,6 @@ void TestSlotUi::saveIncludesPendingEdit()
     QVERIFY(addPhoto(window, photo));
     QVERIFY(window.waitForPreview());
 
-    // Give Ctrl+S a file to update without opening another dialog.
     QTimer::singleShot(0, &window, [path] {
         auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
         QVERIFY(dialog);
@@ -2278,7 +2177,6 @@ void TestSlotUi::widthHeightAndAngleSpinsEditASlottedFrame()
     QVERIFY(width);
     QVERIFY(height);
     QVERIFY(angle);
-    // The original geometry controls belong to a slotted frame too.
     QVERIFY(width->isEnabled());
     QVERIFY(height->isEnabled());
     QVERIFY(angle->isEnabled());
@@ -2289,7 +2187,7 @@ void TestSlotUi::widthHeightAndAngleSpinsEditASlottedFrame()
     const Frame before = *frameInSlot(window.document().pages.first(), slotId);
     const DocumentSnapshot beforeEdit = window.document();
 
-    width->setValue(cell.width() / 20.0); // the spin reads centimetres
+    width->setValue(cell.width() / 20.0);
     commitSpin(width);
     QTest::qWait(50);
     Frame after = *frameInSlot(window.document().pages.first(), slotId);
@@ -2312,8 +2210,6 @@ void TestSlotUi::widthHeightAndAngleSpinsEditASlottedFrame()
     after = *frameInSlot(window.document().pages.first(), slotId);
     QCOMPARE(after.angleDeg, 20.0);
 
-    // Three committed edits, three undo steps, and the frame returns to the
-    // cell it was placed on.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
@@ -2346,8 +2242,6 @@ void TestSlotUi::canvasHandlesResizeAndTurnASlottedFrame()
                       view->slotRect(slotId).center().toPoint());
     const Frame before = *frameInSlot(window.document().pages.first(), slotId);
 
-    // The bottom-right resize handle sits on the frame corner, exactly where a
-    // free frame's handle sits.
     const QPointF corner(before.cx + before.width / 2.0, before.cy + before.height / 2.0);
     const QPointF cornerWidget = pageToWidget(*view, corner);
     QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, cornerWidget.toPoint());
@@ -2361,11 +2255,8 @@ void TestSlotUi::canvasHandlesResizeAndTurnASlottedFrame()
              qPrintable(QStringLiteral("width %1 -> %2").arg(before.width).arg(resized.width)));
     QVERIFY2(resized.height > before.height,
              qPrintable(QStringLiteral("height %1 -> %2").arg(before.height).arg(resized.height)));
-    // The opposite corner stayed put: a real resize, not a move.
     QVERIFY(std::abs((resized.cx - resized.width / 2.0) - (before.cx - before.width / 2.0)) < 0.6);
 
-    // The rotate handle floats above the top edge. A press there starts a turn
-    // even though the handle is outside the cell.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
@@ -2380,7 +2271,6 @@ void TestSlotUi::canvasHandlesResizeAndTurnASlottedFrame()
     direction /= length;
     const QPointF rotateHandle = topMid + direction * 30.0;
     QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, rotateHandle.toPoint());
-    // Drag to the right of the centre: atan2(0, +x) + 90 is a quarter turn.
     QTest::mouseMove(view, pageToWidget(*view, QPointF(again.cx + 40.0, again.cy)).toPoint());
     QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier,
                         pageToWidget(*view, QPointF(again.cx + 40.0, again.cy)).toPoint());
@@ -2440,8 +2330,6 @@ void TestSlotUi::smallerPhotoShowsPaperInsideTheCell()
                colour.green() > colour.red() + 30;
     };
 
-    // The photograph is half the cell: the paper shows between it and the cell
-    // edge on every side.
     QVERIFY2(isGreen(meanColourMm(printed, sheet, cell.center(), 1.5)),
              "the smaller photograph did not print in the middle of its cell");
     QVERIFY2(
@@ -2451,7 +2339,6 @@ void TestSlotUi::smallerPhotoShowsPaperInsideTheCell()
                                   1.5)),
              "the far cell corner must stay paper around a smaller photograph");
 
-    // The screen uses the same painter, so the canvas agrees.
     const QImage canvas = view->composedImage();
     QVERIFY(!canvas.isNull());
     const QSizeF canvasMm = view->pageMm();
@@ -2511,12 +2398,10 @@ void TestSlotUi::largerPhotoIsClippedToTheCell()
         return colour.red() > 150 && colour.green() < 120 && colour.blue() < 120;
     };
 
-    // A photograph larger than the cell reaches every cell edge ...
     QVERIFY(isRed(meanColourMm(printed, sheet, cell.center(), 1.0)));
     QVERIFY2(
         isRed(meanColourMm(printed, sheet, QPointF(cell.left() + 0.6, cell.center().y()), 0.6)),
         "the oversized photograph did not reach the cell edge");
-    // ... and stops there: the gap and the neighbour stay paper.
     QVERIFY2(
         isPaper(meanColourMm(printed, sheet, QPointF(cell.right() + 1.5, cell.center().y()), 1.0)),
         "the photograph bled into the gap");
@@ -2560,7 +2445,6 @@ void TestSlotUi::rotatedPhotoStaysInsideTheSlotOnCanvas()
     const Slot *slot = SlotGeometry::slotById(page, slotId);
     QVERIFY(slot);
     const QRectF cell = SlotGeometry::slotCellMm(page, *slot);
-    // A large, tilted frame would bleed far past the cell without a clip.
     width->setValue(cell.width() / 10.0 * 1.5);
     commitSpin(width);
     QTest::qWait(50);
@@ -2583,8 +2467,6 @@ void TestSlotUi::rotatedPhotoStaysInsideTheSlotOnCanvas()
         return colour.red() > 150 && colour.green() < 120 && colour.blue() < 120;
     };
     QVERIFY(isRed(sample(cell.center())));
-    // The gutter between the two cells and the paper margin stay paper white
-    // even though the frame is larger than its cell and turned.
     QVERIFY2(isPaper(sample(QPointF(sheet.width() / 2.0, cell.center().y()))),
              "the turned photograph bled into the gap");
     QVERIFY2(isPaper(sample(QPointF(cell.center().x(), cell.top() - 3.0))),
@@ -2613,7 +2495,6 @@ void TestSlotUi::frameGeometryAndAngleSurviveSaveAndLoad()
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(slotId).center().toPoint());
 
-    // Move it, resize it and turn it: the composition inside the section.
     const QPointF start = view->slotRect(slotId).center();
     QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, start.toPoint());
     QTest::mouseMove(view, (start + QPointF(25.0, 15.0)).toPoint());
@@ -2675,7 +2556,6 @@ void TestSlotUi::paperChangeKeepsTheCompositionInsideTheSection()
     const QString slotId = page.slotList.at(0).id;
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(slotId).center().toPoint());
-    // Compose inside the section: smaller, moved and turned.
     const QPointF start = view->slotRect(slotId).center();
     QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, start.toPoint());
     QTest::mouseMove(view, (start + QPointF(-30.0, 20.0)).toPoint());
@@ -2724,8 +2604,6 @@ void TestSlotUi::paperChangeKeepsTheCompositionInsideTheSection()
              "the horizontal composition did not survive the paper change");
     QVERIFY2(std::abs((afterFrame->cy - newCell.center().y()) / newCell.height() - relY) < 1e-6,
              "the vertical composition did not survive the paper change");
-    // The frame is turned, so it takes one uniform scale: the aspect ratio is
-    // preserved and the new cell shape cannot shear the composition.
     const double uniform =
         std::sqrt((newCell.width() / oldCell.width()) * (newCell.height() / oldCell.height()));
     QVERIFY2(std::abs(afterFrame->width - beforeFrame.width * uniform) < 1e-6,
@@ -2738,7 +2616,6 @@ void TestSlotUi::paperChangeKeepsTheCompositionInsideTheSection()
     QCOMPARE(afterFrame->angleDeg, 14.0);
     QCOMPARE(after.slotList.at(0).unitRect, unit);
 
-    // Undo the last photo rotation on the current paper.
     undoAction(window)->trigger();
     QTest::qWait(100);
     const Page undone = window.document().pages.first();
@@ -2789,23 +2666,19 @@ void TestSlotUi::frameControlsFollowSelectionAndUndo()
     QVERIFY(slotBPtr);
     const QRectF cellB = SlotGeometry::slotCellMm(window.document().pages.first(), *slotBPtr);
 
-    // Selecting another cell shows that frame's own values ...
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(slotB).center().toPoint());
     QCOMPARE(angle->value(), 0.0);
     QVERIFY(std::abs(width->value() - cellB.width() / 10.0) < 0.011);
-    // ... and selection itself is never an edit.
     QCOMPARE(stack->count(), edits);
     QCOMPARE(stack->index(), position);
 
-    // Back on the first cell the stored values return.
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(slotA).center().toPoint());
     QCOMPARE(angle->value(), 30.0);
     QCOMPARE(width->value(), 2.0);
     QCOMPARE(stack->count(), edits);
 
-    // An undo updates the controls without pushing another edit.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
@@ -2838,8 +2711,6 @@ void TestSlotUi::dragFullyOutIsClamped()
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(slotId).center().toPoint());
     const QPointF start = view->slotRect(slotId).center();
-    // Drag far to the right: without the clamp the frame would leave the cell
-    // completely and the photograph would vanish from screen and print.
     QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, start.toPoint());
     QTest::mouseMove(view, (start + QPointF(420.0, 0.0)).toPoint());
     QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier,
@@ -2853,7 +2724,6 @@ void TestSlotUi::dragFullyOutIsClamped()
              "a drag left the photograph outside its cell");
     QVERIFY(SlotGeometry::frameIsClipped(after, *frame));
 
-    // The print still shows the photograph inside the cell.
     ImageStore store;
     PageRenderer renderer(store);
     const auto rendered = renderer.renderPage(window.document(), 0, 200.0);
@@ -2863,7 +2733,6 @@ void TestSlotUi::dragFullyOutIsClamped()
     const QSizeF sheet = sheetSizeMm(after);
     const Slot *slot = SlotGeometry::slotById(after, slotId);
     QVERIFY(slot);
-    // The clamp leaves a visible sliver at the cell edge, not the cell centre.
     const QRectF visible = SlotGeometry::visibleRectMm(after, *frame);
     QVERIFY(!visible.isEmpty());
     const QColor centre = meanColourMm(printed, sheet, visible.center(), 1.0);
@@ -2896,7 +2765,6 @@ void TestSlotUi::arrowNudgeFullyOutIsClamped()
     const QString slotId = page.slotList.at(0).id;
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(slotId).center().toPoint());
-    // A small frame needs fewer nudges to leave the cell.
     auto *width = spinNamed(window, "widthSpin");
     auto *height = spinNamed(window, "heightSpin");
     QVERIFY(width);
@@ -2917,7 +2785,6 @@ void TestSlotUi::arrowNudgeFullyOutIsClamped()
     QVERIFY(frame);
     QVERIFY2(!SlotGeometry::visibleRectMm(after, *frame).isEmpty(),
              "an arrow nudge left the photograph outside its cell");
-    // A small frame is pulled fully back inside the cell, so it is not clipped.
     QVERIFY(!SlotGeometry::frameIsClipped(after, *frame));
 }
 
@@ -2962,7 +2829,6 @@ void TestSlotUi::resetPutsTheFrameBackOnItsCell()
     QVERIFY(SlotGeometry::slotGeometryMatches(after, *frame));
     QVERIFY(!SlotGeometry::frameIsClipped(after, *frame));
 
-    // One reset, one undo: the moved frame comes back.
     undoAction(window)->trigger();
     QTest::qWait(80);
     QVERIFY(SlotGeometry::frameIsClipped(window.document().pages.first(),
@@ -2973,8 +2839,6 @@ void TestSlotUi::clippedFrameIsAnnouncedAndHinted()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    // A blue photograph: any orange pixel on the canvas would be editor
-    // furniture, so the badge and its ring are measurable.
     const QString photo = makePhoto(dir.path(), QStringLiteral("clipped.png"), QColor(40, 90, 200));
     MainWindow window;
     window.resize(1280, 800);
@@ -3004,8 +2868,6 @@ void TestSlotUi::clippedFrameIsAnnouncedAndHinted()
     QVERIFY2(hint->isVisible(), "the clipped hint is not shown");
     QCOMPARE(view->accessibleDescription(), QStringLiteral("Part of the photo is clipped."));
 
-    // The canvas stays clean: no orange badge and no orange dashed ring. The
-    // inspector carries the hint; the page carries nothing.
     const QImage canvas = view->grab().toImage();
     const QRect cell = view->slotRect(slotId).toRect().intersected(canvas.rect());
     int orange = 0;
@@ -3019,7 +2881,6 @@ void TestSlotUi::clippedFrameIsAnnouncedAndHinted()
     QVERIFY2(orange == 0, qPrintable(QStringLiteral("clipped badge pixels %1").arg(orange)));
     QVERIFY(view->grab().save(evidenceDir() + QStringLiteral("/slot-clean-canvas.png")));
 
-    // The Hely tab still says the cell is partly clipped, in words.
     auto *tabs = inspectorTabs(window);
     QVERIFY(tabs);
     tabs->setCurrentIndex(1);
@@ -3049,7 +2910,6 @@ void TestSlotUi::libraryDragPayloadForUsedAndUnused()
     QVERIFY(list);
     QCOMPARE(list->count(), 2);
 
-    // A used item carries the frame id the canvas already knows how to move.
     QListWidgetItem *usedItem = list->item(0);
     QVERIFY(!usedItem->data(FrameIdRole).toString().isEmpty());
     const std::unique_ptr<QMimeData> usedData(list->dragDataForItem(usedItem));
@@ -3058,8 +2918,6 @@ void TestSlotUi::libraryDragPayloadForUsedAndUnused()
     QCOMPARE(QString::fromUtf8(usedData->data(QString::fromLatin1(kFrameMimeType))),
              usedItem->data(FrameIdRole).toString());
 
-    // An unused item carries the photograph's identity instead, and is marked
-    // as not being on the page in words a reader can hear.
     QListWidgetItem *unusedItem = libraryItemForPath(window, spare);
     QVERIFY2(unusedItem, "the removed photo is not in the library");
     QVERIFY(unusedItem->text().isEmpty());
@@ -3083,10 +2941,6 @@ void TestSlotUi::libraryDragPayloadForUsedAndUnused()
     QCOMPARE(decoded->path, spare);
     QCOMPARE(decoded->sha256, fileSha256(spare));
 
-    // A press and a move really start a drag, with the thumbnail as its image.
-    // The runner replaces the blocking platform drag, which offscreen has no
-    // manager for. The payload is read inside the runner: the QDrag owns the
-    // mime data and frees it when it goes out of scope.
     bool started = false;
     bool startedHasSource = false;
     bool startedHasPixmap = false;
@@ -3147,7 +3001,6 @@ void TestSlotUi::unusedSourceDropsOnEmptyCell()
     QCOMPARE(placed->slotId, emptySlot);
     QVERIFY2(after.unusedPhotos.isEmpty(), "the photo is both used and unused");
 
-    // One undo puts the entry back and takes the frame off the page.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
@@ -3179,8 +3032,6 @@ void TestSlotUi::unusedSourceDropsOnFreePage()
     QVERIFY(view);
     QVERIFY(window.waitForPreview(15000));
 
-    // Drop on the grey canvas outside the sheet: the new frame must land wholly
-    // on the paper, not half off the corner.
     const QPointF target = view->pageRect().topLeft() + QPointF(-16.0, -16.0);
     const DocumentSnapshot before = window.document();
     dropSource(*view, target, source);
@@ -3192,7 +3043,6 @@ void TestSlotUi::unusedSourceDropsOnFreePage()
     QCOMPARE(placed.sourcePath, spare);
     QVERIFY(placed.slotId.isEmpty());
     QVERIFY2(after.unusedPhotos.isEmpty(), "the photo is both used and unused");
-    // The frame keeps the source's aspect (600 x 400).
     QVERIFY2(std::abs(placed.width / placed.height - 1.5) < 0.01,
              qPrintable(QStringLiteral("aspect %1").arg(placed.width / placed.height)));
     const QSizeF sheet = sheetSizeMm(after);
@@ -3247,7 +3097,6 @@ void TestSlotUi::unusedSourceReplacesOccupiedCell()
     QVERIFY(placed);
     QCOMPARE(placed->sourcePath, spare);
     QVERIFY(placed->id != replacedId);
-    // The photograph that was in the cell is not lost: it moves to the library.
     QCOMPARE(after.unusedPhotos.size(), 1);
     QCOMPARE(after.unusedPhotos.first().path, used);
     QCOMPARE(after.unusedPhotos.first().sha256, fileSha256(used));
@@ -3288,7 +3137,6 @@ void TestSlotUi::removingFromCanvasKeepsTheLibraryEntry()
     QCOMPARE(after.unusedPhotos.first().path, photo);
     QCOMPARE(after.unusedPhotos.first().sha256, fileSha256(photo));
 
-    // The left list is a library: the photo stays there, marked as unused.
     auto *list = photoListOf(window);
     QVERIFY(list);
     QCOMPARE(list->count(), 1);
@@ -3301,7 +3149,6 @@ void TestSlotUi::removingFromCanvasKeepsTheLibraryEntry()
     QVERIFY(!item->icon().isNull());
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/library-unused-item.png")));
 
-    // One undo restores the photograph on the page and drops the entry.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
@@ -3309,7 +3156,6 @@ void TestSlotUi::removingFromCanvasKeepsTheLibraryEntry()
     QVERIFY(window.document() == before);
     QVERIFY(!libraryItemForPath(window, photo));
 
-    // Redo takes it off the page again and the entry comes back.
     window.undoStackForTest()->redo();
     QTest::qWait(60);
     QVERIFY(libraryItemForPath(window, photo));
@@ -3382,7 +3228,6 @@ void TestSlotUi::removeFromLibraryIsOneUndo()
     QVERIFY(window.document().pages.first().unusedPhotos.isEmpty());
     QCOMPARE(list->count(), 1);
     QVERIFY(!libraryItemForPath(window, spare));
-    // The file is still there: removing a library entry is not deleting a photo.
     QVERIFY(QFileInfo::exists(spare));
 
     QAction *undo = undoAction(window);
@@ -4017,9 +3862,6 @@ void TestSlotUi::fullLibraryRefusesRemoval()
     const QString second = makePhoto(dir.path(), QStringLiteral("full-second.png"), Qt::green);
     DocumentSnapshot document = documentWithFreeFrames({photo, second});
     QVERIFY(!document.pages.isEmpty());
-    // Fill the library to its cap with paths inside the project directory whose
-    // files are absent. Those entries are kept (the missing-file rule), and the
-    // cap is what this test is about.
     for (int i = 0; i < kMaxUnusedPhotos; ++i) {
         PhotoSource source;
         source.path = dir.filePath(QStringLiteral("unused-%1.png").arg(i));
@@ -4038,7 +3880,6 @@ void TestSlotUi::fullLibraryRefusesRemoval()
 
     const Page page = window.document().pages.first();
     QCOMPARE(page.unusedPhotos.size(), kMaxUnusedPhotos);
-    // A library file that is gone keeps its row and is visibly marked missing.
     const QListWidgetItem *missingItem =
         libraryItemForPath(window, dir.filePath(QStringLiteral("unused-0.png")));
     QVERIFY(missingItem);
@@ -4053,8 +3894,6 @@ void TestSlotUi::fullLibraryRefusesRemoval()
     QTest::keyClick(view, Qt::Key_Delete);
     QTest::qWait(60);
 
-    // The removal is refused: the photo stays on the page and the status bar
-    // says why, instead of the library dropping it silently.
     QCOMPARE(window.document().pages.first().frames, page.frames);
     QCOMPARE(window.document().pages.first().unusedPhotos.size(), kMaxUnusedPhotos);
     QVERIFY2(window.statusBar()->currentMessage().contains(QStringLiteral("library is full")),
@@ -4092,8 +3931,6 @@ void TestSlotUi::libraryShowsARealPhotoAfterLoad()
     auto *list = photoListOf(window);
     QVERIFY(list);
     QCOMPARE(list->count(), 2);
-    // The used tile is decoded by the preview pass, so it must not be blank
-    // after opening a project; that is also what the drag pixmap needs.
     const QListWidgetItem *usedItem = list->item(0);
     QVERIFY(!usedItem->data(FrameIdRole).toString().isEmpty());
     QVERIFY2(!usedItem->icon().isNull(), "the used thumbnail is blank after opening a project");
@@ -4172,8 +4009,6 @@ void TestSlotUi::libraryListAndMenuFitALargeFont()
         QVERIFY(itemRect.width() <= list->viewport()->width());
         QVERIFY(list->viewport()->rect().contains(itemRect));
 
-        // The context menu says the one thing a removed entry can do, and fits
-        // the window at this font.
         QMenu *menu = window.photoListMenuForTest(spare);
         QVERIFY(menu);
         QCOMPARE(menu->actions().size(), 1);
@@ -4204,7 +4039,6 @@ void TestSlotUi::sectionOutlineIsVisibleWhenFilledAndDeselected()
 
     const Page page = window.document().pages.first();
     const QString slotId = page.slotList.at(0).id;
-    // Deselect by clicking the paper margin.
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       pageToWidget(*view, QPointF(2.0, 2.0)).toPoint());
     QVERIFY(view->selectedFrame().isEmpty());
@@ -4219,8 +4053,6 @@ void TestSlotUi::sectionOutlineIsVisibleWhenFilledAndDeselected()
         qPrintable(
             QStringLiteral("a filled deselected cell has no muted outline: %1").arg(mutedPixels)));
 
-    // Selecting the cell brings the accent ring, and the muted outline is still
-    // the same window underneath.
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, cell.center().toPoint());
     QCOMPARE(view->selectedFrame(), frameInSlot(page, slotId)->id);
     QTest::qWait(80);
@@ -4323,7 +4155,6 @@ void TestSlotUi::imageRotationControlWritesAndPersists()
     Frame after = *frameInSlot(window.document().pages.first(), slotId);
     QCOMPARE(after.imageRotationDeg, 45.0);
     QCOMPARE(value->text(), QStringLiteral("45°"));
-    // The frame angle is a separate control and did not move.
     QCOMPARE(after.angleDeg, 0.0);
 
     right->click();
@@ -4335,7 +4166,6 @@ void TestSlotUi::imageRotationControlWritesAndPersists()
     after = *frameInSlot(window.document().pages.first(), slotId);
     QCOMPARE(after.imageRotationDeg, 45.0);
 
-    // The number follows the drag before the value is committed on release.
     brightness->setSliderDown(true);
     brightness->setSliderPosition(kBrightnessSliderNeutral - 12);
     QCOMPARE(brightnessValue->text(), QStringLiteral("-12"));
@@ -4355,7 +4185,6 @@ void TestSlotUi::imageRotationControlWritesAndPersists()
     QCOMPARE(brightness->value(), kBrightnessSliderNeutral);
     QCOMPARE(brightnessValue->text(), QStringLiteral("0"));
 
-    // Each action is one undo step.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
@@ -4375,7 +4204,6 @@ void TestSlotUi::imageRotationControlWritesAndPersists()
     QTest::qWait(50);
     QVERIFY(window.document() == before);
 
-    // Persistence: the photograph's own rotation is a stored field.
     slider->setValue(-30);
     QTest::qWait(60);
     const Frame stored = *frameInSlot(window.document().pages.first(), slotId);
@@ -4390,7 +4218,6 @@ void TestSlotUi::imageRotationControlWritesAndPersists()
     QVERIFY(restored);
     QCOMPARE(restored->imageRotationDeg, -30.0);
 
-    // Clipping: a turned picture stays inside the cell, and the gap stays paper.
     auto *width = spinNamed(window, "widthSpin");
     auto *height = spinNamed(window, "heightSpin");
     QVERIFY(width);
@@ -4440,7 +4267,6 @@ void TestSlotUi::clipAwareHitTest()
                       view->slotRect(slotId).center().toPoint());
     QCOMPARE(view->selectedFrame(), frameId);
 
-    // Make the frame larger than its cell, so part of it is clipped away.
     auto *width = spinNamed(window, "widthSpin");
     auto *height = spinNamed(window, "heightSpin");
     QVERIFY(width);
@@ -4455,14 +4281,11 @@ void TestSlotUi::clipAwareHitTest()
     commitSpin(height);
     QTest::qWait(80);
 
-    // A click on the clipped-away part (outside the cell, inside the frame)
-    // must not select the photograph the user cannot see.
     const QPointF outside = pageToWidget(*view, QPointF(cell.right() + 3.0, cell.center().y()));
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, outside.toPoint());
     QVERIFY2(view->selectedFrame().isEmpty(),
              "a click on the clipped-away part selected the photograph");
 
-    // A click inside the cell selects it again.
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       pageToWidget(*view, cell.center()).toPoint());
     QCOMPARE(view->selectedFrame(), frameId);
@@ -4503,8 +4326,6 @@ void TestSlotUi::danglingSlotFrameIsHitAsFree()
     view.show();
     QVERIFY(QTest::qWaitForWindowExposed(&view));
 
-    // The renderer draws a dangling-slot frame as a free frame, so the hit test
-    // must treat it the same way instead of skipping it.
     QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier,
                       pageToWidget(view, QPointF(150.0, 100.0)).toPoint());
     QCOMPARE(view.selectedFrame(), QStringLiteral("frame-dangling"));
@@ -4557,7 +4378,6 @@ void TestSlotUi::applyLayoutToAnEmptyPageThenFill()
     QTest::qWait(100);
     QVERIFY(window.document().pages.first().frames.isEmpty());
 
-    // An empty page takes a layout: four sections, the label, no photographs.
     bool applied = false;
     QVERIFY(QMetaObject::invokeMethod(&window, "applyTemplate", Qt::DirectConnection,
                                       Q_RETURN_ARG(bool, applied),
@@ -4570,9 +4390,6 @@ void TestSlotUi::applyLayoutToAnEmptyPageThenFill()
     QCOMPARE(page.frames.size(), 0);
     QVERIFY(SlotGeometry::layoutConsistent(page));
 
-    // The four numbered cells are on the canvas immediately, all empty and all
-    // drop targets. The page now has a layout, so its panel appears without a
-    // selection and without a reload.
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     auto *panel = window.findChild<QWidget *>(QStringLiteral("layoutPanel"));
@@ -4583,7 +4400,6 @@ void TestSlotUi::applyLayoutToAnEmptyPageThenFill()
         QVERIFY(!view->slotRect(slot.id).isEmpty());
     }
 
-    // Filling later goes through the ordinary drop path.
     dropFiles(*view, view->slotRect(page.slotList.at(2).id).center(), {photo});
     QVERIFY(window.waitForPreview(15000));
 
@@ -4624,7 +4440,6 @@ void TestSlotUi::topUpFillsTheDetachedPhoto()
     const QString emptiedSlot = page.slotList.at(1).id;
     const QString frameB = frameInSlot(page, emptiedSlot)->id;
 
-    // Detach the second photograph: it leaves its cell and becomes free.
     const QPointF background = view->pageRect().topLeft() + QPointF(4.0, 4.0);
     QVERIFY(view->slotAtWidget(background).isEmpty());
     dropFrame(*view, background, frameB);
@@ -4640,8 +4455,6 @@ void TestSlotUi::topUpFillsTheDetachedPhoto()
     QVERIFY(free);
     const DocumentSnapshot detached = window.document();
 
-    // Re-applying the same layout is a top-up: the cells and the assigned photo
-    // stay, and the free photograph returns to the first empty cell.
     QVERIFY(QMetaObject::invokeMethod(&window, "applyTemplate", Qt::DirectConnection,
                                       Q_RETURN_ARG(bool, applied),
                                       Q_ARG(QString, QStringLiteral("n04-grid-2x2"))));
@@ -4655,7 +4468,6 @@ void TestSlotUi::topUpFillsTheDetachedPhoto()
     QCOMPARE(topped->id, frameB);
     QVERIFY(SlotGeometry::layoutConsistent(page));
 
-    // The top-up is one edit: one undo restores the detached arrangement.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
@@ -4703,7 +4515,6 @@ void TestSlotUi::surplusFilesStayInTheTemplateLibrary()
     QVERIFY(SlotGeometry::layoutConsistent(imported));
     QVERIFY(libraryItemForPath(window, thirdPhoto));
 
-    // One undo removes the placed photos and the library entry.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
@@ -4734,8 +4545,6 @@ void TestSlotUi::filledCellDropReplacesAndUndoes()
     QVERIFY(oldFrame);
     const QString oldId = oldFrame->id;
 
-    // Dropping onto a filled cell replaces the photo; the cue is tested on its
-    // own, this is the actual replacement and its undo.
     dropFiles(*view, view->slotRect(slotId).center(), {newPhoto});
     QVERIFY(window.waitForPreview(15000));
 
@@ -4788,8 +4597,6 @@ void TestSlotUi::hoverOnFilledCellSaysReplace()
     QCOMPARE(view.dropCue(), QStringLiteral("Replace"));
     QCOMPARE(view.accessibleDescription(), QStringLiteral("Replace"));
 
-    // The cue is painted, not only announced: the orange badge sits in the
-    // filled cell while the drag hovers it.
     const QImage hovering = view.grab().toImage();
     const QRect cell = view.slotRect(filledSlot).toRect().intersected(hovering.rect());
     int cuePixels = 0;
@@ -4802,13 +4609,11 @@ void TestSlotUi::hoverOnFilledCellSaysReplace()
     }
     QVERIFY2(cuePixels > 20, qPrintable(QStringLiteral("replace cue pixels %1").arg(cuePixels)));
 
-    // An empty cell keeps the ordinary drop target; the cue goes away.
     QDragMoveEvent overEmpty(emptyCentre, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     view.dragMoveForTest(&overEmpty);
     QVERIFY(view.dropCue().isEmpty());
     QVERIFY(view.accessibleDescription().isEmpty());
 
-    // Leaving the drag restores the base description as well.
     QDragEnterEvent enterAgain(filledCentre, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     view.dragEnterForTest(&enterAgain);
     QDragMoveEvent overFilledAgain(filledCentre, Qt::CopyAction, &mime, Qt::LeftButton,
@@ -4874,7 +4679,6 @@ void TestSlotUi::multiFileDropOnFreeCanvasIsOneUndo()
     QVERIFY(window.waitForPreview(15000));
     QCOMPARE(window.document().pages.first().frames.size(), 3);
 
-    // One undo removes all three, not one photograph per drop.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
@@ -4941,8 +4745,6 @@ void TestSlotUi::undoPromotesSelectedCell()
     QVERIFY(view->selectedFrame().isEmpty());
     QCOMPARE(view->selectedSlot(), slotId);
 
-    // The undo returns the photograph to the selected cell: the photo becomes
-    // the selection, so Delete acts on the photo rather than emptying the cell.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
@@ -4973,8 +4775,6 @@ void TestSlotUi::missingStateAfterPreviewFinished()
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     const Page page = window.document().pages.first();
-    // The preview pass proves a source unreadable; until then it is loading, and
-    // after the pass the cell says so instead of showing an empty download.
     QCOMPARE(view->slotState(page.slotList.at(0).id), PageView::SlotState::Missing);
     QCOMPARE(view->slotState(page.slotList.at(1).id), PageView::SlotState::Empty);
 }
@@ -4997,7 +4797,6 @@ void TestSlotUi::fitPageStaysHiddenOnALaidOutPageThatOverflows()
     outside.height = 60.0;
     outside.autoPlaced = false;
     overflowing.pages[0].frames.append(outside);
-    // An overflowing free frame without a layout is what shows the button.
     DocumentSnapshot freePage = overflowing;
     freePage.pages[0].slotList.clear();
     freePage.pages[0].slotStyle = SlotStyle{};
@@ -5061,8 +4860,6 @@ void TestSlotUi::cropWheelAfterSelectionChangeIsSafe()
     view.setSelectedFrame(idA);
     view.setCropMode(true);
 
-    // Commits behave like the window: apply the frame and publish the new
-    // document synchronously, which is what used to free the wheel target.
     DocumentSnapshot live = document;
     int commits = 0;
     QStringList order;
@@ -5080,9 +4877,8 @@ void TestSlotUi::cropWheelAfterSelectionChangeIsSafe()
         view, QPointF(document.pages[0].frames.at(0).cx, document.pages[0].frames.at(0).cy));
     sendWheel(view, centreA, 120);
     QTest::qWait(30);
-    QCOMPARE(commits, 0); // the burst is still open
+    QCOMPARE(commits, 0);
 
-    // A new selection flushes the burst synchronously and starts another.
     view.setSelectedFrame(idB);
     const QPointF centreB = pageToWidget(
         view, QPointF(document.pages[0].frames.at(1).cx, document.pages[0].frames.at(1).cy));
@@ -5119,8 +4915,6 @@ void TestSlotUi::externalReplacementCancelsWheelBurst()
     view.setFrameImages({{frameId, pixels}});
     view.show();
     QVERIFY(QTest::qWaitForWindowExposed(&view));
-    // The wheel only magnifies the photograph in crop mode; outside it the page
-    // zooms and there is no burst to cancel.
     view.setSelectedFrame(frameId);
     view.setCropMode(true);
     int commits = 0;
@@ -5129,8 +4923,6 @@ void TestSlotUi::externalReplacementCancelsWheelBurst()
     sendWheel(view, view.slotRect(slotId).center(), 120);
     QTest::qWait(30);
 
-    // The document is replaced from outside (an undo, a project load) while the
-    // burst is still open: its stale zoom must not be committed afterwards.
     DocumentSnapshot replaced = document;
     replaced.pages[0].frames[0].cx += 5.0;
     view.setDocument(replaced);
@@ -5164,13 +4956,10 @@ void TestSlotUi::slottedFrameControlsAreEnabled()
     QVERIFY(width);
     QVERIFY(height);
     QVERIFY(angle);
-    // The original geometry controls are the slotted frame's controls too.
     QVERIFY(width->isEnabled());
     QVERIFY(height->isEnabled());
     QVERIFY(angle->isEnabled());
 
-    // "Fit to page" stays a no-op on a laid-out page: the cells already
-    // fit the sheet and the composition inside a section is the user's.
     const DocumentSnapshot before = window.document();
     QAction *undo = undoAction(window);
     QVERIFY(undo);
@@ -5180,7 +4969,6 @@ void TestSlotUi::slottedFrameControlsAreEnabled()
     QVERIFY(window.document() == before);
     QCOMPARE(undo->text(), undoText);
 
-    // A free canvas keeps the same controls: nothing above is a special case.
     MainWindow freeWindow;
     freeWindow.resize(1280, 800);
     freeWindow.show();
@@ -5215,8 +5003,6 @@ void TestSlotUi::templateApplyKeepsSlotsOnALaidOutPage()
     QVERIFY(applied);
 
     const Page after = window.document().pages.first();
-    // The picker still works on a laid-out page, and it does so through the
-    // slot engine: the new cells own every photograph, nothing floats free.
     QVERIFY(after.hasLayout());
     QCOMPARE(after.layoutId, QStringLiteral("n02-equal-side"));
     QCOMPARE(after.slotList.size(), 2);
@@ -5264,7 +5050,6 @@ void TestSlotUi::deleteClearsSelectedSlot()
     QTest::qWait(50);
     QVERIFY(window.document() == before);
 
-    // Delete on an empty cell makes no edit at all.
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(emptySlot).center().toPoint());
     QCOMPARE(view->selectedSlot(), emptySlot);
@@ -5304,7 +5089,6 @@ void TestSlotUi::invalidDropChangesNothing()
     QTest::qWait(100);
     QVERIFY(window.document() == before);
 
-    // Escape cancels the selection without touching the page.
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(slotId).center().toPoint());
     QCOMPARE(view->selectedSlot(), slotId);
@@ -5333,8 +5117,6 @@ void TestSlotUi::layoutPanelSurvivesAnEmptySelection()
     QVERIFY(panel);
     QVERIFY(photoPanel);
     QVERIFY(tabs);
-    // Nothing is selected, so the Lap tab is open and its layout panel is on
-    // screen. The Fotó tab has no content and is disabled rather than hidden.
     QCOMPARE(tabs->currentIndex(), 2);
     QVERIFY2(panel->isVisible(), "the layout panel hid with no photograph selected");
     QVERIFY2(!photoPanel->isVisible(), "the photo inspector showed with nothing selected");
@@ -5349,8 +5131,6 @@ void TestSlotUi::layoutPanelSurvivesAnEmptySelection()
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(slotId).center().toPoint());
     QCOMPARE(view->selectedFrame(), frameInSlot(page, slotId)->id);
-    // One frame selected: the Fotó tab opens. The layout panel lives on Lap, so
-    // it is off screen, but the tab that holds it stays available.
     QCOMPARE(tabs->currentIndex(), 0);
     QVERIFY(!panel->isVisible());
     QVERIFY(tabs->isTabEnabled(2));
@@ -5362,7 +5142,6 @@ void TestSlotUi::layoutPanelSurvivesAnEmptySelection()
     QVERIFY(panel->isVisible());
     QVERIFY(!photoPanel->isVisible());
 
-    // A free canvas has no layout, so it has no layout panel.
     QTemporaryDir freeDir;
     QVERIFY(freeDir.isValid());
     MainWindow freeWindow;
@@ -5399,13 +5178,9 @@ void TestSlotUi::layoutNameIsTheEnglishCatalogueName()
     auto *count = window.findChild<QLabel *>(QStringLiteral("layoutCountLabel"));
     QVERIFY(name);
     QVERIFY(count);
-    // The catalogue name stays English by decision; the frame around it is the
-    // interface language.
     QCOMPARE(name->text(), QStringLiteral("Layout: ") + chosen.name);
     QCOMPARE(count->text(), QStringLiteral("4 cells"));
 
-    // A hand-made layout has no catalogue name, so the panel says so instead of
-    // showing an empty line or an internal id.
     QTemporaryDir handmadeDir;
     QVERIFY(handmadeDir.isValid());
     DocumentSnapshot handmade = documentWithLayout({}, 3);
@@ -5446,8 +5221,6 @@ void TestSlotUi::marginAndGutterAreAutomaticOrZero()
     QVERIFY(gutterSpin);
     QVERIFY(gutterAuto);
 
-    // Automatic is the default, the spin is read-only and it shows the value the
-    // page actually uses: 5 % of A4's short side, capped at 10 mm.
     QVERIFY(marginAuto->isChecked());
     QVERIFY(gutterAuto->isChecked());
     QVERIFY(!marginSpin->isEnabled());
@@ -5459,7 +5232,6 @@ void TestSlotUi::marginAndGutterAreAutomaticOrZero()
     const QRectF automaticCell = SlotGeometry::slotCellMm(page, page.slotList.at(0));
     QCOMPARE(automaticCell.left(), 10.0);
 
-    // Turning the switch off pins the value that was showing, as one edit.
     marginAuto->setChecked(false);
     QTest::qWait(50);
     QVERIFY(marginSpin->isEnabled());
@@ -5469,7 +5241,6 @@ void TestSlotUi::marginAndGutterAreAutomaticOrZero()
     QVERIFY(undo);
     QVERIFY2(undoLabelIs(window, QStringLiteral("Set margin")), qPrintable(undo->text()));
 
-    // 0 mm is a real margin, not "automatic" again: the cells reach the edge.
     marginSpin->setValue(0.0);
     commitSpin(marginSpin);
     QTest::qWait(50);
@@ -5477,7 +5248,6 @@ void TestSlotUi::marginAndGutterAreAutomaticOrZero()
     QCOMPARE(page.slotStyle.marginMm, std::optional<double>(0.0));
     QCOMPARE(SlotGeometry::slotCellMm(page, page.slotList.at(0)).left(), 0.0);
 
-    // The switch brings the automatic margin back, in one step.
     marginAuto->setChecked(true);
     QTest::qWait(50);
     page = window.document().pages.first();
@@ -5488,7 +5258,6 @@ void TestSlotUi::marginAndGutterAreAutomaticOrZero()
     page = window.document().pages.first();
     QCOMPARE(page.slotStyle.marginMm, std::optional<double>(0.0));
 
-    // The gutter has its own switch and its own value.
     gutterAuto->setChecked(false);
     QTest::qWait(50);
     page = window.document().pages.first();
@@ -5525,12 +5294,9 @@ void TestSlotUi::styleValuesClampOnSmallPaper()
     QVERIFY(gutterAuto);
 
     Page page = window.document().pages.first();
-    // A margin may never eat the content box: half the short side minus 2 mm.
     QCOMPARE(marginSpin->maximum(), 48.0);
     QCOMPARE(gutterSpin->maximum(), 48.0);
 
-    // Asking for more than the paper allows stores the clamped value, and the
-    // control shows that value instead of the number that was typed.
     marginAuto->setChecked(false);
     QTest::qWait(30);
     marginSpin->setValue(50.0);
@@ -5552,8 +5318,6 @@ void TestSlotUi::styleValuesClampOnSmallPaper()
     QCOMPARE(gutterSpin->value(), 48.0);
 
     QVERIFY(SlotGeometry::layoutConsistent(page));
-    // The photograph is the cell: a gap never eats into it, and every cell
-    // survives.
     for (const Slot &slot : page.slotList) {
         const QRectF slotCell = SlotGeometry::slotCellMm(page, slot);
         const QRectF photoRect = SlotGeometry::slotCellMm(page, slot);
@@ -5575,7 +5339,6 @@ void TestSlotUi::gapControlReplacesTheMatControls()
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("gap.ppj")));
 
-    // The gap is the border: one distance, no width and no colour.
     auto *gutterSpin = spinNamed(window, "gutterSpin");
     auto *gutterAuto = window.findChild<QCheckBox *>(QStringLiteral("gutterAutoCheck"));
     auto *marginSpin = spinNamed(window, "marginSpin");
@@ -5591,8 +5354,6 @@ void TestSlotUi::gapControlReplacesTheMatControls()
     QVERIFY(marginTitle);
     QVERIFY(gutterTitle);
 
-    // Both automatic groups have the same shape: a named title, an
-    // "Automatic" switch and a value with a clear unit.
     QCOMPARE(marginTitle->text(), QStringLiteral("Outer margin"));
     QCOMPARE(gutterTitle->text(), QStringLiteral("Gap between photos"));
     QCOMPARE(marginAuto->text(), QStringLiteral("Automatic"));
@@ -5604,8 +5365,6 @@ void TestSlotUi::gapControlReplacesTheMatControls()
     QCOMPARE(gutterSpin->minimum(), 0.0);
     QCOMPARE(gutterSpin->maximum(), SlotGeometry::kMaxGutterMm);
 
-    // The hint explains the automatic rule and the zero case, and it uses the
-    // shared secondary-text style rather than a hardcoded small grey.
     QVERIFY2(hint->text().contains(QStringLiteral("matches the outer margin")),
              qPrintable(hint->text()));
     QVERIFY2(hint->text().contains(QStringLiteral("0 mm")), qPrintable(hint->text()));
@@ -5616,8 +5375,6 @@ void TestSlotUi::gapControlReplacesTheMatControls()
     QVERIFY2(!window.findChild<QPushButton *>(QStringLiteral("borderColourButton")),
              "the mat colour control survived");
 
-    // The rest of the page panel is still there, and the remove action lives in
-    // Hely only: one action, not a dead duplicate.
     QVERIFY(window.findChild<QPushButton *>(QStringLiteral("addSlotButton")));
     QVERIFY(window.findChild<QPushButton *>(QStringLiteral("dissolveLayoutButton")));
     QVERIFY(window.findChild<QPushButton *>(QStringLiteral("slotRemoveButton")));
@@ -5628,8 +5385,6 @@ void TestSlotUi::gapControlReplacesTheMatControls()
     QVERIFY2(!window.findChild<QPushButton *>(QStringLiteral("pageTemplatesButton")),
              "the summary duplicated the always-visible Sablonok entry");
 
-    // Automatic and an explicit zero are both reachable, and the gap change is
-    // one undo step named after the gap.
     QVERIFY(gutterAuto->isChecked());
     gutterAuto->setChecked(false);
     QTest::qWait(50);
@@ -5682,12 +5437,10 @@ void TestSlotUi::oneUndoPerStyleChange()
     QTest::qWait(50);
     QCOMPARE(window.document().pages.first().slotStyle.gutterMm.value_or(-1.0), 6.0);
 
-    // One step back is the 3 mm state, not the 0 mm one: one action, one entry.
     undo->trigger();
     QTest::qWait(50);
     QVERIFY(window.document() == afterThree);
 
-    // A focus loss on an untouched spin is not an edit: no new entry.
     const QString text = undo->text();
     commitSpin(gutterSpin);
     QTest::qWait(30);
@@ -5737,13 +5490,10 @@ void TestSlotUi::splitSelectedCellAndAddPastTwelve()
     const Page added = window.document().pages.first();
     QCOMPARE(added.slotList.size(), 3);
     QVERIFY(SlotGeometry::layoutConsistent(added));
-    // The new cell follows the split one in fill order, so the order the panel
-    // fills and lists is still the order on the paper.
     QCOMPARE(added.slotList.at(1).id, splitId);
     QCOMPARE(added.slotList.at(0), page.slotList.at(0));
     QVERIFY(added.slotList.at(2).id != splitId);
     QVERIFY(added.slotList.at(2).id != page.slotList.at(0).id);
-    // Both halves are still big enough to read a photograph in.
     const QSizeF sheet = sheetSizeMm(added);
     const double margin = SlotGeometry::effectiveMarginMm(added.slotStyle, sheet);
     const double gutter = SlotGeometry::effectiveGutterMm(added.slotStyle, sheet);
@@ -5760,7 +5510,6 @@ void TestSlotUi::splitSelectedCellAndAddPastTwelve()
     QTest::qWait(50);
     QVERIFY(window.document() == before);
 
-    // The 15 mm floor is refused on a sheet where a half cell would be smaller.
     QTemporaryDir tinyDir;
     QVERIFY(tinyDir.isValid());
     MainWindow tinyWindow;
@@ -5869,8 +5618,6 @@ void TestSlotUi::removeSlotLeavesTheGap()
     const Page after = window.document().pages.first();
     QCOMPARE(after.slotList.size(), 3);
     QVERIFY(!SlotGeometry::slotById(after, removedId));
-    // The photograph comes off the layout instead of being deleted with the
-    // cell: it stays a free frame at the place it was printed.
     QCOMPARE(after.frames.size(), 1);
     const DocumentSnapshot afterDocument = window.document();
     const Frame *kept = findFrame(afterDocument, occupantId);
@@ -5881,9 +5628,6 @@ void TestSlotUi::removeSlotLeavesTheGap()
     QCOMPARE(kept->width, occupantBefore.width);
     QCOMPARE(kept->height, occupantBefore.height);
     QVERIFY(!kept->autoPlaced);
-    // Every other cell kept its rectangle: the neighbours did not slide
-    // together, so the space the removed cell leaves stays empty, and the panel
-    // says so together with what happened to the photograph.
     QCOMPARE(
         window.statusBar()->currentMessage(),
         QStringLiteral(
@@ -5899,10 +5643,8 @@ void TestSlotUi::removeSlotLeavesTheGap()
         QCOMPARE(cellsAfter.at(i).height(), was->height());
     }
     QVERIFY(SlotGeometry::layoutConsistent(after));
-    // The panel followed: the cell is gone, the photograph is still listed.
     QCOMPARE(window.document().pages.first().frames.size(), 1);
 
-    // One undo puts the cell, the assignment and the geometry back.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     QVERIFY2(undoLabelIs(window, QStringLiteral("Delete cell")), qPrintable(undo->text()));
@@ -5910,7 +5652,6 @@ void TestSlotUi::removeSlotLeavesTheGap()
     QTest::qWait(50);
     QVERIFY(window.document() == before);
 
-    // An empty cell removes cleanly and says only that the gap stays.
     const QString emptyId = before.pages.first().slotList.at(1).id;
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(emptyId).center().toPoint());
@@ -5954,8 +5695,6 @@ void TestSlotUi::removeTheLastCellDissolvesTheLayout()
     QTest::qWait(50);
 
     const Page after = window.document().pages.first();
-    // The last cell takes the layout with it, so the page is a free canvas and
-    // the message must not claim that a gap remains between cells.
     QVERIFY(!after.hasLayout());
     QVERIFY(after.layoutId.isEmpty());
     QVERIFY(after.slotStyle == SlotStyle{});
@@ -5963,7 +5702,6 @@ void TestSlotUi::removeTheLastCellDissolvesTheLayout()
              QStringLiteral("The layout is gone and the photo stays on the page."));
     QVERIFY2(!window.statusBar()->currentMessage().contains(QStringLiteral("other sections")),
              "the dissolve claimed a remaining gap");
-    // The photograph survived the dissolve as a free frame.
     QCOMPARE(after.frames.size(), 1);
     const DocumentSnapshot afterDocument = window.document();
     const Frame *kept = findFrame(afterDocument, occupantId);
@@ -5976,8 +5714,6 @@ void TestSlotUi::removeTheLastCellDissolvesTheLayout()
     undo->trigger();
     QTest::qWait(50);
     QVERIFY(window.document() == before);
-    // The photograph kept the selection through remove and undo, so the Fotó tab
-    // is still the open one. Opening Lap again shows the restored layout panel.
     auto *tabs = inspectorTabs(window);
     QVERIFY(tabs);
     QCOMPARE(tabs->currentIndex(), 0);
@@ -6009,13 +5745,11 @@ void TestSlotUi::dissolveKeepsThePhotographs()
     const Page page = before.pages.first();
     QCOMPARE(page.frames.size(), 2);
 
-    // "No" is a decision too: nothing changes.
     answerNextQuestionWith(QMessageBox::No);
     QVERIFY(QMetaObject::invokeMethod(&window, "dissolvePageLayout", Qt::DirectConnection));
     QTest::qWait(30);
     QVERIFY(window.document() == before);
 
-    // "Yes" removes the cells and keeps the photographs where they are.
     answerNextQuestionWith(QMessageBox::Yes);
     QVERIFY(QMetaObject::invokeMethod(&window, "dissolvePageLayout", Qt::DirectConnection));
     QTest::qWait(50);
@@ -6036,7 +5770,6 @@ void TestSlotUi::dissolveKeepsThePhotographs()
         QCOMPARE(now.height, was.height);
         QCOMPARE(now.angleDeg, 0.0);
     }
-    // The panel followed the page: no layout, no layout panel.
     QVERIFY(!panel->isVisible());
 
     QAction *undo = undoAction(window);
@@ -6065,8 +5798,6 @@ void TestSlotUi::gapPrintsAndTheCanvasAgrees()
     const QString frameId = firstFrame->id;
     const QString secondFrameId = secondFrame->id;
 
-    // A 3 mm gap, chosen through the engine by the same page the panel builds,
-    // so this test measures the style and not the panel.
     SlotStyle style;
     style.marginMm = 10.0;
     style.gutterMm = 3.0;
@@ -6080,12 +5811,8 @@ void TestSlotUi::gapPrintsAndTheCanvasAgrees()
     const QRectF emptyCell = cells.at(2);
     QVERIFY(std::abs(cells.at(1).left() - cells.at(0).right() - 3.0) <= 1e-9);
     QVERIFY(std::abs(cells.at(2).top() - cells.at(0).bottom() - 3.0) <= 1e-9);
-    // The photograph is the cell: there is no inset around it.
     QCOMPARE(SlotGeometry::slotCellMm(page, page.slotList.at(0)), filledCell);
 
-    // The probes sit just inside an edge or in the middle of the gap. The block
-    // mean keeps antialiasing from two different resolutions out of the
-    // comparison.
     struct Probe {
         QPointF centre;
         double sizeMm;
@@ -6141,8 +5868,6 @@ void TestSlotUi::gapPrintsAndTheCanvasAgrees()
     QVERIFY2(isPaper(printedAt(probes.at(5).centre, 0.8)),
              "an empty cell printed a mat at its edge");
 
-    // Measure the white run between the two photographs on the top row: it is
-    // the gap, exactly, not a gap plus an inset on either side.
     const int y = qRound(filledCell.center().y() * pxPerMm);
     const int from = qRound(filledCell.left() * pxPerMm);
     const int to = qRound(cells.at(1).right() * pxPerMm);
@@ -6163,9 +5888,6 @@ void TestSlotUi::gapPrintsAndTheCanvasAgrees()
     QVERIFY2(std::abs(measuredGapMm - 3.0) <= 0.3,
              qPrintable(QStringLiteral("a 3 mm gap measured %1 mm").arg(measuredGapMm)));
 
-    // The canvas raster is made by the same painter at the same millimetres, so
-    // what the screen shows and what the printer gets cannot drift apart. The
-    // documented tolerance is one 8-bit step.
     const QImage pixels = preparedPixels(photo);
     QVERIFY(!pixels.isNull());
     PageView view;
@@ -6216,14 +5938,11 @@ void TestSlotUi::styleWritesOnlyTheEditedField()
     gutterAuto->setChecked(false);
     QTest::qWait(50);
 
-    // The model's maximum gap is 50 mm.
     gutterSpin->setValue(50.0);
     commitSpin(gutterSpin);
     QTest::qWait(50);
     QCOMPARE(window.document().pages.first().slotStyle.gutterMm.value_or(-1.0), 50.0);
 
-    // A 10 × 15 cm sheet cannot use 50 mm: the panel clamps the display. What
-    // the page stores stays 50 mm.
     QComboBox *paper = paperCombo(window);
     QVERIFY(paper);
     int tenByFifteen = -1;
@@ -6241,8 +5960,6 @@ void TestSlotUi::styleWritesOnlyTheEditedField()
     QVERIFY2(gutterSpin->maximum() < 50.0, "the displayed gap was not clamped");
     QCOMPARE(gutterSpin->value(), gutterSpin->maximum());
 
-    // Touching another field writes that field and leaves the stored gap alone,
-    // even though the panel shows the clamped value.
     auto *margin = spinNamed(window, "marginSpin");
     auto *automaticMargin = window.findChild<QCheckBox *>(QStringLiteral("marginAutoCheck"));
     QVERIFY(margin && automaticMargin);
@@ -6254,8 +5971,6 @@ void TestSlotUi::styleWritesOnlyTheEditedField()
     QCOMPARE(page.slotStyle.gutterMm.value_or(-1.0), 50.0);
     QCOMPARE(page.slotStyle.marginMm.value_or(-1.0), 5.0);
 
-    // Activating the gap spin and leaving it is not an edit: no undo entry, no
-    // write of the clamped display.
     const DocumentSnapshot beforeLeave = window.document();
     QAction *undo = undoAction(window);
     QVERIFY(undo);
@@ -6290,29 +6005,23 @@ void TestSlotUi::layoutStyleIsLiveAndOneUndo()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
 
-    // A burst while the spin is still being used: the page has not changed yet,
-    // the panel shows the new number, and the value lands once the burst stops.
     gutterSpin->setValue(1.0);
     gutterSpin->setValue(2.0);
     gutterSpin->setValue(3.0);
     QCOMPARE(window.document().pages.first().slotStyle.gutterMm.value_or(-1.0), 10.0);
     QTRY_COMPARE(window.document().pages.first().slotStyle.gutterMm.value_or(-1.0), 3.0);
 
-    // The whole burst is one undo step.
     QVERIFY(undo->isEnabled());
     QVERIFY2(undoLabelIs(window, QStringLiteral("Set gap")), qPrintable(undo->text()));
     undo->trigger();
     QTest::qWait(50);
     QVERIFY(window.document() == before);
 
-    // Finishing the edit after the burst already landed pushes nothing.
     const DocumentSnapshot afterUndo = window.document();
     commitSpin(gutterSpin);
     QTest::qWait(60);
     QVERIFY(window.document() == afterUndo);
 
-    // Coming back to the value the page already has inside one burst is not an
-    // edit: the net change is zero, so no undo entry is pushed.
     const DocumentSnapshot beforeDuplicate = window.document();
     QAction *undoActionPtr = undoAction(window);
     QVERIFY(undoActionPtr);
@@ -6324,8 +6033,6 @@ void TestSlotUi::layoutStyleIsLiveAndOneUndo()
              "a burst that ended where it started made an edit");
     QCOMPARE(undoActionPtr->text(), labelBeforeDuplicate);
 
-    // A burst that is still open when the paper changes lands first, so the value
-    // the user just chose is not dropped by the new geometry.
     gutterSpin->setValue(5.0);
     QComboBox *paper = paperCombo(window);
     QVERIFY(paper);
@@ -6367,8 +6074,6 @@ void TestSlotUi::emptyCellSelectionShowsThePagePanel()
     QVERIFY(contextRemove);
     QVERIFY(tabs);
 
-    // An empty cell is a first-class selection: it opens the Hely tab, the
-    // photograph panel is gone, and the cell can be deleted from there.
     const Page page = window.document().pages.first();
     const QString emptyId = page.slotList.at(1).id;
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
@@ -6379,11 +6084,8 @@ void TestSlotUi::emptyCellSelectionShowsThePagePanel()
     QVERIFY(tabs->isTabEnabled(1));
     QVERIFY(!tabs->isTabEnabled(0));
     QVERIFY(!photoPanel->isVisible());
-    // The layout panel is the Lap tab's content, so it is not on screen here;
-    // the remove action that needs this selection is.
     QVERIFY(!panel->isVisible());
     QVERIFY(contextRemove->isEnabled());
-    // The Hely tab says which section this is and what it holds.
     QCOMPARE(window.findChild<QLabel *>(QStringLiteral("slotPositionValue"))->text(),
              QStringLiteral("2 / 4"));
     QCOMPARE(window.findChild<QLabel *>(QStringLiteral("slotStateValue"))->text(),
@@ -6418,15 +6120,12 @@ void TestSlotUi::layoutPanelFollowsThePage()
     QVERIFY(panel);
     QVERIFY2(panel->isVisible(), "the layout panel was missing on the laid-out page");
 
-    // The same window, another page: the panel follows the page, not the window.
     QVERIFY(
         QMetaObject::invokeMethod(&window, "pageSelected", Qt::DirectConnection, Q_ARG(int, 1)));
     QTest::qWait(50);
     QVERIFY(!window.document().pages.at(1).hasLayout());
     QVERIFY2(!panel->isVisible(), "the layout panel followed the wrong page");
 
-    // A burst that is still open when the page changes lands on the page it was
-    // made on, never on the one that comes into view.
     auto *gutterSpin = spinNamed(window, "gutterSpin");
     auto *gutterAuto = window.findChild<QCheckBox *>(QStringLiteral("gutterAutoCheck"));
     QVERIFY(gutterSpin);
@@ -6485,8 +6184,6 @@ void TestSlotUi::panelFitsALargerSystemFont()
     QVERIFY(dir.isValid());
     const QString photo = makePhoto(dir.path(), QStringLiteral("font.png"), QColor(70, 120, 150));
 
-    // The interface contract asks for a window that works with a larger system
-    // font. 1.35x used to clip the longest button in the page panel.
     FontScale scale(1.35);
     MainWindow window;
     window.resize(1280, 800);
@@ -6506,7 +6203,6 @@ void TestSlotUi::panelFitsALargerSystemFont()
                             .arg(scroll->viewport()->width())));
     QVERIFY(scroll->widget()->layout()->contentsMargins().right() >= 12);
 
-    // No button in the panel clips its own label.
     for (const char *name : {"addSlotButton", "dissolveLayoutButton"}) {
         auto *button = window.findChild<QPushButton *>(QString::fromLatin1(name));
         QVERIFY2(button, name);
@@ -6524,8 +6220,6 @@ void TestSlotUi::panelFitsALargerSystemFont()
 
 void TestSlotUi::inspectorTabsFollowTheSelection()
 {
-    // An empty page: there is no photograph and no section to show, so only the
-    // Lap tab has content and the other two are disabled.
     MainWindow emptyWindow;
     emptyWindow.resize(1280, 800);
     emptyWindow.show();
@@ -6536,8 +6230,6 @@ void TestSlotUi::inspectorTabsFollowTheSelection()
     QCOMPARE(emptyTabs->currentIndex(), 2);
     QVERIFY(!emptyTabs->isTabEnabled(0));
     QVERIFY(!emptyTabs->isTabEnabled(1));
-    // No photograph and no section: only Lap. The "no layout yet" line belongs to
-    // a page that has something on it, so a brand-new document stays quiet.
     QVERIFY2(!emptyWindow.findChild<QWidget *>(QStringLiteral("pageSummaryPanel"))->isVisible(),
              "a brand-new document explained a layout it never had");
 
@@ -6563,12 +6255,9 @@ void TestSlotUi::inspectorTabsFollowTheSelection()
     QCOMPARE(tabs->widget(0)->accessibleName(), QStringLiteral("Photo"));
     QCOMPARE(tabs->widget(1)->accessibleName(), QStringLiteral("Placement"));
     QCOMPARE(tabs->widget(2)->accessibleName(), QStringLiteral("Page"));
-    // A laid-out page with nothing selected opens on Lap.
     QCOMPARE(tabs->currentIndex(), 2);
     QVERIFY(!tabs->isTabEnabled(0));
     QVERIFY(!tabs->isTabEnabled(1));
-    // Arranging free photos has no meaning here, so the entry is hidden instead
-    // of sitting greyed out in the panel.
     auto *align = window.findChild<QPushButton *>(QStringLiteral("alignPhotosButton"));
     QVERIFY(align);
     QVERIFY2(!align->isVisible(), "the dead arrange entry is still in the layout panel");
@@ -6579,29 +6268,23 @@ void TestSlotUi::inspectorTabsFollowTheSelection()
     const QString filledSlot = page.slotList.at(0).id;
     const QString emptySlot = page.slotList.at(1).id;
 
-    // A photograph opens Fotó. Hely stays available because a photograph also
-    // selects the cell it sits in, but the panel does not jump there.
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(filledSlot).center().toPoint());
     QCOMPARE(tabs->currentIndex(), 0);
     QVERIFY(tabs->isTabEnabled(0));
     QVERIFY(tabs->isTabEnabled(1));
 
-    // An empty section opens Hely.
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(emptySlot).center().toPoint());
     QCOMPARE(tabs->currentIndex(), 1);
     QVERIFY(!tabs->isTabEnabled(0));
     QVERIFY(tabs->isTabEnabled(1));
 
-    // Nothing selected opens Lap.
     QTest::keyClick(view, Qt::Key_Escape);
     QCOMPARE(tabs->currentIndex(), 2);
     QVERIFY(!tabs->isTabEnabled(0));
     QVERIFY(!tabs->isTabEnabled(1));
 
-    // A free canvas is the same story: Lap until a photo is picked, and no Hely
-    // tab at all because a free page has no sections.
     QTemporaryDir freeDir;
     QVERIFY(freeDir.isValid());
     MainWindow freeWindow;
@@ -6616,9 +6299,6 @@ void TestSlotUi::inspectorTabsFollowTheSelection()
     QCOMPARE(freeTabs->currentIndex(), 2);
     QVERIFY(!freeTabs->isTabEnabled(0));
     QVERIFY(!freeTabs->isTabEnabled(1));
-    // The no-layout Lap page is one summary line, not a stack of layout controls
-    // that could only clamp to zero, and it does not repeat the always-visible
-    // Sablonok entry.
     auto *layoutPanel = freeWindow.findChild<QWidget *>(QStringLiteral("layoutPanel"));
     auto *summary = freeWindow.findChild<QWidget *>(QStringLiteral("pageSummaryPanel"));
     auto *hint = freeWindow.findChild<QLabel *>(QStringLiteral("pageLayoutHint"));
@@ -6630,7 +6310,6 @@ void TestSlotUi::inspectorTabsFollowTheSelection()
     QVERIFY(hint->isVisible());
     QVERIFY2(!freeWindow.findChild<QPushButton *>(QStringLiteral("pageTemplatesButton")),
              "the summary repeated the always-visible Sablonok entry");
-    // A free page with a photograph on it can be arranged, so the entry is back.
     auto *freeAlign = freeWindow.findChild<QPushButton *>(QStringLiteral("alignPhotosButton"));
     QVERIFY(freeAlign);
     QVERIFY2(freeAlign->isVisible(), "the arrange entry hid on a free page with photos");
@@ -6675,7 +6354,6 @@ void TestSlotUi::inspectorTabsHoldTheRightControls()
                       view->slotRect(page.slotList.at(0).id).center().toPoint());
     QCOMPARE(tabs->currentIndex(), 0);
 
-    // Everything a photograph is edited with is in Fotó.
     for (const char *name :
          {"fitButton", "fillButton", "cropButton", "deleteButton", "forwardButton",
           "backwardButton", "autoToneSwitch", "brightnessSlider", "brightnessValue",
@@ -6694,7 +6372,6 @@ void TestSlotUi::inspectorTabsHoldTheRightControls()
                  qPrintable(
                      QStringLiteral("%1 leaked into the Hely tab").arg(QString::fromLatin1(name))));
     }
-    // No layout or page control is duplicated into Fotó.
     for (const char *name : {"layoutNameLabel", "layoutCountLabel", "marginSpin", "gutterSpin",
                              "addSlotButton", "dissolveLayoutButton", "alignPhotosButton",
                              "cutGuidesCombo", "slotRemoveButton", "slotAddPhotosButton"}) {
@@ -6705,7 +6382,6 @@ void TestSlotUi::inspectorTabsHoldTheRightControls()
             qPrintable(QStringLiteral("%1 is in the Fotó tab").arg(QString::fromLatin1(name))));
     }
 
-    // Layout controls are Lap's, not the photo's.
     for (const char *name :
          {"layoutNameLabel", "layoutCountLabel", "marginSpin", "gutterSpin", "addSlotButton",
           "dissolveLayoutButton", "alignPhotosButton", "cutGuidesCombo"}) {
@@ -6714,7 +6390,6 @@ void TestSlotUi::inspectorTabsHoldTheRightControls()
             insideTab(pageTab, widget),
             qPrintable(QStringLiteral("%1 is not in the Lap tab").arg(QString::fromLatin1(name))));
     }
-    // Section facts and actions are Hely's.
     for (const char *name :
          {"slotExplanation", "slotAddPhotosButton", "slotRemoveButton", "slotSizeValue",
           "slotPositionValue", "slotStateValue", "slotClipValue"}) {
@@ -6726,7 +6401,6 @@ void TestSlotUi::inspectorTabsHoldTheRightControls()
     QVERIFY2(!window.findChild<QWidget *>(QStringLiteral("slotDropHint")),
              "the non-drop-target panel still told the user to drop a photo");
 
-    // Only the active tab is on screen, so the old long stack is gone.
     QVERIFY(photoTab->isVisible());
     QVERIFY(!slotTab->isVisible());
     QVERIFY(!pageTab->isVisible());
@@ -6826,8 +6500,6 @@ void TestSlotUi::inspectorTabsManualChoicePersists()
                       view->slotRect(slotA).center().toPoint());
     QCOMPARE(tabs->currentIndex(), 0);
 
-    // A click on the Lap tab is a deliberate choice. It survives the same
-    // selection arriving again and a document change that keeps it.
     QTest::mouseClick(tabs->tabBar(), Qt::LeftButton, Qt::NoModifier,
                       tabs->tabBar()->tabRect(2).center());
     QCOMPARE(tabs->currentIndex(), 2);
@@ -6837,8 +6509,6 @@ void TestSlotUi::inspectorTabsManualChoicePersists()
     QTest::qWait(20);
     QCOMPARE(tabs->currentIndex(), 2);
 
-    // A document change that keeps the same photograph is still the same
-    // context: the open Lap tab must not be pulled back to Fotó.
     QVERIFY(QMetaObject::invokeMethod(&window, "rotateImageBy", Qt::DirectConnection,
                                       Q_ARG(double, 90.0)));
     QTest::qWait(30);
@@ -6848,14 +6518,11 @@ void TestSlotUi::inspectorTabsManualChoicePersists()
                       view->slotRect(slotA).center().toPoint());
     QCOMPARE(tabs->currentIndex(), 2);
 
-    // A different selection is a new context: the automatic tab takes over.
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(slotB).center().toPoint());
     QCOMPARE(tabs->currentIndex(), 0);
     QCOMPARE(view->selectedFrame(), frameInSlot(page, slotB)->id);
 
-    // The same rule applies to a section: a manual Lap choice holds, and the
-    // next different selection opens its own tab again.
     QTest::mouseClick(tabs->tabBar(), Qt::LeftButton, Qt::NoModifier,
                       tabs->tabBar()->tabRect(2).center());
     QCOMPARE(tabs->currentIndex(), 2);
@@ -6893,8 +6560,6 @@ void TestSlotUi::inspectorTabsKeyboardSwitching()
                       view->slotRect(page.slotList.at(0).id).center().toPoint());
     QCOMPARE(tabs->currentIndex(), 0);
 
-    // Ctrl+Tab and Ctrl+Shift+Tab walk the enabled tabs. A photograph also
-    // selects its cell, so all three are enabled here: Fotó, Hely, Lap.
     QTest::keyClick(tabs, Qt::Key_Tab, Qt::ControlModifier);
     QCOMPARE(tabs->currentIndex(), 1);
     QTest::keyClick(tabs, Qt::Key_Tab, Qt::ControlModifier);
@@ -6904,7 +6569,6 @@ void TestSlotUi::inspectorTabsKeyboardSwitching()
     QTest::keyClick(tabs, Qt::Key_Backtab, Qt::ControlModifier);
     QCOMPARE(tabs->currentIndex(), 0);
 
-    // Arrow keys do the same while the tab bar has focus.
     tabs->tabBar()->setFocus();
     QTest::keyClick(tabs->tabBar(), Qt::Key_Right);
     QCOMPARE(tabs->currentIndex(), 1);
@@ -6917,8 +6581,6 @@ void TestSlotUi::inspectorTabsKeyboardSwitching()
     QVERIFY(tabs->currentWidget() == tabs->widget(0));
     QVERIFY(tabs->widget(0)->isVisible());
 
-    // The controls of the open page follow the tab strip in the focus chain, so
-    // Tab from the tab bar enters the panel instead of skipping over it.
     bool reachedPage = false;
     QWidget *walker = tabs->tabBar();
     for (int step = 0; step < 200; ++step) {
@@ -6987,9 +6649,6 @@ void TestSlotUi::inspectorTabsFitAt1280By720()
         makePhoto(dir.path(), QStringLiteral("tabs-small.png"), QColor(100, 80, 170));
     QVERIFY(!photo.isEmpty());
 
-    // The interface contract is a 1280 x 720 window at a 1.35x system font: the
-    // tab labels, the column and the buttons must not clip, and the tab bar must
-    // not squeeze the canvas away.
     FontScale scale(1.35);
     MainWindow window;
     window.resize(1280, 720);
@@ -7007,8 +6666,6 @@ void TestSlotUi::inspectorTabsFitAt1280By720()
     QVERIFY2(view->width() >= 320,
              qPrintable(QStringLiteral("the canvas is only %1 px wide").arg(view->width())));
 
-    // The tab strip is not inside a scroll area: it stays put while a page
-    // scrolls, and every page owns its own offset.
     for (QWidget *walker = tabs->tabBar(); walker; walker = walker->parentWidget()) {
         QVERIFY2(!qobject_cast<QScrollArea *>(walker),
                  "the tab bar is inside a scroll area and would scroll away");
@@ -7025,7 +6682,6 @@ void TestSlotUi::inspectorTabsFitAt1280By720()
         tabs->setCurrentIndex(index);
         QTest::qWait(40);
         QCOMPARE(tabs->currentIndex(), index);
-        // Every tab label fits its own tab button.
         const QFontMetrics metrics(tabs->tabBar()->font());
         for (int i = 0; i < tabs->count(); ++i) {
             const QString text = tabs->tabText(i);
@@ -7038,14 +6694,11 @@ void TestSlotUi::inspectorTabsFitAt1280By720()
         }
         QScrollArea *scroll = scrollFor(index);
         QVERIFY(scroll);
-        // The side column is never narrower than its own content, and a page
-        // opens at the top whatever it was left at.
         QVERIFY2(scroll->viewport()->width() >= scroll->widget()->minimumSizeHint().width(),
                  qPrintable(QStringLiteral("the side column needs %1 px and got %2")
                                 .arg(scroll->widget()->minimumSizeHint().width())
                                 .arg(scroll->viewport()->width())));
         QCOMPARE(scroll->verticalScrollBar()->value(), 0);
-        // No visible button on the open page clips its own label.
         QWidget *page = scroll->widget();
         for (QPushButton *button : page->findChildren<QPushButton *>()) {
             if (!button->isVisible())
@@ -7058,8 +6711,6 @@ void TestSlotUi::inspectorTabsFitAt1280By720()
         }
     };
 
-    // Lap with a layout, nothing selected. Scrolling to the end must reach the
-    // page's own last control instead of leaving it clipped.
     checkTab(2);
     QScrollArea *lapScroll = scrollFor(2);
     lapScroll->verticalScrollBar()->setValue(lapScroll->verticalScrollBar()->maximum());
@@ -7114,7 +6765,6 @@ void TestSlotUi::helpTabFillsTheSelectedCell()
     QVERIFY(tabs);
     QVERIFY(view);
     const Page page = window.document().pages.first();
-    // The third cell, so "the first empty one" cannot hide a wrong target.
     const QString target = page.slotList.at(2).id;
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(target).center().toPoint());
@@ -7122,7 +6772,6 @@ void TestSlotUi::helpTabFillsTheSelectedCell()
     QCOMPARE(window.findChild<QLabel *>(QStringLiteral("slotPositionValue"))->text(),
              QStringLiteral("3 / 4"));
 
-    // The button in Hely fills the section the panel is describing.
     QVERIFY(QMetaObject::invokeMethod(&window, "addFilesToSelectedSlot", Qt::DirectConnection,
                                       Q_ARG(QStringList, QStringList{photo})));
     QVERIFY(window.waitForPreview(15000));
@@ -7134,10 +6783,8 @@ void TestSlotUi::helpTabFillsTheSelectedCell()
     QCOMPARE(placed->sourcePath, photo);
     QVERIFY2(!frameInSlot(after, page.slotList.at(0).id),
              "the file landed in the first empty cell instead of the selected one");
-    // The new photograph is the selection, so Fotó takes over.
     QCOMPARE(tabs->currentIndex(), 0);
 
-    // With nothing selected the same entry point changes nothing.
     QTest::keyClick(view, Qt::Key_Escape);
     QVERIFY(view->selectedSlot().isEmpty());
     const DocumentSnapshot before = window.document();
@@ -7172,8 +6819,6 @@ void TestSlotUi::removeSectionFromHelyKeepsThePhoto()
     const QString slotId = page.slotList.at(0).id;
     const QString frameId = frameInSlot(page, slotId)->id;
 
-    // A photograph opens Fotó; Hely is still about its cell, so the section can
-    // be removed without leaving the tab strip first.
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(slotId).center().toPoint());
     QCOMPARE(tabs->currentIndex(), 0);
@@ -7227,11 +6872,9 @@ void TestSlotUi::tabBarStaysOutsideTheScrollAndPagesOpenAtTheTop()
     QVERIFY(photoScroll);
     QVERIFY(lapScroll);
 
-    // The strip has no scroll area ancestor, so it cannot scroll away with a page.
     for (QWidget *walker = tabs->tabBar(); walker; walker = walker->parentWidget())
         QVERIFY(!qobject_cast<QScrollArea *>(walker));
 
-    // Scroll a page to the end; the strip stays where it is.
     const QPoint stripBefore = tabs->tabBar()->mapTo(&window, QPoint(0, 0));
     lapScroll->verticalScrollBar()->setValue(lapScroll->verticalScrollBar()->maximum());
     QTest::qWait(40);
@@ -7239,7 +6882,6 @@ void TestSlotUi::tabBarStaysOutsideTheScrollAndPagesOpenAtTheTop()
     QCOMPARE(tabs->tabBar()->mapTo(&window, QPoint(0, 0)), stripBefore);
     QVERIFY2(tabs->tabBar()->isVisible(), "the tab strip scrolled out of view");
 
-    // A page re-opens at the top, not at the offset it was left at.
     QTest::mouseClick(
         view, Qt::LeftButton, Qt::NoModifier,
         view->slotRect(window.document().pages.first().slotList.at(0).id).center().toPoint());
@@ -7256,8 +6898,6 @@ void TestSlotUi::tabBarStaysOutsideTheScrollAndPagesOpenAtTheTop()
 
 void TestSlotUi::disabledTabsStayLegible()
 {
-    // The disabled tab text is a muted tone, not the border colour: it has to
-    // clear the 3:1 floor on the panel in both themes.
     const auto checkTheme = [](const QString &theme) {
         if (theme.isEmpty())
             qunsetenv("PRINTYPO_THEME");
@@ -7311,8 +6951,6 @@ void TestSlotUi::languageRebuildKeepsTheOpenTab()
         view->slotRect(window.document().pages.first().slotList.at(0).id).center().toPoint());
     QCOMPARE(tabs->currentIndex(), 0);
 
-    // A deliberate Lap choice survives the language rebuild, exactly as it
-    // survives any other document change.
     QTest::mouseClick(tabs->tabBar(), Qt::LeftButton, Qt::NoModifier,
                       tabs->tabBar()->tabRect(2).center());
     QCOMPARE(tabs->currentIndex(), 2);
@@ -7356,7 +6994,7 @@ void TestSlotUi::languageRebuildKeepsTheOpenTab()
 
     auto *refresh = window.findChild<QPushButton *>(QStringLiteral("recheckPrinterButton"));
     QVERIFY(refresh);
-    refresh->setEnabled(true); // Printer discovery is disabled in tests.
+    refresh->setEnabled(true);
     QSignalSpy clicks(refresh, &QPushButton::clicked);
     QTest::keyClick(&window, Qt::Key_R, Qt::ControlModifier);
     QCOMPARE(clicks.size(), 1);
@@ -7405,8 +7043,6 @@ void TestSlotUi::tabBarShowsAFocusRing()
 
 void TestSlotUi::inspectorControlsExistOnce()
 {
-    // The duplicate remove entry is gone; every control the Hely tab talks about
-    // exists exactly once, so a findChild can never pick the wrong copy.
     MainWindow window;
     window.resize(1280, 800);
     window.show();

@@ -13,18 +13,16 @@ struct PaperGeometry {
     PaperSpec paper;
     bool landscape = false;
     bool borderless = false;
-    QString driverPageSizeOption; ///< PPD or IPP media key.
+    QString driverPageSizeOption;
 
-    QRectF imageableMm; ///< Millimetres from the sheet's top-left corner.
+    QRectF imageableMm;
     bool imageableKnown = false;
 
     QPointF sheetOriginInDriverPageMm;
     bool offsetVerified = false;
 
-    /// Invalid dimensions become zero so the sheet rectangle stays empty.
     QSizeF sheetSizeMm() const;
 
-    /// Falls back to the sheet size if either driver page dimension is missing or invalid.
     QSizeF driverPageSizeMm() const;
 
     QRectF sheetRectMm() const;
@@ -33,4 +31,4 @@ struct PaperGeometry {
     static PaperGeometry forPaper(const PaperSpec &paper, bool landscape);
 };
 
-} // namespace pp
+}

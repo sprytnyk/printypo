@@ -26,8 +26,6 @@ class QVBoxLayout;
 
 namespace pp {
 
-/// A dialog-local sheet preview. It paints the paper, the photos, the guides
-/// and measurements for copy sheets.
 class SheetPreview : public QWidget
 {
     Q_OBJECT
@@ -39,7 +37,6 @@ public:
     void setCopyLayout(int columns, const QList<QRectF> &cells, double minimumMarginMm);
     void setFrames(const QList<Frame> &frames, const QList<QImage> &images);
     void setGuideState(CutGuides guides);
-    /// What the preview is showing, for the accessible description.
     QString description() const;
 
     QSize minimumSizeHint() const override { return QSize(240, 320); }
@@ -60,9 +57,6 @@ private:
     CutGuides m_guides = CutGuides::None;
 };
 
-/// A dialog for printing copies of one photo or arranging the photos on a page.
-/// It owns a document copy and only produces an ApplyLayoutEdit on accept, so
-/// the window applies one edit and pushes one undo step.
 class SheetToolsDialog : public QDialog
 {
     Q_OBJECT
@@ -70,30 +64,17 @@ class SheetToolsDialog : public QDialog
 public:
     enum class Mode { Batch, Align };
 
-    /// `previews` maps a frame id to its preview layer: either already sRGB or
-    /// the canvas's linear layer, which the preview converts once per image.
-    /// `sourceReadable` is the window's unavailable-frame answer: a missing or
-    /// undecodable source disables the batch action instead of making blank
-    /// copies. Align ignores it.
     SheetToolsDialog(Mode mode, DocumentSnapshot document, int pageIndex,
                      std::optional<Frame> sourceFrame, QHash<QString, QImage> previews,
                      bool sourceReadable = true, QWidget *parent = nullptr);
 
-    /// The edit the last successful accept() produced.
     ApplyLayoutEdit edit() const { return m_edit; }
     bool hasEdit() const { return m_hasEdit; }
     void rememberChoices() const;
-    /// True when the accepted edit replaces the current page's frames, which is
-    /// what the window asks about before applying a batch.
     bool replacesCurrentPage() const;
 
-    /// Accepting builds the edit for the requested tool. A refused state stays
-    /// open. Tests can call this without a modal event loop.
     void accept() override;
 
-    // Test hooks: the computed result of the current controls, exactly what the
-    // preview and the summary are built from. Nothing is applied by reading
-    // these.
     std::optional<SheetLayout::BatchGrid> batchGridForTest() const;
     std::optional<SheetLayout::AlignPlan> alignPlanForTest() const;
     std::optional<SheetLayout::DistributePlan> distributePlanForTest() const;
@@ -123,8 +104,6 @@ private:
     QList<QSize> sourcePixels() const;
     bool buildBatchEdit(ApplyLayoutEdit *edit);
     bool buildAlignEdit(ApplyLayoutEdit *edit);
-    /// The frames a batch produces, with the source's slot reference cleared: a
-    /// copy is a free frame, and it must not claim a cell of the source page.
     QList<Frame> freeFrames(const QList<Frame> &frames) const;
 
     const Mode m_mode;
@@ -158,7 +137,6 @@ private:
     QPushButton *m_prevPage = nullptr;
     QPushButton *m_nextPage = nullptr;
 
-    // Batch form.
     QComboBox *m_batchPreset = nullptr;
     QDoubleSpinBox *m_batchWidthCm = nullptr;
     QDoubleSpinBox *m_batchHeightCm = nullptr;
@@ -172,7 +150,6 @@ private:
     QRadioButton *m_batchNew = nullptr;
     QLabel *m_batchPlaceNote = nullptr;
 
-    // Arrange form.
     QRadioButton *m_alignGridMode = nullptr;
     QRadioButton *m_alignGapMode = nullptr;
     QStackedWidget *m_alignStack = nullptr;
@@ -184,4 +161,4 @@ private:
     QDoubleSpinBox *m_alignGap = nullptr;
 };
 
-} // namespace pp
+}

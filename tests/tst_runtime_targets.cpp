@@ -40,7 +40,7 @@ QJsonObject runJson(const QString &program, const QStringList &arguments, qint64
     return {};
 }
 
-} // namespace
+}
 
 class TestRuntimeTargets : public QObject
 {
@@ -65,7 +65,7 @@ void TestRuntimeTargets::measuredTargets()
     const QJsonObject probe = runJson(binary, {QStringLiteral("--startup-probe")}, &probeMs, true);
     QVERIFY2(!probe.isEmpty(), "startup probe produced no JSON");
     QVERIFY(probe.value(QStringLiteral("maximized")).toBool());
-    const double coldStartMs = double(probeMs) - 350.0; // the probe deliberately waits 350 ms
+    const double coldStartMs = double(probeMs) - 350.0;
 
     qint64 benchmarkMs = 0;
     const QJsonObject benchmark =

@@ -60,8 +60,6 @@ QString makePhoto(const QString &directory, const QString &name, const QColor &c
     return path;
 }
 
-/// A page with four empty cells in a 2 x 2 grid. The layout reaches the window
-/// through the normal project path, the same way a saved composition does.
 DocumentSnapshot fourEmptySlots()
 {
     DocumentSnapshot document;
@@ -99,8 +97,6 @@ bool loadDocument(MainWindow &window, const QTemporaryDir &dir, const DocumentSn
     return window.waitForPreview(15000);
 }
 
-/// The scroll area of the open inspector tab. Each page owns one, and the tab
-/// bar above them never scrolls.
 QScrollArea *currentInspectorScroll(MainWindow &window)
 {
     auto *tabs = window.findChild<QTabWidget *>(QStringLiteral("inspectorTabs"));
@@ -109,8 +105,6 @@ QScrollArea *currentInspectorScroll(MainWindow &window)
     return qobject_cast<QScrollArea *>(tabs->currentWidget());
 }
 
-/// Answers the next modal question with `button`. A modal dialog runs its own
-/// event loop, so a timer is what reaches into it.
 void answerNextQuestionWith(QMessageBox::StandardButton button)
 {
     auto tries = std::make_shared<int>(0);
@@ -132,7 +126,7 @@ void answerNextQuestionWith(QMessageBox::StandardButton button)
     timer->start();
 }
 
-} // namespace
+}
 
 class TestUiScreens : public QObject
 {
@@ -155,9 +149,6 @@ private:
 
 void TestUiScreens::initTestCase()
 {
-    // A language switch is saved and the window keeps a recovery checkpoint: both
-    // belong in a temporary profile. A checkpoint left behind would raise a modal
-    // question and the capture run would wait for a click that never comes.
     QVERIFY(m_settingsDir.isValid());
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
@@ -339,9 +330,6 @@ void TestUiScreens::captureStates()
     QTest::qWait(450);
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-three-photos.png")));
 
-    // Evidence for the collage template picker. Three photos on the page, so
-    // the count-3 layouts are the applicable ones; a chosen layout shows the
-    // check and what applying it changes.
     auto *templatesButton = window.findChild<QPushButton *>(QStringLiteral("templatesButton"));
     QVERIFY(templatesButton);
     templatesButton->click();
@@ -352,13 +340,10 @@ void TestUiScreens::captureStates()
     QTest::qWait(150);
     QVERIFY(picker->grab().save(evidenceDir() + QStringLiteral("/ui-template-picker.png")));
 
-    // More photos than the chosen count: the picker explains what to do and
-    // offers no add button.
     picker->selectCount(2);
     QTest::qWait(120);
     QVERIFY(picker->grab().save(evidenceDir() + QStringLiteral("/ui-template-picker-2.png")));
 
-    // Fewer photos than the chosen count: the one direction a button can fix.
     picker->selectCount(5);
     QTest::qWait(120);
     QVERIFY(
@@ -441,11 +426,9 @@ void TestUiScreens::captureSlotInteraction()
     QVERIFY(page.hasLayout());
     QCOMPARE(page.slotList.size(), 4);
 
-    // Empty cells: the dashed drop targets and the one hint line.
     QVERIFY(view->slotState(page.slotList.at(0).id) == PageView::SlotState::Empty);
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-slots-empty.png")));
 
-    // One selected cell: a solid ring around the cell, no photograph.
     const QString selected = page.slotList.at(1).id;
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(selected).center().toPoint());
@@ -453,7 +436,6 @@ void TestUiScreens::captureSlotInteraction()
     QTest::qWait(150);
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-slot-selected.png")));
 
-    // One filled cell next to the empty ones.
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, QStringList{photo})));
     QVERIFY(window.waitForPreview(15000));
@@ -466,9 +448,6 @@ void TestUiScreens::captureLayoutPanel()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    // A 2 x 2 layout with four photographs and a 3 mm gap. Every photograph
-    // touches a neighbour, so every visible gap edge is a real seam and not
-    // empty paper.
     DocumentSnapshot document = fourEmptySlots();
     Page page = document.pages.first();
     SlotStyle style;
@@ -508,13 +487,10 @@ void TestUiScreens::captureLayoutPanel()
     QVERIFY2(panel->isVisible(), "the layout panel must be visible with nothing selected");
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-layout-panel.png")));
 
-    // The page alone, so the seam between two photographs is readable.
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     QVERIFY(view->grab().save(evidenceDir() + QStringLiteral("/ui-layout-gaps.png")));
 
-    // The same page as the print path rasterises it. Every cell is a
-    // photograph, so the paper-only gaps are unambiguous.
     ImageStore store;
     PageRenderer renderer(store);
     const auto rendered = renderer.renderPage(window.document(), 0, 200.0);
@@ -538,8 +514,6 @@ void TestUiScreens::captureLayoutPanel()
         return crop.scaled(crop.size() * scale, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     };
 
-    // A 200 % crop of the horizontal seam between the top two photographs: the
-    // ink reaches both cell edges and the gap is only paper.
     const QRectF seam(cells.at(0).right() - 5.0, cells.at(0).center().y() - 10.0,
                       (cells.at(1).left() - cells.at(0).right()) + 10.0, 20.0);
     const QImage seamCrop = cropMm(printed, seam, 2);
@@ -560,8 +534,6 @@ void TestUiScreens::captureLayoutPanel()
     QVERIFY2(seamPaper && seamRed && seamBlue,
              "the seam crop must show both photographs and the paper between them");
 
-    // The same panel at a 1.35x system font. The contract asks for a window that
-    // works with larger system text; the longest button used to clip here.
     {
         const QFont saved = QApplication::font();
         QFont large = saved;
@@ -581,7 +553,6 @@ void TestUiScreens::captureLayoutPanel()
         QApplication::setFont(saved);
     }
 
-    // Dissolving keeps the photographs and removes the cells and the panel.
     answerNextQuestionWith(QMessageBox::Yes);
     QVERIFY(QMetaObject::invokeMethod(&window, "dissolvePageLayout", Qt::DirectConnection));
     QTest::qWait(250);
@@ -594,7 +565,6 @@ void TestUiScreens::captureSectionComposition()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    // A patterned photo: a flat colour would hide the rotation in the capture.
     QImage sample(QSize(900, 600), QImage::Format_RGB32);
     sample.setColorSpace(QColorSpace(QColorSpace::SRgb));
     QPainter painter(&sample);
@@ -628,9 +598,6 @@ void TestUiScreens::captureSectionComposition()
                       view->slotRect(slotId).center().toPoint());
     QTest::qWait(150);
 
-    // The section is a clipping window: make the photograph smaller than the
-    // cell, move it and turn it, so the capture shows paper around a composed
-    // picture instead of a forced cover.
     auto *width = window.findChild<QDoubleSpinBox *>(QStringLiteral("widthSpin"));
     auto *height = window.findChild<QDoubleSpinBox *>(QStringLiteral("heightSpin"));
     auto *angle = window.findChild<QDoubleSpinBox *>(QStringLiteral("angleSpin"));
@@ -654,9 +621,6 @@ void TestUiScreens::captureSectionComposition()
     QVERIFY(
         view->grab().save(evidenceDir() + QStringLiteral("/ui-section-composition-canvas.png")));
 
-    // The compact photo inspector: the image rotation control and the section
-    // reset sit together, so the capture shows the restored controls in the
-    // Fotó page's own scroll area.
     auto *photoScroll = window.findChild<QScrollArea *>(QStringLiteral("photoScroll"));
     auto *rotation = window.findChild<QWidget *>(QStringLiteral("imageRotationSlider"));
     QVERIFY(photoScroll);
@@ -691,41 +655,33 @@ void TestUiScreens::captureInspectorTabs()
     const Page page = window.document().pages.first();
     QCOMPARE(page.slotList.size(), 4);
 
-    // Fotó: one photograph selected. Only its own controls, in one column.
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(page.slotList.at(0).id).center().toPoint());
     QCOMPARE(tabs->currentIndex(), 0);
     QTest::qWait(150);
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-inspector-photo.png")));
 
-    // The tab strip's own focus ring, drawn over the stylesheet tabs.
     tabs->tabBar()->setFocus();
     QTest::qWait(120);
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-inspector-tab-focus.png")));
 
-    // Hely: an empty section selected. The section's facts, the explanation, and
-    // the two actions that need it, and nothing else.
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(page.slotList.at(1).id).center().toPoint());
     QCOMPARE(tabs->currentIndex(), 1);
     QTest::qWait(150);
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-inspector-slot.png")));
 
-    // Lap: nothing selected. The layout and the page tools, no photo controls.
     QTest::keyClick(view, Qt::Key_Escape);
     QCOMPARE(tabs->currentIndex(), 2);
     QTest::qWait(150);
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-inspector-page.png")));
 
-    // The end of the Lap page: the tab strip stays put while the page scrolls.
     auto *lapScroll = currentInspectorScroll(window);
     QVERIFY(lapScroll);
     lapScroll->verticalScrollBar()->setValue(lapScroll->verticalScrollBar()->maximum());
     QTest::qWait(150);
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-inspector-page-scrolled.png")));
 
-    // The end of the Fotó page: Méret and Sokszorosítás are reachable
-    // by scrolling, not lost under the fold.
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(page.slotList.at(0).id).center().toPoint());
     QCOMPARE(tabs->currentIndex(), 0);
@@ -735,8 +691,6 @@ void TestUiScreens::captureInspectorTabs()
     QTest::qWait(150);
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-inspector-photo-end.png")));
 
-    // The same three tabs at a 1.35x system font in a 1280 x 720 window: the
-    // contract size where the labels, the column and the canvas must not clip.
     {
         const QFont saved = QApplication::font();
         QFont large = saved;

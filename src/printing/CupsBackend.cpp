@@ -16,11 +16,9 @@ namespace {
 
 QString serverQueueName(const QString &destination)
 {
-    // The local CUPS client handles instances. The server uses the queue name.
     return destination.section(QLatin1Char('/'), 0, 0);
 }
 
-// IPP uses hundredths of a millimetre for dimensions and margins.
 struct MediaGeometry {
     int width;
     int height;
@@ -74,7 +72,7 @@ bool hasUnsupportedAttributes(ipp_t *response)
     return false;
 }
 
-} // namespace
+}
 
 void restrictBorderlessMedia(PrinterCapabilities &printer, ipp_t *attributes)
 {
@@ -82,7 +80,6 @@ void restrictBorderlessMedia(PrinterCapabilities &printer, ipp_t *attributes)
         attributes ? ippFindAttribute(attributes, "media-col-database", IPP_TAG_BEGIN_COLLECTION)
                    : nullptr;
     printer.borderlessUnverified = !database;
-    // An entry without media-type applies to every paper type at that size.
     QHash<QSize, QStringList> bySize;
     for (int i = 0; database && i < ippGetCount(database); ++i) {
         auto *entry = ippGetCollection(database, i);
@@ -121,7 +118,6 @@ void restrictBorderlessMedia(PrinterCapabilities &printer, ipp_t *attributes)
 
 RealCupsBackend::RealCupsBackend() : m_owned(new RealCupsCall), m_call(m_owned.get()) {}
 
-// The caller owns any injected CupsCall and must keep it alive for the backend.
 RealCupsBackend::RealCupsBackend(CupsCall *call) : m_call(call)
 {
     if (!m_call) {
@@ -150,7 +146,6 @@ ipp_t *RealCupsCall::makePrintRequest(const QByteArray &printerUri, const QStrin
             continue;
         const QByteArray key = option.left(equals).toUtf8();
         const QByteArray value = option.mid(equals + 1).toUtf8();
-        // cupsAddOption drops print-quality when cupsPrintQuality is added.
         if (key == "print-quality") {
             ippAddInteger(request, IPP_TAG_JOB, IPP_TAG_ENUM, "print-quality", value.toInt());
             continue;
@@ -197,7 +192,6 @@ CupsCallResult RealCupsCall::printFile(const QString &queue, const QFileInfo &pd
     IppMessage request(makePrintRequest(printerUri, options, user), ippDelete);
     CupsCallResult result;
     if (ippFindAttribute(request.get(), "media-col", IPP_TAG_ZERO)) {
-        // CUPS can accept unsupported margins even with attribute fidelity enabled.
         ipp_t *query = ippNewRequest(IPP_OP_GET_PRINTER_ATTRIBUTES);
         ippAddString(query, IPP_TAG_OPERATION, IPP_TAG_URI, "printer-uri", nullptr,
                      printerUri.constData());
@@ -254,7 +248,6 @@ SubmitOutcome RealCupsBackend::submit(const QString &queue, const ExportArtifact
         add(QStringLiteral("media-col"), ticket.mediaCollection);
     add(QStringLiteral("copies"), QString::number(ticket.copies));
     add(QStringLiteral("number-up"), QStringLiteral("1"));
-    // Set scaling explicitly so the queue default cannot resize the PDF.
     add(QStringLiteral("print-scaling"),
         ticket.scaleToFit ? QStringLiteral("fit") : QStringLiteral("none"));
     add(QStringLiteral("fit-to-page"),
@@ -311,4 +304,4 @@ SubmitOutcome RealCupsBackend::submit(const QString &queue, const ExportArtifact
     return outcome;
 }
 
-} // namespace pp
+}

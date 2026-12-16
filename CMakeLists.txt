@@ -12,16 +12,12 @@ option(BUILD_TESTING "Build the Printypo test suite" ON)
 find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Gui Concurrent Network)
 find_package(ZLIB REQUIRED)
 
-# Debian ships lrelease in /usr/lib/qt6/bin without a PATH symlink; Fedora
-# installs lrelease-qt6 in /usr/bin. HINTS only applies when the normal
-# search paths come up empty.
 find_program(LRELEASE_EXECUTABLE NAMES lrelease-qt6 lrelease-qt lrelease
   HINTS /usr/lib/qt6/bin /usr/lib64/qt6/bin)
 if(NOT LRELEASE_EXECUTABLE)
   message(FATAL_ERROR "lrelease from the Qt Linguist tools is required for the translations.")
 endif()
 
-# English supplies plural forms, and the other catalogues translate from English.
 set(PRINTYPO_LOCALES en uk hu zh_CN hi es fr pt ja de it)
 
 
@@ -81,8 +77,6 @@ target_link_libraries(printypo_core PUBLIC Qt6::Widgets Qt6::Gui Qt6::Concurrent
 target_compile_options(printypo_core PRIVATE -Wall -Wextra -Wpedantic)
 target_compile_definitions(printypo_core PUBLIC PRINTYPO_VERSION="${PROJECT_VERSION}")
 
-# Translations are compiled at build time and embedded, so the installed binary
-# carries every language without extra files.
 set(qm_dir "${CMAKE_CURRENT_BINARY_DIR}/l10n")
 set(PRINTYPO_QM_FILES "")
 foreach(locale ${PRINTYPO_LOCALES})
@@ -144,7 +138,6 @@ if(BUILD_TESTING)
     set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PRINTYPO_NO_CUPS=1;PRINTYPO_NO_SETTINGS=1;PRINTYPO_NO_RECOVERY=1;PRINTYPO_NO_UPDATE_CHECK=1")
   endfunction()
 
-  # Start the longest suites early, before CTest has timings from a previous run.
   printypo_test(tst_slot_ui)
   printypo_test(tst_pdf_streaming)
   printypo_test(tst_job_controller)
@@ -156,8 +149,6 @@ if(BUILD_TESTING)
   printypo_test(tst_canvas_edits)
   printypo_test(tst_canvas_cache)
 
-  # The same cache contract on a 200% display: the raster, the cap and the
-  # gesture policy must hold at devicePixelRatio 2 as well.
   add_test(NAME tst_canvas_cache_hidpi COMMAND tst_canvas_cache WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(tst_canvas_cache_hidpi PROPERTIES ENVIRONMENT
     "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=2;PRINTYPO_NO_CUPS=1;PRINTYPO_NO_SETTINGS=1;PRINTYPO_NO_RECOVERY=1")
@@ -182,11 +173,8 @@ if(BUILD_TESTING)
   add_dependencies(tst_i18n printypo_source_messages)
   target_compile_definitions(tst_i18n PRIVATE PRINTYPO_SOURCE_MESSAGES="${source_messages}")
   printypo_test(tst_about_dialog)
-  # Every user-visible label is walked in English and must not contain Hungarian
-  # text. It is the runtime half of the translation guard.
   printypo_test(tst_english_ui)
 
-  # Measured targets only run with PRINTYPO_RUNTIME_TARGETS=1; otherwise SKIP.
   add_executable(tst_runtime_targets tests/tst_runtime_targets.cpp)
   target_link_libraries(tst_runtime_targets PRIVATE Qt6::Test)
   target_compile_definitions(tst_runtime_targets PRIVATE

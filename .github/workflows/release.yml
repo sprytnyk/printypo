@@ -142,8 +142,6 @@ jobs:
           cmake --preset release
           cmake --build --preset release
       - name: Package
-        # The script downloads the pinned AppImage tools itself and sets
-        # APPIMAGE_EXTRACT_AND_RUN, so no FUSE is needed on the runner.
         run: packaging/build-appimage.sh
       - name: Check the AppImage on Ubuntu 24.04
         run: |

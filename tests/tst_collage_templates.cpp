@@ -103,9 +103,6 @@ PaperSpec paperNamed(const QString &name)
     return {};
 }
 
-/// A frame whose non-geometry fields are all non-default, so a lost field shows
-/// up as a failed comparison rather than as a value that happens to match the
-/// default.
 Frame frameWith(int index, const QString &prefix)
 {
     Frame frame;
@@ -142,7 +139,7 @@ QList<Frame> framesWith(const CollageTemplate &t)
     return frames;
 }
 
-} // namespace
+}
 
 class TestCollageTemplates : public QObject
 {
@@ -172,8 +169,6 @@ private slots:
 
 void TestCollageTemplates::initTestCase()
 {
-    // instance() registers the embedded resource; the helpers read it only
-    // after this has run.
     QVERIFY(!CollageTemplates::instance().isEmpty());
     QVERIFY2(CollageTemplates::loadError().isEmpty(), qPrintable(CollageTemplates::loadError()));
 }
@@ -197,12 +192,10 @@ void TestCollageTemplates::catalogueLoads()
         QVERIFY(!t.name.isEmpty());
         QVERIFY(families.contains(t.family));
         QVERIFY(t.photoCount >= 1 && t.photoCount <= 10);
-        // The id carries the count in its first two digits.
         QCOMPARE(t.id.mid(1, 2).toInt(), t.photoCount);
         QCOMPARE(t.slotList.size(), t.photoCount);
         perCount[t.photoCount] += 1;
 
-        // The slots are a partition of the unit square on the 1/1000 lattice.
         long long area = 0;
         for (const CollageSlot &slot : t.slotList) {
             const QRectF &rect = slot.rect;
@@ -238,7 +231,6 @@ void TestCollageTemplates::catalogueLoads()
     QVERIFY(catalogue.find(QStringLiteral("n06-grid-2x3")) != nullptr);
     QVERIFY(catalogue.find(QStringLiteral("n00-missing")) == nullptr);
 
-    // The strict parser accepts the shipped file and produces the same order.
     const auto parsed = CollageTemplates::fromJson(shippedJson());
     if (!parsed.ok())
         QFAIL(qPrintable(parsed.error().message));
@@ -255,8 +247,6 @@ void TestCollageTemplates::physicalAspectDiffersFromTheDataHint()
     QVERIFY(!photo.name.isEmpty());
     QVERIFY(!a4.name.isEmpty());
 
-    // Four square cells in the data. On a 10 × 15 cm sheet the content box is
-    // 95 × 145 mm, so each prints 42.5 × 67.5 mm: portrait, not square.
     const CollageTemplate *squares = catalogue.find(QStringLiteral("n04-grid-2x2"));
     QVERIFY(squares);
     for (const CollageSlot &slot : squares->slotList)
@@ -273,8 +263,6 @@ void TestCollageTemplates::physicalAspectDiffersFromTheDataHint()
     QVERIFY(near(smallSlots.value().at(0).height(), 67.5));
     QCOMPARE(collageAspectMm(smallSlots.value().at(0)), QStringLiteral("portrait"));
 
-    // A two-column split is portrait in the data, but on an A4 landscape sheet
-    // the content box is 287 × 200 mm, so each half prints 133.5 × 190 mm.
     const CollageTemplate *side = catalogue.find(QStringLiteral("n02-equal-side"));
     QVERIFY(side);
     for (const CollageSlot &slot : side->slotList)
@@ -290,13 +278,11 @@ void TestCollageTemplates::physicalAspectDiffersFromTheDataHint()
     QVERIFY(near(wideSlots.value().at(0).height(), 190.0));
     QCOMPARE(collageAspectMm(wideSlots.value().at(0)), QStringLiteral("square"));
 
-    // Where the sheet and the rectangle agree, the classes agree as well.
     const auto portraitAspects = catalogue.aspectsMm(*side, photo, false);
     QVERIFY(portraitAspects.ok());
     for (const QString &aspect : portraitAspects.value())
         QCOMPARE(aspect, QStringLiteral("portrait"));
 
-    // A degenerate rectangle has no class rather than a misleading one.
     QVERIFY(collageAspectMm(QRectF()).isEmpty());
     QVERIFY(collageAspectMm(QRectF(0.0, 0.0, 0.0, 10.0)).isEmpty());
 }
@@ -317,13 +303,11 @@ void TestCollageTemplates::labelsAreUnique()
     QVERIFY(twoByThree);
     QCOMPARE(twoByThree->name, QStringLiteral("Six photos, two by three"));
 
-    // The two-photo choices have distinct names.
     QSet<QString> twoPhotoLabels;
     for (const CollageTemplate &t : catalogue.templatesForCount(2))
         twoPhotoLabels.insert(collageLabel(t));
     QCOMPARE(twoPhotoLabels.size(), 2);
 
-    // A hand-built template without names falls back to something usable.
     CollageTemplate anonymous;
     anonymous.id = QStringLiteral("n02-custom");
     anonymous.photoCount = 2;
@@ -360,7 +344,6 @@ void TestCollageTemplates::rejectsMalformedCatalogue()
     wrongLattice.insert(QStringLiteral("lattice"), 100);
     rejects(encoded(wrongLattice), kInvalid);
 
-    // The lattice must be the integer 1000, not merely round to it.
     QJsonObject halfLattice = root;
     halfLattice.insert(QStringLiteral("lattice"), 1000.5);
     rejects(encoded(halfLattice), kInvalid);
@@ -377,12 +360,10 @@ void TestCollageTemplates::rejectsMalformedCatalogue()
     templatesNotArray.insert(QStringLiteral("templates"), 5);
     rejects(encoded(templatesNotArray), kInvalid);
 
-    // The full-page fallback is required.
     QJsonArray entries = templatesOf(root);
     entries.removeAt(0);
     rejects(encoded(withTemplates(root, entries)), kInvalid);
 
-    // A valid two-photo layout cannot stand in for the full-page fallback.
     QJsonArray counts = templatesOf(root);
     QJsonObject fallback = counts.at(0).toObject();
     fallback.insert(QStringLiteral("id"), QStringLiteral("n02-fallback"));
@@ -396,7 +377,6 @@ void TestCollageTemplates::rejectsMalformedCatalogue()
     counts.replace(0, fallback);
     rejects(encoded(withTemplates(root, counts)), kInvalid);
 
-    // A duplicated id.
     QJsonArray duplicateIds = templatesOf(root);
     QJsonObject duplicate = duplicateIds.at(1).toObject();
     duplicate.insert(QStringLiteral("id"),
@@ -404,7 +384,6 @@ void TestCollageTemplates::rejectsMalformedCatalogue()
     duplicateIds.replace(1, duplicate);
     rejects(encoded(withTemplates(root, duplicateIds)), kInvalid);
 
-    // Missing and empty names.
     QJsonObject noName = templateAt(root, 1);
     noName.remove(QStringLiteral("name"));
     rejects(encoded(replaceTemplate(root, 1, noName)), kInvalid);
@@ -420,7 +399,6 @@ void TestCollageTemplates::rejectsMalformedCatalogue()
     unknownTemplateField.insert(QStringLiteral("columns"), 2);
     rejects(encoded(replaceTemplate(root, 1, unknownTemplateField)), kInvalid);
 
-    // The per-orientation override is not silently dropped.
     QJsonObject landscapeSlots = templateAt(root, 1);
     landscapeSlots.insert(QStringLiteral("landscapeSlots"),
                           landscapeSlots.value(QStringLiteral("slots")));
@@ -434,17 +412,14 @@ void TestCollageTemplates::rejectsMalformedCatalogue()
     stringCount.insert(QStringLiteral("photoCount"), QStringLiteral("2"));
     rejects(encoded(replaceTemplate(root, 1, stringCount)), kInvalid);
 
-    // A count edit without the id: the nNN prefix is the structural sentinel.
     QJsonObject countWithoutId = templateAt(root, 1);
     countWithoutId.insert(QStringLiteral("photoCount"), 3);
     rejects(encoded(replaceTemplate(root, 1, countWithoutId)), kInvalid);
 
-    // Zero is not a photo count.
     QJsonObject zeroCount = templateAt(root, 1);
     zeroCount.insert(QStringLiteral("photoCount"), 0);
     rejects(encoded(replaceTemplate(root, 1, zeroCount)), kInvalid);
 
-    // A matching id with the wrong number of slots.
     const int columnsIndex = templateIndex(root, QStringLiteral("n03-equal-cols"));
     QVERIFY(columnsIndex >= 0);
     QJsonObject shortSlots = templateAt(root, columnsIndex);
@@ -473,18 +448,15 @@ void TestCollageTemplates::rejectsMalformedCatalogue()
     shortRect.insert(QStringLiteral("rect"), QJsonArray{0.0, 0.0, 0.5});
     rejects(encoded(replaceSlot(root, 1, 0, shortRect)), kInvalid);
 
-    // 0.3333 is not on the 1/1000 lattice.
     QJsonObject offLattice =
         templateAt(root, 1).value(QStringLiteral("slots")).toArray().at(0).toObject();
     rejects(encoded(replaceSlot(root, 1, 0, withRect(offLattice, 0, 0.3333))), kInvalid);
 
-    // Zero width, and a rectangle that leaves the unit square.
     QJsonObject zeroWidth = withRect(offLattice, 2, 0.0);
     rejects(encoded(replaceSlot(root, 1, 0, zeroWidth)), kInvalid);
     QJsonObject outside = withRect(withRect(offLattice, 0, 0.6), 2, 0.5);
     rejects(encoded(replaceSlot(root, 1, 0, outside)), kInvalid);
 
-    // Two rectangles of area one that overlap instead of tiling.
     QJsonObject overlapping = templateAt(root, 1);
     overlapping.insert(
         QStringLiteral("slots"),
@@ -499,7 +471,6 @@ void TestCollageTemplates::rejectsMalformedCatalogue()
     unknownAspect.insert(QStringLiteral("aspect"), QStringLiteral("wide"));
     rejects(encoded(replaceSlot(root, 1, 0, unknownAspect)), kInvalid);
 
-    // The hint must agree with the rectangle: this slot is portrait.
     QJsonObject wrongAspect =
         templateAt(root, 1).value(QStringLiteral("slots")).toArray().at(0).toObject();
     wrongAspect.insert(QStringLiteral("aspect"), QStringLiteral("square"));
@@ -546,14 +517,11 @@ void TestCollageTemplates::mapsEveryPaperBothWays()
                     right = std::max(right, rect.right());
                     bottom = std::max(bottom, rect.bottom());
                 }
-                // One margin on all four sides, because the slots tile the
-                // content box and every edge gives up half a gutter.
                 QVERIFY(near(left, margin));
                 QVERIFY(near(top, margin));
                 QVERIFY(near(right, sheet.width() - margin));
                 QVERIFY(near(bottom, sheet.height() - margin));
 
-                // Every pair of edge-sharing neighbours is one gutter apart.
                 for (int i = 0; i < t.slotList.size(); ++i) {
                     for (int j = 0; j < t.slotList.size(); ++j) {
                         if (i == j)
@@ -581,7 +549,6 @@ void TestCollageTemplates::usesPhysicalSheetAndIgnoresImageable()
     const CollageTemplate *equalSide = catalogue.find(QStringLiteral("n02-equal-side"));
     QVERIFY(equalSide);
 
-    // 10 × 15 cm is sold as 100 × 150 mm, but the driver wants 4 × 6 inches.
     const PaperSpec photo = paperNamed(QStringLiteral("10 × 15 cm"));
     QCOMPARE(photo.sheetWidthMm, 100.0);
     QCOMPARE(photo.sheetHeightMm, 150.0);
@@ -596,15 +563,12 @@ void TestCollageTemplates::usesPhysicalSheetAndIgnoresImageable()
     const auto mapped = catalogue.slotsMm(*equalSide, geometry);
     QVERIFY(mapped.ok());
     QCOMPARE(mapped.value().size(), 2);
-    // Margin 5 mm, content box 95 × 145 mm, so each half is 42.5 × 140 mm.
     QVERIFY(near(mapped.value().at(0).width(), 42.5));
     QVERIFY(near(mapped.value().at(0).height(), 140.0));
     QVERIFY(near(mapped.value().at(0).left(), 5.0));
     QVERIFY(near(mapped.value().at(1).left(), 52.5));
     QVERIFY(near(mapped.value().at(1).right(), 95.0));
 
-    // The mapper never reads the imageable rectangle: an unknown one, and a
-    // wildly wrong known one, produce the same geometry.
     PaperGeometry clipped = geometry;
     clipped.imageableKnown = true;
     clipped.imageableMm = QRectF(4.0, 4.0, 92.0, 142.0);
@@ -618,14 +582,11 @@ void TestCollageTemplates::usesPhysicalSheetAndIgnoresImageable()
         QCOMPARE(clippedSlots.value().at(i).height(), mapped.value().at(i).height());
     }
 
-    // Landscape turns the same normalised slots through the content box.
     const auto turned = catalogue.slotsMm(*equalSide, photo, true);
     QVERIFY(turned.ok());
     QVERIFY(near(turned.value().at(0).width(), 67.5));
     QVERIFY(near(turned.value().at(0).height(), 90.0));
 
-    // The four-narrow strip is the tightest layout, and 9 × 13 cm the tightest
-    // paper: 0.25 × (88.9 − 4.445) − 4.445 = 16.66875 mm.
     const CollageTemplate *strip = catalogue.find(QStringLiteral("n04-strip-4"));
     QVERIFY(strip);
     const PaperSpec small = paperNamed(QStringLiteral("9 × 13 cm"));
@@ -654,15 +615,11 @@ void TestCollageTemplates::refusesSmallPaper()
     QVERIFY(mapped.error().message.contains(QStringLiteral("60 × 80")));
     QVERIFY(mapped.error().message.contains(QStringLiteral("too small")));
 
-    // Applying it on that paper is refused for the same reason, before any
-    // frame is touched.
     const auto applied = catalogue.apply(*strip, custom, false, framesWith(*strip));
     QVERIFY(!applied.ok());
     QCOMPARE(applied.error().code, kTooSmall);
     QVERIFY(applied.error().message.contains(QStringLiteral("60 × 80")));
 
-    // The full-page fallback is the one template a small sheet can still hold:
-    // 60 − 2 × 4 = 52 mm and 80 − 2 × 4 = 72 mm.
     const CollageTemplate *full = catalogue.find(QStringLiteral("n01-full"));
     QVERIFY(full);
     const auto fullSlots = catalogue.slotsMm(*full, custom, false);
@@ -671,9 +628,6 @@ void TestCollageTemplates::refusesSmallPaper()
     QVERIFY(near(fullSlots.value().at(0).width(), 52.0));
     QVERIFY(near(fullSlots.value().at(0).height(), 72.0));
 
-    // The 15 mm rule sits exactly on an 80 × 80 mm sheet: m = 4, the quarter
-    // cell is 0.25 × 76 = 19 mm, and the photograph keeps 19 − 4 = 15 mm.
-    // A tenth of a millimetre less is refused.
     PaperSpec exact;
     exact.name = QStringLiteral("80 × 80");
     exact.sheetWidthMm = 80.0;
@@ -699,8 +653,6 @@ void TestCollageTemplates::refusesDegenerateSheets()
     const CollageTemplate *strip = catalogue.find(QStringLiteral("n04-strip-4"));
     QVERIFY(strip);
 
-    // Zero, NaN and infinity cannot describe a sheet. The mapper refuses them
-    // through the same 15 mm rule and never divides by the result.
     for (double bad :
          {0.0, std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
           -std::numeric_limits<double>::infinity()}) {
@@ -722,7 +674,6 @@ void TestCollageTemplates::refusesDegenerateSheets()
         QCOMPARE(heightMapped.error().code, kTooSmall);
     }
 
-    // Templates use sheet coordinates even when the sheet is offset on the driver page.
     const PaperSpec a4 = paperNamed(QStringLiteral("A4"));
     QVERIFY(!a4.name.isEmpty());
     PaperGeometry geometry = PaperGeometry::forPaper(a4, false);
@@ -752,8 +703,6 @@ void TestCollageTemplates::applyPreservesFrameFields()
         const auto mapped = catalogue.slotsMm(t, photo, false);
         QVERIFY(mapped.ok());
         QList<Frame> frames = framesWith(t);
-        // Match the slot aspect so the crop policy keeps the crop; the reset
-        // path has its own test.
         for (int i = 0; i < frames.size(); ++i) {
             frames[i].width = mapped.value().at(i).width();
             frames[i].height = mapped.value().at(i).height();
@@ -813,9 +762,6 @@ void TestCollageTemplates::applyCropPolicy()
         return catalogue.apply(*equalSide, photo, false, frames);
     };
 
-    // The tolerance is symmetric, relative to the larger aspect, so the test
-    // can tell 15 % from 30 %: 1.16 is inside, 1.18 is outside. The old
-    // rule measured against the frame only, which made 1.16 a reset.
     struct Case {
         double factor;
         bool keep;
@@ -847,8 +793,6 @@ void TestCollageTemplates::applyReportsResets()
     const auto mapped = catalogue.slotsMm(*t, photo, false);
     QVERIFY(mapped.ok());
 
-    // Every frame in the fixture is rotated by 12 degrees. Matching the slot
-    // aspect keeps the crop, so only the rotation is reported.
     QList<Frame> frames = framesWith(*t);
     for (int i = 0; i < frames.size(); ++i) {
         frames[i].width = mapped.value().at(i).width();
@@ -863,7 +807,6 @@ void TestCollageTemplates::applyReportsResets()
     QCOMPARE(report.rotationResetIds.at(1), frames.at(1).id);
     QVERIFY(!report.isEmpty());
 
-    // Straight frames on a very different aspect: only the crop resets.
     QList<Frame> crooked = frames;
     for (Frame &frame : crooked) {
         frame.angleDeg = 0.0;
@@ -876,7 +819,6 @@ void TestCollageTemplates::applyReportsResets()
     QCOMPARE(reset.cropResetIds.at(0), crooked.at(0).id);
     QVERIFY(reset.rotationResetIds.isEmpty());
 
-    // A matched aspect and a zero angle leave nothing to report.
     QList<Frame> clean = frames;
     for (Frame &frame : clean)
         frame.angleDeg = 0.0;
@@ -884,7 +826,6 @@ void TestCollageTemplates::applyReportsResets()
     QVERIFY(catalogue.apply(*t, photo, false, clean, &none).ok());
     QVERIFY(none.isEmpty());
 
-    // A failed call never leaves a stale report behind.
     CollageApplyReport stale;
     stale.cropResetIds.append(QStringLiteral("stale"));
     const auto failed = catalogue.apply(*t, photo, false, {}, &stale);
@@ -968,8 +909,6 @@ void TestCollageTemplates::addedPhotoDoesNotReflow()
         QVERIFY(afterAppend.at(i) == applied.value().at(i));
     QCOMPARE(afterAppend.last().id, extra.id);
 
-    // Control: the same six frames with autoPlaced left alone do reflow, which
-    // is what makes the assertion above meaningful.
     QList<Frame> autoFrames = applied.value();
     for (Frame &frame : autoFrames)
         frame.autoPlaced = true;
@@ -984,8 +923,6 @@ void TestCollageTemplates::applyRefusesBrokenTemplate()
     const PaperSpec a4 = paperNamed(QStringLiteral("A4"));
     QVERIFY(!a4.name.isEmpty());
 
-    // A hand-built template can disagree with itself. None of these may index a
-    // slot that does not exist.
     CollageTemplate broken;
     broken.id = QStringLiteral("n02-broken");
     broken.name = QStringLiteral("Broken split");
@@ -997,14 +934,12 @@ void TestCollageTemplates::applyRefusesBrokenTemplate()
     QCOMPARE(oneSlot.error().code, QStringLiteral("template-invalid"));
     QVERIFY(!oneSlot.error().message.isEmpty());
 
-    // No slots at all: the count check must not divide by, or index, nothing.
     broken.slotList.clear();
     broken.photoCount = 0;
     const auto noSlots = catalogue.apply(broken, a4, false, {});
     QVERIFY(!noSlots.ok());
     QCOMPARE(noSlots.error().code, QStringLiteral("template-invalid"));
 
-    // More slots than the declared count.
     broken.photoCount = 1;
     broken.slotList = {CollageSlot{}, CollageSlot{}};
     const auto extraSlots = catalogue.apply(broken, a4, false, framesWith(broken));
@@ -1014,8 +949,6 @@ void TestCollageTemplates::applyRefusesBrokenTemplate()
 
 void TestCollageTemplates::translationsCoverEveryLocale()
 {
-    // These are the three sentences a person sees; they go through
-    // QCoreApplication::translate, so every shipped catalogue must carry them.
     const QStringList messages = {
         QStringLiteral("This layout would be too small on this paper (%1). Choose a larger paper."),
         QStringLiteral("This template needs %1 photos, the page currently has %2."),
@@ -1038,8 +971,6 @@ void TestCollageTemplates::translationsCoverEveryLocale()
         }
     }
 
-    // The engine really goes through the catalogue: a German translator turns
-    // the too-small message German, not Hungarian.
     const CollageTemplate *strip = CollageTemplates::instance().find(QStringLiteral("n04-strip-4"));
     QVERIFY(strip);
     PaperSpec tiny;

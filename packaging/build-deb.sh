@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Build the Debian package inside a Debian container.
-#
-# Build in a Debian trixie container to use Debian build dependencies on Fedora.
-# Mount the source at /src read-only and copy it to a writable directory.
-# dpkg-buildpackage writes files next to the source.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -26,7 +21,6 @@ apt-get install -y --no-install-recommends \
     liblcms2-dev libcups2-dev zlib1g-dev poppler-utils
 
 echo "=== Copying source to writable dir ==="
-# Skip build/ and Testing/. The package build does not use those files.
 rm -rf /work
 mkdir -p /work
 tar -C /src --exclude=./build --exclude=./Testing -cf - . | tar -C /work -xf -

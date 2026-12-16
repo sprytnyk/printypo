@@ -59,7 +59,7 @@ private:
     QPixmap m_glyph;
 };
 
-} // namespace
+}
 
 QIcon menuIcon(const QString &name, const QColor &color)
 {
@@ -103,4 +103,4 @@ void showWarning(QWidget *parent, const QString &title, const QString &text)
     box.exec();
 }
 
-} // namespace pp
+}

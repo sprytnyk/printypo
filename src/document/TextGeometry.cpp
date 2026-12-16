@@ -10,7 +10,6 @@ namespace TextGeometry {
 
 namespace {
 
-/// Rotates a page-space point back into an overlay's own frame.
 QPointF toLocal(const QPointF &centre, double angleDeg, const QPointF &pagePoint)
 {
     const double radians = qDegreesToRadians(-angleDeg);
@@ -20,7 +19,6 @@ QPointF toLocal(const QPointF &centre, double angleDeg, const QPointF &pagePoint
                    dx * std::sin(radians) + dy * std::cos(radians));
 }
 
-/// Rotates a local half-extent box into the page quad.
 QPolygonF rotatedQuad(const QPointF &centre, const QSizeF &halfSize, double angleDeg)
 {
     const double radians = qDegreesToRadians(angleDeg);
@@ -35,13 +33,11 @@ QPolygonF rotatedQuad(const QPointF &centre, const QSizeF &halfSize, double angl
                      corner(halfWidth, halfHeight), corner(-halfWidth, halfHeight)};
 }
 
-} // namespace
+}
 
 QFont fontFor(const TextItem &item, double ppi)
 {
     QFont font;
-    // An empty family is the application font: Qt resolves it at paint time, so
-    // a project written on one machine does not pin a family the next may lack.
     if (!item.fontFamily.isEmpty())
         font.setFamily(item.fontFamily);
     const double pixels = item.fontPt * ppi / 72.0;
@@ -110,10 +106,6 @@ bool textContains(const TextItem &item, const QPointF &pageMm)
 
 double minimumFontPt(const TextItem &item)
 {
-    // The block is not exactly linear in the font size: Qt rounds the pixel size
-    // and hints the glyphs, so one scale pass can land a fraction under the
-    // minimum. The loop measures the real block and grows until it fits, which
-    // converges in two or three passes and is idempotent afterwards.
     TextItem probe = item;
     double fontPt = kMinFontPt;
     for (int pass = 0; pass < 8; ++pass) {
@@ -171,5 +163,5 @@ const TextItem *hit(const Page &page, const QPointF &point)
     return nullptr;
 }
 
-} // namespace TextGeometry
-} // namespace pp
+}
+}

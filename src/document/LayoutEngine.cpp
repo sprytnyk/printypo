@@ -19,12 +19,9 @@ double normalizedDegrees(double degrees)
     return value;
 }
 
-/// A mapping that cannot be used and cannot be mistaken for a valid one: the
-/// matrix is singular, so isInvertible() is false. A plain identity would
-/// silently claim "no transformation" and still be invertible.
 QTransform invalidTransform() { return QTransform(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0); }
 
-} // namespace
+}
 
 double LayoutEngine::baseScale(const Frame &frame, const QSize &orientedPixels)
 {
@@ -72,7 +69,6 @@ QTransform LayoutEngine::imageToPage(const Frame &frame, const QSize &orientedPi
     const double cosR = std::cos(rad);
     const double sinR = std::sin(rad);
 
-    // Offset of the crop centre from the image centre, in page-axis mm.
     const double dx = (frame.cropCenter.x() - 0.5) * iw * scale;
     const double dy = (frame.cropCenter.y() - 0.5) * ih * scale;
     const double offsetX = cosR * dx - sinR * dy;
@@ -102,7 +98,6 @@ double LayoutEngine::effectivePpi(const Frame &frame, const QSize &orientedPixel
     const double scale = baseScale(frame, orientedPixels);
     if (scale <= 0.0)
         return 0.0;
-    // A visible crop of frame.width mm shows frame.width / scale source pixels.
     const double visiblePixels = frame.width / scale;
     return visiblePixels / (frame.width / 25.4);
 }
@@ -199,4 +194,4 @@ bool LayoutEngine::validFrame(const Frame &frame)
            std::isfinite(frame.cropCenter.x()) && std::isfinite(frame.cropCenter.y());
 }
 
-} // namespace pp
+}

@@ -28,12 +28,6 @@ bool positiveSize(const QSizeF &size)
            size.height() > 0.0;
 }
 
-/// Returns the mapped cell unchanged when it is already usable, so the
-/// catalogue's pinned arithmetic stays bit-identical, and rebuilds it otherwise:
-/// inside the sheet, finite, at least 1 mm on both axes (or the whole sheet side
-/// when that is smaller), centred on the mapped centre. This is what keeps a
-/// huge margin or a gutter wider than the margin from producing a negative
-/// rectangle for the border clamp to chew on.
 QRectF clampedCellToSheet(const QRectF &cell, const QSizeF &sheet)
 {
     if (!finiteRect(cell) || !positiveSize(sheet))
@@ -58,14 +52,10 @@ QRectF clampedCellToSheet(const QRectF &cell, const QSizeF &sheet)
     return QRectF(left, top, cellWidth, cellHeight);
 }
 
-} // namespace
+}
 
 double automaticMarginMm(const QSizeF &sheetMm)
 {
-    // The arithmetic is the shipped one, in the shipped order, so the result is
-    // bit-identical: max(4, min(10, 0.05 * shortSide)). Reordering this
-    // expression would change the last bit on some sheets and move a catalogue
-    // photograph.
     const double shortSide = std::min(sheetMm.width(), sheetMm.height());
     if (!finite(shortSide) || shortSide <= 0.0)
         return 0.0;
@@ -74,9 +64,6 @@ double automaticMarginMm(const QSizeF &sheetMm)
 
 SlotStyle sanitiseStyle(SlotStyle style)
 {
-    // A non-finite margin or gutter becomes automatic again, because an infinity
-    // there is corruption rather than a direction a person chose. An explicit
-    // zero survives: it is a real "no margin" choice.
     const auto clampOptional = [](std::optional<double> value,
                                   double maximum) -> std::optional<double> {
         if (!value)
@@ -145,12 +132,6 @@ QRectF cellFromUnitRect(const QRectF &unitRect, const QSizeF &sheetMm, double ma
     if (!sanitiseUnitRect(&unit))
         return {};
 
-    // An outer slot must sit `margin` from the paper edge; two neighbours must
-    // be `gutter` apart. Each cell gives up half a gutter on every side, so the
-    // box the unit rectangles are stretched over starts at margin - gutter / 2
-    // and is sheet - 2 * margin + gutter wide. For margin == gutter this is
-    // exactly the catalogue's content box at margin / 2 with size sheet - margin
-    // and a margin / 2 adjustment on every edge.
     const double half = gutterMm / 2.0;
     const QRectF box(marginMm - half, marginMm - half,
                      std::max(0.0, sheetMm.width() - 2.0 * marginMm + gutterMm),
@@ -231,8 +212,6 @@ const Frame *frameInSlot(const Page &page, const QString &slotId)
 
 const Slot *slotAt(const Page &page, const QPointF &pagePointMm)
 {
-    // Later slots win, matching the fill order the picker draws and the order
-    // the renderer paints in.
     for (qsizetype i = page.slotList.size() - 1; i >= 0; --i) {
         const Slot &slot = page.slotList.at(i);
         if (slotCellMm(page, slot).contains(pagePointMm))
@@ -277,7 +256,6 @@ bool frameIsClipped(const Page &page, const Frame &frame)
     const QRectF cell = slotCellMm(page, *slot);
     if (cell.width() <= 0.0 || cell.height() <= 0.0)
         return false;
-    // A convex frame is inside a convex cell exactly when all four corners are.
     const QPolygonF quad = PhotoItem::frameQuadMm(frame);
     for (const QPointF &corner : quad) {
         if (!cell.contains(corner))
@@ -302,13 +280,9 @@ Frame clampFrameToCell(const Page &page, const Frame &frame)
     }
 
     const double required = minimumVisibleMm(cell);
-    // A frame thinner than the minimum only has to show its own thickness.
     const double requiredX = std::min(required, frame.width);
     const double requiredY = std::min(required, frame.height);
 
-    // The cell can only see the frame's axis-aligned bounding box. Keeping that
-    // box overlapping by the minimum is what stops a drag from hiding the
-    // photograph; the exact intersection below is the safety net.
     const double rad = qDegreesToRadians(frame.angleDeg);
     const double c = std::abs(std::cos(rad));
     const double s = std::abs(std::sin(rad));
@@ -323,9 +297,6 @@ Frame clampFrameToCell(const Page &page, const Frame &frame)
     result.cx = minCx <= maxCx ? std::clamp(result.cx, minCx, maxCx) : cell.center().x();
     result.cy = minCy <= maxCy ? std::clamp(result.cy, minCy, maxCy) : cell.center().y();
 
-    // The bounding box is a superset of the rotated rectangle. If the exact
-    // intersection is still empty, centre the frame on the cell so the
-    // photograph can never disappear.
     if (visibleRectMm(page, result).isEmpty()) {
         result.cx = cell.center().x();
         result.cy = cell.center().y();
@@ -402,8 +373,6 @@ Page remapToPaper(const Page &before, Page after)
         const Slot *wasSlot = slotById(before, frame.slotId);
         const QRectF was = wasSlot ? slotCellMm(before, *wasSlot) : QRectF();
         if (!(was.width() > 0.0) || !(was.height() > 0.0)) {
-            // A slot the previous page did not have: nothing to scale from, so
-            // the frame starts on its cell as a fresh placement would.
             initialiseFrameInSlot(after, *nowSlot, frame);
             continue;
         }
@@ -418,7 +387,6 @@ Page remapToPaper(const Page &before, Page after)
         const QPointF nowCentre = now.center();
         frame.cx = nowCentre.x() + (frame.cx - wasCentre.x()) * sx;
         frame.cy = nowCentre.y() + (frame.cy - wasCentre.y()) * sy;
-        // Keep the photo's angle. A quarter turn swaps the frame's axes.
         const double angle = std::fmod(std::abs(frame.angleDeg), 180.0);
         if (std::abs(angle - 90.0) <= 1e-9) {
             frame.width *= sy;
@@ -427,7 +395,6 @@ Page remapToPaper(const Page &before, Page after)
             frame.width *= sx;
             frame.height *= sy;
         } else {
-            // Unequal scales would skew a tilted photo.
             const double uniform = std::sqrt(sx * sy);
             frame.width *= uniform;
             frame.height *= uniform;
@@ -436,5 +403,5 @@ Page remapToPaper(const Page &before, Page after)
     return after;
 }
 
-} // namespace SlotGeometry
-} // namespace pp
+}
+}

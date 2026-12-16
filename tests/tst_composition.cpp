@@ -159,7 +159,7 @@ bool buildCase(Case &testCase, ImageStore &store)
     return true;
 }
 
-} // namespace
+}
 
 class TestComposition : public QObject
 {
@@ -185,8 +185,6 @@ void TestComposition::initTestCase()
 
 void TestComposition::emptyCodeStillMeansFailure()
 {
-    // A failure constructed without a code is still a failure; the message a
-    // person would read must never be discarded.
     const Result<void> failure = error(QString(), QStringLiteral("missing detail"));
     QVERIFY(!failure.ok());
     QVERIFY(!failure);
@@ -255,7 +253,6 @@ void TestComposition::alphaOverlayBlendsInLinearSpace()
                                 .arg(qBlue(probe.expected))));
     }
 
-    // A transparent PNG must never hide the photograph below it with white.
     const QPointF transparentPoint = transform.map(QPointF(100, 150));
     const QRgb transparentPixel =
         page.pixel(qRound(transparentPoint.x() * pxPerMm), qRound(transparentPoint.y() * pxPerMm));

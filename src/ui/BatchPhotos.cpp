@@ -91,7 +91,7 @@ Frame makeBatchFrame(const BatchPhoto &photo, const QRectF &area, bool landscape
     return frame;
 }
 
-} // namespace
+}
 
 void MainWindow::addPhotosAsBatch()
 {
@@ -293,4 +293,4 @@ void MainWindow::createPhotoBatch(QStringList paths)
     updateTitle();
 }
 
-} // namespace pp
+}

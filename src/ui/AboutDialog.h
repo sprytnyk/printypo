@@ -9,9 +9,6 @@ class QShowEvent;
 
 namespace pp {
 
-/// Modal About window: the application icon, the version from CMake, the
-/// licence and the third-party credits. Every label carries an accessible name
-/// so a screen reader can walk it in order.
 class AboutDialog : public QDialog
 {
     Q_OBJECT
@@ -19,7 +16,6 @@ class AboutDialog : public QDialog
 public:
     explicit AboutDialog(QWidget *parent = nullptr, QNetworkAccessManager *network = nullptr);
 
-    /// The version string this build was compiled with, without decorations.
     static QString versionString();
 
     QPushButton *closeButton() const { return m_closeButton; }
@@ -37,4 +33,4 @@ private:
     bool m_checkStarted = false;
 };
 
-} // namespace pp
+}

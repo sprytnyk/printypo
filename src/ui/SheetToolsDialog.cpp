@@ -44,12 +44,8 @@ QString uiText(const char *text, int count = -1)
     return QCoreApplication::translate("Printypo", text, nullptr, count < 0 ? -1 : count);
 }
 
-/// One decimal, no trailing ".0": a margin of 3.5 mm reads "3.5", a cell of
-/// 90.0 mm reads "90".
 QString mmText(double value)
 {
-    // Locale-aware: a Hungarian interface writes 13,5 mm and an English one
-    // 13.5 mm. The trailing zero group is removed in the same locale.
     QString text = QLocale().toString(value, 'f', 1);
     const QString zero = QStringLiteral("0");
     if (text.endsWith(QLocale().decimalPoint() + zero))
@@ -68,9 +64,6 @@ double readClampedLength(const QSettings &settings, const QString &key, double f
 
 bool settingsEnabled() { return !qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS"); }
 
-/// The default align margin is the collage rule: 5 % of the short side, kept
-/// between 4 and 10 mm, so "auto align" and a template agree about a sane
-/// margin.
 double defaultAlignMargin(const SheetLayout::Sheet &sheet)
 {
     if (!sheet.isValid())
@@ -92,7 +85,7 @@ QString legendEntry(const QColor &colour, const QString &label)
         .arg(colour.name(), label.toHtmlEscaped());
 }
 
-} // namespace
+}
 
 SheetPreview::SheetPreview(QWidget *parent) : QWidget(parent)
 {
@@ -122,10 +115,6 @@ void SheetPreview::setFrames(const QList<Frame> &frames, const QList<QImage> &im
     m_frames = frames;
     m_images.clear();
     m_images.reserve(images.size());
-    // The canvas preview cache holds linear Rec.2020 layers, which the page
-    // painter converts at composition time. A dialog has no composition, so the
-    // conversion happens once per distinct image here; otherwise every flat
-    // colour and every photograph would show up dark and oversaturated.
     QHash<qint64, QImage> display;
     for (const QImage &image : images) {
         if (image.isNull()) {
@@ -551,7 +540,6 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *column)
     connect(m_batchFill, &QCheckBox::toggled, this, [this](bool fillPage) {
         m_batchCount->setEnabled(!fillPage);
         if (!fillPage) {
-            // Restore the manual count after showing how many copies fit.
             const QSignalBlocker blocker(m_batchCount);
             m_batchCount->setValue(m_batchRequestedCount);
         }
@@ -700,7 +688,6 @@ void SheetToolsDialog::buildAlignForm(QWidget *page, QVBoxLayout *v)
     }
     m_alignMargin->setValue(margin);
     m_alignGutter->setValue(gutter);
-    // The switch says "the whole photo is visible", the geometry stores Fill.
     m_alignFill->setChecked(!fill);
     m_alignGap->setValue(gap);
     m_alignAxis->setCurrentIndex(axis == int(SheetLayout::DistributeAxis::Vertical) ? 1 : 0);
@@ -816,7 +803,6 @@ QWidget *SheetToolsDialog::buildFeedback(QHBoxLayout *previewHeading)
     m_nextPage->setFixedWidth(30);
     previewHeading->addWidget(m_nextPage);
     if (m_mode == Mode::Batch) {
-        // The heading stays the same height when navigation appears.
         QSizePolicy policy = m_prevPage->sizePolicy();
         policy.setRetainSizeWhenHidden(true);
         m_prevPage->setSizePolicy(policy);
@@ -970,10 +956,6 @@ void SheetToolsDialog::updateBatch()
     if (chosen.pageCount() > 1)
         summary += QLatin1Char(' ') +
                    uiText(QT_TRANSLATE_N_NOOP("Printypo", "Goes on %n sheet."), chosen.pageCount());
-    // A full sheet of very small copies hits the per-page cap: "as many as fit"
-    // then means the cap, and the summary has to say which number stopped it.
-    // The shaped block of a single sheet is not the raw capacity, so count the
-    // cells the paper would hold before the cap.
     const double rawWidth = chosen.sheet.width - 2.0 * chosen.marginMm;
     const double rawHeight = chosen.sheet.height - 2.0 * chosen.marginMm;
     const double cell = chosen.copyWidthMm + chosen.gutterMm;
@@ -1078,9 +1060,6 @@ void SheetToolsDialog::updateAlign()
     const Page &page = m_document.pages.at(m_pageIndex);
     const int count = int(page.frames.size());
 
-    // The columns combo follows the page. Rebuilding it on every update would
-    // reset a choice the user just made, so it is rebuilt only when the frame
-    // count changes. Its data is the column count, 0 for automatic.
     if (m_alignColumns->count() != count + 1) {
         const int previous = m_alignColumns->currentData().toInt();
         const QSignalBlocker blocker(m_alignColumns);
@@ -1315,7 +1294,6 @@ bool SheetToolsDialog::buildBatchEdit(ApplyLayoutEdit *out)
         change.pageIndex = m_pageIndex;
         change.frames = generated.first().frames;
         change.cutGuides = guides;
-        // Remove the old layout because the copies are free frames.
         change.slotList = QList<Slot>{};
         change.layoutId = QString();
         edit.pages.append(change);
@@ -1345,8 +1323,6 @@ bool SheetToolsDialog::buildAlignEdit(ApplyLayoutEdit *out)
 
 void SheetToolsDialog::accept()
 {
-    // A disabled Create is a refusal, not a shortcut: nothing is built even if
-    // a caller reaches accept() directly.
     if (!m_createButton || !m_createButton->isEnabled())
         return;
     ApplyLayoutEdit built;
@@ -1399,13 +1375,7 @@ void SheetToolsDialog::rememberChoices() const
     }
 }
 
-bool SheetToolsDialog::replacesCurrentPage() const
-{
-    // Only a batch edit that wrote the current page's frame list replaces it.
-    // An align edit also carries a PageLayout, but it keeps the page's identity
-    // and its guides, so it must not trigger the replacement question.
-    return m_hasEdit && m_replacesCurrentPage;
-}
+bool SheetToolsDialog::replacesCurrentPage() const { return m_hasEdit && m_replacesCurrentPage; }
 
 std::optional<SheetLayout::BatchGrid> SheetToolsDialog::batchGridForTest() const
 {
@@ -1430,11 +1400,6 @@ QString SheetToolsDialog::warningTextForTest() const { return m_warning->text();
 
 bool SheetToolsDialog::createEnabledForTest() const { return m_createButton->isEnabled(); }
 
-bool SheetToolsDialog::lastSheetNoteVisibleForTest() const
-{
-    // isHidden(), not isVisible(): a dialog a test drives without show() is not
-    // visible, but setVisible(true) has already cleared the hidden flag.
-    return !m_note->isHidden();
-}
+bool SheetToolsDialog::lastSheetNoteVisibleForTest() const { return !m_note->isHidden(); }
 
-} // namespace pp
+}

@@ -32,8 +32,6 @@ Q_DECLARE_METATYPE(pp::LoadedProject)
 
 namespace {
 
-/// A frame whose non-geometry fields are all set, so a field the template lost
-/// shows up as a failed comparison instead of a value that happens to match.
 Frame frameWith(const QString &id, double cx, double cy, double width, double height)
 {
     Frame frame;
@@ -59,8 +57,6 @@ Frame frameWith(const QString &id, double cx, double cy, double width, double he
     return frame;
 }
 
-/// `count` frames in the page's own order. The geometry does not have to be a
-/// real layout: a dialog only reads the count and the order.
 QList<Frame> framesFor(int count)
 {
     QList<Frame> frames;
@@ -139,8 +135,6 @@ bool addPhotos(MainWindow &window, const QStringList &paths)
                                      Q_ARG(QStringList, paths));
 }
 
-/// The Edit menu action the canvas exposes for the last edit. The undo text is
-/// what the person reads, so it is the right thing to assert on.
 QAction *undoAction(MainWindow &window)
 {
     for (QAction *action : window.findChildren<QAction *>()) {
@@ -158,7 +152,6 @@ QString positionBase()
 
 QString emptySlotsSentence(int count)
 {
-    // The counted lines are %n messages with numerus forms, not %1 arguments.
     return QCoreApplication::translate("Printypo", "%n empty cell remains.", nullptr, count);
 }
 
@@ -181,7 +174,7 @@ TemplateBrowserDialog *openPicker(MainWindow &window)
     return window.findChild<TemplateBrowserDialog *>();
 }
 
-} // namespace
+}
 
 class TestTemplateBrowser : public QObject
 {
@@ -190,7 +183,6 @@ class TestTemplateBrowser : public QObject
 private slots:
     void initTestCase();
 
-    // The picker on its own.
     void chipsCoverEveryCount();
     void everyCountShowsItsLayoutsAtThePageAspect_data();
     void everyCountShowsItsLayoutsAtThePageAspect();
@@ -212,7 +204,6 @@ private slots:
     void activationWaitsForTheViewToFinish();
     void nudgingAPhotoDoesNotRebuildThePreviews();
 
-    // The window: applying, undoing, and the guard against a reflow.
     void applyingOneTemplateIsOneUndo();
     void applyingFromThePickerClosesIt();
     void emptyPageAppliesFromThePicker();
@@ -232,7 +223,6 @@ private:
 
 void TestTemplateBrowser::initTestCase()
 {
-    // The language menu writes the choice; keep it out of the real settings.
     QVERIFY(m_settingsDir.isValid());
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
@@ -252,8 +242,6 @@ void TestTemplateBrowser::chipsCoverEveryCount()
     for (int i = 0; i < dialog.countChipCount(); ++i)
         QCOMPARE(dialog.countChipValue(i), i + 2);
 
-    // Browsing is the discovery path for an empty page, so no chip is ever
-    // disabled or empty.
     for (int count = 2; count <= 6; ++count) {
         dialog.selectCount(count);
         QCOMPARE(dialog.selectedCount(), count);
@@ -270,9 +258,6 @@ void TestTemplateBrowser::chipsCoverEveryCount()
 
 void TestTemplateBrowser::everyCountShowsItsLayoutsAtThePageAspect_data()
 {
-    // The page aspect is the paper's, not a fixed 10 × 15 cm: one portrait A4,
-    // one landscape photo paper whose logical size differs from its physical
-    // one, and one small sheet where the layouts are tight.
     QTest::addColumn<QString>("paper");
     QTest::addColumn<bool>("landscape");
     QTest::newRow("A4 portrait") << QStringLiteral("A4") << false;
@@ -315,8 +300,6 @@ void TestTemplateBrowser::opensWithNothingChosen()
     dialog.show();
     QTest::qWait(20);
 
-    // There is no template id in a project, so the picker must not claim the
-    // page already uses a layout.
     QCOMPARE(dialog.selectedTemplateId(), QString());
     QVERIFY(!dialog.applyEnabled());
     QVERIFY(dialog.positionNoticeText().isEmpty());
@@ -324,14 +307,11 @@ void TestTemplateBrowser::opensWithNothingChosen()
         QVERIFY2(!dialog.templateMarkedChosen(id), qPrintable(id));
         QVERIFY2(dialog.templateAccessibleDescription(id).isEmpty(), qPrintable(id));
     }
-    // The chip still follows the page, so the right layouts are one click away,
-    // and the focus starts there rather than on a layout nobody chose.
     QCOMPARE(dialog.selectedCount(), 3);
     QVERIFY(dialog.focusWidget());
     QVERIFY2(qobject_cast<QPushButton *>(dialog.focusWidget()) != nullptr,
              "the picker opens with the focus on a layout");
 
-    // Apply stays off until a layout is clicked, and the check follows the click.
     dialog.selectTemplate(dialog.templateIds().at(1));
     QCOMPARE(dialog.selectedTemplateId(), dialog.templateIds().at(1));
     QVERIFY(dialog.applyEnabled());
@@ -339,7 +319,6 @@ void TestTemplateBrowser::opensWithNothingChosen()
     QCOMPARE(dialog.templateAccessibleDescription(dialog.templateIds().at(1)),
              QStringLiteral("Selected"));
 
-    // A refusal from the window lands inside the open picker.
     dialog.reportApplyFailure(QStringLiteral("próba hiba"));
     QCOMPARE(dialog.applyErrorText(), QStringLiteral("próba hiba"));
 }
@@ -364,14 +343,10 @@ void TestTemplateBrowser::browseWorksWithZeroOneAndThreePhotos()
                 QCOMPARE(grid->item(1)->text(), QStringLiteral("Three"));
                 QVERIFY(grid->item(0)->toolTip() != grid->item(1)->toolTip());
             }
-            // A count is a filter, not a gate: a layout that needs another
-            // count is applicable, because the rest of its cells stay empty or
-            // the surplus photographs stay free.
             dialog.selectTemplate(dialog.templateIds().first());
             QVERIFY2(dialog.applyEnabled(), qPrintable(where));
             QVERIFY2(!dialog.positionNoticeText().isEmpty(), qPrintable(where));
         }
-        // The picker no longer creates the old mismatch controls.
         QVERIFY(!dialog.findChild<QLabel *>(QStringLiteral("templateMismatch")));
         QVERIFY(!dialog.findChild<QLabel *>(QStringLiteral("templateDirection")));
         QVERIFY(!dialog.findChild<QLabel *>(QStringLiteral("templateCapacity")));
@@ -385,22 +360,17 @@ void TestTemplateBrowser::noCountGateForAnyPhotoCount()
     dialog.show();
     QTest::qWait(20);
 
-    // Every count is applicable on the same three-photo page: the count is a
-    // filter, and the line says what the layout cannot hold instead of refusing
-    // the choice.
     for (int count = 2; count <= 6; ++count) {
         dialog.selectCount(count);
         dialog.selectTemplate(dialog.templateIds().first());
         QVERIFY2(dialog.applyEnabled(), qPrintable(QString::number(count)));
     }
 
-    // Two cells, three photographs: one stays free.
     dialog.selectCount(2);
     dialog.selectTemplate(dialog.templateIds().first());
     QVERIFY2(dialog.positionNoticeText().contains(freePhotosSentence(1)),
              qPrintable(dialog.positionNoticeText()));
 
-    // Five cells, three photographs: two stay empty.
     dialog.selectCount(5);
     dialog.selectTemplate(dialog.templateIds().first());
     QVERIFY2(dialog.positionNoticeText().contains(emptySlotsSentence(2)),
@@ -433,8 +403,6 @@ void TestTemplateBrowser::appliesToAnEmptyPageWithNoPhotos()
     QVERIFY2(dialog.positionNoticeText().contains(emptySlotsSentence(4)),
              qPrintable(dialog.positionNoticeText()));
 
-    // The preview paints numbered placeholders, not empty paper: the corner of
-    // the first cell carries the tint and the fill-order badge.
     const QImage tile = dialog.templateTileImage(QStringLiteral("n04-grid-2x2"));
     QVERIFY(!tile.isNull());
     bool placeholder = false;
@@ -454,7 +422,6 @@ void TestTemplateBrowser::currentLayoutIsMarkedAndNamed()
     const CollageTemplate *layout = CollageTemplates::instance().find(id);
     QVERIFY(layout);
 
-    // A real page that already uses the layout, through the engine.
     Page page;
     page.paper = paper;
     page.frames = framesFor(3);
@@ -470,7 +437,6 @@ void TestTemplateBrowser::currentLayoutIsMarkedAndNamed()
     dialog.show();
     QTest::qWait(20);
 
-    // The chip follows the layout's count, not the three photographs.
     QCOMPARE(dialog.selectedCount(), 4);
     QCOMPARE(dialog.selectedTemplateId(), id);
     QVERIFY(dialog.templateMarkedChosen(id));
@@ -480,8 +446,6 @@ void TestTemplateBrowser::currentLayoutIsMarkedAndNamed()
     QVERIFY(dialog.applyEnabled());
     QCOMPARE(dialog.positionNoticeText(), QStringLiteral("This layout is already on the page."));
 
-    // The current layout is painted with its own mark: the same tile without a
-    // current layout differs in the bottom-left corner, where the ring sits.
     TemplateBrowserDialog plain(requestWith(paper, laidOut.value().frames));
     plain.show();
     QTest::qWait(20);
@@ -509,8 +473,6 @@ void TestTemplateBrowser::staleLayoutIdIsNotClaimed()
     const auto laidOut = SlotLayoutEngine::applyTemplate(page, *layout);
     QVERIFY(laidOut.ok());
 
-    // Adding a cell makes the page a hand-made layout even though the project
-    // still carries the old label; the picker must not claim the catalogue entry.
     const auto enlarged =
         SlotLayoutEngine::addSlot(laidOut.value(), laidOut.value().slotList.at(0).id);
     QVERIFY(enlarged.ok());
@@ -527,10 +489,8 @@ void TestTemplateBrowser::staleLayoutIdIsNotClaimed()
     QVERIFY(dialog.currentLayoutId().isEmpty());
     QVERIFY(!dialog.templateIsCurrent(id));
     QVERIFY(dialog.currentLayoutText().isEmpty());
-    // With no honest current layout the chip follows the photographs again.
     QCOMPARE(dialog.selectedCount(), 2);
 
-    // Restoring the matching cells brings the label and the mark back.
     dialog.setPage(paper, false, laidOut.value().frames, {}, laidOut.value().slotList,
                    laidOut.value().slotStyle, id);
     QVERIFY(dialog.waitForPendingSync());
@@ -545,7 +505,6 @@ void TestTemplateBrowser::tinyPaperDisablesWithTheMessage()
     PaperSpec paper = tinyPaper();
     paper.sheetHeightMm = 60.0;
 
-    // On 60 × 60 mm two photos still map but a row of three does not.
     TemplateBrowserDialog twoOnTiny(requestWith(paper, framesFor(2)));
     twoOnTiny.show();
     QTest::qWait(20);
@@ -564,21 +523,16 @@ void TestTemplateBrowser::tinyPaperDisablesWithTheMessage()
     QCOMPARE(sixOnTiny.templateTileCount(), 2);
     for (const QString &id : sixOnTiny.templateIds())
         QVERIFY2(!sixOnTiny.templateMapped(id), qPrintable(id));
-    // Nothing here fits, so the page says why and Apply stays off.
     QVERIFY(!sixOnTiny.applyEnabled());
     QVERIFY2(sixOnTiny.paperMessageText().contains(QStringLiteral("too small")),
              qPrintable(sixOnTiny.paperMessageText()));
     QVERIFY2(sixOnTiny.paperMessageText().contains(QStringLiteral("Kicsi")),
              qPrintable(sixOnTiny.paperMessageText()));
 
-    // A chosen layout that does not fit keeps its message and never enables
-    // Apply next to it.
     sixOnTiny.selectTemplate(sixOnTiny.templateIds().first());
     QVERIFY(!sixOnTiny.applyEnabled());
     QVERIFY(!sixOnTiny.paperMessageText().isEmpty());
 
-    // Every count on a paper that cannot hold any layout must browse without
-    // crashing, and must always leave Apply off.
     for (int count = 2; count <= 6; ++count) {
         sixOnTiny.selectCount(count);
         QCOMPARE(sixOnTiny.templateTileCount(), count == 5 ? 1 : 2);
@@ -593,7 +547,6 @@ void TestTemplateBrowser::templateNamesAndAccessibleNames()
     dialog.show();
     QTest::qWait(20);
 
-    // The grid is named after the page it describes, not after the catalogue.
     QVERIFY2(dialog.gridAccessibleName().contains(QStringLiteral("A4")),
              qPrintable(dialog.gridAccessibleName()));
     QVERIFY2(dialog.gridAccessibleName().contains(QStringLiteral("Templates for this page")),
@@ -604,8 +557,6 @@ void TestTemplateBrowser::templateNamesAndAccessibleNames()
         for (const QString &id : dialog.templateIds()) {
             const CollageTemplate *t = catalogue.find(id);
             QVERIFY(t);
-            // The label is the single English product name, never a translated
-            // sentence.
             QCOMPARE(dialog.templateLabel(id), t->name);
             QVERIFY(!t->name.isEmpty());
             const QString accessible = dialog.templateAccessibleName(id);
@@ -624,7 +575,6 @@ void TestTemplateBrowser::positionNoticeNamesEveryReset()
     const auto mapped = catalogue.slotsMm(*t, paper, false);
     QVERIFY(mapped.ok());
 
-    // Frames much wider than any slot: the crop centre and zoom cannot survive.
     TemplateBrowserDialog reset(requestWith(paper, framesFor(3)));
     reset.show();
     QTest::qWait(20);
@@ -636,8 +586,6 @@ void TestTemplateBrowser::positionNoticeNamesEveryReset()
             "The new layout puts every photo in its own place, and the crops are adjusted to it."));
     QVERIFY(reset.applyEnabled());
 
-    // Frames already at the mapped slot geometry keep their crop and their
-    // place, so the notice only says the positions are taken from the layout.
     QList<Frame> matching;
     int index = 0;
     for (const QRectF &slot : mapped.value()) {
@@ -651,7 +599,6 @@ void TestTemplateBrowser::positionNoticeNamesEveryReset()
     exact.selectTemplate(QStringLiteral("n03-equal-cols"));
     QCOMPARE(exact.positionNoticeText(), positionBase());
 
-    // A rotated frame at the right aspect only loses its rotation.
     QList<Frame> rotated = matching;
     for (Frame &frame : rotated)
         frame.angleDeg = 12.0;
@@ -665,7 +612,6 @@ void TestTemplateBrowser::positionNoticeNamesEveryReset()
         QStringLiteral(
             "The new layout puts every photo in its own place, and the rotation is set to zero."));
 
-    // Both resets at once in one sentence, never two lines.
     QList<Frame> both = framesFor(3);
     for (Frame &frame : both)
         frame.angleDeg = 12.0;
@@ -681,8 +627,6 @@ void TestTemplateBrowser::positionNoticeNamesEveryReset()
 
 void TestTemplateBrowser::previewDrawsThePhotosInFillOrder()
 {
-    // The stacked pair puts photo 1 on top and photo 2 below; the preview must
-    // show the page's own order, not a sorted one.
     QList<QImage> photos = {flatImage(QColor(200, 40, 40)), flatImage(QColor(40, 60, 200))};
     TemplateBrowserDialog dialog(
         requestWith(paperNamed(QStringLiteral("10 × 15 cm")), framesFor(2), photos));
@@ -713,16 +657,12 @@ void TestTemplateBrowser::chosenLayoutCarriesACheck()
     QVERIFY(dialog.templateMarkedChosen(ids.at(1)));
     QVERIFY(!dialog.templateMarkedChosen(ids.at(0)));
 
-    // A mark is not only a colour: the chosen preview differs from its own
-    // unmarked rendering, which is what the badge adds.
     dialog.selectTemplate(ids.at(0));
     const QImage first = dialog.templateTileImage(ids.at(0));
     dialog.selectTemplate(ids.at(1));
     const QImage second = dialog.templateTileImage(ids.at(0));
     QVERIFY(first != second);
 
-    // The badge sits in the bottom-right corner of the page, away from the slot
-    // numbers, which are drawn in the top-left corner of their slot.
     dialog.selectTemplate(ids.at(1));
     const QImage markedImage = dialog.templateTileImage(ids.at(1));
     dialog.selectTemplate(ids.at(0));
@@ -740,8 +680,6 @@ void TestTemplateBrowser::keyboardMovesBetweenChipsAndTiles()
     QTest::qWait(20);
     dialog.selectCount(3);
 
-    // The arrow keys walk the chips and take the selection with them, without
-    // leaving the row.
     auto chipFor = [&dialog](int count) -> QPushButton * {
         for (QPushButton *chip :
              dialog.findChildren<QPushButton *>(QStringLiteral("templateCountChip"))) {
@@ -757,7 +695,6 @@ void TestTemplateBrowser::keyboardMovesBetweenChipsAndTiles()
     QCOMPARE(dialog.selectedCount(), 4);
     QTest::keyClick(chipFor(4), Qt::Key_Left);
     QCOMPARE(dialog.selectedCount(), 3);
-    // The ends hold: six has no right neighbour and two no left one.
     dialog.selectCount(6);
     QTest::keyClick(chipFor(6), Qt::Key_Right);
     QCOMPARE(dialog.selectedCount(), 6);
@@ -765,14 +702,11 @@ void TestTemplateBrowser::keyboardMovesBetweenChipsAndTiles()
     QTest::keyClick(chipFor(2), Qt::Key_Left);
     QCOMPARE(dialog.selectedCount(), 2);
 
-    // The tiles are reachable, change with the arrow keys and the choice follows.
     auto *grid = dialog.findChild<QListWidget *>(QStringLiteral("templateGrid"));
     QVERIFY(grid);
     QCOMPARE(grid->count(), 2);
     grid->setFocus();
     QTest::qWait(20);
-    // Focus may hand the view its first current item; the arrow key always
-    // moves on from there and the choice follows.
     const int before = grid->currentRow();
     QTest::keyClick(grid, Qt::Key_Right);
     const int expected = before < 0 ? 0 : before + 1;
@@ -798,14 +732,11 @@ void TestTemplateBrowser::pageChangeWhileOpenFollowsThePage()
     QCOMPARE(picker->selectedCount(), 3);
     QVERIFY(picker->selectedTemplateId().isEmpty());
 
-    // Fourth photo: the picker follows to the count the page now has.
     QVERIFY(addPhotos(window, QStringList{photos.at(3)}));
     QVERIFY(picker->waitForPendingSync());
     QCOMPARE(picker->selectedCount(), 4);
     QCOMPARE(picker->templateTileCount(), 2);
 
-    // A second copy counts as the fifth photo. A smaller layout still applies
-    // and names the two photos that will stay free.
     QVERIFY(addPhotos(window, QStringList{photos.first()}));
     QVERIFY(picker->waitForPendingSync());
     QCOMPARE(picker->selectedCount(), 5);
@@ -829,8 +760,6 @@ void TestTemplateBrowser::chosenLayoutThatStopsFittingIsDropped()
     dialog.selectTemplate(QStringLiteral("n03-equal-cols"));
     QVERIFY(dialog.applyEnabled());
 
-    // The paper shrinks under the same count: the chosen layout no longer maps,
-    // so it is dropped instead of a second one being picked for the person.
     dialog.setPage(tiny, false, framesFor(3));
     QVERIFY(dialog.waitForPendingSync());
     QVERIFY(!dialog.templateMapped(QStringLiteral("n03-equal-cols")));
@@ -839,7 +768,6 @@ void TestTemplateBrowser::chosenLayoutThatStopsFittingIsDropped()
     QVERIFY2(dialog.paperMessageText().contains(QStringLiteral("too small")),
              qPrintable(dialog.paperMessageText()));
 
-    // A layout that survives the same change keeps its choice and its Apply.
     dialog.setPage(a4, false, framesFor(3));
     QVERIFY(dialog.waitForPendingSync());
     dialog.selectTemplate(QStringLiteral("n03-equal-rows"));
@@ -865,8 +793,6 @@ void TestTemplateBrowser::activationWaitsForTheViewToFinish()
 
     QSignalSpy chosen(&dialog, &TemplateBrowserDialog::templateChosen);
     QTest::keyClick(grid, Qt::Key_Return);
-    // The choice is deferred: activating the item must not rebuild the grid
-    // from inside the view's own emission.
     QCOMPARE(chosen.count(), 0);
     QTRY_COMPARE(chosen.count(), 1);
     QCOMPARE(chosen.first().first().toString(), dialog.templateIds().at(0));
@@ -892,7 +818,6 @@ void TestTemplateBrowser::nudgingAPhotoDoesNotRebuildThePreviews()
     const QString tileId = picker->templateIds().first();
     picker->selectTemplate(tileId);
 
-    // A nudge is a document change, but it changes no thumbnail.
     const QString frameId = window.document().pages.first().frames.first().id;
     QVERIFY(QMetaObject::invokeMethod(&window, "selectFrame", Qt::DirectConnection,
                                       Q_ARG(QString, frameId), Q_ARG(bool, true)));
@@ -903,7 +828,6 @@ void TestTemplateBrowser::nudgingAPhotoDoesNotRebuildThePreviews()
     QCOMPARE(picker->tileRebuildCount(), rebuilds);
     QCOMPARE(picker->selectedTemplateId(), tileId);
 
-    // A real change still rebuilds exactly once for the burst.
     QVERIFY(addPhotos(window, QStringList{photos.at(3)}));
     QVERIFY(picker->waitForPendingSync());
     QCOMPARE(picker->tileRebuildCount(), rebuilds + 1);
@@ -923,8 +847,6 @@ void TestTemplateBrowser::applyingOneTemplateIsOneUndo()
     QVERIFY(addPhotos(window, photos));
     QVERIFY(window.waitForPreview(15000));
 
-    // Reload the page through the project path, so the window starts clean and
-    // the dirty marker can only come from the template.
     DocumentSnapshot saved = window.document();
     QCOMPARE(saved.pages.size(), 1);
     const QString path = dir.filePath(QStringLiteral("three.ppj"));
@@ -956,9 +878,6 @@ void TestTemplateBrowser::applyingOneTemplateIsOneUndo()
     QVERIFY(applied);
 
     const Page after = window.document().pages.first();
-    // The page gains a real layout: three cells, the label, and the same three
-    // photographs assigned to them in display order. Identity and the whole
-    // image state survive; the slot owns the geometry.
     QCOMPARE(after.layoutId, QStringLiteral("n03-equal-cols"));
     QCOMPARE(after.slotList.size(), 3);
     QCOMPARE(after.frames.size(), 3);
@@ -982,19 +901,16 @@ void TestTemplateBrowser::applyingOneTemplateIsOneUndo()
         QVERIFY(std::abs(frame.height - photo.height()) < 0.01);
     }
 
-    // The edit is marked in the title and named after the action.
     QVERIFY(window.windowTitle().endsWith(QStringLiteral("*")));
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     QVERIFY2(undo->text().contains(QStringLiteral("Apply template")), qPrintable(undo->text()));
     QVERIFY2(!undo->text().contains(QStringLiteral("Layout")), qPrintable(undo->text()));
 
-    // One undo restores the whole previous page, cells and all.
     QVERIFY(window.waitForPreview(15000));
     undo->trigger();
     QVERIFY(window.document() == before);
 
-    // The new layout is one page raster rebuild, not one per frame.
     QVERIFY(window.waitForPreview(15000));
     QTRY_VERIFY_WITH_TIMEOUT(view->compositionCount() > compositions, 5000);
     QTest::qWait(300);
@@ -1041,8 +957,6 @@ void TestTemplateBrowser::emptyPageAppliesFromThePicker()
     QTest::qWait(100);
     QCOMPARE(window.document().pages.first().frames.size(), 0);
 
-    // An empty page browses every layout, and Apply is enabled as soon as one
-    // is chosen: the sections are the point, the photographs come later.
     TemplateBrowserDialog *picker = openPicker(window);
     QVERIFY(picker);
     QCOMPARE(picker->selectedTemplateId(), QString());
@@ -1060,13 +974,11 @@ void TestTemplateBrowser::emptyPageAppliesFromThePicker()
     QCOMPARE(page.layoutId, QStringLiteral("n04-grid-2x2"));
     QCOMPARE(page.slotList.size(), 4);
     QCOMPARE(page.frames.size(), 0);
-    // The cells are visible on the canvas immediately, as numbered drop targets.
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     for (const Slot &slot : page.slotList)
         QCOMPARE(view->slotState(slot.id), PageView::SlotState::Empty);
 
-    // One undo takes the sections away again.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
@@ -1094,8 +1006,6 @@ void TestTemplateBrowser::pickerMarksTheLayoutJustApplied()
                                       Q_RETURN_ARG(bool, applied), Q_ARG(QString, id)));
     QVERIFY(applied);
 
-    // Opening the picker on the laid-out page marks and names the layout it
-    // already uses, on the layout's own count.
     TemplateBrowserDialog *picker = openPicker(window);
     QVERIFY(picker);
     QCOMPARE(picker->currentLayoutId(), id);
@@ -1108,8 +1018,6 @@ void TestTemplateBrowser::pickerMarksTheLayoutJustApplied()
     QVERIFY(picker->applyEnabled());
     QCOMPARE(picker->positionNoticeText(), QStringLiteral("This layout is already on the page."));
 
-    // Applying it again from the picker is the explained no-op: the dialog
-    // closes, the document and the undo history stay exactly as they were.
     const DocumentSnapshot laidOut = window.document();
     QAction *undo = undoAction(window);
     QVERIFY(undo);
@@ -1139,7 +1047,6 @@ void TestTemplateBrowser::secondClickReusesTheOpenPicker()
     QCOMPARE(second, first);
     QCOMPARE(window.findChildren<TemplateBrowserDialog *>().size(), 1);
 
-    // The menu and the page strip open the same one instance as well.
     QVERIFY(QMetaObject::invokeMethod(&window, "openTemplateBrowser", Qt::DirectConnection));
     QCOMPARE(window.findChildren<TemplateBrowserDialog *>().size(), 1);
     first->reject();
@@ -1174,7 +1081,6 @@ void TestTemplateBrowser::selectionSurvivesApply()
     QTRY_VERIFY(!window.findChild<TemplateBrowserDialog *>());
     QVERIFY(window.waitForPreview(15000));
 
-    // The ids survive the layout, so the selection is still the same frame.
     QVERIFY(findFrame(window.document(), selected));
     QCOMPARE(view->selectedFrame(), selected);
 }
@@ -1209,7 +1115,6 @@ void TestTemplateBrowser::applyingToASecondPageLeavesTheFirstAlone()
     QVERIFY(applied);
 
     const DocumentSnapshot document = window.document();
-    // Only the page the picker was opened for changes.
     QCOMPARE(document.pages.first().frames, firstPage);
     QVERIFY(!document.pages.first().hasLayout());
     const Page laidOut = document.pages.at(1);
@@ -1249,8 +1154,6 @@ void TestTemplateBrowser::reapplyingTheSameLayoutChangesNothing()
                                       Q_RETURN_ARG(bool, applied), Q_ARG(QString, templateId)));
     QVERIFY(applied);
 
-    // Save the laid-out page and load it back: a clean project with frames and
-    // no memory of the template.
     const QString path = dir.filePath(QStringLiteral("laid-out.ppj"));
     ProjectStore store;
     QVERIFY(store.save(path, window.document(), SaveMode::Normal).ok());
@@ -1269,8 +1172,6 @@ void TestTemplateBrowser::reapplyingTheSameLayoutChangesNothing()
     QVERIFY(undo);
     QVERIFY(!undo->isEnabled());
 
-    // The same layout on the same page is a no-op: the page already uses it, so
-    // there is nothing to top up and no second edit.
     QVERIFY(QMetaObject::invokeMethod(&window, "applyTemplate", Qt::DirectConnection,
                                       Q_RETURN_ARG(bool, applied), Q_ARG(QString, templateId)));
     QVERIFY(applied);
@@ -1300,8 +1201,6 @@ void TestTemplateBrowser::applyingADifferentLayoutReplacesTheOldOne()
     const DocumentSnapshot withThree = window.document();
     QCOMPARE(withThree.pages.first().slotList.size(), 3);
 
-    // A two-cell layout on the same three-photo page: the old cells are
-    // replaced, two photographs take the new cells and the third stays free.
     QVERIFY(QMetaObject::invokeMethod(&window, "applyTemplate", Qt::DirectConnection,
                                       Q_RETURN_ARG(bool, applied),
                                       Q_ARG(QString, QStringLiteral("n02-equal-stack"))));
@@ -1323,7 +1222,6 @@ void TestTemplateBrowser::applyingADifferentLayoutReplacesTheOldOne()
     QCOMPARE(slotted, 2);
     QCOMPARE(free, 1);
 
-    // One undo brings the previous three-cell layout back.
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
@@ -1390,8 +1288,6 @@ void TestTemplateBrowser::openingAndCancellingChangesNothing()
     QVERIFY(dialog);
     QVERIFY(dialog->isVisible());
     QCOMPARE(dialog->windowTitle(), QStringLiteral("Templates for this page"));
-    // Three photos on the page: the count-3 layouts are the ones offered, and
-    // nothing is chosen yet.
     QCOMPARE(dialog->selectedCount(), 3);
     QCOMPARE(dialog->selectedTemplateId(), QString());
     QVERIFY(!dialog->applyEnabled());
@@ -1427,8 +1323,6 @@ void TestTemplateBrowser::languageRebuildClosesThePicker()
     QVERIFY(picker);
     QCOMPARE(picker->windowTitle(), QStringLiteral("Templates for this page"));
 
-    // The language menu is the real path: it saves the choice and rebuilds the
-    // interface on the next event loop turn.
     QMenu *languageMenu = window.findChild<QMenu *>(QStringLiteral("languageMenu"));
     QVERIFY(languageMenu);
     QAction *germanAction = nullptr;
@@ -1440,8 +1334,6 @@ void TestTemplateBrowser::languageRebuildClosesThePicker()
     germanAction->trigger();
     QTRY_VERIFY(i18n::activeLanguage() == QStringLiteral("de"));
     QTRY_VERIFY(!window.findChild<TemplateBrowserDialog *>());
-    // The picker carries translated labels, so it is closed rather than left in
-    // the previous language; the window keeps working.
     QCOMPARE(window.document().pages.first().frames.size(), 3);
 
     TemplateBrowserDialog *german = openPicker(window);
@@ -1451,7 +1343,6 @@ void TestTemplateBrowser::languageRebuildClosesThePicker()
              QStringLiteral("Abbrechen"));
     german->reject();
 
-    // Switch to Hungarian through the same menu.
     QAction *hungarianAction = nullptr;
     for (QAction *action : window.findChild<QMenu *>(QStringLiteral("languageMenu"))->actions()) {
         if (action->text() == QStringLiteral("Magyar"))

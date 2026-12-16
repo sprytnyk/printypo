@@ -14,14 +14,11 @@ namespace {
 
 constexpr double kTolerance = 0.45;
 
-// Custom media range advertised by the DCP-T730DW IPP queue
-// (media-col-database: 88.9-215.9 mm wide, 127-355.6 mm high).
 constexpr double kCustomMinWidthMm = 88.9;
 constexpr double kCustomMaxWidthMm = 215.9;
 constexpr double kCustomMinHeightMm = 127.0;
 constexpr double kCustomMaxHeightMm = 355.6;
 
-/// The limiting resolution of a CUPS keyword such as "600dpi" or "1200x600dpi".
 int resolutionDpi(const QString &keyword)
 {
     static const QRegularExpression re(QStringLiteral("([0-9]+)"));
@@ -74,7 +71,6 @@ const PhotoMapping *photoMapping(const PaperSpec &paper)
          {QStringLiteral("BrPhoto2L_S"), QStringLiteral("5x7")},
          {QStringLiteral("BrPhoto2L_B"), QStringLiteral("5x7.Borderless")}},
     };
-    // Use the same driver options for true 4 × 6 in and 10 × 15 cm paper.
     const bool fourBySix = sameSize(paper.sheetWidthMm, paper.sheetHeightMm, 101.6, 152.4);
     const double width = fourBySix ? 100.0 : paper.sheetWidthMm;
     const double height = fourBySix ? 150.0 : paper.sheetHeightMm;
@@ -125,7 +121,6 @@ struct ChosenPage {
     bool useOptionDimensions = false;
 };
 
-/// Even one declared dimension prevents an override by a named option.
 bool declaresDriverPageDimension(const PaperSpec &paper)
 {
     return (std::isfinite(paper.driverPageWidthMm) && paper.driverPageWidthMm > 0.0) ||
@@ -184,7 +179,6 @@ ChosenPage choosePage(const PrinterCapabilities &capabilities, const PrintSelect
     }
 
     if (const PageSizeCapability *page = findNamed(capabilities, names, selection.borderless)) {
-        // Keep declared dimensions so saved presets retain their exact size.
         if (!declaresDriverPageDimension(paper)) {
             chosen.page = *page;
             chosen.found = true;
@@ -203,7 +197,6 @@ ChosenPage choosePage(const PrinterCapabilities &capabilities, const PrintSelect
         chosen.found = true;
         return chosen;
     }
-    // The driver option must match the PDF media box.
     return chosen;
 }
 
@@ -216,7 +209,6 @@ ChosenPage choosePrintPage(const PrinterCapabilities &capabilities, const PrintS
     if (chosen.found || !selection.borderless)
         return chosen;
 
-    // Find the borderless variant using the bordered mode's dimensions.
     PrintSelection bordered = selection;
     bordered.borderless = false;
     ChosenPage borderedPage = choosePage(capabilities, bordered);
@@ -253,7 +245,6 @@ QString pickMedia(const PrinterCapabilities &capabilities, PaperType type)
                      QStringLiteral("com.brother-bp-71")};
         break;
     case PaperType::Matte:
-        // The driver has no matt keyword; matt photo paper is sent as inkjet.
         preferred = {QStringLiteral("Inkjet"), QStringLiteral("StationeryInkjet"),
                      QStringLiteral("Matte"), QStringLiteral("photographic-matte")};
         break;
@@ -279,7 +270,6 @@ bool allowsMedia(const PageSizeCapability &page, const QString &media)
 {
     if (page.borderlessMediaTypes.isEmpty())
         return true;
-    // Driverless PPD keywords omit IPP hyphens (com.canon-mtglossy -> Com.canonMtglossy).
     for (QString type : page.borderlessMediaTypes) {
         if (type == media || type.remove(QLatin1Char('-')).compare(media, Qt::CaseInsensitive) == 0)
             return true;
@@ -287,7 +277,7 @@ bool allowsMedia(const PageSizeCapability &page, const QString &media)
     return false;
 }
 
-} // namespace
+}
 
 QString PrinterAdapter::customPageSizeOption(double widthMm, double heightMm)
 {
@@ -342,8 +332,6 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
                                                  "The number of copies must be between 1 and 99."));
 
     const PaperSpec &paper = selection.paper;
-    // A custom option does not advertise a borderless mode. Fixed sizes are
-    // checked against the printer's actual page capabilities below.
     if (selection.borderless && paper.custom && !photoMapping(paper)) {
         return error(QStringLiteral("borderless-unsupported"),
                      QCoreApplication::translate("Printypo",
@@ -426,8 +414,6 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
     }
     if (chosen.page.ippMedia && chosen.page.imageableKnown) {
         const PageSizeCapability &media = chosen.page;
-        // IPP media names can be shared between bordered and borderless modes.
-        // Send the dimensions and margins explicitly for these destinations.
         const auto hundredths = [](double mm) { return qRound(std::max(0.0, mm) * 100.0); };
         ticket.mediaCollection =
             QStringLiteral("{media-size={x-dimension=%1 y-dimension=%2} media-left-margin=%3 "
@@ -442,8 +428,6 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
             ticket.mediaCollection += QStringLiteral(" media-type=") + ticket.mediaTypeOption;
         ticket.mediaCollection += QLatin1Char('}');
     }
-    // Pick the lowest available resolution that meets the requested quality.
-    // If none is high enough, use the highest available resolution.
     const int wantedDpi = ticket.ippPrintQuality == 5 ? 1200 : 300;
     if (!capabilities.resolutionOptions.isEmpty()) {
         int chosenDpi = 0;
@@ -497,8 +481,6 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
 
     ticket.geometry = PaperGeometry::forPaper(paper, selection.landscape);
     if (chosen.useOptionDimensions) {
-        // Store the option's short side first. PaperGeometry applies the
-        // selected orientation when it computes the PDF page size.
         ticket.geometry.paper.driverPageWidthMm =
             std::min(chosen.page.widthMm, chosen.page.heightMm);
         ticket.geometry.paper.driverPageHeightMm =
@@ -509,8 +491,6 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
     QRectF area = chosen.page.imageableMm;
     if (chosen.page.imageableKnown && chosen.page.widthMm != chosen.page.heightMm &&
         (chosen.page.widthMm > chosen.page.heightMm) != selection.landscape) {
-        // Rotate the printable area with the PDF. IPP margins use the driver's
-        // native page coordinates.
         area =
             QRectF(chosen.page.heightMm - area.bottom(), area.left(), area.height(), area.width());
     }
@@ -519,4 +499,4 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
     return ticket;
 }
 
-} // namespace pp
+}

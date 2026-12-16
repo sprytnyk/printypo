@@ -14,21 +14,16 @@
 
 namespace pp {
 
-/// Import decisions that never become a question on screen. The normal import
-/// accepts the first valid interpretation and reports what it used in the
-/// developer evidence.
 struct ImportPolicy {
     bool allowSrgbFallback = true;
     bool allowEmbeddedProfile = true;
 };
 
-/// A decoded photograph: EXIF orientation already applied, pixels untouched in
-/// their own colour space, plus the identity of the original file.
 struct SourceImage {
     QString path;
     QByteArray sha256;
-    QImage pixels;           ///< oriented pixels, source colour values
-    QColorSpace sourceSpace; ///< from the valid embedded ICC, else sRGB
+    QImage pixels;
+    QColorSpace sourceSpace;
     bool hasEmbeddedProfile = false;
     bool profileValid = true;
     bool displayP3 = false;
@@ -40,8 +35,6 @@ struct SourceImage {
     QSize size() const { return pixels.size(); }
 };
 
-/// Loads and caches decoded originals and derived sRGB previews. The original
-/// file is only ever read.
 class ImageStore
 {
 public:
@@ -52,23 +45,14 @@ public:
 
     Result<SourceImage> load(const QString &path, const ImportPolicy &policy,
                              const std::stop_token &token = {});
-    /// A copy of the cached entry, or nothing when the path was never loaded.
-    /// The copy is taken under the lock, so it stays valid when another thread
-    /// loads or clears the store; the pixels are shared copy-on-write.
     std::optional<SourceImage> cached(const QString &path) const;
 
-    /// Re-reads the file and checks that the content still has the recorded
-    /// identity. A changed or missing file never silently reuses a cache entry.
     Result<SourceImage> reloadVerified(const QString &path, const QByteArray &sha256,
                                        const std::stop_token &token = {});
 
-    /// sRGB pixels for screen or print. `maxDimension` 0 keeps the full source
-    /// resolution; a positive bound produces a smaller preview. Cached by file
-    /// identity, recipe and bound.
     Result<QImage> srgb(const SourceImage &source, const ColorRecipe &recipe, int maxDimension,
                         const std::stop_token &token = {});
 
-    /// Linear Rec.2020 premultiplied layer for page compositing.
     Result<QImage> linear(const SourceImage &source, const ColorRecipe &recipe, int maxDimension,
                           const std::stop_token &token = {});
 
@@ -81,4 +65,4 @@ private:
 
 QByteArray fileSha256(const QString &path);
 
-} // namespace pp
+}

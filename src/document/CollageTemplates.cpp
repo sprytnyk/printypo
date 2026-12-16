@@ -17,7 +17,6 @@
 #include <cmath>
 #include <mutex>
 
-// Qt generates the resource initializer in the global namespace.
 static void initLayoutResources() { Q_INIT_RESOURCE(resources); }
 
 namespace pp {
@@ -28,8 +27,6 @@ constexpr int kLattice = 1000;
 constexpr int kMinSlotMm = 15;
 constexpr int kMaxPhotoCount = 10;
 
-/// Height of the catalogue rounding contract: every coordinate is an integer
-/// thousandth, so tiling is checked in the integer domain and needs no epsilon.
 using LatticeRect = std::array<int, 4>;
 
 void ensureCollageResources()
@@ -60,9 +57,6 @@ Error invalid(const QString &where, const QString &what)
                  QStringLiteral("%1: %2").arg(where, what));
 }
 
-/// One message for the whole 15 mm rule: it is the only reason a template is
-/// refused on a paper, and the person needs to know which paper. The sentence is
-/// translated, so it lives in the catalogues like every other user-facing text.
 Error tooSmall(const QString &paper)
 {
     const QString text = QCoreApplication::translate(
@@ -70,8 +64,6 @@ Error tooSmall(const QString &paper)
     return error(QStringLiteral("template-too-small"), text.arg(paper));
 }
 
-/// How the paper is named in a diagnostic: its everyday name, or the millimetre
-/// size when it has none.
 QString paperReference(const PaperSpec &paper, const QSizeF &sheet)
 {
     if (!paper.name.isEmpty())
@@ -91,9 +83,6 @@ bool hasUnknown(const QJsonObject &object, const QSet<QString> &allowed, QString
     return false;
 }
 
-/// Reads a coordinate on the 1/1000 lattice. The scaling is done numerically
-/// and rounded once, exactly like the verifier, so 0.7 is a lattice value even
-/// though 0.7 is not exactly representable in binary floating point.
 bool latticeInt(const QJsonValue &value, int *out)
 {
     if (!value.isDouble())
@@ -135,9 +124,6 @@ bool readRect(const QJsonValue &value, LatticeRect *out, Error *err, const QStri
     return true;
 }
 
-/// The advisory aspect of a slot, derived from the normalised rectangle exactly
-/// as the data contract states it. Derived from the normalised ratio, so the
-/// hint means the same thing on a portrait and on a landscape sheet.
 QString derivedAspect(const LatticeRect &rect)
 {
     const double ratio = double(rect[2]) / double(rect[3]);
@@ -148,9 +134,6 @@ QString derivedAspect(const LatticeRect &rect)
     return QStringLiteral("square");
 }
 
-/// Checks that the slot rectangles tile the unit square: their areas sum to one
-/// and no pair overlaps. Rectangles that are inside the square, disjoint and
-/// total one unit of area cover it, so coverage needs no separate sweep.
 bool tilesUnitSquare(const QList<LatticeRect> &rects, Error *err, const QString &where)
 {
     long long area = 0;
@@ -204,8 +187,6 @@ bool parseSlot(const QJsonValue &value, int index, const QString &where, Collage
         return false;
     }
 
-    // The data key is "aspect" for format compatibility; the field is called
-    // normalizedAspect so no caller mistakes it for the printed aspect.
     QString normalizedAspect = QStringLiteral("any");
     const QJsonValue aspectValue = object.value(QStringLiteral("aspect"));
     if (!aspectValue.isUndefined()) {
@@ -239,9 +220,6 @@ bool parseTemplate(const QJsonValue &value, int index, CollageTemplate *out, Err
         return false;
     }
     const QJsonObject object = value.toObject();
-    // The format allows an orientation override, but this build has one
-    // geometry for both orientations. Dropping it silently would print a
-    // composition the file does not describe, so it is an error instead.
     if (object.contains(QStringLiteral("landscapeSlots"))) {
         *err = invalid(where, QStringLiteral("'landscapeSlots' is not supported: this "
                                              "build uses one geometry for both orientations"));
@@ -293,9 +271,6 @@ bool parseTemplate(const QJsonValue &value, int index, CollageTemplate *out, Err
         return false;
     }
     t.photoCount = int(rawCount);
-    // The id carries the count in its first two digits. Requiring them to agree
-    // is a structural sentinel: a data edit that changes one and forgets the
-    // other fails here with a precise message, not somewhere down the pipeline.
     const int idCount = id.mid(1, 2).toInt();
     if (idCount != t.photoCount) {
         *err = invalid(id, QStringLiteral("the id prefix n%1 contradicts photoCount %2")
@@ -345,20 +320,12 @@ bool parseTemplate(const QJsonValue &value, int index, CollageTemplate *out, Err
     return true;
 }
 
-} // namespace
-
-double collageMarginMm(const QSizeF &sheetMm)
-{
-    // One constant lives in SlotGeometry: the catalogue's margin and a page's
-    // automatic slot margin must never drift apart.
-    return SlotGeometry::automaticMarginMm(sheetMm);
 }
+
+double collageMarginMm(const QSizeF &sheetMm) { return SlotGeometry::automaticMarginMm(sheetMm); }
 
 namespace {
 
-/// The catalogue and the failure that produced it, so the two are read from one
-/// initialisation and a broken data file never looks like a product without
-/// templates.
 struct CatalogueLoad {
     CollageTemplates catalogue;
     QString error;
@@ -384,7 +351,7 @@ const CatalogueLoad &catalogueLoad()
     return load;
 }
 
-} // namespace
+}
 
 const CollageTemplates &CollageTemplates::instance() { return catalogueLoad().catalogue; }
 
@@ -479,9 +446,6 @@ Result<QList<QRectF>> CollageTemplates::slotsMm(const CollageTemplate &t, const 
 Result<QList<QRectF>> CollageTemplates::slotsMm(const CollageTemplate &t,
                                                 const PaperGeometry &geometry) const
 {
-    // The model carries no imageable rectangle a template may rely on, so the
-    // physical sheet is the reference. Borderless printing applies its own
-    // scale and offset later, and the margin keeps the content out of the bleed.
     const QSizeF sheet = geometry.sheetSizeMm();
     const QString reference = paperReference(geometry.paper, sheet);
     if (!std::isfinite(sheet.width()) || !std::isfinite(sheet.height()) || sheet.width() <= 0.0 ||
@@ -499,10 +463,6 @@ Result<QList<QRectF>> CollageTemplates::slotsMm(const CollageTemplate &t,
     QList<QRectF> rects;
     rects.reserve(t.slotList.size());
     for (const CollageSlot &slot : t.slotList) {
-        // The content box is the sheet inset by half a margin and the slot
-        // rectangle is stretched over it; every edge then gives up the other
-        // half, so neighbours end up one gutter apart and the sheet edge keeps
-        // a full margin.
         QRectF rect(half + slot.rect.x() * contentWidth, half + slot.rect.y() * contentHeight,
                     slot.rect.width() * contentWidth, slot.rect.height() * contentHeight);
         rect.adjust(half, half, -half, -half);
@@ -539,9 +499,6 @@ Result<QList<Frame>> CollageTemplates::apply(const CollageTemplate &t, const Pap
     if (report)
         *report = CollageApplyReport{};
 
-    // A template built by hand can disagree with itself. Check the slot list
-    // against the declared count before anything is indexed, so a bad template
-    // is an error instead of a crash or a frame with garbage geometry.
     if (t.slotList.isEmpty() || t.slotList.size() != t.photoCount) {
         return error(QStringLiteral("template-invalid"),
                      QStringLiteral("a template must have exactly one slot per photograph"));
@@ -570,9 +527,6 @@ Result<QList<Frame>> CollageTemplates::apply(const CollageTemplate &t, const Pap
                      QStringLiteral("the mapper did not produce one slot per photograph"));
     }
 
-    // Copy first, then change only the geometry the template owns. Identity,
-    // the source and its sha, the image rotation, the label, the paper and tone
-    // fields and the effect all survive untouched.
     QList<Frame> result = frames;
     for (int i = 0; i < result.size(); ++i) {
         if (i >= t.slotList.size() || i >= rects.value().size()) {
@@ -581,7 +535,6 @@ Result<QList<Frame>> CollageTemplates::apply(const CollageTemplate &t, const Pap
         }
         Frame &frame = result[i];
         const QRectF &slot = rects.value().at(i);
-        // One rule for the picker, the engine and the drop handler.
         const bool keepCrop = SlotGeometry::keepCropAcrossAspect(frame, slot.size());
         if (!keepCrop) {
             frame.cropCenter = QPointF(0.5, 0.5);
@@ -597,8 +550,6 @@ Result<QList<Frame>> CollageTemplates::apply(const CollageTemplate &t, const Pap
         frame.height = slot.height();
         frame.angleDeg = 0.0;
         frame.fit = FitMode::Fill;
-        // A template layout is hand work as far as the first-use grid is
-        // concerned: a photograph added later must not reflow it.
         frame.autoPlaced = false;
     }
     return result;
@@ -620,4 +571,4 @@ QString collageAspectMm(const QRectF &slotMm)
 
 QString collageLabel(const CollageTemplate &t) { return t.name.isEmpty() ? t.id : t.name; }
 
-} // namespace pp
+}

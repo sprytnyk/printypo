@@ -37,13 +37,11 @@ Q_DECLARE_METATYPE(pp::LoadedProject)
 
 namespace {
 
-/// One user-visible string and the widget that carries it.
 struct VisibleText {
     QString where;
     QString text;
 };
 
-/// The Hungarian letters that never belong in an English interface.
 bool hasHungarianAccent(const QString &text)
 {
     static const QString accents = QStringLiteral("áéíóöőúüűÁÉÍÓÖŐÚÜŰ");
@@ -54,8 +52,6 @@ bool hasHungarianAccent(const QString &text)
     return false;
 }
 
-/// The same text with the Hungarian accents folded away, so the word list below
-/// only has to carry one spelling per stem.
 QString folded(const QString &text)
 {
     static const QString from = QStringLiteral("áéíóöőúüűÁÉÍÓÖŐÚÜŰ");
@@ -66,9 +62,6 @@ QString folded(const QString &text)
     return out.toLower();
 }
 
-/// Hungarian words that carry no accent, so the accent check above cannot see
-/// them. They are short enough to collide with English, so they only fire when
-/// the whole label is that word: "Be" is a label, "will be" is a sentence.
 const QStringList &hungarianWholeWords()
 {
     static const QStringList words = {
@@ -81,9 +74,6 @@ const QStringList &hungarianWholeWords()
     return words;
 }
 
-/// Longer Hungarian stems, matched with word boundaries so "Overlap" or
-/// "keeper" can never fire. Every entry is accented in its real spelling; the
-/// list carries the folded form because the accents are caught above.
 const QStringList &hungarianStems()
 {
     static const QStringList stems = {
@@ -110,15 +100,10 @@ const QStringList &hungarianStems()
     return stems;
 }
 
-/// The strings that are meant to read the same in every language: the brand,
-/// values made of digits and units only, and the paper names the catalogue
-/// ships. Nothing here may contain a Hungarian word.
 bool isTechnicalOrBrand(const QString &text)
 {
     if (text == QStringLiteral("Printypo"))
         return true;
-    // The window title is the brand plus the project's file name, which is the
-    // user's data and is not translated.
     if (text.startsWith(QStringLiteral("Printypo - ")) ||
         text.startsWith(QStringLiteral("Printypo *"))) {
         return true;
@@ -130,7 +115,7 @@ bool isTechnicalOrBrand(const QString &text)
             hasLetter = true;
     }
     if (!hasLetter)
-        return true; // 50%, 100 × 150, ‹, ›, +, ° and the like
+        return true;
 
     static const QRegularExpression paper(
         QStringLiteral("^(A[3-6]|Letter|Legal)( \\([0-9.,]+ × [0-9.,]+ cm\\))?$"));
@@ -144,8 +129,6 @@ bool looksHungarian(const QString &text)
 {
     if (hasHungarianAccent(text))
         return true;
-    // A spin box suffix carries its separating space; the word itself is what
-    // matters, so the comparison is made on the trimmed text.
     const QString plain = folded(text.trimmed());
     for (const QString &word : hungarianWholeWords()) {
         if (plain == word)
@@ -178,10 +161,6 @@ void collectAction(QAction *action, const QString &where, QList<VisibleText> *ou
     addText(where + QStringLiteral("[action-whatsthis]"), action->whatsThis(), out);
 }
 
-/// Walks the whole widget tree: every label, button, list entry, tab, spin
-/// suffix, accessible name, tooltip and the actions attached to each widget.
-/// Object names are internal and never read; the walked path only labels where
-/// a finding sits.
 void collectWidget(QWidget *widget, const QString &path, QList<VisibleText> *out)
 {
     const QString name = widget->objectName().isEmpty()
@@ -256,10 +235,6 @@ void collectWidget(QWidget *widget, const QString &path, QList<VisibleText> *out
     }
 }
 
-/// Fails with every distinct offender and the widget that carries it. The
-/// message never prints during a passing run. @p minimumTexts keeps the walk
-/// honest: a surface that suddenly yields nothing would otherwise pass without
-/// looking at anything.
 void verifyNoHungarian(QWidget *root, const QString &surface, int minimumTexts)
 {
     QList<VisibleText> texts;
@@ -296,8 +271,6 @@ QString makePhoto(const QString &directory, const QString &name, const QColor &c
     return path;
 }
 
-/// A page with four empty cells in a 2 x 2 grid, loaded through the normal
-/// project path so the window builds the layout panel from real state.
 DocumentSnapshot fourEmptySlots()
 {
     DocumentSnapshot document;
@@ -335,8 +308,6 @@ bool loadDocument(MainWindow &window, const QTemporaryDir &dir, const DocumentSn
     return window.waitForPreview(15000);
 }
 
-/// A two-photo page for the sheet tools: one landscape, one portrait, both
-/// inside the paper.
 DocumentSnapshot twoPhotoPage(const QString &firstPath, const QString &secondPath)
 {
     DocumentSnapshot document;
@@ -377,8 +348,6 @@ bool isIdentifierChar(QChar character)
     return character.isLetterOrNumber() || character == QLatin1Char('_');
 }
 
-/// The source with comments blanked out and raw strings emptied, so the string
-/// literal pass below only sees real code and real string literals.
 QString blankedSource(const QString &source)
 {
     QString out = source;
@@ -462,8 +431,6 @@ struct SourceLiteral {
     QString text;
 };
 
-/// Every string literal in a comment-free source, with adjacent literals
-/// joined, because a sentence may be split over several lines.
 QList<SourceLiteral> sourceLiterals(const QString &source)
 {
     QList<SourceLiteral> raw;
@@ -480,7 +447,6 @@ QList<SourceLiteral> sourceLiterals(const QString &source)
         while (i < size) {
             const QChar character = source.at(i);
             if (character == QLatin1Char('\\') && i + 1 < size) {
-                // The escape only matters for \" and \\; the rest is text.
                 content.append(source.at(i + 1));
                 i += 2;
                 continue;
@@ -510,8 +476,6 @@ QList<SourceLiteral> sourceLiterals(const QString &source)
     return merged;
 }
 
-/// The identifier of the call whose argument list contains @p position, or an
-/// empty string when the literal is not an argument.
 QString enclosingCall(const QString &source, qsizetype position)
 {
     int depth = 0;
@@ -553,7 +517,7 @@ QHash<QString, QImage> previewsFor(const DocumentSnapshot &document)
     return previews;
 }
 
-} // namespace
+}
 
 class TestEnglishUi : public QObject
 {
@@ -588,8 +552,6 @@ void TestEnglishUi::initTestCase()
     qputenv("PRINTYPO_NO_SETTINGS", "1");
     qputenv("PRINTYPO_NO_CUPS", "1");
 
-    // English is the language under test; every surface below is built after
-    // this, so the translated text is what the walk sees.
     QVERIFY(i18n::installLanguage(QStringLiteral("en")));
     QCOMPARE(i18n::activeLanguage(), QStringLiteral("en"));
 }
@@ -622,7 +584,6 @@ void TestEnglishUi::mainWindowWithPhotosAndSelection()
     QVERIFY(window.waitForPreview(15000));
     QTest::qWait(150);
 
-    // A selected photograph opens the photo inspector and its effect row.
     QVERIFY(!window.document().pages.isEmpty());
     QVERIFY(!window.document().pages.first().frames.isEmpty());
     const QString frameId = window.document().pages.first().frames.first().id;
@@ -647,7 +608,6 @@ void TestEnglishUi::mainWindowLayoutPageAndEmptySlot()
 
     verifyNoHungarian(&window, QStringLiteral("the laid-out page"), 150);
 
-    // An empty cell selected: the layout panel's counts and the hint line.
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     const Page page = window.document().pages.first();
@@ -741,8 +701,6 @@ void TestEnglishUi::aboutDialog()
 
 void TestEnglishUi::sourceHasNoUntranslatedHungarianText()
 {
-    // Check source literals, including translation keys. Diagnostics may
-    // contain arbitrary data and are excluded from this interface check.
     const QString root = QStringLiteral(PRINTYPO_SOURCE_DIR "/src");
     const QSet<QString> diagnosticCalls = {
         QStringLiteral("qWarning"),  QStringLiteral("qDebug"), QStringLiteral("qInfo"),

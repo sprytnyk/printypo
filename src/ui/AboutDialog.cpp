@@ -83,7 +83,7 @@ QString aboutText()
         .arg(version.toHtmlEscaped(), description.toHtmlEscaped());
 }
 
-} // namespace
+}
 
 QString AboutDialog::versionString() { return QStringLiteral(PRINTYPO_VERSION); }
 
@@ -207,4 +207,4 @@ void AboutDialog::checkForUpdates()
     });
 }
 
-} // namespace pp
+}

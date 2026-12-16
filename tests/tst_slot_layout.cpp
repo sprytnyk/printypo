@@ -35,8 +35,6 @@ using namespace pp;
 
 namespace {
 
-/// Tolerances: the mapping is exact arithmetic, so 1e-9 mm is generous for a
-/// comparison and still catches a moved catalogue photograph.
 bool near(double a, double b, double epsilon = 1e-9) { return std::abs(a - b) <= epsilon; }
 
 bool nearRect(const QRectF &a, const QRectF &b, double epsilon = 1e-9)
@@ -91,8 +89,6 @@ const CollageTemplate &templateNamed(const QString &id)
     return *t;
 }
 
-/// A page carrying the template's unit rectangles and nothing else, so the
-/// geometry module can be compared with the catalogue without any layout policy.
 Page unitPage(const CollageTemplate &t, const PaperSpec &paper, bool landscape)
 {
     Page page = pageWith(paper, landscape);
@@ -239,8 +235,6 @@ QJsonObject slotJson(const QString &id, const QJsonArray &unit)
     return QJsonObject{{QStringLiteral("id"), id}, {QStringLiteral("unit"), unit}};
 }
 
-/// A two-cell layout carrying a saved style, loaded through the project parser
-/// so the mat migration runs exactly as it does when a file is opened.
 Result<DocumentSnapshot> layoutWithSavedStyle(const QJsonObject &styleObject)
 {
     QJsonObject layout;
@@ -253,7 +247,7 @@ Result<DocumentSnapshot> layoutWithSavedStyle(const QJsonObject &styleObject)
     return ProjectStore::deserialize(encoded(minimalProjectJson(page)));
 }
 
-} // namespace
+}
 
 class TestSlotLayout : public QObject
 {
@@ -381,9 +375,6 @@ void TestSlotLayout::mappingMatchesTheCatalogue()
 
 void TestSlotLayout::explicitMarginStillMatchesTheCatalogue()
 {
-    // The catalogue's pinned geometry is the margin == gutter special case of
-    // the general mapper. Writing the automatic value explicitly must not move
-    // it by a bit, on any paper or orientation.
     const CollageTemplates &catalogue = CollageTemplates::instance();
     for (const PaperSpec &paper : defaultPapers()) {
         for (bool landscape : {false, true}) {
@@ -406,8 +397,6 @@ void TestSlotLayout::explicitMarginStillMatchesTheCatalogue()
 
 void TestSlotLayout::marginAndGutterFollowTheStyle()
 {
-    // An outer slot sits `margin` from the paper edge, neighbours are `gutter`
-    // apart. On A4: content box 196 x 283 starting at 7, each half gives up 3.
     Page page = unitPage(templateNamed(QStringLiteral("n02-equal-side")), a4Paper(), false);
     page.slotStyle.marginMm = 10.0;
     page.slotStyle.gutterMm = 6.0;
@@ -458,8 +447,6 @@ void TestSlotLayout::remapOnPaperAndOrientation()
         QVERIFY(turned.at(i).bottom() <= 100.0 + 1e-9);
     }
 
-    // A sheet that cannot hold the catalogue margin still maps: cells clamp to
-    // the model floor instead of going negative or being refused.
     Page tiny = pageWith(PaperSpec{QStringLiteral("30 × 30"), 30.0, 30.0}, false);
     Slot slot;
     slot.id = QStringLiteral("slot-only");
@@ -491,8 +478,6 @@ void TestSlotLayout::styleAndGeometryClamps()
     QVERIFY(!defaults.marginMm.has_value());
     QVERIFY(!defaults.gutterMm.has_value());
 
-    // A gutter wider than the margin pushes the raw box outside the sheet; the
-    // mapper clamps it instead of producing a negative cell.
     const QRectF wide =
         SlotGeometry::cellFromUnitRect(QRectF(0.0, 0.0, 1.0, 1.0), QSizeF(100.0, 150.0), 2.0, 50.0);
     QVERIFY(wide.left() >= 0.0);
@@ -504,9 +489,6 @@ void TestSlotLayout::styleAndGeometryClamps()
 
 void TestSlotLayout::hugeMarginOnTenByFifteen()
 {
-    // 10 x 15 is the small sheet the automatic margin is tuned for. A 50 mm
-    // margin is clamped to the paper-aware 48 mm, leaving a 4 mm wide content
-    // box; the model still describes it without a negative or empty rectangle.
     Page page = pageWith(photoPaper(), false);
     Slot slot;
     slot.id = QStringLiteral("slot-only");
@@ -517,7 +499,6 @@ void TestSlotLayout::hugeMarginOnTenByFifteen()
 
     const QRectF cell = SlotGeometry::slotCellMm(page, slot);
     QVERIFY(nearRect(cell, QRectF(48.0, 48.0, 4.0, 54.0)));
-    // The photograph is the cell: no mat eats into it.
     QVERIFY(nearRect(SlotGeometry::slotCellMm(page, slot), cell));
     QVERIFY(SlotGeometry::layoutConsistent(page));
 }
@@ -611,7 +592,6 @@ void TestSlotLayout::applyCropAndRotationPolicy()
 {
     const CollageTemplate &t = templateNamed(QStringLiteral("n02-equal-side"));
     Page page = pageWith(a4Paper(), false);
-    // Match the slot aspect so the crop is kept; a rotated frame is reported.
     const QList<QRectF> cells = SlotGeometry::cellsMm(unitPage(t, a4Paper(), false));
     for (int i = 0; i < 2; ++i) {
         Frame frame = photoFrame(i);
@@ -633,10 +613,9 @@ void TestSlotLayout::applyCropAndRotationPolicy()
         QVERIFY(near(frame.zoom, 1.25));
     }
 
-    // A slot far from the previous aspect resets the crop and zoom.
     Page reset = pageWith(a4Paper(), false);
     for (int i = 0; i < 2; ++i) {
-        Frame frame = photoFrame(i); // 3:2, while the A4 half is tall
+        Frame frame = photoFrame(i);
         frame.cropCenter = QPointF(0.2, 0.8);
         frame.zoom = 4.0;
         reset.frames.append(frame);
@@ -663,8 +642,6 @@ void TestSlotLayout::addSlotSplitsTheLongerAxis()
     QVERIFY(added.ok());
     const Page &result = added.value();
     QCOMPARE(result.slotList.size(), 3);
-    // The A4 half is 100 x 287, so the longer axis is the height: the slot is
-    // cut into a top and a bottom half, in unit space.
     QVERIFY(nearRect(result.slotList.at(0).unitRect, QRectF(0.0, 0.0, 0.5, 0.5)));
     QVERIFY(nearRect(result.slotList.at(1).unitRect, QRectF(0.0, 0.5, 0.5, 0.5)));
     QVERIFY(nearRect(result.slotList.at(2).unitRect, t.slotList.at(1).rect));
@@ -751,9 +728,6 @@ void TestSlotLayout::addAvoidsFreeObjects()
 
 void TestSlotLayout::addSlotStopsAtThePickerFloor()
 {
-    // A 60 x 60 sheet with the automatic 4 mm margin leaves a 52 x 52 cell.
-    // Each split gives up a gutter, so 52 -> 24 x 52 -> 24 x 24, and the next
-    // split would be 10 mm: refused rather than producing an unreadable cell.
     Page page = pageWith(PaperSpec{QStringLiteral("60 × 60"), 60.0, 60.0}, false);
     Slot slot;
     slot.id = QStringLiteral("slot-only");
@@ -773,7 +747,7 @@ void TestSlotLayout::addSlotStopsAtThePickerFloor()
     QVERIFY(!refused.ok());
     QCOMPARE(refused.error().code, QStringLiteral("slot-too-small"));
     QVERIFY(!refused.error().message.isEmpty());
-    QCOMPARE(page.slotList.size(), 4); // the input was not touched
+    QCOMPARE(page.slotList.size(), 4);
 }
 
 void TestSlotLayout::addOneAtATimeToAnEvenA4Grid()
@@ -800,7 +774,6 @@ void TestSlotLayout::addFindsALargeEnoughSplit()
     page.slotList = {{QStringLiteral("square"), QRectF(0, 0, left, 1)},
                      {QStringLiteral("wide"), QRectF(left, 0, 1 - left, 0.55)},
                      {QStringLiteral("thin"), QRectF(left, 0.55, 1 - left, 0.45)}};
-    // The 32 mm square would give two 14 mm halves. The smaller, wider cell fits.
     const auto added = SlotLayoutEngine::addSlot(page);
     QVERIFY(added.ok());
     QCOMPARE(added->slotList.size(), 4);
@@ -811,7 +784,6 @@ void TestSlotLayout::addFindsALargeEnoughSplit()
 void TestSlotLayout::smallPhotoPaperRejectsOnlyTheSelectedSplit()
 {
     Page page = layoutPage(templateNamed(QStringLiteral("n04-grid-2x2")), photoPaper(), true, 0);
-    // Split the bottom left, then the top right, then its right half.
     for (const int index : {2, 1, 2}) {
         const auto split = SlotLayoutEngine::addSlot(page, page.slotList[index].id);
         QVERIFY(split.ok());
@@ -918,16 +890,13 @@ void TestSlotLayout::repairClearsDanglingAndDuplicateIds()
     const Page &result = repaired.value();
     QVERIFY(SlotGeometry::layoutConsistent(result));
     QVERIFY(result.frames.at(0).slotId.isEmpty());
-    QVERIFY(near(result.frames.at(0).cx, danglingCentre.x())); // geometry kept
+    QVERIFY(near(result.frames.at(0).cx, danglingCentre.x()));
     QCOMPARE(result.frames.at(1).slotId, slot.id);
-    // Repair validates the assignment and clamps a frame that a hand-edited
-    // file left outside its cell; it does not re-derive the rectangle.
     QVERIFY(near(result.frames.at(1).width, 5.0));
     QVERIFY(!SlotGeometry::visibleRectMm(result, result.frames.at(1)).isEmpty());
     QVERIFY(result.frames.at(1).cx > 1.0);
     QVERIFY(result.frames.at(2).slotId.isEmpty());
 
-    // The controller's loader path clears a dangling id as well.
     DocumentSnapshot document;
     document.pages.append(page);
     CanvasController controller;
@@ -956,8 +925,6 @@ void TestSlotLayout::controllerKeepsGeometryAndRemapsProportionally()
     auto pageNow = [&controller]() -> const Page & { return controller.document().pages.at(0); };
     auto slotFrame = [&pageNow]() -> const Frame & { return pageNow().frames.at(0); };
 
-    // A FrameChange that moves, resizes and turns a slotted frame is a real
-    // edit now: the slot clips the photograph, it does not own its rectangle.
     Frame moved = slotFrame();
     moved.cx += 10.0;
     moved.cy -= 4.0;
@@ -971,7 +938,6 @@ void TestSlotLayout::controllerKeepsGeometryAndRemapsProportionally()
     QCOMPARE(slotFrame().angleDeg, 33.0);
     QCOMPARE(controller.undoStack()->index(), 1);
 
-    // SetFramesEdit keeps the geometry it is given, slot ids included.
     QList<Frame> edited = pageNow().frames;
     edited[0].height += 7.0;
     controller.apply(SetFramesEdit{0, edited});
@@ -979,9 +945,6 @@ void TestSlotLayout::controllerKeepsGeometryAndRemapsProportionally()
     QCOMPARE(slotFrame().height, edited.at(0).height);
     QCOMPARE(controller.undoStack()->index(), 2);
 
-    // A paper change re-maps the composition proportionally with the cell: the
-    // frame's offset from the cell centre and its size keep their ratios, and
-    // the angle is untouched.
     const Page beforePaper = pageNow();
     const QString slotId = beforePaper.slotList.at(0).id;
     const Slot *oldSlot = SlotGeometry::slotById(beforePaper, slotId);
@@ -1000,8 +963,6 @@ void TestSlotLayout::controllerKeepsGeometryAndRemapsProportionally()
     const Frame afterFrame = *SlotGeometry::frameInSlot(pageNow(), slotId);
     QVERIFY(near((afterFrame.cx - newCell.center().x()) / newCell.width(), relX, 1e-9));
     QVERIFY(near((afterFrame.cy - newCell.center().y()) / newCell.height(), relY, 1e-9));
-    // The frame is turned, so it takes one uniform scale: the aspect ratio is
-    // preserved and the cell's aspect change cannot shear the composition.
     const double uniform =
         std::sqrt((newCell.width() / oldCell.width()) * (newCell.height() / oldCell.height()));
     QVERIFY(near(afterFrame.width, beforeFrame.width * uniform, 1e-9));
@@ -1009,11 +970,8 @@ void TestSlotLayout::controllerKeepsGeometryAndRemapsProportionally()
     QVERIFY(
         near(afterFrame.width / afterFrame.height, beforeFrame.width / beforeFrame.height, 1e-9));
     QCOMPARE(afterFrame.angleDeg, beforeFrame.angleDeg);
-    // The unit rectangles are the mapping source of truth and never move.
     QVERIFY(nearRect(pageNow().slotList.at(0).unitRect, beforePaper.slotList.at(0).unitRect));
 
-    // Orientation: free frames turn, slotted frames keep their own angle and
-    // are re-mapped with their cell.
     const Frame beforeTurn = *SlotGeometry::frameInSlot(pageNow(), slotId);
     controller.apply(RotatePageEdit{0});
     QVERIFY(pageNow().landscape);
@@ -1021,8 +979,6 @@ void TestSlotLayout::controllerKeepsGeometryAndRemapsProportionally()
     const Frame afterTurn = *SlotGeometry::frameInSlot(pageNow(), slotId);
     QCOMPARE(afterTurn.angleDeg, beforeTurn.angleDeg);
 
-    // Undo everything: each intermediate state must satisfy the invariant, and
-    // the fully undone document must be the one before the first edit.
     while (controller.canUndo()) {
         controller.undoStack()->undo();
         QVERIFY(SlotGeometry::layoutConsistent(controller.document().pages.at(0)));
@@ -1033,8 +989,6 @@ void TestSlotLayout::controllerKeepsGeometryAndRemapsProportionally()
 
 void TestSlotLayout::minimumVisibleScalesWithTheCell()
 {
-    // A large cell asks for the 10 mm floor; a small one asks for 15 % of its
-    // smaller side, so it is not forced to show most of itself.
     QCOMPARE(SlotGeometry::minimumVisibleMm(QRectF(0.0, 0.0, 200.0, 200.0)), 10.0);
     QVERIFY(near(SlotGeometry::minimumVisibleMm(QRectF(0.0, 0.0, 40.0, 60.0)), 6.0));
     QVERIFY(near(SlotGeometry::minimumVisibleMm(QRectF(0.0, 0.0, 20.0, 20.0)), 3.0));
@@ -1050,7 +1004,6 @@ void TestSlotLayout::clampKeepsAVisiblePartInsideTheCell()
     const QRectF cell = SlotGeometry::slotCellMm(page, *slot);
     const Frame original = *SlotGeometry::frameInSlot(page, slotId);
 
-    // Drag the frame fully to the right of its cell: nothing is visible.
     Frame outside = original;
     outside.cx = cell.right() + outside.width;
     outside.cy = cell.center().y();
@@ -1063,12 +1016,10 @@ void TestSlotLayout::clampKeepsAVisiblePartInsideTheCell()
     const double required = SlotGeometry::minimumVisibleMm(cell);
     QVERIFY(visible.width() >= std::min(required, clamped.width) - 1e-6);
     QVERIFY(visible.height() >= std::min(required, clamped.height) - 1e-6);
-    // The clamp moves the frame, it does not resize or turn it.
     QCOMPARE(clamped.width, outside.width);
     QCOMPARE(clamped.height, outside.height);
     QCOMPARE(clamped.angleDeg, outside.angleDeg);
 
-    // The same for a turned frame, whose bounding box is larger than its body.
     Frame turned = original;
     turned.angleDeg = 45.0;
     turned.cx = cell.right() + 300.0;
@@ -1077,7 +1028,6 @@ void TestSlotLayout::clampKeepsAVisiblePartInsideTheCell()
     QVERIFY(!SlotGeometry::visibleRectMm(page, clampedTurned).isEmpty());
     QCOMPARE(clampedTurned.angleDeg, 45.0);
 
-    // A frame that is already visible is left exactly where it is.
     Frame inside = original;
     inside.cx += 3.0;
     inside.cy -= 2.0;
@@ -1085,7 +1035,6 @@ void TestSlotLayout::clampKeepsAVisiblePartInsideTheCell()
     QCOMPARE(kept.cx, inside.cx);
     QCOMPARE(kept.cy, inside.cy);
 
-    // A free frame is never clamped.
     Frame free = original;
     free.slotId.clear();
     free.cx = -500.0;
@@ -1107,7 +1056,6 @@ void TestSlotLayout::repairClampsAnInvisibleFrame()
     QCOMPARE(result.frames.at(0).slotId, slotId);
     QVERIFY(SlotGeometry::layoutConsistent(result));
 
-    // The loader path clamps too: a hand-edited project cannot open invisible.
     DocumentSnapshot document;
     document.pages.append(page);
     const QByteArray json = ProjectStore::serialize(document, QString());
@@ -1146,12 +1094,10 @@ void TestSlotLayout::remapKeepsATurnedFrameUndistorted()
     after.paper = photoPaper();
     after = SlotGeometry::remapToPaper(page, after);
     const Frame &moved = after.frames.at(0);
-    // One uniform scale: the aspect ratio survives a cell whose shape changed.
     QVERIFY(near(moved.width / moved.height, aspect, 1e-9));
     QVERIFY(near(moved.width / frame.width, moved.height / frame.height, 1e-9));
     QCOMPARE(moved.angleDeg, 30.0);
 
-    // An axis-aligned frame still follows the cell exactly.
     Page straight = layoutPage(templateNamed(QStringLiteral("n04-grid-2x2")), a4Paper(), false, 1);
     straight.frames[0].angleDeg = 0.0;
     Page straightAfter = straight;
@@ -1190,7 +1136,6 @@ void TestSlotLayout::projectPaperChangeRemapsEveryPage()
             QVERIFY(!SlotGeometry::visibleRectMm(page, frame).isEmpty());
         }
     }
-    // The composition on both pages moved with its cell, not back onto it.
     const Frame &movedFirst = controller.document().pages.at(0).frames.at(0);
     const Frame &movedSecond = controller.document().pages.at(1).frames.at(0);
     QVERIFY(!SlotGeometry::slotGeometryMatches(controller.document().pages.at(0), movedFirst));
@@ -1221,8 +1166,6 @@ void TestSlotLayout::invariantRejectsBrokenPages()
 
     Page drifted = page;
     drifted.frames[0].cx += 5.0;
-    // Geometry is the user's composition inside the cell, so a moved or turned
-    // slotted frame is a valid page, not a broken one.
     QVERIFY(SlotGeometry::layoutConsistent(drifted));
 
     Page rotated = page;
@@ -1320,9 +1263,6 @@ void TestSlotLayout::persistenceRoundTrip()
 
 void TestSlotLayout::legacyMatMigratesToGap()
 {
-    // A saved 3 mm mat inset each photo by 3 mm, so the paper edge was
-    // margin + 3 mm and two neighbours were gutter + 6 mm apart. Migration
-    // keeps both distances.
     QJsonObject style;
     style.insert(QStringLiteral("marginMm"), 8.0);
     style.insert(QStringLiteral("gutterMm"), 4.0);
@@ -1338,8 +1278,6 @@ void TestSlotLayout::legacyMatMigratesToGap()
     QVERIFY(near(cells.at(1).left() - cells.at(0).right(), 4.0 + 2.0 * 3.0));
     QVERIFY(SlotGeometry::layoutConsistent(page));
 
-    // An automatic margin and gutter were an absence, not numbers: resolve
-    // them first, then add the border once to the margin and twice to the gap.
     QJsonObject automatic;
     automatic.insert(QStringLiteral("borderMm"), 3.0);
     const auto autoParsed = layoutWithSavedStyle(automatic);
@@ -1352,7 +1290,6 @@ void TestSlotLayout::legacyMatMigratesToGap()
     QVERIFY(near(autoCells.at(0).left(), autoMargin + 3.0));
     QVERIFY(near(autoCells.at(1).left() - autoCells.at(0).right(), autoMargin + 6.0));
 
-    // A zero mat leaves both values automatic.
     QJsonObject none;
     none.insert(QStringLiteral("borderMm"), 0.0);
     none.insert(QStringLiteral("borderColor"), QStringLiteral("#ffffff"));
@@ -1361,7 +1298,6 @@ void TestSlotLayout::legacyMatMigratesToGap()
     QVERIFY(!noneParsed.value().pages.at(0).slotStyle.marginMm.has_value());
     QVERIFY(!noneParsed.value().pages.at(0).slotStyle.gutterMm.has_value());
 
-    // The migrated values obey their ranges.
     QJsonObject wide;
     wide.insert(QStringLiteral("gutterMm"), 50.0);
     wide.insert(QStringLiteral("borderMm"), 20.0);
@@ -1373,8 +1309,6 @@ void TestSlotLayout::legacyMatMigratesToGap()
              std::min(SlotGeometry::kMaxMarginMm,
                       SlotGeometry::automaticMarginMm(QSizeF(210.0, 297.0)) + 20.0));
 
-    // Saving writes no mat keys, and loading those bytes again leaves the
-    // migrated spacing and radius untouched.
     const auto savedStyle = [](const DocumentSnapshot &document) {
         return QJsonDocument::fromJson(ProjectStore::serialize(document, QString()))
             .object()
@@ -1403,7 +1337,6 @@ void TestSlotLayout::legacyMatMigratesToGap()
 
 void TestSlotLayout::loaderSanitisesBrokenLayouts()
 {
-    // An unknown slot id becomes a free frame.
     {
         QJsonObject layout;
         layout.insert(
@@ -1420,7 +1353,6 @@ void TestSlotLayout::loaderSanitisesBrokenLayouts()
         QVERIFY(SlotGeometry::layoutConsistent(parsed.value().pages.at(0)));
     }
 
-    // A duplicate slot id is dropped, and the frame stays with the survivor.
     {
         QJsonObject layout;
         layout.insert(
@@ -1438,8 +1370,6 @@ void TestSlotLayout::loaderSanitisesBrokenLayouts()
         QVERIFY(SlotGeometry::layoutConsistent(parsed.value().pages.at(0)));
     }
 
-    // A unit array of three numbers cannot describe a slot; with no other slot
-    // the whole layout, style included, is dropped.
     {
         QJsonObject layout;
         layout.insert(QStringLiteral("slots"),
@@ -1455,7 +1385,6 @@ void TestSlotLayout::loaderSanitisesBrokenLayouts()
         QCOMPARE(parsed.value().pages.at(0).slotStyle, SlotStyle{});
     }
 
-    // A unit rectangle outside the square is clamped, not dropped.
     {
         QJsonObject layout;
         layout.insert(
@@ -1471,7 +1400,6 @@ void TestSlotLayout::loaderSanitisesBrokenLayouts()
         QVERIFY(SlotGeometry::layoutConsistent(parsed.value().pages.at(0)));
     }
 
-    // A style without slots is dropped, exactly as the design requires.
     {
         QJsonObject styleObject;
         styleObject.insert(QStringLiteral("gutterMm"), 4.0);
@@ -1486,7 +1414,6 @@ void TestSlotLayout::loaderSanitisesBrokenLayouts()
         QVERIFY(parsed.value().pages.at(0).layoutId.isEmpty());
     }
 
-    // Every valid cell in the file survives loading.
     {
         QJsonArray slotArray;
         for (int i = 0; i < 13; ++i) {
@@ -1529,11 +1456,9 @@ void TestSlotLayout::oneEditPerAction()
     QCOMPARE(controller.undoStack()->count(), 1);
     QVERIFY(controller.document().pages.at(0) == withLayout);
 
-    // The same finished page again is not an edit at all.
     controller.apply(edit);
     QCOMPARE(controller.undoStack()->count(), 1);
 
-    // A pure page selection is navigation, not undoable.
     controller.apply(ApplyLayoutEdit{});
     QCOMPARE(controller.undoStack()->count(), 1);
 
@@ -1542,7 +1467,6 @@ void TestSlotLayout::oneEditPerAction()
     controller.undoStack()->redo();
     QVERIFY(controller.document().pages.at(0) == withLayout);
 
-    // A style change is one more step, and undo restores the previous page.
     SlotStyle style;
     style.gutterMm = 4.0;
     const auto styled = SlotLayoutEngine::setStyle(withLayout, style);
@@ -1602,7 +1526,6 @@ void TestSlotLayout::validatorRefusesBrokenSlotEdits()
     QList<Slot> noSlots;
     QVERIFY(!validateLayoutEdit(document, editWithSlots(noSlots, unchangedFrames)).ok());
 
-    // Two frames in one slot is refused too.
     QList<Frame> doubled = page.frames;
     doubled.append(photoFrame(1));
     doubled[1].slotId = slot.id;
@@ -1644,18 +1567,15 @@ void TestSlotLayout::emptySlotPrintsPaper()
     QCOMPARE(cells.size(), 4);
     for (int index : {2, 3}) {
         const QRectF &cell = cells.at(index);
-        // An empty cell is paper edge to edge: no mat, no placeholder tint.
         QVERIFY2(isWhite(pixelAtMm(image, 150.0, cell.left() + 1.0, cell.center().y())),
                  "an empty cell printed a mat at its edge");
         QVERIFY2(isWhite(pixelAtMm(image, 150.0, cell.center().x(), cell.center().y())),
                  "an empty slot printed something other than paper");
     }
-    // A filled slot prints its photograph all the way to the cell edge.
     const QRgb filled =
         pixelAtMm(image, 150.0, cells.at(0).right() - 1.0, cells.at(0).center().y());
     QVERIFY(!isWhite(filled));
     QVERIFY(std::abs(qRed(filled) - 128) <= 25);
-    // The sheet itself stays paper white outside the layout.
     QVERIFY(isWhite(pixelAtMm(image, 150.0, 1.0, 1.0)));
 }
 
@@ -1694,8 +1614,6 @@ void TestSlotLayout::photoFillsItsCellWithoutAMat()
         QFAIL(qPrintable(rendered.error().message));
     const QImage image = rendered.value();
 
-    // Half a millimetre inside each edge is still the photograph: there is no
-    // inset and no ring. Half a millimetre outside the cell is paper.
     const double inside = 0.5;
     QVERIFY(isBluish(pixelAtMm(image, 150.0, cell.left() + inside, cell.center().y())));
     QVERIFY(isBluish(pixelAtMm(image, 150.0, cell.right() - inside, cell.center().y())));
@@ -1743,7 +1661,6 @@ void TestSlotLayout::gapIsTheWhitePaperBetweenPhotos()
     const QImage image = rendered.value();
     const double pxPerMm = ppi / 25.4;
 
-    // Measure the white run between the two photographs on the top row.
     const int y = qRound(cells.at(0).center().y() * pxPerMm);
     const int from = qRound(cells.at(0).left() * pxPerMm);
     const int to = qRound(cells.at(1).right() * pxPerMm);
@@ -1764,10 +1681,8 @@ void TestSlotLayout::gapIsTheWhitePaperBetweenPhotos()
     QVERIFY2(std::abs(measuredGapMm - 3.0) <= 0.3,
              qPrintable(QStringLiteral("a 3 mm gap measured %1 mm").arg(measuredGapMm)));
 
-    // No inset around either photograph: the ink reaches each cell edge.
     QVERIFY(!isWhite(pixelAtMm(image, ppi, cells.at(0).right() - 0.5, cells.at(0).center().y())));
     QVERIFY(!isWhite(pixelAtMm(image, ppi, cells.at(1).left() + 0.5, cells.at(1).center().y())));
-    // The gap itself is paper, not a coloured frame.
     QVERIFY(isWhite(pixelAtMm(image, ppi, cells.at(0).right() + 1.5, cells.at(0).center().y())));
     QVERIFY(isWhite(pixelAtMm(image, ppi, cells.at(1).left() - 1.5, cells.at(1).center().y())));
 }
@@ -1791,8 +1706,6 @@ void TestSlotLayout::gapChangesSpacingNotThePhotoInset()
     page.slotStyle.gutterMm = 6.0;
     const QRectF wideCell = SlotGeometry::slotCellMm(page, slot);
     const QRectF widePhoto = SlotGeometry::slotCellMm(page, slot);
-    // The cell gives up 1.5 mm on the shared edge, and the photograph follows
-    // the cell exactly. Nothing else is taken from the picture.
     QVERIFY(near(wideCell.left(), 10.0));
     QVERIFY(near(narrowCell.width() - wideCell.width(), 1.5));
     QVERIFY(nearRect(widePhoto, wideCell));
@@ -1845,7 +1758,6 @@ void TestSlotLayout::placePhotoReplacesOccupant()
     QVERIFY(landed);
     QCOMPARE(landed->slotId, target);
     QVERIFY(SlotGeometry::slotGeometryMatches(result, *landed));
-    // The untouched photograph is still in its own slot.
     QCOMPARE(frameById(result, page.frames.at(1).id)->slotId, page.slotList.at(1).id);
     QVERIFY(SlotGeometry::layoutConsistent(result));
 }
@@ -1862,8 +1774,6 @@ void TestSlotLayout::placementKeepsOrResetsTheCrop()
     keep.cropCenter = QPointF(0.3, 0.7);
     keep.zoom = 2.5;
     keep.angleDeg = 15.0;
-    // The crop rule applies to a photograph that is already on the page; a brand
-    // new drop starts centred at 1x by definition.
     Page keepPage = page;
     keepPage.frames.append(keep);
     SlotLayoutEngine::Report kept;
@@ -1916,7 +1826,6 @@ void TestSlotLayout::movePhotoToAnotherSlot()
     QVERIFY(SlotGeometry::slotGeometryMatches(result, *landed));
     QVERIFY(!frameById(result, removedId));
     QVERIFY(!SlotGeometry::frameInSlot(result, page.slotList.at(0).id));
-    // The four-cell grid has one cell aspect, so the crop survives the move.
     QVERIFY(report.cropResetIds.isEmpty());
     QVERIFY(SlotGeometry::layoutConsistent(result));
 }
@@ -1946,7 +1855,6 @@ void TestSlotLayout::swapPhotosExchangesPayloads()
     const Frame *target = frameById(result, targetId);
     QVERIFY(source);
     QVERIFY(target);
-    // Payload exchanged, identity and assignment intact.
     QCOMPARE(source->sourcePath, QStringLiteral("/photos/photo-2.jpg"));
     QCOMPARE(target->sourcePath, QStringLiteral("/photos/photo-0.jpg"));
     QCOMPARE(source->id, sourceId);
@@ -1966,7 +1874,6 @@ void TestSlotLayout::swapPhotosExchangesPayloads()
     QCOMPARE(target->cy, targetCy);
     QVERIFY(SlotGeometry::layoutConsistent(result));
 
-    // A swap with an empty target is a move.
     Page one = layoutPage(templateNamed(QStringLiteral("n04-grid-2x2")), a4Paper(), false, 1);
     const auto toEmpty = SlotLayoutEngine::swapPhotos(
         one, {.frameId = one.frames.at(0).id, .slotId = one.slotList.at(2).id});
@@ -1987,7 +1894,6 @@ void TestSlotLayout::emptySlotRemovesThePhoto()
     QVERIFY(!SlotGeometry::frameInSlot(emptiedResult.value(), filled));
     QVERIFY(SlotGeometry::layoutConsistent(emptiedResult.value()));
 
-    // Emptying an empty slot is a no-op, not an error.
     const auto again = SlotLayoutEngine::emptySlot(emptiedResult.value(), filled);
     QVERIFY(again.ok());
     QCOMPARE(again.value().frames.size(), 1);
@@ -2013,22 +1919,18 @@ void TestSlotLayout::placePhotosMultiDrop()
     if (!placed.ok())
         QFAIL(qPrintable(placed.error().message));
     const Page &result = placed.value();
-    // Two existing photographs plus four placed; five empty slots were free at
-    // the start, so one dropped photograph has no slot and stays out of the page.
     QCOMPARE(result.frames.size(), 6);
     QCOMPARE(report.leftFreeIds.size(), 2);
     QCOMPARE(report.leftFreeIds.at(0), QStringLiteral("drop-4"));
     QCOMPARE(report.leftFreeIds.at(1), QStringLiteral("drop-5"));
     QCOMPARE(report.emptySlotsAfter, 0);
     QCOMPARE(frameById(result, QStringLiteral("drop-0"))->slotId, target);
-    // Then the empty slots in fill order, skipping the stated slot.
     QCOMPARE(frameById(result, QStringLiteral("drop-1"))->slotId, page.slotList.at(2).id);
     QCOMPARE(frameById(result, QStringLiteral("drop-2"))->slotId, page.slotList.at(3).id);
     QCOMPARE(frameById(result, QStringLiteral("drop-3"))->slotId, page.slotList.at(5).id);
     QVERIFY(!frameById(result, QStringLiteral("drop-4")));
     QVERIFY(SlotGeometry::layoutConsistent(result));
 
-    // A drop that finds no slot leaves every payload free.
     Page full = layoutPage(templateNamed(QStringLiteral("n02-equal-side")), a4Paper(), false, 2);
     QList<Frame> extra = {sourceFrame(QStringLiteral("extra-0"), QStringLiteral("/photos/e0.png")),
                           sourceFrame(QStringLiteral("extra-1"), QStringLiteral("/photos/e1.png"))};
@@ -2093,10 +1995,8 @@ void TestSlotLayout::topUpKeepsExistingPhotos()
         QFAIL(qPrintable(topped.error().message));
     const Page &result = topped.value();
     QCOMPARE(result.slotList.size(), 6);
-    // The layout was not rebuilt: every slot id survived.
     for (int i = 0; i < 6; ++i)
         QCOMPARE(result.slotList.at(i).id, page.slotList.at(i).id);
-    // Existing photographs did not move.
     for (int i = 0; i < 4; ++i) {
         QCOMPARE(result.slotList.at(i).id, slotIds.at(i));
         QCOMPARE(frameById(result, assignedIds.at(i))->slotId, slotIds.at(i));
@@ -2106,13 +2006,11 @@ void TestSlotLayout::topUpKeepsExistingPhotos()
     QCOMPARE(report.emptySlotsAfter, 0);
     QVERIFY(SlotGeometry::layoutConsistent(result));
 
-    // A different template is refused rather than overwriting the page.
     const auto mismatch =
         SlotLayoutEngine::applyTemplateKeeping(page, templateNamed(QStringLiteral("n04-grid-2x2")));
     QVERIFY(!mismatch.ok());
     QCOMPARE(mismatch.error().code, QStringLiteral("layout-mismatch"));
 
-    // A page without a layout is laid out, exactly as applyTemplate would.
     Page empty = pageWith(a4Paper(), false);
     const auto built = SlotLayoutEngine::applyTemplateKeeping(empty, t);
     QVERIFY(built.ok());
@@ -2151,8 +2049,6 @@ void TestSlotLayout::publishPageStyleOnly()
     controller.setDocument(document);
     QCOMPARE(controller.undoStack()->count(), 0);
 
-    // Compose the first photograph off its cell first, so a re-fit would be
-    // visible: the style change must scale the composition, not reset it.
     Page composed = controller.document().pages.at(0);
     composed.frames[0].cx += 6.0;
     composed.frames[0].cy -= 4.0;
@@ -2191,18 +2087,14 @@ void TestSlotLayout::publishPageStyleOnly()
     const Frame afterFrame = *SlotGeometry::frameInSlot(after, slotId);
     QVERIFY(near((afterFrame.cx - afterCell.center().x()) / afterCell.width(), relX));
     QVERIFY(near((afterFrame.cy - afterCell.center().y()) / afterCell.height(), relY));
-    // The frame is turned, so the size follows one uniform scale and keeps its
-    // aspect ratio instead of being sheared by the cell's new shape.
     const double uniform = std::sqrt((afterCell.width() / beforeCell.width()) *
                                      (afterCell.height() / beforeCell.height()));
     QVERIFY(near(afterFrame.width, beforeFrame.width * uniform));
     QVERIFY(near(afterFrame.height, beforeFrame.height * uniform));
     QVERIFY(near(afterFrame.width / afterFrame.height, beforeFrame.width / beforeFrame.height));
     QCOMPARE(afterFrame.angleDeg, 12.0);
-    // The composition was not re-fitted onto the cell.
     QVERIFY(!SlotGeometry::slotGeometryMatches(after, afterFrame));
 
-    // Publishing the same finished page again is not an edit.
     QVERIFY(controller.publishPage(after).ok());
     QCOMPARE(controller.undoStack()->count(), 2);
 
@@ -2246,8 +2138,6 @@ void TestSlotLayout::geometryEditsAreRealUndoSteps()
     CanvasController controller;
     controller.setDocument(document);
 
-    // A frames edit that moves and turns slotted photographs is a real edit:
-    // the slot clips the picture, it does not own the rectangle.
     QList<Frame> moved = controller.document().pages.at(0).frames;
     moved[0].cx += 25.0;
     moved[1].angleDeg = 30.0;
@@ -2262,13 +2152,11 @@ void TestSlotLayout::geometryEditsAreRealUndoSteps()
     QVERIFY(controller.apply(FrameChange{nudged.id, nudged}).ok());
     QCOMPARE(controller.undoStack()->count(), 2);
 
-    // The same through the publish API.
     Page published = controller.document().pages.at(0);
     published.frames[1].cx += 40.0;
     QVERIFY(controller.publishPage(published).ok());
     QCOMPARE(controller.undoStack()->count(), 3);
 
-    // A no-op edit still pushes nothing.
     const Frame current = controller.document().pages.at(0).frames.at(0);
     QVERIFY(controller.apply(FrameChange{current.id, current}).ok());
     QCOMPARE(controller.undoStack()->count(), 3);
@@ -2347,12 +2235,10 @@ void TestSlotLayout::zeroMarginIsNotAutomatic()
     slot.unitRect = QRectF(0.0, 0.0, 1.0, 1.0);
     page.slotList.append(slot);
 
-    // Auto: A4's 5 % is 10.5 mm, capped at 10 mm.
     const QRectF automatic = SlotGeometry::slotCellMm(page, slot);
     QVERIFY(near(automatic.left(), 10.0));
     QVERIFY(near(automatic.width(), 190.0));
 
-    // An explicit zero is a real zero, not "automatic".
     page.slotStyle.marginMm = 0.0;
     page.slotStyle.gutterMm = 0.0;
     QCOMPARE(SlotGeometry::effectiveMarginMm(page.slotStyle, sheetSizeMm(page)), 0.0);
@@ -2382,8 +2268,6 @@ void TestSlotLayout::zeroMarginIsNotAutomatic()
                                               reparsedExplicit.value().pages.at(0).slotList.at(0)),
                      flush));
 
-    // Auto persists as absent keys, even when the style object exists for a
-    // corner radius, and loads back as automatic.
     Page autoPage = pageWith(a4Paper(), false);
     autoPage.slotList.append(slot);
     DocumentSnapshot autoDoc;
@@ -2438,7 +2322,6 @@ void TestSlotLayout::displayOrderPutsSlotsFirst()
     QCOMPARE(photos.at(1).id, QStringLiteral("in-second"));
     QCOMPARE(photos.at(2).id, QStringLiteral("free-front"));
 
-    // A page without slots keeps z-order, which is the old behaviour.
     Page freePage = pageWith(a4Paper(), false);
     freePage.frames = {freeFront, inSecond, inFirst};
     QCOMPARE(SlotLayoutEngine::frameIndicesInDisplayOrder(freePage), QList<int>({0, 1, 2}));
@@ -2454,7 +2337,6 @@ void TestSlotLayout::pickerPreviewMapsPhotosToSlots()
         slot.unitRect = t.slotList.at(i).rect;
         page.slotList.append(slot);
     }
-    // The page stores the blue frame first (z-order), but slot 0 holds red.
     Frame blue = sourceFrame(QStringLiteral("frame-blue"), QStringLiteral("/photos/blue.png"));
     blue.slotId = page.slotList.at(1).id;
     Frame red = sourceFrame(QStringLiteral("frame-red"), QStringLiteral("/photos/red.png"));
@@ -2522,7 +2404,6 @@ void TestSlotLayout::repairSanitisesTheStyle()
     QCOMPARE(result.slotStyle.gutterMm.value_or(-1.0), 0.0);
     QVERIFY(SlotGeometry::layoutConsistent(result));
 
-    // A non-finite gap is corruption, so it becomes automatic again.
     page.slotStyle = SlotStyle{};
     page.slotStyle.gutterMm = std::numeric_limits<double>::quiet_NaN();
     const auto nan = SlotLayoutEngine::repair(page);
@@ -2543,13 +2424,9 @@ void TestSlotLayout::repairSanitisesUnusedPhotos()
     const auto repaired = SlotLayoutEngine::repair(page);
     QVERIFY(repaired.ok());
     const Page &result = repaired.value();
-    // The photograph that is on the page again is not unused, the duplicate is
-    // the same photograph twice, and an empty path is not a photograph.
     QCOMPARE(result.unusedPhotos.size(), 1);
     QCOMPARE(result.unusedPhotos.first(), spare);
 
-    // An empty hash is a wildcard, so one path cannot enter the library twice
-    // under a hand-edited entry and a real one.
     Page wildcard = pageWith(a4Paper(), false);
     wildcard.unusedPhotos = {
         PhotoSource{QStringLiteral("/photos/same.jpg"), QByteArrayLiteral("sha-real")},
@@ -2558,8 +2435,6 @@ void TestSlotLayout::repairSanitisesUnusedPhotos()
     QVERIFY(wildcardRepaired.ok());
     QCOMPARE(wildcardRepaired.value().unusedPhotos.size(), 1);
 
-    // A frame with no recorded identity also matches the path, so its library
-    // entry is dropped instead of shown beside the photo.
     Page frameWildcard = pageWith(a4Paper(), false);
     Frame frame;
     frame.id = QStringLiteral("frame-wildcard");
@@ -2571,7 +2446,6 @@ void TestSlotLayout::repairSanitisesUnusedPhotos()
     QVERIFY(frameRepaired.ok());
     QVERIFY(frameRepaired.value().unusedPhotos.isEmpty());
 
-    // The cap bounds a hand-edited file.
     Page many = pageWith(a4Paper(), false);
     for (int i = 0; i < kMaxUnusedPhotos + 20; ++i) {
         many.unusedPhotos.append(
@@ -2592,8 +2466,6 @@ void TestSlotLayout::removeLastSlotClearsDanglingIds()
     Frame assigned = sourceFrame(QStringLiteral("frame-assigned"), QStringLiteral("/photos/a.png"));
     assigned.slotId = slot.id;
     page.frames.append(assigned);
-    // A frame naming a slot that never existed is dangling input. Removing the
-    // last real slot must still clear it, not leave it pointing at nothing.
     Frame ghost = sourceFrame(QStringLiteral("frame-ghost"), QStringLiteral("/photos/b.png"));
     ghost.slotId = QStringLiteral("slot-ghost");
     page.frames.append(ghost);
@@ -2629,7 +2501,6 @@ void TestSlotLayout::layoutPageWithoutFramesPrintsPaper()
         QFAIL(qPrintable(rendered.error().message));
     const QImage image = rendered.value();
     for (const QRectF &cell : SlotGeometry::cellsMm(page)) {
-        // An empty layout is blank paper: no mat, no placeholder, no tint.
         QVERIFY(isWhite(pixelAtMm(image, 150.0, cell.left() + 1.0, cell.center().y())));
         QVERIFY(isWhite(pixelAtMm(image, 150.0, cell.center().x(), cell.center().y())));
     }
@@ -2659,7 +2530,6 @@ void TestSlotLayout::layoutFreeSaveBytesAreStable()
 
     const QByteArray firstBytes = ProjectStore::serialize(document, dir.path());
     const QByteArray secondBytes = ProjectStore::serialize(loaded.value().document, dir.path());
-    // A layout-free project has no new keys and re-serialises byte for byte.
     QCOMPARE(firstBytes, secondBytes);
     QVERIFY(!firstBytes.contains("\"layout\""));
     QVERIFY(!firstBytes.contains("\"slotId\""));
@@ -2686,7 +2556,6 @@ void TestSlotLayout::nanUnitRectIsDropped()
     QVERIFY(result.layoutId.isEmpty());
     QVERIFY(SlotGeometry::layoutConsistent(result));
 
-    // The strict validator and the clamps agree that this rectangle is unusable.
     QRectF nanRect = slot.unitRect;
     QVERIFY(!SlotGeometry::sanitiseUnitRect(&nanRect));
     QVERIFY(!SlotGeometry::unitRectIsValid(slot.unitRect));
@@ -2732,7 +2601,6 @@ void TestSlotLayout::sixteenSlotsRoundTrip()
         QCOMPARE(loaded.slotList.at(i).id, page.slotList.at(i).id);
         QVERIFY(nearRect(loaded.slotList.at(i).unitRect, page.slotList.at(i).unitRect, 1e-9));
         QCOMPARE(loaded.frames.at(i).slotId, page.frames.at(i).slotId);
-        // Geometry and angle round-trip exactly: repair never re-derives them.
         QCOMPARE(loaded.frames.at(i).cx, page.frames.at(i).cx);
         QCOMPARE(loaded.frames.at(i).cy, page.frames.at(i).cy);
         QCOMPARE(loaded.frames.at(i).width, page.frames.at(i).width);
@@ -2773,10 +2641,8 @@ void TestSlotLayout::slotAtAndFirstEmptySlot()
     QCOMPARE(SlotGeometry::slotAt(page, leftCell.center())->id, left.id);
     const QRectF topCell = SlotGeometry::slotCellMm(page, topRight);
     QCOMPARE(SlotGeometry::slotAt(page, topCell.center())->id, topRight.id);
-    // The paper margin is not part of any slot.
     QVERIFY(!SlotGeometry::slotAt(page, QPointF(0.5, 0.5)));
 
-    // A later slot wins where two overlap.
     Slot cover;
     cover.id = QStringLiteral("slot-cover");
     cover.unitRect = QRectF(0.0, 0.0, 1.0, 1.0);

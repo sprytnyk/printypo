@@ -24,11 +24,6 @@ using namespace pp;
 
 namespace {
 
-/// Fails the durability step while the write itself succeeds, which is the one
-/// failure a real file cannot be made to produce on demand. The rollback can be
-/// refused as well: on a healthy filesystem the truncation always succeeds, and
-/// the branch where it does not is the one that decides whether the spool may
-/// be deleted.
 class FailingSyncJournal : public JobJournal
 {
 public:
@@ -54,8 +49,6 @@ protected:
     }
 };
 
-/// Cuts the journal at `size`, emulating a crash in the middle of the last
-/// record or just before its terminating newline.
 bool cutJournal(const QString &path, qint64 size)
 {
     QFile file(path);
@@ -99,8 +92,6 @@ void writeRawRecord(QFile &file, const QUuid &id, const QString &state, const QB
     file.write("\n");
 }
 
-/// A journal above the compaction threshold whose live jobs alone keep it
-/// there, so a rewrite cannot bring it back under the limit.
 void writeFatJournal(const QString &path, int jobs)
 {
     QFile file(path);
@@ -111,7 +102,7 @@ void writeFatJournal(const QString &path, int jobs)
         writeRawRecord(file, QUuid::createUuid(), QStringLiteral("queued"), padding);
 }
 
-} // namespace
+}
 
 class TestJobRecovery : public QObject
 {
@@ -188,7 +179,6 @@ void TestJobRecovery::orphanedIntentCountsAsUncertain()
     JobJournal journal(path);
     const QUuid crashed = QUuid::createUuid();
     QVERIFY(journal.appendIntent(crashed, QStringLiteral("DCPT730DW"), QStringLiteral("sha")).ok());
-    // No outcome: a crash after the intent but before the submit response.
     QCOMPARE(journal.uncertainCount(), 1);
 }
 
@@ -201,7 +191,6 @@ void TestJobRecovery::corruptLinesAreSkipped()
     const QUuid id = QUuid::createUuid();
     QVERIFY(journal.appendIntent(id, QStringLiteral("Q1"), QStringLiteral("sha1")).ok());
 
-    // A crash between the writes leaves half a line; a later append keeps it.
     QFile file(path);
     QVERIFY(file.open(QIODevice::Append));
     file.write("{\"id\":\"truncated\",\"state\":\"uncertain\"\n");
@@ -222,13 +211,11 @@ void TestJobRecovery::unreadableJournalIsNotAFirstRun()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
 
-    // Missing file: no history, not an error.
     JobJournal missing(dir.filePath(QStringLiteral("nothing-here.jsonl")));
     const auto empty = missing.readAll();
     QVERIFY(empty.ok());
     QVERIFY(empty.value().isEmpty());
 
-    // A directory in place of the journal cannot be read and must say so.
     const QString blockedPath = dir.filePath(QStringLiteral("is-a-directory"));
     QVERIFY(QDir().mkpath(blockedPath));
     JobJournal blocked(blockedPath);
@@ -243,18 +230,13 @@ void TestJobRecovery::unreadableJournalReportsUnknownCount()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
 
-    // A first run genuinely has nothing pending.
     JobJournal missing(dir.filePath(QStringLiteral("nothing-here.jsonl")));
     QCOMPARE(missing.uncertainCount(), 0);
 
-    // An unreadable journal must not answer zero: that is indistinguishable
-    // from a first run, so the startup warning would silently disappear.
     const QString blockedPath = dir.filePath(QStringLiteral("is-a-directory"));
     QVERIFY(QDir().mkpath(blockedPath));
     JobJournal blocked(blockedPath);
     QCOMPARE(blocked.uncertainCount(), -1);
-    // The lenient list wrapper still reads as empty; callers that care use
-    // readAll() or the count.
     QVERIFY(blocked.entries().isEmpty());
 }
 
@@ -264,8 +246,6 @@ void TestJobRecovery::nonUuidIdIsSkipped()
     QVERIFY(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("jobs.jsonl"));
 
-    // Well-formed JSON with a damaged id must not collapse onto the null uuid:
-    // every such record would otherwise merge into one imaginary job.
     QFile file(path);
     QVERIFY(file.open(QIODevice::WriteOnly));
     writeRawRecord(file, QUuid(), QStringLiteral("uncertain"), QByteArray("x"));
@@ -299,12 +279,8 @@ void TestJobRecovery::failedSyncRollsTheRecordBack()
     const auto appended = journal.appendIntent(lost, QStringLiteral("Q1"), QStringLiteral("sha"));
     QVERIFY(!appended.ok());
     QCOMPARE(appended.error().code, QStringLiteral("journal-write"));
-    // The record was written and then the durability step failed.
     QCOMPARE(journal.syncCalls, syncsSoFar + 1);
 
-    // The bytes reached the file, not the device. The caller treats this as a
-    // failed append and deletes the spool, so the record must not survive: a
-    // lingering intent would be read as a pending job on the next start.
     QCOMPARE(QFileInfo(path).size(), before);
     JobJournal reread(path);
     const auto records = reread.readAll();
@@ -326,19 +302,14 @@ void TestJobRecovery::failedRollbackIsReportedAsUncertain()
     const qint64 before = QFileInfo(path).size();
     QVERIFY(before > 0);
 
-    // Both steps fail: the record reached the file, the device never took it,
-    // and the rollback cannot take it back either.
     journal.failSync = true;
     journal.failRollback = true;
     const QUuid ghost = QUuid::createUuid();
     const auto appended = journal.appendIntent(ghost, QStringLiteral("Q1"), QStringLiteral("sha"));
     QVERIFY(!appended.ok());
-    // Not 'journal-write': that would tell the caller nothing survived, and the
-    // caller would delete the spool of the job this record describes.
     QCOMPARE(appended.error().code, QStringLiteral("journal-uncertain"));
     QVERIFY(QFileInfo(path).size() > before);
 
-    // The record really is readable: the caller has to keep the evidence.
     const JobJournal reread(path);
     QCOMPARE(reread.uncertainCount(), 1);
     QCOMPARE(reread.entries().last().id, ghost);
@@ -349,18 +320,13 @@ void TestJobRecovery::partialLastLineDoesNotSwallowTheNextRecord()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
 
-    // A crash cut the last record in half, so the file does not end in a
-    // newline. Appending at that offset glued the next record onto the
-    // fragment, and readAll() dropped the merged, unparseable line: the fresh
-    // intent, the one whose durability the append had just confirmed, vanished
-    // with the fragment.
     const QString cutPath = dir.filePath(QStringLiteral("cut.jsonl"));
     JobJournal cut(cutPath);
     QVERIFY(
         cut.appendIntent(QUuid::createUuid(), QStringLiteral("Q1"), QStringLiteral("sha1")).ok());
     const qint64 written = QFileInfo(cutPath).size();
     QVERIFY(written > 40);
-    QVERIFY(cutJournal(cutPath, written - 15)); // ends inside the record
+    QVERIFY(cutJournal(cutPath, written - 15));
 
     const QUuid fresh = QUuid::createUuid();
     QVERIFY(cut.appendIntent(fresh, QStringLiteral("Q2"), QStringLiteral("sha2")).ok());
@@ -372,12 +338,8 @@ void TestJobRecovery::partialLastLineDoesNotSwallowTheNextRecord()
     QCOMPARE(cutRecords.value().size(), 1);
     QCOMPARE(cutRecords.value().first().id, fresh);
     QCOMPARE(cutRecords.value().first().queue, QStringLiteral("Q2"));
-    // The pending intent is visible after a restart instead of reading as a
-    // clean journal with nothing to warn about.
     QCOMPARE(afterCut.uncertainCount(), 1);
 
-    // The terminator is not rewritten twice: the next append is still one
-    // record on one line.
     const QUuid later = QUuid::createUuid();
     QVERIFY(cut.appendIntent(later, QStringLiteral("Q3"), QStringLiteral("sha3")).ok());
     const auto laterRecords = afterCut.readAll();
@@ -385,8 +347,6 @@ void TestJobRecovery::partialLastLineDoesNotSwallowTheNextRecord()
     QCOMPARE(laterRecords.value().size(), 2);
     QCOMPARE(laterRecords.value().last().id, later);
 
-    // A record that is complete but lost its final newline is still a record:
-    // it and the appended one must both be readable, not merged into one line.
     const QString unterminatedPath = dir.filePath(QStringLiteral("unterminated.jsonl"));
     JobJournal unterminated(unterminatedPath);
     const QUuid first = QUuid::createUuid();
@@ -413,7 +373,6 @@ void TestJobRecovery::appendWaitsForTheJournalLock()
     const qint64 fat = QFileInfo(path).size();
     QVERIFY(fat > (qint64{1} << 20));
 
-    // Another instance is in the middle of its own read-modify-write.
     QLockFile other(QFileInfo(path).absoluteFilePath() + QStringLiteral(".lock"));
     QVERIFY(other.tryLock(0));
 
@@ -422,7 +381,6 @@ void TestJobRecovery::appendWaitsForTheJournalLock()
         journal.appendIntent(QUuid::createUuid(), QStringLiteral("Q1"), QStringLiteral("sha"));
     QVERIFY(!blocked.ok());
     QCOMPARE(blocked.error().code, QStringLiteral("journal-lock"));
-    // Neither the append nor the pending compaction touched the file.
     QCOMPARE(QFileInfo(path).size(), fat);
 
     other.unlock();
@@ -444,15 +402,12 @@ void TestJobRecovery::compactionIsNotRepeatedOnEveryAppend()
                 .ok());
     const qint64 compacted = QFileInfo(path).size();
     const quint64 compactedInode = inodeOf(path);
-    // The live records alone keep the file above the threshold: a rewrite did
-    // happen and did not bring it back under the limit.
     QVERIFY(compacted > (qint64{1} << 20));
 #if defined(Q_OS_UNIX)
     QVERIFY(originalInode != 0);
     QVERIFY2(compactedInode != originalInode, "a rewrite should replace the file");
 #endif
 
-    // The next append must not pay for another full read-modify-write.
     QVERIFY(journal.appendIntent(QUuid::createUuid(), QStringLiteral("Q2"), QStringLiteral("sha"))
                 .ok());
 #if defined(Q_OS_UNIX)
@@ -467,8 +422,6 @@ void TestJobRecovery::largeJournalIsCompacted()
     QVERIFY(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("jobs.jsonl"));
 
-    // Build a journal well above the rotation threshold without thousands of
-    // fsync calls: records for one finished job plus one lingering intent.
     const QUuid finished = QUuid::createUuid();
     const QUuid pending = QUuid::createUuid();
     QFile file(path);
@@ -499,8 +452,6 @@ void TestJobRecovery::largeJournalIsCompacted()
     QVERIFY(QFileInfo(path).size() < 64 * qint64{1024});
     const auto read = journal.readAll();
     QVERIFY(read.ok());
-    // One record per known job: the finished job's last state, the lingering
-    // intent and the fresh one.
     QCOMPARE(read.value().size(), 3);
     QCOMPARE(journal.uncertainCount(), 2);
     for (const JobRecord &record : read.value()) {
@@ -511,8 +462,6 @@ void TestJobRecovery::largeJournalIsCompacted()
 
 void TestJobRecovery::resultVoidAccessorsMatchTheTypedResult()
 {
-    // Success is the absence of an error, not an empty error code: an Error
-    // without a code is still a failure and its message must not be swallowed.
     Result<void> success;
     QVERIFY(success.ok());
     QVERIFY(bool(success));
@@ -528,16 +477,6 @@ void TestJobRecovery::resultVoidAccessorsMatchTheTypedResult()
     QCOMPARE(bare.error().code, QString());
     QCOMPARE(bare.error().message, QString());
 
-    // Both error() accessors assert on misuse in a debug build. With assertions
-    // compiled out they throw instead of returning a made-up empty error, which
-    // is what the type without a value used to do.
-    //
-    // The development preset builds Debug, so Q_ASSERT is live and calling
-    // error() on a success would abort the test process: this branch cannot run
-    // there. The release configuration is what covers it:
-    //   cmake --preset release && cmake --build --preset release
-    //   QT_QPA_PLATFORM=offscreen ctest --test-dir build/release
-    // The debug run skips instead of passing silently, so the gap is visible.
 #if defined(QT_NO_DEBUG)
     QVERIFY_EXCEPTION_THROWN(success.error(), std::bad_optional_access);
     const Result<int> typed(1);

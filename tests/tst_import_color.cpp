@@ -51,7 +51,7 @@ int channelDistance(QRgb a, QRgb b)
                      std::abs(qBlue(a) - qBlue(b))});
 }
 
-} // namespace
+}
 
 class TestImportColor : public QObject
 {
@@ -127,7 +127,6 @@ void TestImportColor::p3FieldsMatchIndependentQtConversion()
                                 .arg(qBlue(b))));
     }
 
-    // The conversion must be real: P3 primaries cannot equal the raw values.
     const QRgb raw = p3.pixel(100, 50);
     const QRgb converted = ours.pixel(100, 50);
     QVERIFY(channelDistance(raw, converted) > 0);
@@ -167,7 +166,6 @@ void TestImportColor::brokenProfileStillOpens()
     QByteArray bytes = file.readAll();
     file.close();
 
-    // Append a syntactically present but unparsable ICC APP2 segment.
     const QByteArray payload = QByteArrayLiteral("ICC_PROFILE\0") + QByteArray(2, '\x01') +
                                QByteArrayLiteral("this-is-not-an-icc-profile");
     QByteArray segment;

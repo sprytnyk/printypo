@@ -6,12 +6,9 @@ namespace pp {
 
 namespace {
 
-/// Millimetres that can describe a real sheet. Anything else becomes zero, so
-/// a bogus value yields an empty rectangle instead of an inverted one or one
-/// with non-finite coordinates.
 double usableMm(double value) { return std::isfinite(value) && value > 0.0 ? value : 0.0; }
 
-} // namespace
+}
 
 QSizeF PaperGeometry::sheetSizeMm() const
 {
@@ -55,4 +52,4 @@ PaperGeometry PaperGeometry::forPaper(const PaperSpec &paper, bool landscape)
     return geometry;
 }
 
-} // namespace pp
+}
