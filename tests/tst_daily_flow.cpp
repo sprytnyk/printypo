@@ -105,6 +105,7 @@ private slots:
     void autoExposureIsCalculatedOnDemand();
     void automaticOrientationUsesTheFirstPhoto();
     void keyboardNudgeAndUndoWork();
+    void immediateUndoRevertsWheelCrop();
     void mixedOrientationsCanPrintAndExport();
     void projectRoundTripKeepsTheComposition();
     void noTechnicalVocabularyOnTheDailySurface();
@@ -618,6 +619,33 @@ void TestDailyFlow::automaticOrientationUsesTheFirstPhoto()
     window.undoStackForTest()->redo();
     QCOMPARE(orientation->currentText(), QStringLiteral("Landscape"));
     QCOMPARE(window.document().pages.first().frames.size(), 1);
+}
+
+void TestDailyFlow::immediateUndoRevertsWheelCrop()
+{
+    QTemporaryDir dir;
+    const auto photos = makePhotos(dir.path());
+    QVERIFY(!photos.isEmpty());
+    MainWindow window;
+    window.show();
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{photos.first()})));
+    QVERIFY(window.waitForPreview());
+    auto *view = window.findChild<PageView *>();
+    auto *crop = window.findChild<QPushButton *>(QStringLiteral("cropButton"));
+    QVERIFY(view && crop);
+    crop->click();
+    const auto before = window.document();
+
+    const QPointF centre = view->pageRect().center();
+    QWheelEvent wheel(centre, view->mapToGlobal(centre), {}, QPoint(0, 120), Qt::NoButton,
+                      Qt::NoModifier, Qt::NoScrollPhase, false);
+    QApplication::sendEvent(view, &wheel);
+
+    QTest::keyClick(view, Qt::Key_Z, Qt::ControlModifier);
+    QCOMPARE(window.document(), before);
+    QTest::keyClick(view, Qt::Key_Z, Qt::ControlModifier | Qt::ShiftModifier);
+    QVERIFY(window.document().pages.first().frames.first().zoom > 1.0);
 }
 
 void TestDailyFlow::mixedOrientationsCanPrintAndExport()

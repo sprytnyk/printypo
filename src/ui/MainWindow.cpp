@@ -2594,6 +2594,11 @@ void PageView::focusOutEvent(QFocusEvent *event)
 bool PageView::event(QEvent *event)
 {
     switch (event->type()) {
+    case QEvent::ShortcutOverride:
+        // Otherwise Undo can skip the pending crop and undo the previous edit.
+        if (static_cast<QKeyEvent *>(event)->matches(QKeySequence::Undo))
+            flushWheelZoom();
+        break;
     case QEvent::Enter:
         setRulerPointer(static_cast<QEnterEvent *>(event)->position());
         break;
@@ -4428,6 +4433,7 @@ void MainWindow::buildMenus()
     connect(quit, &QAction::triggered, this, &QWidget::close);
 
     QMenu *editMenu = menuBar()->addMenu(QCoreApplication::translate("Printypo", "&Edit"));
+    connect(editMenu, &QMenu::aboutToShow, m_pageView, &PageView::flushWheelBurst);
     m_undoAction = m_controller.undoStack()->createUndoAction(
         this, QCoreApplication::translate("Printypo", "Undo"));
     m_undoAction->setShortcut(QKeySequence::Undo);
