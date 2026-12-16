@@ -586,10 +586,8 @@ QJsonObject textToJson(const TextItem &text)
     object.insert(QStringLiteral("font"), text.fontFamily);
     object.insert(QStringLiteral("fontPt"), text.fontPt);
     object.insert(QStringLiteral("color"), colourKey(text.color));
-    if (text.outline != TextOutline::Auto)
-        object.insert(QStringLiteral("outline"), text.outline == TextOutline::On
-                                                     ? QStringLiteral("on")
-                                                     : QStringLiteral("off"));
+    object.insert(QStringLiteral("outline"),
+                  text.outline == TextOutline::On ? QStringLiteral("on") : QStringLiteral("off"));
     object.insert(QStringLiteral("bold"), text.bold);
     object.insert(QStringLiteral("italic"), text.italic);
     object.insert(QStringLiteral("underline"), text.underline);
@@ -613,11 +611,8 @@ TextItem textFromJson(const QJsonObject &object)
     const QColor parsedColour(object.value(QStringLiteral("color")).toString());
     text.color =
         parsedColour.isValid() ? (0xff000000u | (parsedColour.rgb() & 0x00ffffffu)) : 0xff000000u;
-    const QString outline = object.value(QStringLiteral("outline")).toString();
-    if (outline == QLatin1String("on"))
+    if (object.value(QStringLiteral("outline")).toString() == QLatin1String("on"))
         text.outline = TextOutline::On;
-    else if (outline == QLatin1String("off"))
-        text.outline = TextOutline::Off;
     text.bold = object.value(QStringLiteral("bold")).toBool();
     text.italic = object.value(QStringLiteral("italic")).toBool();
     text.underline = object.value(QStringLiteral("underline")).toBool();

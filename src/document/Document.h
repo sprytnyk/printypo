@@ -244,7 +244,7 @@ constexpr int kMaxUnusedPhotos = 256;
 /// single line the three values look identical, which is fine and needs no
 /// explanation.
 enum class TextAlign { Left, Center, Right };
-enum class TextOutline { Auto, Off, On };
+enum class TextOutline { Off, On };
 
 /// One text block placed on a page, above every photograph. The block is not
 /// stored: its size is a pure function of the text, the font and the size, so a
@@ -258,7 +258,7 @@ struct TextItem {
     QString fontFamily;       ///< empty = the application font
     double fontPt = 12.0;     ///< 4..400
     QRgb color = 0xff000000u; ///< sRGB, alpha forced opaque
-    TextOutline outline = TextOutline::Auto;
+    TextOutline outline = TextOutline::Off;
     bool bold = false;
     bool italic = false;
     bool underline = false;

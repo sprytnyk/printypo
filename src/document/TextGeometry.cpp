@@ -64,12 +64,9 @@ QStringList lines(const QString &text)
 
 QRgb outlineColor(const TextItem &item)
 {
-    const int lightness = qGray(item.color);
-    if (item.outline == TextOutline::On)
-        return lightness >= 140 ? qRgb(38, 38, 38) : qRgb(250, 250, 250);
-    if (item.outline == TextOutline::Auto && lightness >= 196)
-        return qRgb(38, 38, 38);
-    return 0;
+    if (item.outline == TextOutline::Off)
+        return 0;
+    return qGray(item.color) >= 140 ? qRgb(38, 38, 38) : qRgb(250, 250, 250);
 }
 
 QRectF textBlockMm(const TextItem &item)

@@ -36,8 +36,8 @@ all pages or **Ctrl+Shift+E** to export the current page.
 Choose a layout with **Templates…** beside the page controls. The Page tab has
 layout spacing and cut guides. Save a project to keep its photo placement. Use
 Insert > Add text for a caption, then drag it on the page or double-click it
-to edit. **Text outline** defaults to a thin dark edge for light text so it
-stays readable on white paper.
+to edit. **Text outline** is off by default. Turn it on to add a thin edge to
+the letters.
 
 Use File > Printer presets to save and reuse your settings.
 

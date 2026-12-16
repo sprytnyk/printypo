@@ -2,13 +2,18 @@
 #include "MainWindow.h"
 #include "PageRenderer.h"
 #include "ProjectStore.h"
+#include "RecoveryStore.h"
 #include "TextDialog.h"
 #include "Translation.h"
 
 #include <QAction>
 #include <QDir>
 #include <QDoubleSpinBox>
+#include <QFile>
 #include <QFontComboBox>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QProcess>
@@ -141,6 +146,7 @@ private slots:
     void lightTextHasAnOptionalOutline();
     void dialogAddsEditsAndRefusesEmpty();
     void persistenceRoundTrips();
+    void outlineSurvivesPortableCopyAndRecovery();
     void printMatchesTheScreenRender();
 
 private:
@@ -164,8 +170,8 @@ void TestPageText::textCanBeAddedAndRemovedFromTheWindow()
     }
     QVERIFY(add && edit && remove);
     QVERIFY(!edit->isEnabled());
-    auto setDialogText = [&window](const QString &caption) {
-        QTimer::singleShot(0, &window, [&window, caption] {
+    auto setDialogText = [&window](const QString &caption, bool enableOutline = false) {
+        QTimer::singleShot(0, &window, [caption, enableOutline] {
             auto *dialog = qobject_cast<TextDialog *>(QApplication::activeModalWidget());
             if (!dialog) {
                 if (auto *modal = qobject_cast<QDialog *>(QApplication::activeModalWidget()))
@@ -174,6 +180,12 @@ void TestPageText::textCanBeAddedAndRemovedFromTheWindow()
             }
             dialog->findChild<QPlainTextEdit *>(QStringLiteral("textDialogEditor"))
                 ->setPlainText(caption);
+            if (enableOutline) {
+                auto *outline =
+                    dialog->findChild<QComboBox *>(QStringLiteral("textDialogOutlineCombo"));
+                if (outline)
+                    outline->setCurrentIndex(outline->findData(int(TextOutline::On)));
+            }
             dialog->accept();
         });
     };
@@ -187,14 +199,16 @@ void TestPageText::textCanBeAddedAndRemovedFromTheWindow()
     QVERIFY(view);
     QCOMPARE(window.focusWidget(), view);
     const TextItem added = window.document().pages.first().texts.first();
+    QCOMPARE(added.outline, TextOutline::Off);
     QTest::keyClick(view, Qt::Key_Right);
     QCOMPARE(window.document().pages.first().texts.first().cx, added.cx + 1.0);
     window.undoStackForTest()->undo();
     QCOMPARE(window.document().pages.first().texts.first(), added);
 
-    setDialogText(QStringLiteral("Updated caption"));
+    setDialogText(QStringLiteral("Updated caption"), true);
     edit->trigger();
     QCOMPARE(window.document().pages.first().texts.first().text, QStringLiteral("Updated caption"));
+    QCOMPARE(window.document().pages.first().texts.first().outline, TextOutline::On);
     remove->trigger();
     QVERIFY(window.document().pages.first().texts.isEmpty());
     window.undoStackForTest()->undo();
@@ -313,23 +327,23 @@ void TestPageText::lightTextHasAnOptionalOutline()
 {
     TextItem item = makeText(QStringLiteral("White text"), 105.0, 148.5, 40.0);
     item.color = qRgb(255, 255, 255);
-    const QImage automatic = render(textDocument({item}));
-    QVERIFY(!automatic.isNull());
-    QVERIFY(closestDistance(automatic, qRgb(38, 38, 38)) <= 4);
-
     TextDialog dialog(item, true);
     auto *outline = dialog.findChild<QComboBox *>(QStringLiteral("textDialogOutlineCombo"));
     QVERIFY(outline);
-    QCOMPARE(outline->currentData().toInt(), int(TextOutline::Auto));
-    outline->setCurrentIndex(outline->findData(int(TextOutline::Off)));
-    item = dialog.item();
-    QCOMPARE(item.outline, TextOutline::Off);
-    const QImage unoutlined = render(textDocument({item}));
+    QCOMPARE(outline->count(), 2);
+    QCOMPARE(dialog.item().outline, TextOutline::Off);
+    const QImage unoutlined = render(textDocument({dialog.item()}));
     QVERIFY(!unoutlined.isNull());
     QImage blank(unoutlined.size(), unoutlined.format());
     blank.setColorSpace(unoutlined.colorSpace());
     blank.fill(Qt::white);
     QCOMPARE(unoutlined, blank);
+
+    outline->setCurrentIndex(outline->findData(int(TextOutline::On)));
+    QCOMPARE(dialog.item().outline, TextOutline::On);
+    const QImage outlined = render(textDocument({dialog.item()}));
+    QVERIFY(!outlined.isNull());
+    QVERIFY(closestDistance(outlined, qRgb(38, 38, 38)) <= 4);
 }
 
 void TestPageText::dialogAddsEditsAndRefusesEmpty()
@@ -435,11 +449,52 @@ void TestPageText::persistenceRoundTrips()
     const auto saved = store.save(path, document, SaveMode::Normal);
     if (!saved)
         QFAIL(qPrintable(saved.error().message));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
+    file.close();
+    const QJsonObject savedPage = root.value(QStringLiteral("pages")).toArray().first().toObject();
+    const QJsonArray savedTexts = savedPage.value(QStringLiteral("texts")).toArray();
+    QCOMPARE(savedTexts.size(), 2);
+    QCOMPARE(savedTexts.at(0).toObject().value(QStringLiteral("outline")).toString(),
+             QStringLiteral("on"));
+    QCOMPARE(savedTexts.at(1).toObject().value(QStringLiteral("outline")).toString(),
+             QStringLiteral("off"));
     const auto loaded = store.load(path);
     if (!loaded)
         QFAIL(qPrintable(loaded.error().message));
     QCOMPARE(loaded.value().document.pages.first().texts, page.texts);
     QVERIFY(loaded.value().issues.isEmpty());
+}
+
+void TestPageText::outlineSurvivesPortableCopyAndRecovery()
+{
+    TextItem outlined = makeText(QStringLiteral("Outlined"), 105.0, 100.0, 40.0);
+    outlined.color = qRgb(255, 255, 255);
+    outlined.outline = TextOutline::On;
+    TextItem plain = makeText(QStringLiteral("Plain"), 105.0, 150.0, 40.0);
+    plain.color = outlined.color;
+    const DocumentSnapshot document = textDocument({outlined, plain});
+
+    ProjectStore store;
+    const QString path = m_dir.filePath(QStringLiteral("portable-text.ppj"));
+    const auto saved = store.save(path, document, SaveMode::Portable);
+    if (!saved)
+        QFAIL(qPrintable(saved.error().message));
+    const auto portable = store.load(path);
+    if (!portable)
+        QFAIL(qPrintable(portable.error().message));
+    QCOMPARE(portable.value().document.pages.first().texts, document.pages.first().texts);
+
+    const QString recoveryDirectory = m_dir.filePath(QStringLiteral("text-recovery"));
+    RecoveryStore recovery(recoveryDirectory);
+    const auto checkpoint = recovery.checkpoint(document);
+    if (!checkpoint)
+        QFAIL(qPrintable(checkpoint.error().message));
+    const auto recovered = RecoveryStore(recoveryDirectory).loadLatest();
+    if (!recovered)
+        QFAIL(qPrintable(recovered.error().message));
+    QCOMPARE(recovered.value().document.pages.first().texts, document.pages.first().texts);
 }
 
 void TestPageText::printMatchesTheScreenRender()
@@ -450,7 +505,10 @@ void TestPageText::printMatchesTheScreenRender()
     item.opacity = 80;
     TextItem outlined = makeText(QStringLiteral("White text"), 105.0, 200.0, 40.0, 1);
     outlined.color = qRgb(255, 255, 255);
-    const DocumentSnapshot document = textDocument({item, outlined});
+    outlined.outline = TextOutline::On;
+    TextItem plain = makeText(QStringLiteral("White text"), 105.0, 250.0, 40.0, 2);
+    plain.color = outlined.color;
+    const DocumentSnapshot document = textDocument({item, outlined, plain});
 
     const double ppi = 300.0;
     ImageStore store;
@@ -490,6 +548,12 @@ void TestPageText::printMatchesTheScreenRender()
     const QImage outlinePdf = pdfPage.copy(outlineArea);
     QVERIFY(closestDistance(outlineRender, qRgb(38, 38, 38)) <= 4);
     QVERIFY(closestDistance(outlinePdf, qRgb(38, 38, 38)) <= 4);
+    const QRect plainArea = outlineArea.translated(0, qRound(50.0 * ppi / 25.4));
+    const QImage plainPdf = pdfPage.copy(plainArea);
+    QImage blank(plainPdf.size(), plainPdf.format());
+    blank.setColorSpace(plainPdf.colorSpace());
+    blank.fill(Qt::white);
+    QCOMPARE(plainPdf, blank);
     for (const QPointF &point : {QPointF(5.0, 5.0), QPointF(200.0, 290.0)}) {
         const QRgb fromRender = probe(rendered.value(), point.x(), point.y(), ppi);
         const QRgb fromPdf = probe(pdfPage, point.x(), point.y(), ppi);

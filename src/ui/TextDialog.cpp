@@ -153,8 +153,6 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
     m_outlineCombo = new QComboBox(this);
     m_outlineCombo->setObjectName(QStringLiteral("textDialogOutlineCombo"));
     m_outlineCombo->setAccessibleName(outlineLabel);
-    m_outlineCombo->addItem(QCoreApplication::translate("Printypo", "Automatic"),
-                            int(TextOutline::Auto));
     m_outlineCombo->addItem(QCoreApplication::translate("Printypo", "Off"), int(TextOutline::Off));
     m_outlineCombo->addItem(QCoreApplication::translate("Printypo", "On"), int(TextOutline::On));
     m_outlineCombo->setCurrentIndex(std::max(0, m_outlineCombo->findData(int(item.outline))));
