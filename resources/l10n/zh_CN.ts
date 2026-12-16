@@ -1691,8 +1691,12 @@
         <translation>快捷键</translation>
     </message>
     <message>
-        <source>Pan the zoomed page</source>
+        <source>Move the zoomed page</source>
         <translation>平移放大的页面</translation>
+    </message>
+    <message>
+        <source>%1 + arrow keys</source>
+        <translation>%1 + 方向键</translation>
     </message>
     <message>
         <source>%1 + drag</source>
@@ -1743,8 +1747,8 @@
         <translation>重置缩放</translation>
     </message>
     <message>
-        <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
-        <translation>放大后，按住空格键拖动页面，或按住鼠标中键拖动。</translation>
+        <source>Move the zoomed page with Space + arrow keys, Space + drag, or middle-button drag.</source>
+        <translation>使用空格键加方向键、按住空格键拖动，或按住鼠标中键拖动来移动放大的页面。</translation>
     </message>
     <message>
         <source>Previous page</source>

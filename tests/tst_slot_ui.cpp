@@ -1480,15 +1480,37 @@ void TestSlotUi::keyboardShortcutsZoomThePage()
     QTest::keyClick(list, Qt::Key_0, Qt::ControlModifier);
     QCOMPARE(view->pageRect(), fitted);
     QCOMPARE(zoom->currentText(), QStringLiteral("100%"));
+    QVERIFY(list->hasFocus());
 
     for (const auto shortcut :
          {Qt::CTRL | Qt::Key_Plus, Qt::CTRL | Qt::SHIFT | Qt::Key_Plus, Qt::CTRL | Qt::Key_Equal}) {
         QTest::keySequence(list, shortcut);
         QCOMPARE(view->pageRect(), oneNotch);
         QCOMPARE(zoom->currentText(), oneNotchLabel);
+        QVERIFY(list->hasFocus());
         QTest::keyClick(list, Qt::Key_Minus, Qt::ControlModifier);
         QCOMPARE(view->pageRect(), fitted);
+        QVERIFY(list->hasFocus());
     }
+
+    QWindow *topLevel = window.windowHandle();
+    QTest::keyClick(topLevel, Qt::Key_Equal, Qt::ControlModifier);
+    QCOMPARE(view->pageRect(), oneNotch);
+    QVERIFY(list->hasFocus());
+    view->setFocus();
+    const DocumentSnapshot before = window.document();
+    const QPoint start = view->mapTo(&window, view->rect().center());
+    const QPoint offset(43, 29);
+    QTest::keyPress(topLevel, Qt::Key_Space);
+    QTest::keyClick(topLevel, Qt::Key_Left);
+    const QRectF keyboardPanned = oneNotch.translated(-32, 0);
+    QCOMPARE(view->pageRect(), keyboardPanned);
+    QTest::mousePress(topLevel, Qt::LeftButton, Qt::NoModifier, start);
+    QTest::mouseMove(topLevel, start + offset);
+    QTest::mouseRelease(topLevel, Qt::LeftButton, Qt::NoModifier, start + offset);
+    QTest::keyRelease(topLevel, Qt::Key_Space);
+    QCOMPARE(view->pageRect(), keyboardPanned.translated(offset));
+    QCOMPARE(window.document(), before);
 }
 
 void TestSlotUi::widthHeightAndAngleSpinsEditASlottedFrame()

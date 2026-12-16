@@ -1704,8 +1704,12 @@
         <translation>शॉर्टकट</translation>
     </message>
     <message>
-        <source>Pan the zoomed page</source>
+        <source>Move the zoomed page</source>
         <translation>ज़ूम किए गए पेज को खिसकाएँ</translation>
+    </message>
+    <message>
+        <source>%1 + arrow keys</source>
+        <translation>%1 + तीर कुंजियाँ</translation>
     </message>
     <message>
         <source>%1 + drag</source>
@@ -1756,8 +1760,8 @@
         <translation>ज़ूम रीसेट करें</translation>
     </message>
     <message>
-        <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
-        <translation>ज़ूम इन करने पर, स्पेस दबाकर पेज खींचें या माउस के बीच वाले बटन से खींचें।</translation>
+        <source>Move the zoomed page with Space + arrow keys, Space + drag, or middle-button drag.</source>
+        <translation>ज़ूम किया गया पेज खिसकाने के लिए स्पेस + तीर कुंजियाँ दबाएँ या स्पेस या माउस का बीच वाला बटन दबाकर खींचें।</translation>
     </message>
     <message>
         <source>Previous page</source>

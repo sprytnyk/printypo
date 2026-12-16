@@ -1704,8 +1704,12 @@
         <translation>Scorciatoia</translation>
     </message>
     <message>
-        <source>Pan the zoomed page</source>
+        <source>Move the zoomed page</source>
         <translation>Spostare la pagina ingrandita</translation>
+    </message>
+    <message>
+        <source>%1 + arrow keys</source>
+        <translation>%1 + tasti freccia</translation>
     </message>
     <message>
         <source>%1 + drag</source>
@@ -1756,8 +1760,8 @@
         <translation>Reimposta lo zoom</translation>
     </message>
     <message>
-        <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
-        <translation>Con la pagina ingrandita, tieni premuta la barra spaziatrice e trascina, oppure trascina con il pulsante centrale del mouse.</translation>
+        <source>Move the zoomed page with Space + arrow keys, Space + drag, or middle-button drag.</source>
+        <translation>Sposta la pagina ingrandita con Spazio + tasti freccia, Spazio + trascinamento o trascinando con il pulsante centrale del mouse.</translation>
     </message>
     <message>
         <source>Previous page</source>

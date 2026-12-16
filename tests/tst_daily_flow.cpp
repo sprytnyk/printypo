@@ -329,9 +329,9 @@ void TestDailyFlow::helpListsKeyboardShortcuts()
                 QVERIFY2(shown, qPrintable(label + QLatin1Char(' ') + nativeKey));
             }
         }
-        const auto pan = tree->findItems(QStringLiteral("Pan the zoomed page"), Qt::MatchExactly);
+        const auto pan = tree->findItems(QStringLiteral("Move the zoomed page"), Qt::MatchExactly);
         QCOMPARE(pan.size(), 1);
-        QCOMPARE(pan.first()->text(1), QStringLiteral("Space + drag"));
+        QCOMPARE(pan.first()->text(1), QStringLiteral("Space + arrow keys, Space + drag"));
         QCOMPARE(tree->findItems(QStringLiteral("Select all"), Qt::MatchExactly).size(), 2);
 #ifdef PRINTYPO_EVIDENCE_DIR
         const QDir evidence(QStringLiteral(PRINTYPO_EVIDENCE_DIR));

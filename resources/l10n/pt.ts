@@ -1704,8 +1704,12 @@
         <translation>Atalho</translation>
     </message>
     <message>
-        <source>Pan the zoomed page</source>
+        <source>Move the zoomed page</source>
         <translation>Deslocar a página ampliada</translation>
+    </message>
+    <message>
+        <source>%1 + arrow keys</source>
+        <translation>%1 + teclas de seta</translation>
     </message>
     <message>
         <source>%1 + drag</source>
@@ -1756,8 +1760,8 @@
         <translation>Repor o zoom</translation>
     </message>
     <message>
-        <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
-        <translation>Com a página ampliada, mantenha a barra de espaços premida e arraste, ou use o botão do meio do rato para arrastar.</translation>
+        <source>Move the zoomed page with Space + arrow keys, Space + drag, or middle-button drag.</source>
+        <translation>Mova a página ampliada com Espaço + setas, Espaço + arrastar ou arrastando com o botão do meio do rato.</translation>
     </message>
     <message>
         <source>Previous page</source>

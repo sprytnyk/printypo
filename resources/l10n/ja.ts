@@ -1691,8 +1691,12 @@
         <translation>ショートカット</translation>
     </message>
     <message>
-        <source>Pan the zoomed page</source>
+        <source>Move the zoomed page</source>
         <translation>拡大したページを移動</translation>
+    </message>
+    <message>
+        <source>%1 + arrow keys</source>
+        <translation>%1 + 矢印キー</translation>
     </message>
     <message>
         <source>%1 + drag</source>
@@ -1743,8 +1747,8 @@
         <translation>表示倍率をリセット</translation>
     </message>
     <message>
-        <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
-        <translation>拡大中は、スペースキーを押しながらドラッグするか、マウスの中央ボタンでドラッグするとページを移動できます。</translation>
+        <source>Move the zoomed page with Space + arrow keys, Space + drag, or middle-button drag.</source>
+        <translation>拡大したページは、スペースキーと矢印キー、スペースキーを押しながらのドラッグ、またはマウスの中央ボタンでのドラッグで移動できます。</translation>
     </message>
     <message>
         <source>Previous page</source>

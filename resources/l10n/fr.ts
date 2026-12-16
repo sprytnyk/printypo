@@ -1704,8 +1704,12 @@
         <translation>Raccourci</translation>
     </message>
     <message>
-        <source>Pan the zoomed page</source>
+        <source>Move the zoomed page</source>
         <translation>Déplacer la page agrandie</translation>
+    </message>
+    <message>
+        <source>%1 + arrow keys</source>
+        <translation>%1 + touches fléchées</translation>
     </message>
     <message>
         <source>%1 + drag</source>
@@ -1756,8 +1760,8 @@
         <translation>Réinitialiser le zoom</translation>
     </message>
     <message>
-        <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
-        <translation>Lorsque la page est agrandie, maintenez la barre d'espace enfoncée et faites glisser la page, ou faites-la glisser avec le bouton du milieu de la souris.</translation>
+        <source>Move the zoomed page with Space + arrow keys, Space + drag, or middle-button drag.</source>
+        <translation>Pour déplacer la page agrandie, maintenez Espace et utilisez les flèches ou faites glisser la page. Vous pouvez aussi utiliser le bouton du milieu de la souris pour la faire glisser.</translation>
     </message>
     <message>
         <source>Previous page</source>

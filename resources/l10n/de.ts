@@ -1704,8 +1704,12 @@
         <translation>Tastenkürzel</translation>
     </message>
     <message>
-        <source>Pan the zoomed page</source>
+        <source>Move the zoomed page</source>
         <translation>Vergrößerte Seite verschieben</translation>
+    </message>
+    <message>
+        <source>%1 + arrow keys</source>
+        <translation>%1 + Pfeiltasten</translation>
     </message>
     <message>
         <source>%1 + drag</source>
@@ -1756,8 +1760,8 @@
         <translation>Zoom zurücksetzen</translation>
     </message>
     <message>
-        <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
-        <translation>Zum Verschieben der vergrößerten Seite die Leertaste gedrückt halten und ziehen oder mit der mittleren Maustaste ziehen.</translation>
+        <source>Move the zoomed page with Space + arrow keys, Space + drag, or middle-button drag.</source>
+        <translation>Vergrößerte Seite verschieben mit Leertaste + Pfeiltasten, Leertaste + Ziehen oder Ziehen mit der mittleren Maustaste.</translation>
     </message>
     <message>
         <source>Previous page</source>

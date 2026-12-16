@@ -1704,8 +1704,12 @@
         <translation>Atajo</translation>
     </message>
     <message>
-        <source>Pan the zoomed page</source>
+        <source>Move the zoomed page</source>
         <translation>Desplazar la página ampliada</translation>
+    </message>
+    <message>
+        <source>%1 + arrow keys</source>
+        <translation>%1 + teclas de flecha</translation>
     </message>
     <message>
         <source>%1 + drag</source>
@@ -1756,8 +1760,8 @@
         <translation>Restablecer el zoom</translation>
     </message>
     <message>
-        <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
-        <translation>Con la página ampliada, mantén pulsada la barra espaciadora y arrastra, o arrastra con el botón central del ratón.</translation>
+        <source>Move the zoomed page with Space + arrow keys, Space + drag, or middle-button drag.</source>
+        <translation>Mueve la página ampliada con espacio + flechas, espacio + arrastrar o arrastrando con el botón central del ratón.</translation>
     </message>
     <message>
         <source>Previous page</source>

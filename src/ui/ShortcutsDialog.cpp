@@ -163,10 +163,13 @@ void showShortcutsDialog(QMainWindow &window, const QWidget &pages, const QWidge
                                          Qt::SHIFT | Qt::Key_Up, Qt::SHIFT | Qt::Key_Down});
     const QString enter = keyText({Qt::Key_Return, Qt::Key_Enter});
     const QString selectAll = standardKeys(QKeySequence::SelectAll);
+    const QString space = keyText({Qt::Key_Space});
+    const QString panKeys = QCoreApplication::translate("Printypo", "%1 + arrow keys").arg(space);
+    const QString panDrag = QCoreApplication::translate("Printypo", "%1 + drag").arg(space);
     QList<ShortcutRow> canvasRows = boundShortcuts(canvas);
     canvasRows.append({
-        {QCoreApplication::translate("Printypo", "Pan the zoomed page"),
-         QCoreApplication::translate("Printypo", "%1 + drag").arg(keyText({Qt::Key_Space}))},
+        {QCoreApplication::translate("Printypo", "Move the zoomed page"),
+         panKeys + QStringLiteral(", ") + panDrag},
         {QCoreApplication::translate("Printypo", "Select all"), selectAll},
         {QCoreApplication::translate("Printypo", "Copy"), standardKeys(QKeySequence::Copy)},
         {QCoreApplication::translate("Printypo", "Paste"), standardKeys(QKeySequence::Paste)},

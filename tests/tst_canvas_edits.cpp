@@ -166,6 +166,7 @@ private slots:
     void rulersFollowThePaperAndPointer();
     void spaceDragPansThePage_data();
     void spaceDragPansThePage();
+    void spaceArrowsPanThePage();
     void rotateHandleStaysReachableAtPaperEdge_data();
     void rotateHandleStaysReachableAtPaperEdge();
     void pdfCarriesTheRotatedCrop();
@@ -527,13 +528,17 @@ void TestCanvasEdits::rulersFollowThePaperAndPointer()
 void TestCanvasEdits::spaceDragPansThePage_data()
 {
     QTest::addColumn<bool>("cropMode");
-    QTest::newRow("move-photo") << false;
-    QTest::newRow("crop-photo") << true;
+    QTest::addColumn<Qt::KeyboardModifiers>("zoomModifiers");
+    QTest::newRow("move-photo") << false << Qt::KeyboardModifiers{};
+    QTest::newRow("crop-photo") << true << Qt::KeyboardModifiers{};
+    QTest::newRow("ctrl-still-held") << false << Qt::KeyboardModifiers{Qt::ControlModifier};
+    QTest::newRow("ctrl-shift-still-held") << true << (Qt::ControlModifier | Qt::ShiftModifier);
 }
 
 void TestCanvasEdits::spaceDragPansThePage()
 {
     QFETCH(bool, cropMode);
+    QFETCH(Qt::KeyboardModifiers, zoomModifiers);
     const Frame frame = baseFrame();
     PageView view;
     view.resize(760, 640);
@@ -553,9 +558,9 @@ void TestCanvasEdits::spaceDragPansThePage()
     const QImage preview = view.composedImage();
     QVERIFY(!preview.isNull());
 
-    QTest::keyPress(&view, Qt::Key_Space);
+    QTest::keyPress(&view, Qt::Key_Space, zoomModifiers);
     QTest::mousePress(&view, Qt::LeftButton, Qt::NoModifier, start);
-    QTest::keyRelease(&view, Qt::Key_Space);
+    QTest::keyRelease(&view, Qt::Key_Space, zoomModifiers);
     QTest::mouseMove(&view, start + offset);
     QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, start + offset);
     QCOMPARE(view.pageRect(), pageBefore.translated(offset));
@@ -571,6 +576,65 @@ void TestCanvasEdits::spaceDragPansThePage()
     QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, start + 2 * offset);
     QVERIFY(photoEdited);
     QCOMPARE(view.pageRect(), pannedPage);
+}
+
+void TestCanvasEdits::spaceArrowsPanThePage()
+{
+    const Frame frame = baseFrame();
+    PageView view;
+    view.resize(760, 640);
+    view.setDocument(documentWith(frame));
+    view.setFrameImages({{frame.id, makeSplitImage()}});
+    view.setViewZoom(2.0);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    QList<Frame> edits;
+    view.onFrameCommitted = [&](const Frame &changed) { edits.append(changed); };
+    const QImage before = view.composedImage();
+    QVERIFY(!before.isNull());
+    const QRectF centered = view.pageRect();
+
+    QTest::keyPress(&view, Qt::Key_Space);
+    QTest::keyClick(&view, Qt::Key_Left);
+    QCOMPARE(view.pageRect(), centered.translated(-32, 0));
+    QTest::keyClick(&view, Qt::Key_Up);
+    QCOMPARE(view.pageRect(), centered.translated(-32, -32));
+    QTest::keyClick(&view, Qt::Key_Right);
+    QCOMPARE(view.pageRect(), centered.translated(0, -32));
+    QTest::keyClick(&view, Qt::Key_Down);
+    QCOMPARE(view.pageRect(), centered);
+    QTest::keyRelease(&view, Qt::Key_Space);
+
+    view.setSelectedFrame(frame.id);
+    QTest::keyPress(&view, Qt::Key_Space);
+    QTest::keyClick(&view, Qt::Key_Left);
+    QTest::keyClick(&view, Qt::Key_Left);
+    QTest::keyRelease(&view, Qt::Key_Space);
+    const QRectF panned = centered.translated(-64, 0);
+    QCOMPARE(view.pageRect(), panned);
+    QVERIFY(edits.isEmpty());
+    QCOMPARE(view.composedImage(), before);
+
+    QTest::keyPress(&view, Qt::Key_Space);
+    QTest::keyClick(&view, Qt::Key_0, Qt::ControlModifier);
+    QCOMPARE(view.viewZoom(), 1.0);
+    const QRectF fitted = view.pageRect();
+    QTest::keyClick(&view, Qt::Key_Left);
+    QTest::keyRelease(&view, Qt::Key_Space);
+    QVERIFY(edits.isEmpty());
+    QCOMPARE(view.pageRect(), fitted);
+
+    QTest::keyPress(&view, Qt::Key_Space);
+    QTest::keyClick(&view, Qt::Key_Left);
+    QTest::keyRelease(&view, Qt::Key_Space);
+    QVERIFY(edits.isEmpty());
+    QCOMPARE(view.pageRect(), fitted);
+
+    QTest::keyClick(&view, Qt::Key_Left);
+    QCOMPARE(edits.size(), 1);
+    QCOMPARE(edits.constFirst().cx, frame.cx - 1.0);
+    QCOMPARE(view.pageRect(), fitted);
 }
 
 void TestCanvasEdits::rotateHandleStaysReachableAtPaperEdge_data()

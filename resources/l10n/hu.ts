@@ -1691,8 +1691,12 @@
             <translation>Billentyűparancs</translation>
         </message>
         <message>
-            <source>Pan the zoomed page</source>
+            <source>Move the zoomed page</source>
             <translation>Nagyított oldal mozgatása</translation>
+        </message>
+        <message>
+            <source>%1 + arrow keys</source>
+            <translation>%1 + nyílbillentyűk</translation>
         </message>
         <message>
             <source>%1 + drag</source>
@@ -1743,8 +1747,8 @@
             <translation>Nagyítás visszaállítása</translation>
         </message>
         <message>
-            <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
-            <translation>Nagyításkor tartsa lenyomva a szóközt és húzza az oldalt, vagy húzza a középső egérgombbal.</translation>
+            <source>Move the zoomed page with Space + arrow keys, Space + drag, or middle-button drag.</source>
+            <translation>A nagyított oldal mozgatása: szóköz + nyílbillentyűk, szóköz + húzás vagy húzás a középső egérgombbal.</translation>
         </message>
         <message>
             <source>Previous page</source>

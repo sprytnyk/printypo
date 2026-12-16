@@ -1717,8 +1717,12 @@
         <translation>Скорочення</translation>
     </message>
     <message>
-        <source>Pan the zoomed page</source>
+        <source>Move the zoomed page</source>
         <translation>Перемістити збільшену сторінку</translation>
+    </message>
+    <message>
+        <source>%1 + arrow keys</source>
+        <translation>%1 + клавіші зі стрілками</translation>
     </message>
     <message>
         <source>%1 + drag</source>
@@ -1769,8 +1773,8 @@
         <translation>Скинути масштаб</translation>
     </message>
     <message>
-        <source>When zoomed in, hold Space and drag, or drag with the middle mouse button.</source>
-        <translation>Щоб перемістити збільшену сторінку, утримуйте пробіл і перетягуйте її або перетягуйте середньою кнопкою миші.</translation>
+        <source>Move the zoomed page with Space + arrow keys, Space + drag, or middle-button drag.</source>
+        <translation>Щоб перемістити збільшену сторінку, утримуйте пробіл і натискайте стрілки або перетягуйте сторінку. Також можна перетягувати її середньою кнопкою миші.</translation>
     </message>
     <message>
         <source>Previous page</source>

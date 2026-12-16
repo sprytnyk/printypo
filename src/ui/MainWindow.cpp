@@ -2810,9 +2810,12 @@ void PageView::pasteCopiedPhoto()
 
 void PageView::keyPressEvent(QKeyEvent *event)
 {
-    if (event->key() == Qt::Key_Space && event->modifiers() == Qt::NoModifier && m_viewZoom > 1.0) {
+    const Qt::KeyboardModifiers modifiers = event->modifiers();
+    // Ctrl and Shift may still be held from the keyboard zoom shortcut.
+    constexpr auto zoomShortcutModifiers = Qt::ControlModifier | Qt::ShiftModifier;
+    if (event->key() == Qt::Key_Space && !(modifiers & ~zoomShortcutModifiers)) {
         m_spaceHeld = true;
-        if (!isPanning() && !dragActive())
+        if (spacePanReady() && !isPanning() && !dragActive())
             setCursor(Qt::OpenHandCursor);
         event->accept();
         return;
@@ -2873,49 +2876,53 @@ void PageView::keyPressEvent(QKeyEvent *event)
         break;
     }
 
+    QPointF arrowDirection;
+    switch (event->key()) {
+    case Qt::Key_Left:
+        arrowDirection.setX(-1);
+        break;
+    case Qt::Key_Right:
+        arrowDirection.setX(1);
+        break;
+    case Qt::Key_Up:
+        arrowDirection.setY(-1);
+        break;
+    case Qt::Key_Down:
+        arrowDirection.setY(1);
+        break;
+    default:
+        QWidget::keyPressEvent(event);
+        return;
+    }
+
+    if (m_spaceHeld) {
+        // Space + arrows is still a pan gesture after resetting zoom.
+        if (spacePanReady()) {
+            constexpr double keyboardPanStepPx = 32.0;
+            m_viewPan += arrowDirection * keyboardPanStepPx;
+            update();
+        }
+        event->accept();
+        return;
+    }
     const Frame *frame = selectedFramePtr();
     if (!frame) {
         QWidget::keyPressEvent(event);
         return;
     }
-    const bool fine = event->modifiers().testFlag(Qt::ShiftModifier);
-    const double step = fine ? 0.1 : 1.0;
-
+    const double stepMm = modifiers.testFlag(Qt::ShiftModifier) ? 0.1 : 1.0;
     Frame moved = *frame;
-
-    bool nudged = true;
-    switch (event->key()) {
-    case Qt::Key_Left:
-        moved.cx -= step;
-        break;
-    case Qt::Key_Right:
-        moved.cx += step;
-        break;
-    case Qt::Key_Up:
-        moved.cy -= step;
-        break;
-    case Qt::Key_Down:
-        moved.cy += step;
-        break;
-    default:
-        nudged = false;
-        break;
-    }
-    if (nudged) {
-        // A nudge can never take a slotted photograph out of its window.
-        if (const Page *page = currentPage())
-            moved = SlotGeometry::clampFrameToCell(*page, moved);
-        // Repeated arrow keys are a burst: the outline moves live and the
-        // photo is composed once when the keys stop.
-        m_nudgePulse.start();
-        scheduleSettle();
-        updateLiveFrame(moved);
-        if (onFrameCommitted)
-            onFrameCommitted(moved);
-        event->accept();
-        return;
-    }
-    QWidget::keyPressEvent(event);
+    moved.cx += arrowDirection.x() * stepMm;
+    moved.cy += arrowDirection.y() * stepMm;
+    if (const Page *page = currentPage())
+        moved = SlotGeometry::clampFrameToCell(*page, moved);
+    // Rebuild the preview after the last nudge.
+    m_nudgePulse.start();
+    scheduleSettle();
+    updateLiveFrame(moved);
+    if (onFrameCommitted)
+        onFrameCommitted(moved);
+    event->accept();
 }
 
 void PageView::keyReleaseEvent(QKeyEvent *event)
@@ -3348,7 +3355,8 @@ void MainWindow::buildUi()
     viewLabel->setBuddy(m_zoomCombo);
     m_zoomCombo->setAccessibleName(QCoreApplication::translate("Printypo", "View zoom"));
     const QString panHint = QCoreApplication::translate(
-        "Printypo", "When zoomed in, hold Space and drag, or drag with the middle mouse button.");
+        "Printypo", "Move the zoomed page with Space + arrow keys, Space + drag, or middle-button "
+                    "drag.");
     m_zoomCombo->setToolTip(panHint);
     m_zoomCombo->addItem(QStringLiteral("50%"), 0.5);
     m_zoomCombo->addItem(QStringLiteral("100%"), 1.0);
