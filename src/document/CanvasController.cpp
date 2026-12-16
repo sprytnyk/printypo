@@ -474,7 +474,8 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                 return applyPrintChange([&](DocumentSnapshot &document) {
                     for (Page &page : document.pages) {
                         changePaper(page, value.paper);
-                        rotatePageTo(page, value.landscape);
+                        if (value.landscape)
+                            rotatePageTo(page, *value.landscape);
                         page.borderlessOverride = value.borderless;
                     }
                     document.fineQuality = value.fineQuality;

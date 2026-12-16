@@ -115,7 +115,7 @@ struct SetProjectPrintOptionsEdit {
 
 struct SetPrintSetupEdit {
     PaperSpec paper;
-    bool landscape;
+    std::optional<bool> landscape;
     BorderlessOverride borderless;
     bool fineQuality;
     bool draftQuality;

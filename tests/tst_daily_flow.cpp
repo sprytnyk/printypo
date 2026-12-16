@@ -19,6 +19,7 @@
 #include <QFileInfo>
 #include <QImage>
 #include <QImageWriter>
+#include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -105,6 +106,7 @@ private slots:
     void autoExposureIsCalculatedOnDemand();
     void automaticOrientationUsesTheFirstPhoto();
     void keyboardNudgeAndUndoWork();
+    void automaticPresetKeepsMixedPages();
     void oversizedCaptionShowsWarning();
     void immediateUndoRevertsWheelCrop();
     void mixedOrientationsCanPrintAndExport();
@@ -621,6 +623,69 @@ void TestDailyFlow::automaticOrientationUsesTheFirstPhoto()
     window.undoStackForTest()->redo();
     QCOMPARE(orientation->currentText(), QStringLiteral("Landscape"));
     QCOMPARE(window.document().pages.first().frames.size(), 1);
+}
+
+void TestDailyFlow::automaticPresetKeepsMixedPages()
+{
+    MainWindow window;
+    window.show();
+    PrinterCapabilities printer;
+    printer.queueName = QStringLiteral("Office");
+    printer.pageSizes.append({QStringLiteral("A4"), QStringLiteral("A4"), 210, 297});
+    const QList<PrinterCapabilities> printers{printer};
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters",
+                                      Q_ARG(QList<pp::PrinterCapabilities>, printers)));
+    LoadedProject project;
+    project.document = window.document();
+    Page second = project.document.pages.first();
+    second.id = makeId(QStringLiteral("page"));
+    second.landscape = true;
+    project.document.pages.append(second);
+    project.document.currentPage = 1;
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject",
+                                      Q_ARG(pp::LoadedProject, project)));
+    auto *orientation = window.findChild<QComboBox *>(QStringLiteral("pageOrientation"));
+    QVERIFY(orientation);
+    orientation->setCurrentText(QStringLiteral("Automatic"));
+    auto *menu = window.findChild<QMenu *>(QStringLiteral("fileMenu"));
+    QVERIFY(menu);
+    QAction *presets = nullptr;
+    for (auto *action : menu->actions())
+        if (action->text() == QStringLiteral("Printer presets"))
+            presets = action;
+    QVERIFY(presets);
+    bool applied = false;
+    QTimer::singleShot(0, &window, [&] {
+        auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dialog)
+            return;
+        auto *buttons = dialog->findChild<QDialogButtonBox *>();
+        for (auto *button : buttons->buttons()) {
+            if (button->text() == QStringLiteral("Save current settings…")) {
+                QTimer::singleShot(0, dialog, [] {
+                    auto *input = qobject_cast<QInputDialog *>(QApplication::activeModalWidget());
+                    if (input) {
+                        input->setTextValue(QStringLiteral("Mixed"));
+                        input->accept();
+                    }
+                });
+                button->click();
+            }
+        }
+        for (auto *button : buttons->buttons()) {
+            if (button->text() == QStringLiteral("Apply") && button->isEnabled()) {
+                button->click();
+                applied = dialog->result() == QDialog::Accepted;
+            }
+        }
+        if (!applied)
+            dialog->reject();
+    });
+    presets->trigger();
+    QVERIFY(applied);
+    QCOMPARE(orientation->currentText(), QStringLiteral("Automatic"));
+    QVERIFY(!window.document().pages.first().landscape);
+    QVERIFY(window.document().pages.last().landscape);
 }
 
 void TestDailyFlow::oversizedCaptionShowsWarning()

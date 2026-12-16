@@ -6437,6 +6437,7 @@ void MainWindow::managePrinterPresets()
                                  {QStringLiteral("media"), m_mediaTypeCombo->currentData()},
                                  {QStringLiteral("width"), page.paper.sheetWidthMm},
                                  {QStringLiteral("height"), page.paper.sheetHeightMm},
+                                 {QStringLiteral("automaticOrientation"), m_autoOrientation},
                                  {QStringLiteral("landscape"), page.landscape},
                                  {QStringLiteral("borderless"), int(page.borderlessOverride)},
                                  {QStringLiteral("quality"), m_qualityCombo->currentIndex()},
@@ -6488,7 +6489,12 @@ void MainWindow::managePrinterPresets()
         selection.queueName = queueName;
         selection.paper = *paper;
         selection.mediaTypeOption = preset.value(QStringLiteral("media")).toString();
-        selection.landscape = preset.value(QStringLiteral("landscape")).toBool();
+        const bool automatic = preset.value(QStringLiteral("automaticOrientation")).toBool();
+        const auto document = m_controller.document();
+        if (document.pages.isEmpty())
+            return;
+        selection.landscape = automatic ? document.pages.first().landscape
+                                        : preset.value(QStringLiteral("landscape")).toBool();
         selection.borderless = borderless == BorderlessOverride::On ||
                                (borderless == BorderlessOverride::Auto &&
                                 automaticBorderless(printer, selection.paper, selection.landscape,
@@ -6501,9 +6507,9 @@ void MainWindow::managePrinterPresets()
             showWarning(&dialog, dialog.windowTitle(), ticket.error().message);
             return;
         }
-        const auto applied = m_controller.apply(
-            SetPrintSetupEdit{*paper, selection.landscape, borderless, selection.fineQuality,
-                              selection.draftQuality, !selection.color});
+        const auto applied = m_controller.apply(SetPrintSetupEdit{
+            *paper, automatic ? std::nullopt : std::optional{selection.landscape}, borderless,
+            selection.fineQuality, selection.draftQuality, !selection.color});
         if (!applied) {
             showWarning(&dialog, dialog.windowTitle(), applied.error().message);
             return;
@@ -6512,8 +6518,9 @@ void MainWindow::managePrinterPresets()
         m_printerCombo->setCurrentIndex(queue);
         rebuildPaperCombo(paper->name);
         syncMediaTypes();
-        m_landscape = selection.landscape;
-        m_autoOrientation = false;
+        m_landscape =
+            automatic ? document.pages.at(document.currentPage).landscape : selection.landscape;
+        m_autoOrientation = automatic;
         const QSignalBlocker orientationBlocker(m_orientationCombo);
         m_orientationCombo->setCurrentIndex(m_autoOrientation ? 2 : int(m_landscape));
         m_copiesSpin->setValue(preset.value(QStringLiteral("copies"), 1).toInt());
