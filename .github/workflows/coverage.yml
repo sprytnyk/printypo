@@ -1,0 +1,60 @@
+name: Test coverage
+
+on:
+  push:
+    branches: [master]
+
+jobs:
+  coverage:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PRINTYPO_TEST_PHOTO: ${{ github.workspace }}/build/dev/sample.png
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+              cmake ninja-build clang-18 llvm-18 libclang-rt-18-dev python3 \
+              qt6-base-dev qt6-tools-dev-tools qt6-l10n-tools libxkbcommon-dev \
+              liblcms2-dev libcups2-dev zlib1g-dev poppler-utils fonts-dejavu-core
+      - name: Build with coverage
+        run: |
+          cmake --preset dev -DCMAKE_CXX_COMPILER=clang++-18 \
+              -DCMAKE_CXX_FLAGS="-fprofile-instr-generate -fcoverage-mapping"
+          cmake --build --preset dev
+      - name: Run tests and start the app
+        env:
+          LLVM_PROFILE_FILE: ${{ github.workspace }}/build/dev/%p.profraw
+        run: |
+          python3 tests/fixtures/make_print_sample.py "$PRINTYPO_TEST_PHOTO"
+          ctest --preset dev --no-tests=error
+          QT_QPA_PLATFORM=minimal PRINTYPO_NO_CUPS=1 build/dev/printypo --startup-probe
+      - name: Export coverage for src/
+        run: |
+          llvm-profdata-18 merge -sparse build/dev/*.profraw -o build/dev/tests.profdata
+          objects=(build/dev/printypo)
+          for binary in build/dev/tst_*; do
+              if [[ -f "$binary" ]]; then
+                  objects+=(-object "$binary")
+              fi
+          done
+          llvm-cov-18 export -format=lcov -instr-profile=build/dev/tests.profdata \
+              "${objects[@]}" -sources src > build/dev/coverage.lcov
+          grep -q '^LH:[1-9]' build/dev/coverage.lcov
+      - name: Upload coverage to Codecov
+        if: github.repository == 'sprytnyk/printypo'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
+        with:
+          use_oidc: true
+          files: build/dev/coverage.lcov
+          disable_search: true
+          disable_telem: true
+          network_filter: src/
+          plugins: noop
+          fail_ci_if_error: true
