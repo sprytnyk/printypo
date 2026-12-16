@@ -15,11 +15,8 @@ enum class SaveMode { Normal, Portable };
 struct SourceIssue {
     QString frameId;
     QString path;
-    /// Cleaned form of the `source` this load refused, whether it was a
-    /// project-relative path escaping the directory or an absolute one. Purely
-    /// informational: a relink dialog can start next to it. It is never
-    /// resolved, opened or written back, so it must not be treated as trusted.
-    /// Empty when nothing was refused or there was no project directory.
+    /// The blocked source or unverified original can suggest a directory
+    /// for the file picker. Never open this path directly.
     QString refusedPath;
     QByteArray expectedSha256;
     bool missing = false;

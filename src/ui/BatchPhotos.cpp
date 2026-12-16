@@ -286,7 +286,6 @@ void MainWindow::createPhotoBatch(QStringList paths)
 
     prepareForPageChange();
     m_pageView->clearSelection();
-    m_sourceIssues.clear();
     m_projectPath.clear();
     m_dirty = true;
     m_controller.setDocument(batch);

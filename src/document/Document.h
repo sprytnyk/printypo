@@ -45,6 +45,7 @@ struct PhotoSource {
 struct Frame {
     QString id;
     QString sourcePath;            ///< absolute path of the original file
+    QString unresolvedOriginal;    ///< path to verify when the drive is available again
     QByteArray sourceSha256;       ///< identity of the original file content
     double cx = 0.0;               ///< frame centre X in mm
     double cy = 0.0;               ///< frame centre Y in mm

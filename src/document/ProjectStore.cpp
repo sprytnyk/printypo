@@ -160,14 +160,12 @@ QString resolveOriginalSource(const QString &projectDir, const QString &original
     return candidate;
 }
 
-/// One stored asset path resolved through the same trust rules as a frame
-/// source. `blocked` and `refused` are the relink hints: the path was not
-/// trusted, so it is never opened, but the cleaned form can start a file
-/// dialog next to it.
+/// Only `path` can supply the photo. Keep the other paths for relinking.
 struct ResolvedSource {
     QString path;
     bool blocked = false;
     QString refused;
+    QString unresolvedOriginal;
 };
 
 ResolvedSource resolveStoredSource(const QString &projectDir, const QJsonObject &object,
@@ -203,6 +201,8 @@ ResolvedSource resolveStoredSource(const QString &projectDir, const QJsonObject 
         const QString original = object.value(QStringLiteral("original")).toString();
         const QString fallback = resolveOriginalSource(projectDir, original, expectedSha256);
         resolved.path = fallback.isEmpty() ? contained : fallback;
+        if (resolved.path.isEmpty() && QDir::isAbsolutePath(original))
+            resolved.unresolvedOriginal = original;
     }
     return resolved;
 }
@@ -441,6 +441,8 @@ QJsonObject frameToJson(const Frame &frame, const QDir &projectDir, const QStrin
 {
     QJsonObject object = photoSourceToJson({frame.sourcePath, frame.sourceSha256}, projectDir,
                                            portableDir, portableNames);
+    if (portableDir.isEmpty() && frame.sourcePath.isEmpty() && !frame.unresolvedOriginal.isEmpty())
+        object.insert(QStringLiteral("original"), frame.unresolvedOriginal);
     object.insert(QStringLiteral("id"), frame.id);
     object.insert(QStringLiteral("cx"), frame.cx);
     object.insert(QStringLiteral("cy"), frame.cy);
@@ -733,11 +735,13 @@ Result<ParsedProject> parseDocument(const QJsonObject &root, const QString &proj
             const ResolvedSource resolved =
                 resolveStoredSource(projectDir, frameObject, frame.sourceSha256);
             frame.sourcePath = resolved.path;
+            frame.unresolvedOriginal = resolved.unresolvedOriginal;
 
             SourceIssue issue;
             issue.frameId = frame.id;
             issue.path = frame.sourcePath;
-            issue.refusedPath = resolved.refused;
+            issue.refusedPath =
+                resolved.refused.isEmpty() ? frame.unresolvedOriginal : resolved.refused;
             issue.expectedSha256 = frame.sourceSha256;
             if (!frame.sourcePath.isEmpty() && QFileInfo::exists(frame.sourcePath)) {
                 const QByteArray current = fileSha256(frame.sourcePath);

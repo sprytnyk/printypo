@@ -235,6 +235,7 @@ private slots:
     void missingUnusedSourceSurvivesSave();
     void missingUnusedSourceOutsideTheProjectSurvivesSave();
     void portableCopyCarriesUnusedSource();
+    void missingExternalPhotoReconnectsAfterSave();
     void corruptAndUnknownProjectsAreRejected();
     void changedSourceStopsPrintPreparation();
 
@@ -1451,6 +1452,31 @@ void TestProjectStore::missingUnusedSourceOutsideTheProjectSurvivesSave()
         QFAIL(qPrintable(reopened.error().message));
     QCOMPARE(reopened.value().document.pages.at(0).unusedPhotos.size(), 1);
     QCOMPARE(reopened.value().document.pages.at(0).unusedPhotos.first().sha256, spareSha);
+}
+
+void TestProjectStore::missingExternalPhotoReconnectsAfterSave()
+{
+    QTemporaryDir card;
+    QVERIFY(card.isValid());
+    const QString photo = card.filePath(QStringLiteral("red.png"));
+    QVERIFY(QFile::copy(m_redPath, photo));
+    auto document = sampleDocument(m_red, m_blue);
+    document.pages[0].frames[0].sourcePath = photo;
+    const QString path = m_dir.filePath(QStringLiteral("card.ppj"));
+    ProjectStore store;
+    QVERIFY(store.save(path, document, SaveMode::Normal));
+
+    QVERIFY(QFile::remove(photo));
+    const auto offline = store.load(path);
+    QVERIFY(offline);
+    QVERIFY(offline->document.pages.first().frames.first().sourcePath.isEmpty());
+    QVERIFY(store.save(path, offline->document, SaveMode::Normal));
+
+    QVERIFY(QFile::copy(m_redPath, photo));
+    const auto restored = store.load(path);
+    QVERIFY(restored);
+    QVERIFY(restored->issues.isEmpty());
+    QCOMPARE(restored->document, document);
 }
 
 void TestProjectStore::portableCopyCarriesUnusedSource()

@@ -696,7 +696,7 @@ private:
     void syncPrintControls();
     bool wantBorderless(const Page &page) const;
     QString chooseProjectPath(const QString &title, const QString &suggestedName);
-    void promptMissingSources();
+    void promptMissingSources(const QList<SourceIssue> &issues);
     void checkpointNow();
     void updateTitle();
     QString suggestedFileBaseName(const DocumentSnapshot &document) const;
@@ -906,7 +906,6 @@ private:
     bool m_showOriginal = false;
     bool m_recoveryEnabled = true;
     QString m_projectPath;
-    QList<SourceIssue> m_sourceIssues;
     RecoveryStore m_recovery;
     QTimer *m_checkpointTimer = nullptr;
     RealCupsBackend m_cups;

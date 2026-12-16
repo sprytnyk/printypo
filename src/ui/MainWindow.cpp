@@ -8334,7 +8334,6 @@ void MainWindow::applyLoadedProject(const LoadedProject &loaded, bool recovery)
     m_controller.setDocument(document);
     if (document.printOptions && !m_printers.isEmpty())
         applyDiscoveredPrinters(m_printers);
-    m_sourceIssues = loaded.issues;
     m_recoveryEnabled = !qEnvironmentVariableIsSet("PRINTYPO_NO_RECOVERY");
     if (recovery) {
         m_projectPath.clear();
@@ -8346,85 +8345,29 @@ void MainWindow::applyLoadedProject(const LoadedProject &loaded, bool recovery)
             showProblem(cleared.error().message);
     }
     updateTitle();
-    promptMissingSources();
+    promptMissingSources(loaded.issues);
 }
 
-void MainWindow::promptMissingSources()
+void MainWindow::promptMissingSources(const QList<SourceIssue> &issues)
 {
-    // Source issues were computed while loading; re-read them from a fresh load
-    // would lose the current document, so the frames themselves are checked.
-    DocumentSnapshot document = m_controller.document();
-    for (int p = 0; p < document.pages.size(); ++p) {
-        for (int f = 0; f < document.pages.at(p).frames.size(); ++f) {
-            const Frame frame = document.pages.at(p).frames.at(f);
-            if (frame.sourcePath.isEmpty())
-                continue;
-            const bool exists = QFileInfo::exists(frame.sourcePath);
-            const QByteArray current = exists ? fileSha256(frame.sourcePath) : QByteArray();
-            const bool changed =
-                exists && !frame.sourceSha256.isEmpty() && current != frame.sourceSha256;
-            if (exists && !changed)
-                continue;
-
-            QMessageBox box(this);
-            box.setWindowTitle(QStringLiteral("Printypo"));
-            box.setText(
-                exists ? QCoreApplication::translate(
-                             "Printypo",
-                             "This photo has changed. Add it again if you want to print it.")
-                       : QCoreApplication::translate("Printypo", "We cannot find this photo."));
-            QPushButton *find = box.addButton(
-                QCoreApplication::translate("Printypo", "Find the photo"), QMessageBox::ActionRole);
-            box.addButton(QCoreApplication::translate("Printypo", "Skip"), QMessageBox::RejectRole);
-            box.exec();
-            if (box.clickedButton() != find)
-                continue;
-
-            const QString replacement = QFileDialog::getOpenFileName(
-                this, QCoreApplication::translate("Printypo", "Find the photo"),
-                QFileInfo(frame.sourcePath).absolutePath(),
-                QCoreApplication::translate("Printypo",
-                                            "Photos (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)"));
-            if (replacement.isEmpty())
-                continue;
-            const auto loaded = m_store.load(replacement, ImportPolicy{});
-            if (!loaded) {
-                showProblem(loaded.error().message);
-                continue;
-            }
-            QList<Frame> frames = document.pages.at(p).frames;
-            frames[f].sourcePath = loaded.value().path;
-            frames[f].sourceSha256 = loaded.value().sha256;
-            m_controller.apply(SetFramesEdit{p, frames});
-            document = m_controller.document();
-        }
-    }
-
-    // A blocked project-relative source has no path the frame can point at, so
-    // the loop above never sees it. Offer the same relink dialog starting next
-    // to the cleaned stored path, which is only used as a directory hint.
-    const QList<SourceIssue> issues = m_sourceIssues;
     for (const SourceIssue &issue : issues) {
-        if (!issue.blocked || issue.refusedPath.isEmpty())
-            continue;
-        int pageIndex = -1;
-        const Frame *frame = findFrame(document, issue.frameId, &pageIndex);
-        if (!frame || !frame->sourcePath.isEmpty() || pageIndex < 0)
-            continue;
-
         QMessageBox box(this);
         box.setWindowTitle(QStringLiteral("Printypo"));
-        box.setText(QCoreApplication::translate("Printypo", "We cannot find this photo."));
-        QPushButton *find = box.addButton(QCoreApplication::translate("Printypo", "Find the photo"),
-                                          QMessageBox::ActionRole);
+        if (issue.changed)
+            box.setText(QCoreApplication::translate(
+                "Printypo", "This photo has changed. Add it again if you want to print it."));
+        else
+            box.setText(QCoreApplication::translate("Printypo", "We cannot find this photo."));
+        const QString findPhoto = QCoreApplication::translate("Printypo", "Find the photo");
+        QPushButton *find = box.addButton(findPhoto, QMessageBox::ActionRole);
         box.addButton(QCoreApplication::translate("Printypo", "Skip"), QMessageBox::RejectRole);
         box.exec();
         if (box.clickedButton() != find)
             continue;
 
+        const QString hint = issue.path.isEmpty() ? issue.refusedPath : issue.path;
         const QString replacement = QFileDialog::getOpenFileName(
-            this, QCoreApplication::translate("Printypo", "Find the photo"),
-            QFileInfo(issue.refusedPath).absolutePath(),
+            this, findPhoto, hint.isEmpty() ? QString() : QFileInfo(hint).absolutePath(),
             QCoreApplication::translate("Printypo",
                                         "Photos (*.jpg *.jpeg *.png *.JPG *.JPEG *.PNG)"));
         if (replacement.isEmpty())
@@ -8434,20 +8377,15 @@ void MainWindow::promptMissingSources()
             showProblem(loaded.error().message);
             continue;
         }
-        QList<Frame> frames = document.pages.at(pageIndex).frames;
-        int frameIndex = -1;
-        for (int i = 0; i < frames.size(); ++i) {
-            if (frames.at(i).id == issue.frameId) {
-                frameIndex = i;
-                break;
-            }
-        }
-        if (frameIndex < 0)
+        auto document = m_controller.document();
+        int pageIndex = -1;
+        Frame *frame = findFrame(document, issue.frameId, &pageIndex);
+        if (!frame)
             continue;
-        frames[frameIndex].sourcePath = loaded.value().path;
-        frames[frameIndex].sourceSha256 = loaded.value().sha256;
-        m_controller.apply(SetFramesEdit{pageIndex, frames});
-        document = m_controller.document();
+        frame->unresolvedOriginal.clear();
+        frame->sourcePath = loaded->path;
+        frame->sourceSha256 = loaded->sha256;
+        m_controller.apply(SetFramesEdit{pageIndex, document.pages.at(pageIndex).frames});
     }
 }
 
