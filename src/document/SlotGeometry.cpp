@@ -398,7 +398,10 @@ Page remapToPaper(const Page &before, Page after)
             const double uniform = std::sqrt(sx * sy);
             frame.width *= uniform;
             frame.height *= uniform;
+            continue;
         }
+        if (!qFuzzyCompare(sx, sy))
+            frame = PhotoItem::adjustCropAfterResize(frame);
     }
     return after;
 }

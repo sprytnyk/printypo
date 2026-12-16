@@ -285,33 +285,38 @@ Result<BatchGrid> batchGrid(const Page &page, const BatchSpec &spec)
 
 namespace {
 
-Frame copyFrameAt(const Frame &source, const QRectF &rect)
+Frame copyFrame(const Frame &source, const BatchGrid &grid)
 {
     Frame frame = source;
-    frame.id = makeId(QStringLiteral("frame"));
-    frame.cx = rect.center().x();
-    frame.cy = rect.center().y();
-    frame.width = rect.width();
-    frame.height = rect.height();
+    frame.width = grid.copyWidthMm;
+    frame.height = grid.copyHeightMm;
     frame.angleDeg = 0.0;
     frame.fit = FitMode::Fill;
     frame.autoPlaced = false;
     frame.label.clear();
     frame.slotId.clear();
-    return frame;
+    if (qFuzzyCompare(source.width * frame.height, source.height * frame.width))
+        return frame;
+    return PhotoItem::adjustCropAfterResize(frame);
 }
 
 }
 
 Result<QList<QList<Frame>>> batchPageFrames(const Frame &source, const BatchGrid &grid)
 {
+    const Frame copy = copyFrame(source, grid);
     QList<QList<Frame>> pages;
     pages.reserve(grid.pagesMm.size());
     for (const QList<QRectF> &rects : grid.pagesMm) {
         QList<Frame> frames;
         frames.reserve(rects.size());
-        for (const QRectF &rect : rects)
-            frames.append(copyFrameAt(source, rect));
+        for (const QRectF &rect : rects) {
+            Frame frame = copy;
+            frame.id = makeId(QStringLiteral("frame"));
+            frame.cx = rect.center().x();
+            frame.cy = rect.center().y();
+            frames.append(frame);
+        }
         pages.append(frames);
     }
     return pages;

@@ -260,6 +260,7 @@ private slots:
     void explicitMarginStillMatchesTheCatalogue();
     void marginAndGutterFollowTheStyle();
     void remapOnPaperAndOrientation();
+    void remapKeepsPannedPhotoCoveringItsCell();
 
     void styleAndGeometryClamps();
     void hugeMarginOnTenByFifteen();
@@ -409,6 +410,24 @@ void TestSlotLayout::marginAndGutterFollowTheStyle()
     QVERIFY(near(210.0 - cells.at(1).right(), 10.0));
     QVERIFY(near(cells.at(0).top(), 10.0));
     QVERIFY(near(297.0 - cells.at(0).bottom(), 10.0));
+}
+
+void TestSlotLayout::remapKeepsPannedPhotoCoveringItsCell()
+{
+    QTemporaryDir dir;
+    Page page = layoutPage(templateNamed(QStringLiteral("n04-grid-2x2")), a4Paper(), false, 1);
+    Frame &photo = page.frames.first();
+    photo.sourcePath = writePhoto(dir, QStringLiteral("wide.png"), Qt::red);
+    QVERIFY(!photo.sourcePath.isEmpty());
+    photo.cropCenter = QPointF(0.3, 0.5);
+    Page rotated = page;
+    rotated.landscape = true;
+    const auto result = SlotGeometry::remapToPaper(page, rotated);
+    const Frame &frame = result.frames.first();
+    const QRectF cell = SlotGeometry::cellsMm(result).first();
+    const QTransform inverse = LayoutEngine::pageToImage(frame, QSize(240, 160));
+    QVERIFY(inverse.map(cell.topLeft()).x() >= -1e-6);
+    QVERIFY(frame.cropCenter.x() < 0.5);
 }
 
 void TestSlotLayout::remapOnPaperAndOrientation()

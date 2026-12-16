@@ -1,5 +1,6 @@
 #include "CanvasController.h"
 #include "Document.h"
+#include "LayoutEngine.h"
 #include "ProjectStore.h"
 #include "SheetLayout.h"
 #include "Translation.h"
@@ -292,6 +293,7 @@ private slots:
     void batchUsesPhysicalSheet();
     void batchFitIsMonotonic();
     void batchFramesPreserveTheSource();
+    void widerCopiesKeepPannedPhotoInsideCropLimits();
     void batchRefusesBadSheets();
     void batchTinyCustomSheets();
 
@@ -821,6 +823,28 @@ void TestSheetLayout::batchFitIsMonotonic()
                  qPrintable(QStringLiteral("gutter %1 raised the fit").arg(gutter)));
         previous = grid.value().perPage;
     }
+}
+
+void TestSheetLayout::widerCopiesKeepPannedPhotoInsideCropLimits()
+{
+    QTemporaryDir dir;
+    Frame source = sampleFrame(0);
+    source.sourcePath = dir.filePath(QStringLiteral("photo.png"));
+    QImage photo(900, 600, QImage::Format_RGB32);
+    photo.fill(Qt::red);
+    QVERIFY(photo.save(source.sourcePath));
+    source.fit = FitMode::Fill;
+    source.zoom = 1;
+    source.cropCenter = QPointF(0.3, 0.5);
+    BatchSpec spec;
+    spec.copyWidthMm = 45;
+    spec.copyHeightMm = 35;
+    const auto pages = batchPages(pageOfSize(210, 297), spec, source);
+    QVERIFY(pages);
+    const Frame &copy = pages->first().frames.first();
+    const auto inverse = LayoutEngine::pageToImage(copy, photo.size());
+    QVERIFY(inverse.map(QPointF(copy.cx - copy.width / 2, copy.cy)).x() >= -1e-6);
+    QVERIFY(copy.cropCenter.x() < 0.5);
 }
 
 void TestSheetLayout::batchFramesPreserveTheSource()

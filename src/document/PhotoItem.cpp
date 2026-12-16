@@ -2,6 +2,7 @@
 
 #include "LayoutEngine.h"
 
+#include <QImageReader>
 #include <QTransform>
 #include <QtMath>
 
@@ -130,6 +131,21 @@ Frame adjustCropAfterResize(Frame frame, const QSize &pixels)
             frame.zoom = std::min(kMaxFrameZoom, frame.zoom * factor);
     }
     return clampCrop(frame, pixels);
+}
+
+Frame adjustCropAfterResize(Frame frame)
+{
+    if (frame.fit != FitMode::Fill || frame.sourcePath.isEmpty() ||
+        (frame.cropCenter == QPointF(0.5, 0.5) && frame.imageRotationDeg == 0.0))
+        return frame;
+
+    QImageReader reader(frame.sourcePath);
+    QSize pixels = reader.size();
+    if (pixels.isEmpty())
+        return frame;
+    if (reader.transformation().testFlag(QImageIOHandler::TransformationRotate90))
+        pixels.transpose();
+    return adjustCropAfterResize(frame, pixels);
 }
 
 Frame fitInside(Frame frame, const QSize &pixels, const QRectF &target)

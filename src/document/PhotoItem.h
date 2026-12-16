@@ -20,6 +20,7 @@ Frame resizedFromCorner(const Frame &frame, int corner, const QPointF &pagePoint
 Frame clampCrop(Frame frame, const QSize &pixels);
 
 Frame adjustCropAfterResize(Frame frame, const QSize &pixels);
+Frame adjustCropAfterResize(Frame frame);
 
 Frame fitInside(Frame frame, const QSize &pixels, const QRectF &target);
 
