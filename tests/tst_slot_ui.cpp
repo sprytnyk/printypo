@@ -591,6 +591,7 @@ private slots:
     void cropModeOnASlottedPhotoKeepsTheFrame();
     void wheelOverASlotFrameZoomsThePage();
     void keyboardShortcutsZoomThePage();
+    void viewZoomKeepsPhotoWidthEditPending();
     void widthHeightAndAngleSpinsEditASlottedFrame();
     void canvasHandlesResizeAndTurnASlottedFrame();
     void smallerPhotoShowsPaperInsideTheCell();
@@ -1511,6 +1512,69 @@ void TestSlotUi::keyboardShortcutsZoomThePage()
     QTest::keyRelease(topLevel, Qt::Key_Space);
     QCOMPARE(view->pageRect(), keyboardPanned.translated(offset));
     QCOMPARE(window.document(), before);
+}
+
+void TestSlotUi::viewZoomKeepsPhotoWidthEditPending()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("zoom-width.png"), Qt::red);
+    QVERIFY(!photo.isEmpty());
+    MainWindow window;
+    window.resize(1280, 800);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{photo})));
+    auto *view = window.findChild<PageView *>();
+    auto *width = spinNamed(window, "widthSpin");
+    auto *zoom = window.findChild<QComboBox *>(QStringLiteral("zoomCombo"));
+    QVERIFY(view && width && width->isVisible() && zoom);
+    auto *undo = window.undoStackForTest();
+    const int undoCount = undo->count();
+    const int undoIndex = undo->index();
+    const DocumentSnapshot before = window.document();
+    const QRectF fitted = view->pageRect();
+
+    width->setFocus();
+    QVERIFY(width->hasFocus());
+    width->selectAll();
+    QTest::keyClicks(width, "5");
+    QCOMPARE(width->value(), 5.0);
+    QCOMPARE(window.document(), before);
+
+    QWindow *topLevel = window.windowHandle();
+    QTest::keyClick(topLevel, Qt::Key_Equal, Qt::ControlModifier);
+    QVERIFY(view->pageRect().width() > fitted.width());
+    QVERIFY(width->hasFocus());
+    QCOMPARE(window.document(), before);
+    QCOMPARE(undo->count(), undoCount);
+    QCOMPARE(undo->index(), undoIndex);
+
+    QTest::keyClick(topLevel, Qt::Key_0, Qt::ControlModifier);
+    QCOMPARE(view->pageRect(), fitted);
+    QVERIFY(width->hasFocus());
+    QCOMPARE(width->value(), 5.0);
+    QCOMPARE(window.document(), before);
+    QCOMPARE(undo->count(), undoCount);
+    QCOMPARE(undo->index(), undoIndex);
+
+    zoom->showPopup();
+    QTRY_VERIFY(zoom->view()->isVisible());
+    QTest::keyClick(zoom->view(), Qt::Key_Down);
+    QTest::keyClick(zoom->view(), Qt::Key_Return);
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    QCOMPARE(view->viewZoom(), 2.0);
+    QVERIFY(width->hasFocus());
+    QCOMPARE(width->value(), 5.0);
+    QCOMPARE(window.document(), before);
+    QCOMPARE(undo->count(), undoCount);
+    QCOMPARE(undo->index(), undoIndex);
+
+    QTest::keyClick(topLevel, Qt::Key_Return);
+    QCOMPARE(window.document().pages.first().frames.first().width, 50.0);
+    QCOMPARE(undo->count(), undoCount + 1);
 }
 
 void TestSlotUi::widthHeightAndAngleSpinsEditASlottedFrame()

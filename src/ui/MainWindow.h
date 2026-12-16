@@ -594,6 +594,7 @@ private:
     void showPrinterAvailability(const QString &detail = {});
     QList<PaperSpec> papersForQueue(const QString &queue) const;
     void buildUi();
+    bool zoomMenuOpen() const;
     void addPrintSettings(QToolBar &toolbar);
     void buildMenus();
     void buildLanguageMenu(QMenu *parent);

@@ -3352,6 +3352,8 @@ void MainWindow::buildUi()
     toolbar->addWidget(viewLabel);
     m_zoomCombo = new QComboBox(this);
     m_zoomCombo->setObjectName(QStringLiteral("zoomCombo"));
+    // Tab focuses the control. A click opens its menu and preserves the current editor.
+    m_zoomCombo->setFocusPolicy(Qt::TabFocus);
     viewLabel->setBuddy(m_zoomCombo);
     m_zoomCombo->setAccessibleName(QCoreApplication::translate("Printypo", "View zoom"));
     const QString panHint = QCoreApplication::translate(
@@ -3367,10 +3369,6 @@ void MainWindow::buildUi()
         if (!m_pageView)
             return;
         m_pageView->setViewZoom(m_zoomCombo->itemData(index).toDouble());
-    });
-    connect(m_zoomCombo, &QComboBox::activated, this, [this] {
-        if (m_pageView)
-            m_pageView->setFocus();
     });
 
     auto *central = new QWidget(this);
@@ -3626,7 +3624,7 @@ void MainWindow::buildUi()
         connect(entry.spin, &QDoubleSpinBox::valueChanged, this,
                 [this, field = entry.field](double) { queueSlotStyle(field); });
         connect(entry.spin, &QDoubleSpinBox::editingFinished, this, [this, field = entry.field] {
-            if (m_pendingStyleField && *m_pendingStyleField == field)
+            if (m_pendingStyleField == field && !zoomMenuOpen())
                 flushSlotStyle();
         });
     }
@@ -6573,9 +6571,16 @@ void MainWindow::deleteCanvasSelection()
         showProblem(published.error().message);
 }
 
+bool MainWindow::zoomMenuOpen() const
+{
+    // The popup takes focus from the editor and restores it on close.
+    const QWidget *popup = QApplication::activePopupWidget();
+    return popup && m_zoomCombo && popup->parentWidget() == m_zoomCombo;
+}
+
 void MainWindow::applySizeFromControls()
 {
-    if (m_syncing)
+    if (m_syncing || zoomMenuOpen())
         return;
     const std::optional<Frame> frame = selectedFrame();
     if (!frame)
