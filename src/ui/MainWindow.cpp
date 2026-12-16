@@ -7219,6 +7219,7 @@ void MainWindow::toggleAutoTone(bool enabled)
 {
     if (m_syncing)
         return;
+    m_pageView->flushWheelBurst();
     const std::optional<Frame> frame = selectedFrame();
     if (!frame)
         return;
@@ -7241,6 +7242,7 @@ void MainWindow::brightnessChanged(int value)
 {
     if (m_syncing)
         return;
+    m_pageView->flushWheelBurst();
     const std::optional<Frame> frame = selectedFrame();
     if (!frame)
         return;

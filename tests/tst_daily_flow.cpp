@@ -766,7 +766,16 @@ void TestDailyFlow::immediateUndoRevertsWheelCrop()
     QTest::keyClick(view, Qt::Key_Z, Qt::ControlModifier);
     QCOMPARE(window.document(), before);
     QTest::keyClick(view, Qt::Key_Z, Qt::ControlModifier | Qt::ShiftModifier);
-    QVERIFY(window.document().pages.first().frames.first().zoom > 1.0);
+    const double zoom = window.document().pages.first().frames.first().zoom;
+    QVERIFY(zoom > 1.0);
+
+    auto *brightness = window.findChild<QSlider *>(QStringLiteral("brightnessSlider"));
+    QVERIFY(brightness);
+    QApplication::sendEvent(view, &wheel);
+    brightness->setValue(brightness->value() + 1);
+    const auto edited = window.document().pages.first().frames.first();
+    QVERIFY(edited.brightness > 0);
+    QVERIFY(edited.zoom > zoom);
 }
 
 void TestDailyFlow::mixedOrientationsCanPrintAndExport()
