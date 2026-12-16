@@ -4,6 +4,18 @@
 <context>
     <name>Printypo</name>
     <message>
+        <source>Add as batch</source>
+        <translation>批量添加</translation>
+    </message>
+    <message>
+        <source>5 mm border</source>
+        <translation>5 毫米白边</translation>
+    </message>
+    <message>
+        <source>Save the current project before creating the batch?</source>
+        <translation>创建批次前保存当前项目吗？</translation>
+    </message>
+    <message>
         <source>Untitled</source>
         <translation>未命名</translation>
     </message>
@@ -397,6 +409,12 @@
     <message>
         <source>Waiting to print.</source>
         <translation>等待打印。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Create %n page</source>
+        <translation>
+            <numerusform>创建 %n 页</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>Print %n page</source>

@@ -162,22 +162,22 @@ TextDialog::TextDialog(const TextItem &item, bool editing, QWidget *parent)
     // The style toggles and the three alignments share one row: they are the
     // same kind of choice and the dialog must stay short at a large font.
     auto *styleRow = new QHBoxLayout;
-    const auto makeToggle = [this](const QString &text, const QString &name,
+    const auto makeToggle = [this](QLatin1Char text, QLatin1String name,
                                    const QString &accessible) {
         auto *button = new QToolButton(this);
         button->setObjectName(name);
-        button->setText(text);
+        button->setText(QString(text));
         button->setCheckable(true);
         button->setAccessibleName(accessible);
         button->setToolTip(accessible);
         button->setMinimumSize(32, 28);
         return button;
     };
-    m_boldButton = makeToggle(QStringLiteral("B"), QStringLiteral("textDialogBoldButton"),
+    m_boldButton = makeToggle(QLatin1Char('B'), QLatin1String("textDialogBoldButton"),
                               QCoreApplication::translate("Printypo", "Bold"));
-    m_italicButton = makeToggle(QStringLiteral("I"), QStringLiteral("textDialogItalicButton"),
+    m_italicButton = makeToggle(QLatin1Char('I'), QLatin1String("textDialogItalicButton"),
                                 QCoreApplication::translate("Printypo", "Italic"));
-    m_underlineButton = makeToggle(QStringLiteral("U"), QStringLiteral("textDialogUnderlineButton"),
+    m_underlineButton = makeToggle(QLatin1Char('U'), QLatin1String("textDialogUnderlineButton"),
                                    QCoreApplication::translate("Printypo", "Underlined"));
     m_boldButton->setChecked(item.bold);
     m_italicButton->setChecked(item.italic);

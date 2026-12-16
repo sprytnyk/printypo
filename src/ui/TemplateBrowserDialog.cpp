@@ -265,7 +265,7 @@ void TemplateBrowserDialog::fillChips()
 
 int TemplateBrowserDialog::preferredCount() const
 {
-    int photos = m_request.frames.size();
+    int photos = int(m_request.frames.size());
     if (const CollageTemplate *layout = templateFor(effectiveLayoutId()))
         photos = layout->photoCount;
 
@@ -274,7 +274,7 @@ int TemplateBrowserDialog::preferredCount() const
         if (count >= photos)
             return count;
     }
-    return countChipValue(m_chipButtons.size() - 1);
+    return countChipValue(countChipCount() - 1);
 }
 
 QString TemplateBrowserDialog::effectiveLayoutId() const
@@ -313,7 +313,7 @@ Page TemplateBrowserDialog::requestPage() const
     return page;
 }
 
-int TemplateBrowserDialog::countChipCount() const { return m_chipButtons.size(); }
+int TemplateBrowserDialog::countChipCount() const { return int(m_chipButtons.size()); }
 
 int TemplateBrowserDialog::countChipValue(int index) const
 {
@@ -344,7 +344,7 @@ void TemplateBrowserDialog::selectCount(int count)
 void TemplateBrowserDialog::stepCount(int delta)
 {
     const int index =
-        m_chipButtons.indexOf(qobject_cast<QPushButton *>(m_chipGroup->checkedButton()));
+        int(m_chipButtons.indexOf(qobject_cast<QPushButton *>(m_chipGroup->checkedButton())));
     if (index < 0)
         return;
     const int next = countChipValue(std::clamp(index + delta, 0, int(m_chipButtons.size()) - 1));
@@ -720,7 +720,7 @@ const CollageTemplate *TemplateBrowserDialog::templateFor(const QString &id) con
     return CollageTemplates::instance().find(id);
 }
 
-int TemplateBrowserDialog::templateTileCount() const { return m_tiles.size(); }
+int TemplateBrowserDialog::templateTileCount() const { return int(m_tiles.size()); }
 
 QStringList TemplateBrowserDialog::templateIds() const
 {
@@ -961,8 +961,10 @@ void TemplateBrowserDialog::announce()
     const bool hadGuidance = !m_announced.isEmpty();
     m_announced = guidance;
     setAccessibleDescription(guidance);
-    if (hadGuidance && !guidance.isEmpty() && isVisible())
-        QAccessible::updateAccessibility(new QAccessibleEvent(this, QAccessible::Alert));
+    if (hadGuidance && !guidance.isEmpty() && isVisible()) {
+        QAccessibleEvent alert(this, QAccessible::Alert);
+        QAccessible::updateAccessibility(&alert);
+    }
 }
 
 void TemplateBrowserDialog::reportApplyFailure(const QString &message)
@@ -986,9 +988,8 @@ void TemplateBrowserDialog::showEvent(QShowEvent *event)
     QDialog::showEvent(event);
     // A deliberate start: the chosen layout when there is one, otherwise the
     // chip row, because nothing is selected and Apply is off.
-    if (m_grid->currentRow() >= 0)
-        m_grid->setFocus();
-    else if (QAbstractButton *chip = m_chipGroup->checkedButton())
+    QAbstractButton *chip = m_chipGroup->checkedButton();
+    if (m_grid->currentRow() < 0 && chip)
         chip->setFocus();
     else
         m_grid->setFocus();

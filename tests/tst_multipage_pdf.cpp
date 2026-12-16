@@ -217,7 +217,7 @@ void TestMultipagePdf::pageOperationsAreUndoable()
 
     controller.apply(MovePageEdit{2, 0});
     QCOMPARE(controller.document().currentPage, 0);
-    const int pagesAfterMove = controller.document().pages.size();
+    const qsizetype pagesAfterMove = controller.document().pages.size();
     QCOMPARE(pagesAfterMove, 3);
 
     controller.apply(RemovePageEdit{0});

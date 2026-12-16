@@ -86,7 +86,7 @@ QList<QRectF> cellsMm(const Page &page); ///< in slot order
 /// placements and the picker all call this one function, so their warning and
 /// their effect cannot drift apart. A non-positive aspect is "not comparable"
 /// and resets.
-bool keepCropAcrossAspect(double fromWidth, double fromHeight, double toWidth, double toHeight);
+bool keepCropAcrossAspect(const Frame &from, const QSizeF &to);
 
 const Slot *slotById(const Page &page, const QString &slotId);
 int slotIndexOf(const Page &page, const QString &slotId);

@@ -235,7 +235,7 @@ QList<TextItem> sanitiseTexts(const QList<TextItem> &texts, const QSizeF &sheetM
 {
     QList<TextItem> kept;
     QSet<QString> ids;
-    kept.reserve(std::min<int>(texts.size(), kMaxTextsPerPage));
+    kept.reserve(std::min<qsizetype>(texts.size(), kMaxTextsPerPage));
     for (const TextItem &stored : texts) {
         if (kept.size() >= kMaxTextsPerPage)
             break;

@@ -29,8 +29,8 @@ class TestPaperCatalog : public QObject
     Q_OBJECT
 
 private slots:
-    void defaultsAreTheSixEverydayPapers();
-    void labelsUseCentimetresOnly();
+    void defaultPaperSizes();
+    void paperLabelsUseExpectedUnits();
     void printerFormatsHaveReadableLabels();
     void fixedPhotoSizesAreRecognised();
     void customPapersSurviveARestart();
@@ -51,14 +51,14 @@ private slots:
     void paperSizeComparisonAllowsRounding();
 };
 
-void TestPaperCatalog::defaultsAreTheSixEverydayPapers()
+void TestPaperCatalog::defaultPaperSizes()
 {
     const QList<PaperSpec> papers = defaultPapers();
-    QCOMPARE(papers.size(), 6);
+    QCOMPARE(papers.size(), 7);
     QCOMPARE(paperNames(papers),
              QStringList({QStringLiteral("A4"), QStringLiteral("A5"), QStringLiteral("A6"),
                           QStringLiteral("9 × 13 cm"), QStringLiteral("10 × 15 cm"),
-                          QStringLiteral("13 × 18 cm")}));
+                          QStringLiteral("10,16 × 15,24 cm"), QStringLiteral("13 × 18 cm")}));
 
     QCOMPARE(papers.at(0).type, PaperType::Plain);
     QVERIFY(!papers.at(0).isPhotoPaper());
@@ -67,43 +67,44 @@ void TestPaperCatalog::defaultsAreTheSixEverydayPapers()
     QCOMPARE(papers.at(2).physicalWidthMm, 105.0);
     QCOMPARE(papers.at(2).physicalHeightMm, 148.0);
 
-    const PaperSpec nine = papers.at(3);
+    const PaperSpec &nine = papers.at(3);
     QCOMPARE(nine.physicalWidthMm, 88.9);
     QCOMPARE(nine.physicalHeightMm, 127.0);
     QCOMPARE(nine.logicalWidthMm, 88.9);
     QCOMPARE(nine.logicalHeightMm, 127.0);
 
-    const PaperSpec ten = papers.at(4);
+    const PaperSpec &ten = papers.at(4);
     QCOMPARE(ten.physicalWidthMm, 100.0);
     QCOMPARE(ten.physicalHeightMm, 150.0);
     QCOMPARE(ten.logicalWidthMm, 101.6);
     QCOMPARE(ten.logicalHeightMm, 152.4);
 
-    const PaperSpec thirteen = papers.at(5);
+    const PaperSpec &fourBySix = papers.at(5);
+    QCOMPARE(fourBySix.physicalWidthMm, 101.6);
+    QCOMPARE(fourBySix.physicalHeightMm, 152.4);
+    QCOMPARE(fourBySix.logicalWidthMm, 101.6);
+    QCOMPARE(fourBySix.logicalHeightMm, 152.4);
+
+    const PaperSpec &thirteen = papers.at(6);
     QCOMPARE(thirteen.physicalWidthMm, 127.0);
     QCOMPARE(thirteen.physicalHeightMm, 177.8);
 
-    for (const PaperSpec &photo : {nine, ten, thirteen}) {
+    for (const PaperSpec &photo : {nine, ten, fourBySix, thirteen}) {
         QCOMPARE(photo.type, PaperType::Glossy);
         QVERIFY(photo.isPhotoPaper());
         QVERIFY(!photo.custom);
     }
 }
 
-void TestPaperCatalog::labelsUseCentimetresOnly()
+void TestPaperCatalog::paperLabelsUseExpectedUnits()
 {
     const QList<PaperSpec> papers = defaultPapers();
     QCOMPARE(paperLabel(papers.at(0)), QStringLiteral("A4 (21 × 29,7 cm)"));
     QCOMPARE(paperLabel(papers.at(1)), QStringLiteral("A5 (14,8 × 21 cm)"));
     QCOMPARE(paperLabel(papers.at(2)), QStringLiteral("A6 (10,5 × 14,8 cm)"));
     QCOMPARE(paperLabel(papers.at(4)), QStringLiteral("10 × 15 cm"));
+    QCOMPARE(paperLabel(papers.at(5)), QStringLiteral("4 × 6 in"));
     QCOMPARE(sizeLabelCm(120.0, 180.0), QStringLiteral("12 × 18 cm"));
-
-    for (const PaperSpec &paper : papers) {
-        const QString label = paperLabel(paper);
-        QVERIFY2(label.contains(QStringLiteral("cm")), qPrintable(label));
-        QVERIFY2(!label.contains(QStringLiteral("inch"), Qt::CaseInsensitive), qPrintable(label));
-    }
 
     QCOMPARE(paperTypeLabel(PaperType::Glossy), QStringLiteral("Glossy"));
     QCOMPARE(paperTypeLabel(PaperType::Matte), QStringLiteral("Matte"));
@@ -140,7 +141,8 @@ void TestPaperCatalog::fixedPhotoSizesAreRecognised()
     QVERIFY(!isFixedPhotoSize(papers.at(0))); // A4
     QVERIFY(isFixedPhotoSize(papers.at(3)));  // 9 × 13
     QVERIFY(isFixedPhotoSize(papers.at(4)));  // 10 × 15
-    QVERIFY(isFixedPhotoSize(papers.at(5)));  // 13 × 18
+    QVERIFY(isFixedPhotoSize(papers.at(5)));  // 4 × 6 in
+    QVERIFY(isFixedPhotoSize(papers.at(6)));  // 13 × 18
 
     PaperSpec custom;
     custom.physicalWidthMm = 120.0;

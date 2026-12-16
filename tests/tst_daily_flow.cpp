@@ -35,6 +35,7 @@
 #include <QSettings>
 #include <QShortcut>
 #include <QSlider>
+#include <QSpinBox>
 #include <QStatusBar>
 #include <QStyleOptionButton>
 #include <QTemporaryDir>
@@ -93,6 +94,9 @@ class TestDailyFlow : public QObject
 private slots:
     void initTestCase();
     void threePhotosOnA4WithoutHelp();
+    void photoPaperSizesAreSelectable();
+    void paperChoicesFollowSelectedPrinter();
+    void switchingToPlainPaperTurnsBorderlessOff();
     void addPhotosFocusesCanvas_data();
     void addPhotosFocusesCanvas();
     void helpListsKeyboardShortcuts();
@@ -187,19 +191,144 @@ void TestDailyFlow::threePhotosOnA4WithoutHelp()
     }
     QVERIFY(printButton);
     QVERIFY(printButton->isVisible());
+}
 
+void TestDailyFlow::photoPaperSizesAreSelectable()
+{
+    MainWindow window;
+    window.show();
     QComboBox *paperCombo = nullptr;
     for (QComboBox *combo : window.findChildren<QComboBox *>()) {
         if (combo->count() > 0 && combo->itemText(0).startsWith(QStringLiteral("A4")))
             paperCombo = combo;
     }
     QVERIFY(paperCombo);
-    QVERIFY(paperCombo->count() >= 6);
-    for (int i = 0; i < paperCombo->count(); ++i) {
-        const QString label = paperCombo->itemText(i);
-        QVERIFY2(label.contains(QStringLiteral("cm")), qPrintable(label));
-        QVERIFY2(!label.contains(QStringLiteral("inch"), Qt::CaseInsensitive), qPrintable(label));
+    const int inchPaper = paperCombo->findText(QStringLiteral("4 × 6 in"));
+    const int metricPaper = paperCombo->findText(QStringLiteral("10 × 15 cm"));
+    QVERIFY2(inchPaper >= 0, "4 × 6 in is missing from the main paper menu");
+    QVERIFY2(metricPaper >= 0, "10 × 15 cm is missing from the main paper menu");
+
+    paperCombo->setCurrentIndex(inchPaper);
+    QCOMPARE(pageSizeMm(window.document().pages.first()), QSizeF(101.6, 152.4));
+    paperCombo->setCurrentIndex(metricPaper);
+    QCOMPARE(pageSizeMm(window.document().pages.first()), QSizeF(100.0, 150.0));
+}
+
+void TestDailyFlow::paperChoicesFollowSelectedPrinter()
+{
+    MainWindow window;
+    window.show();
+    auto *printers = window.findChild<QComboBox *>(QStringLiteral("printerCombo"));
+    QVERIFY(printers);
+    QComboBox *papers = nullptr;
+    for (auto *combo : window.findChildren<QComboBox *>()) {
+        if (combo->findData(QStringLiteral("A6")) >= 0)
+            papers = combo;
     }
+    QVERIFY(papers);
+    papers->setCurrentIndex(papers->findData(QStringLiteral("A6")));
+    const DocumentSnapshot a6Project = window.document();
+
+    PrinterCapabilities a6Printer;
+    a6Printer.queueName = QStringLiteral("A6 queue");
+    a6Printer.pageSizes.append({QStringLiteral("A6"), QStringLiteral("A6"), 105.0, 148.0});
+    PrinterCapabilities photoPrinter;
+    photoPrinter.queueName = QStringLiteral("Photo queue");
+    photoPrinter.pageSizes.append({QStringLiteral("4x6"), QStringLiteral("4x6"), 101.6, 152.4});
+    photoPrinter.pageSizes.append(
+        {QStringLiteral("4x6.Borderless"), QStringLiteral("4x6 borderless"), 101.6, 152.4, true});
+    photoPrinter.pageSizes.append(
+        {QStringLiteral("Letter"), QStringLiteral("Letter"), 215.9, 279.4});
+    const QList<PrinterCapabilities> discovered{a6Printer, photoPrinter};
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters", Qt::DirectConnection,
+                                      Q_ARG(QList<pp::PrinterCapabilities>, discovered)));
+
+    printers->setCurrentIndex(printers->findData(photoPrinter.queueName));
+    QCOMPARE(window.document(), a6Project);
+    QCOMPARE(papers->currentData().toString(), QStringLiteral("A6"));
+    QCOMPARE(papers->findData(QStringLiteral("A4")), -1);
+    QVERIFY(papers->findText(QStringLiteral("10 × 15 cm")) >= 0);
+    QVERIFY(papers->findText(QStringLiteral("4 × 6 in")) >= 0);
+    QVERIFY(papers->findText(QStringLiteral("Letter (21,59 × 27,94 cm)")) >= 0);
+    QVERIFY(papers->toolTip().contains(QStringLiteral("We cannot print on this paper.")));
+
+    QTemporaryDir photos;
+    QVERIFY(photos.isValid());
+    const auto paths = makePhotos(photos.path());
+    QVERIFY(!paths.isEmpty());
+    bool batchChecked = false;
+    QTimer::singleShot(0, &window, [&] {
+        auto *batch = window.findChild<QDialog *>(QStringLiteral("batchPhotosDialog"));
+        if (!batch)
+            return;
+        batch->reject();
+        auto *batchPapers = batch->findChild<QComboBox *>(QStringLiteral("batchPhotosPaper"));
+        QVERIFY(batchPapers);
+        QCOMPARE(batchPapers->findData(QStringLiteral("A6")), -1);
+        QVERIFY(batchPapers->findText(QStringLiteral("4 × 6 in")) >= 0);
+        batchChecked = true;
+    });
+    QVERIFY(QMetaObject::invokeMethod(&window, "createPhotoBatch", Qt::DirectConnection,
+                                      Q_ARG(QStringList, paths)));
+    QVERIFY(batchChecked);
+    QCOMPARE(window.document(), a6Project);
+
+    papers->setCurrentIndex(papers->findText(QStringLiteral("4 × 6 in")));
+    QCOMPARE(pageSizeMm(window.document().pages.first()), QSizeF(101.6, 152.4));
+    QCOMPARE(papers->findData(QStringLiteral("A6")), -1);
+    QVERIFY(!papers->toolTip().contains(QStringLiteral("We cannot print on this paper.")));
+}
+
+void TestDailyFlow::switchingToPlainPaperTurnsBorderlessOff()
+{
+    MainWindow window;
+    window.show();
+    PrinterCapabilities printer;
+    printer.queueName = QStringLiteral("Photo queue");
+    printer.mediaTypes.append({QStringLiteral("Glossy"), QStringLiteral("Glossy"), true});
+    printer.mediaTypes.append({QStringLiteral("Stationery"), QStringLiteral("Plain paper"), false});
+    printer.pageSizes.append({QStringLiteral("A4"), QStringLiteral("A4"), 210.0, 297.0});
+    printer.pageSizes.append({QStringLiteral("4x6"), QStringLiteral("4x6"), 101.6, 152.4});
+    PageSizeCapability borderlessPage{QStringLiteral("4x6.Borderless"),
+                                      QStringLiteral("4x6 borderless"), 101.6, 152.4, true};
+    borderlessPage.borderlessMediaTypes = {QStringLiteral("Glossy")};
+    printer.pageSizes.append(borderlessPage);
+    const QList<PrinterCapabilities> discovered{printer};
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters", Qt::DirectConnection,
+                                      Q_ARG(QList<pp::PrinterCapabilities>, discovered)));
+    QComboBox *papers = nullptr;
+    for (auto *combo : window.findChildren<QComboBox *>()) {
+        if (combo->findData(QStringLiteral("A4")) >= 0)
+            papers = combo;
+    }
+    QVERIFY(papers);
+    auto *media = window.findChild<QComboBox *>(QStringLiteral("mediaType"));
+    auto *borderless = window.findChild<QComboBox *>(QStringLiteral("borderlessCombo"));
+    QVERIFY(media && borderless);
+    const int on = borderless->findData(int(BorderlessOverride::On));
+    const int off = borderless->findData(int(BorderlessOverride::Off));
+    const int automatic = media->findData(QString());
+    const int glossy = media->findData(QStringLiteral("Glossy"));
+    const int plain = media->findData(QStringLiteral("Stationery"));
+    QVERIFY(on >= 0 && off >= 0 && automatic >= 0 && glossy >= 0 && plain >= 0);
+    papers->setCurrentIndex(papers->findText(QStringLiteral("4 × 6 in")));
+    media->setCurrentIndex(glossy);
+    borderless->setCurrentIndex(on);
+    QCOMPARE(window.document().pages.first().borderlessOverride, BorderlessOverride::On);
+
+    media->setCurrentIndex(plain);
+    QCOMPARE(window.document().pages.first().borderlessOverride, BorderlessOverride::Off);
+    QCOMPARE(borderless->currentIndex(), off);
+    QCOMPARE(pageSizeMm(window.document().pages.first()), QSizeF(101.6, 152.4));
+
+    media->setCurrentIndex(automatic);
+    borderless->setCurrentIndex(on);
+    papers->setCurrentIndex(papers->findData(QStringLiteral("A4")));
+    QCOMPARE(window.document().pages.first().borderlessOverride, BorderlessOverride::Off);
+    QCOMPARE(borderless->currentIndex(), off);
+    window.undoStackForTest()->undo();
+    QCOMPARE(pageSizeMm(window.document().pages.first()), QSizeF(210.0, 297.0));
+    QCOMPARE(window.document().pages.first().borderlessOverride, BorderlessOverride::Off);
 }
 
 void TestDailyFlow::addPhotosFocusesCanvas_data()
@@ -268,6 +397,10 @@ void TestDailyFlow::helpListsKeyboardShortcuts()
         QCOMPARE(dialog->objectName(), QStringLiteral("keyboardShortcutsDialog"));
         auto *tree = dialog->findChild<QTreeWidget *>(QStringLiteral("keyboardShortcutsList"));
         QVERIFY(tree);
+        const auto batch = tree->findItems(QStringLiteral("Add as batch"), Qt::MatchExactly);
+        QCOMPARE(batch.size(), 1);
+        QCOMPARE(batch.first()->text(1),
+                 QKeySequence(Qt::CTRL | Qt::Key_B).toString(QKeySequence::NativeText));
         auto *buttons = dialog->findChild<QDialogButtonBox *>();
         QVERIFY(buttons);
         auto *closeButton = buttons->button(QDialogButtonBox::Close);
@@ -311,8 +444,10 @@ void TestDailyFlow::helpListsKeyboardShortcuts()
                 label.remove(QLatin1Char('&'));
                 const auto rows = tree->findItems(label, Qt::MatchExactly);
                 QVERIFY2(!rows.isEmpty(), qPrintable(label));
-                QCOMPARE(rows.first()->text(1),
-                         item->shortcut().toString(QKeySequence::NativeText));
+                QStringList keys;
+                for (const auto &shortcut : item->shortcuts())
+                    keys.append(shortcut.toString(QKeySequence::NativeText));
+                QCOMPARE(rows.first()->text(1), keys.join(QStringLiteral(", ")));
                 QCOMPARE(rows.first()->icon(0).cacheKey(), item->icon().cacheKey());
             }
         }
@@ -462,7 +597,11 @@ void TestDailyFlow::automaticOrientationUsesTheFirstPhoto()
     orientation->setCurrentText(QStringLiteral("Landscape"));
     QVERIFY(window.document().pages.first().landscape);
     window.undoStackForTest()->undo();
-    QCOMPARE(orientation->currentText(), QStringLiteral("Portrait"));
+    QCOMPARE(orientation->currentText(), QStringLiteral("Landscape"));
+    QVERIFY(window.document().pages.first().frames.isEmpty());
+    window.undoStackForTest()->redo();
+    QCOMPARE(orientation->currentText(), QStringLiteral("Landscape"));
+    QCOMPARE(window.document().pages.first().frames.size(), 1);
 }
 
 void TestDailyFlow::keyboardNudgeAndUndoWork()
@@ -489,17 +628,22 @@ void TestDailyFlow::keyboardNudgeAndUndoWork()
     const double movedCx = window.document().pages.first().frames.first().cx;
     QVERIFY(movedCx > before.pages.first().frames.first().cx);
 
-    QAction *undo = nullptr;
-    for (QAction *action : window.findChildren<QAction *>()) {
-        if (action->text().contains(QStringLiteral("Undo")))
-            undo = action;
-    }
-    QVERIFY(undo);
-    QVERIFY(undo->isEnabled());
-    undo->trigger();
-    QTest::qWait(50);
-    QCOMPARE(window.document().pages.first().frames.first().cx,
-             before.pages.first().frames.first().cx);
+    auto *quality = window.findChild<QComboBox *>(QStringLiteral("qualityCombo"));
+    auto *borderless = window.findChild<QComboBox *>(QStringLiteral("borderlessCombo"));
+    QVERIFY(quality && borderless);
+    quality->setCurrentIndex(quality->findText(QStringLiteral("Draft")));
+    borderless->setCurrentIndex(borderless->findData(int(BorderlessOverride::Off)));
+
+    QTest::keyClick(view, Qt::Key_Z, Qt::ControlModifier);
+    QTRY_COMPARE(window.document().pages.first().frames.first().cx,
+                 before.pages.first().frames.first().cx);
+    QVERIFY(window.document().draftQuality);
+    QCOMPARE(window.document().pages.first().borderlessOverride, BorderlessOverride::Off);
+
+    QTest::keyClick(view, Qt::Key_Z, Qt::ControlModifier | Qt::ShiftModifier);
+    QTRY_COMPARE(window.document().pages.first().frames.first().cx, movedCx);
+    QVERIFY(window.document().draftQuality);
+    QCOMPARE(window.document().pages.first().borderlessOverride, BorderlessOverride::Off);
 }
 
 void TestDailyFlow::projectRoundTripKeepsTheComposition()
@@ -720,6 +864,21 @@ void TestDailyFlow::pageStripStaysInPlaceWhenPageCountChanges()
     QVERIFY(right->isEnabled());
     pages->setCurrentRow(1);
 
+    QCOMPARE(pages->contextMenuPolicy(), Qt::ActionsContextMenu);
+    const auto moveActions = pages->actions();
+    QCOMPARE(moveActions.size(), 2);
+    QVERIFY(moveActions.at(0)->isEnabled());
+    QVERIFY(!moveActions.at(1)->isEnabled());
+    const QList<Page> pageOrder = window.document().pages;
+    moveActions.at(0)->trigger();
+    QCOMPARE(window.document().pages.first(), pageOrder.last());
+    QCOMPARE(pages->currentRow(), 0);
+    QVERIFY(!moveActions.at(0)->isEnabled());
+    QVERIFY(moveActions.at(1)->isEnabled());
+    moveActions.at(1)->trigger();
+    QCOMPARE(window.document().pages, pageOrder);
+    QCOMPARE(pages->currentRow(), 1);
+
     remove->click();
     QApplication::processEvents();
     QCOMPARE(pages->count(), 1);
@@ -796,6 +955,36 @@ void TestDailyFlow::newPageKeepsPhotosOnTheirOwnPages()
     QTest::mouseClick(pageList->viewport(), Qt::LeftButton, Qt::NoModifier,
                       pageList->visualItemRect(pageList->item(1)).center());
     QCOMPARE(window.document().currentPage, 1);
+    QCOMPARE(pageList->currentRow(), 1);
+    QCOMPARE(canvasColour(), QColor(Qt::white));
+    QVERIFY(window.waitForPreview(15000));
+    QCOMPARE(centreColour(), secondColour);
+
+    auto *pagesPanel = window.findChild<QWidget *>(QStringLiteral("pagesPanel"));
+    QVERIFY(pagesPanel);
+    QPushButton *previous = nullptr;
+    QPushButton *next = nullptr;
+    for (auto *button : pagesPanel->findChildren<QPushButton *>()) {
+        if (button->text() == QStringLiteral("‹"))
+            previous = button;
+        if (button->text() == QStringLiteral("›"))
+            next = button;
+    }
+    QVERIFY(previous);
+    QVERIFY(next);
+    const QList<Page> pageOrder = window.document().pages;
+
+    QTest::mouseClick(previous, Qt::LeftButton);
+    QCOMPARE(window.document().currentPage, 0);
+    QCOMPARE(window.document().pages, pageOrder);
+    QCOMPARE(pageList->currentRow(), 0);
+    QCOMPARE(canvasColour(), QColor(Qt::white));
+    QVERIFY(window.waitForPreview(15000));
+    QCOMPARE(centreColour(), firstColour);
+
+    QTest::mouseClick(next, Qt::LeftButton);
+    QCOMPARE(window.document().currentPage, 1);
+    QCOMPARE(window.document().pages, pageOrder);
     QCOMPARE(pageList->currentRow(), 1);
     QCOMPARE(canvasColour(), QColor(Qt::white));
     QVERIFY(window.waitForPreview(15000));
@@ -985,7 +1174,8 @@ void TestDailyFlow::cachedSourceStaysValidAfterLaterLoads()
     const QSize expectedSize = loaded.value().size();
 
     const std::optional<SourceImage> first = store.cached(photos.at(0));
-    QVERIFY(first);
+    if (!first)
+        QFAIL("Expected the imported photo in the cache");
     QCOMPARE(first->path, loaded.value().path);
     QCOMPARE(first->sha256, loaded.value().sha256);
 
@@ -1455,7 +1645,7 @@ void TestDailyFlow::typedDimensionsKeepThePhotoFillingItsFrame()
     ImageStore store;
     const auto result = PageRenderer(store).renderPage(document, 0, 127.0);
     QVERIFY(result);
-    const QImage printed = result.value();
+    const QImage &printed = result.value();
     for (double x : {frame.cx - 49.0, frame.cx + 49.0}) {
         for (double y : {frame.cy - 24.0, frame.cy + 24.0}) {
             const QColor pixel = printed.pixelColor(qRound(x * 5.0), qRound(y * 5.0));
@@ -1661,6 +1851,33 @@ void TestDailyFlow::printSettingsApplyWhenClosed()
     QCOMPARE(document.pages.first().borderlessOverride, BorderlessOverride::Off);
     QVERIFY(document.draftQuality);
     QVERIFY(document.recipe.grayscale);
+    QVERIFY(!window.undoStackForTest()->canUndo());
+
+    auto *copies = window.findChild<QSpinBox *>(QStringLiteral("printCopies"));
+    auto *orientation = window.findChild<QComboBox *>(QStringLiteral("pageOrientation"));
+    QVERIFY(copies && orientation);
+    copies->setValue(3);
+    orientation->setCurrentText(QStringLiteral("Automatic"));
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath(QStringLiteral("print-settings.ppj"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "saveProjectTo", Qt::DirectConnection,
+                                      Q_ARG(QString, path)));
+    const auto loaded = ProjectStore{}.load(path);
+    QVERIFY(loaded);
+    QVERIFY(loaded->document.printOptions);
+    QCOMPARE(loaded->document.printOptions->copies, 3);
+    QVERIFY(loaded->document.printOptions->automaticOrientation);
+
+    MainWindow reopened;
+    QVERIFY(QMetaObject::invokeMethod(&reopened, "applyLoadedProject", Qt::DirectConnection,
+                                      Q_ARG(pp::LoadedProject, loaded.value())));
+    QCOMPARE(reopened.findChild<QSpinBox *>(QStringLiteral("printCopies"))->value(), 3);
+    QCOMPARE(reopened.findChild<QComboBox *>(QStringLiteral("pageOrientation"))->currentText(),
+             QStringLiteral("Automatic"));
+    QVERIFY(reopened.document().draftQuality);
+    QVERIFY(reopened.document().recipe.grayscale);
+    QCOMPARE(reopened.document().pages.first().borderlessOverride, BorderlessOverride::Off);
 }
 
 void TestDailyFlow::projectNamesAndReopenedThumbnail()

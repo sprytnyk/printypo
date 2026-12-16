@@ -43,6 +43,7 @@ add_library(printypo_core STATIC
   src/document/PhotoItem.cpp
   src/document/CanvasController.cpp
   src/ui/PagesPanel.cpp
+  src/ui/BatchPhotos.cpp
   src/document/ProjectStore.cpp
   src/document/RecoveryStore.cpp
   src/imaging/ToneEngine.cpp

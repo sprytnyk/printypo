@@ -8,6 +8,7 @@
 #include <QDebug>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QHostAddress>
 #include <QJsonArray>
 #include <QRegularExpression>
@@ -18,6 +19,7 @@
 #include <cups/cups.h>
 #include <cups/ppd.h>
 #include <memory>
+#include <utility>
 
 // Some CUPS 2.x libraries export this setter even though the public headers omit it.
 // Declare it at global scope for external linkage. The weak reference stays null
@@ -193,11 +195,48 @@ PageSizeCapability pageFromJson(const QJsonObject &object)
     return page;
 }
 
+void readCustomMediaRanges(ipp_attribute_t *sizes, PrinterCapabilities &printer)
+{
+    if (!sizes || ippGetValueTag(sizes) != IPP_TAG_BEGIN_COLLECTION)
+        return;
+    const auto dimensionLimits = [](ipp_attribute_t *dimension) -> std::pair<int, int> {
+        if (ippGetValueTag(dimension) == IPP_TAG_RANGE) {
+            int maximum = 0;
+            const int minimum = ippGetRange(dimension, 0, &maximum);
+            return {minimum, maximum};
+        }
+        if (ippGetValueTag(dimension) == IPP_TAG_INTEGER) {
+            const int fixed = ippGetInteger(dimension, 0);
+            return {fixed, fixed};
+        }
+        return {};
+    };
+    auto &ranges = printer.customMediaRangesMm.emplace();
+    for (int i = 0; i < ippGetCount(sizes); ++i) {
+        auto *size = ippGetCollection(sizes, i);
+        auto *width = ippFindAttribute(size, "x-dimension", IPP_TAG_ZERO);
+        auto *height = ippFindAttribute(size, "y-dimension", IPP_TAG_ZERO);
+        if (ippGetValueTag(width) != IPP_TAG_RANGE && ippGetValueTag(height) != IPP_TAG_RANGE)
+            continue;
+        const auto [minWidth, maxWidth] = dimensionLimits(width);
+        const auto [minHeight, maxHeight] = dimensionLimits(height);
+        if (minWidth > 0 && minHeight > 0 && maxWidth >= minWidth && maxHeight >= minHeight) {
+            ranges.append(QRectF(QPointF(minWidth / 100.0, minHeight / 100.0),
+                                 QPointF(maxWidth / 100.0, maxHeight / 100.0)));
+        }
+    }
+}
+
 void readIppCapabilities(cups_dest_t *dest, PrinterCapabilities &printer)
 {
     std::unique_ptr<cups_dinfo_t, decltype(&cupsFreeDestInfo)> info(
         cupsCopyDestInfo(CUPS_HTTP_DEFAULT, dest), &cupsFreeDestInfo);
     if (!info)
+        return;
+
+    readCustomMediaRanges(cupsFindDestSupported(CUPS_HTTP_DEFAULT, dest, info.get(), "media-size"),
+                          printer);
+    if (!printer.pageSizes.isEmpty())
         return;
 
     for (const unsigned flags :
@@ -240,8 +279,10 @@ void readIppCapabilities(cups_dest_t *dest, PrinterCapabilities &printer)
         const QString option = QString::fromUtf8(keyword);
         const char *label =
             cupsLocalizeDestValue(CUPS_HTTP_DEFAULT, dest, info.get(), "media-type", keyword);
-        printer.mediaTypes.append({option, printerMediaTypeLabel(option, QString::fromUtf8(label)),
-                                   option.startsWith(QLatin1String("photographic"))});
+        MediaTypeCapability media{option, QString::fromUtf8(label),
+                                  option.startsWith(QLatin1String("photographic"))};
+        media.displayName = printerMediaTypeLabel(media);
+        printer.mediaTypes.append(media);
     });
     readKeywords("print-color-mode", [&](const char *keyword) {
         printer.colorOptions.append(QString::fromUtf8(keyword));
@@ -274,18 +315,17 @@ PrinterCapabilities readQueue(cups_dest_t *dest, const QString &name)
 #pragma GCC diagnostic pop
     if (ppdPath) {
         const QString tempPpd = QString::fromLocal8Bit(ppdPath);
-        const auto parsed = LegacyPpdReader::readFile(tempPpd, name);
+        const auto parsed = LegacyPpdReader::readFile(QFileInfo(tempPpd), name);
         // CUPS leaves the temporary PPD for the caller to delete.
         if (!QFile::remove(tempPpd))
             qWarning("Could not remove the temporary PPD %s", qUtf8Printable(tempPpd));
         if (parsed)
             capabilities = parsed.value();
     }
-    if (capabilities.pageSizes.isEmpty()) {
-        readIppCapabilities(dest, capabilities);
-        if (!capabilities.pageSizes.isEmpty())
-            capabilities.driverIdentity = QStringLiteral("ipp");
-    }
+    const bool hasPpdPageSizes = !capabilities.pageSizes.isEmpty();
+    readIppCapabilities(dest, capabilities);
+    if (!hasPpdPageSizes && !capabilities.pageSizes.isEmpty())
+        capabilities.driverIdentity = QStringLiteral("ipp");
 
     capabilities.queueName = name;
     capabilities.displayName = optionValue(dest, "printer-info");
@@ -387,7 +427,7 @@ PrinterConnection PrinterCatalog::checkUsbConnection(const QString &deviceUri,
                                         : PrinterConnection::NotDetected;
 }
 
-Result<QList<PrinterCapabilities>> PrinterCatalog::refresh(std::stop_token token) const
+Result<QList<PrinterCapabilities>> PrinterCatalog::refresh(const std::stop_token &token) const
 {
     // CUPS can leave the previous error in place after a successful empty lookup.
     clearCupsError();
@@ -438,7 +478,7 @@ Result<PrinterCapabilities> PrinterCatalog::fromPpdText(const QString &queueName
 Result<PrinterCapabilities> PrinterCatalog::fromPpdFile(const QString &queueName,
                                                         const QString &path)
 {
-    return LegacyPpdReader::readFile(path, queueName);
+    return LegacyPpdReader::readFile(QFileInfo(path), queueName);
 }
 
 QJsonObject capabilitiesToJson(const PrinterCapabilities &capabilities)
@@ -461,6 +501,12 @@ QJsonObject capabilitiesToJson(const PrinterCapabilities &capabilities)
     for (const PageSizeCapability &page : capabilities.pageSizes)
         pages.append(pageToJson(page));
     object.insert(QStringLiteral("pageSizes"), pages);
+    if (capabilities.customMediaRangesMm) {
+        QJsonArray ranges;
+        for (const QRectF &range : *capabilities.customMediaRangesMm)
+            ranges.append(QJsonArray{range.left(), range.top(), range.right(), range.bottom()});
+        object.insert(QStringLiteral("customMediaRangesMm"), ranges);
+    }
 
     QJsonArray media;
     for (const MediaTypeCapability &type : capabilities.mediaTypes) {
@@ -513,9 +559,20 @@ PrinterCapabilities capabilitiesFromJson(const QJsonObject &object)
     capabilities.borderlessUnverified =
         object.value(QStringLiteral("borderlessUnverified")).toBool();
 
-    for (const QJsonValue &value : object.value(QStringLiteral("pageSizes")).toArray())
+    for (const QJsonValue value : object.value(QStringLiteral("pageSizes")).toArray())
         capabilities.pageSizes.append(pageFromJson(value.toObject()));
-    for (const QJsonValue &value : object.value(QStringLiteral("mediaTypes")).toArray()) {
+    if (object.contains(QStringLiteral("customMediaRangesMm"))) {
+        auto &ranges = capabilities.customMediaRangesMm.emplace();
+        for (const QJsonValue &value :
+             object.value(QStringLiteral("customMediaRangesMm")).toArray()) {
+            const QJsonArray range = value.toArray();
+            if (range.size() == 4) {
+                ranges.append(QRectF(QPointF(range.at(0).toDouble(), range.at(1).toDouble()),
+                                     QPointF(range.at(2).toDouble(), range.at(3).toDouble())));
+            }
+        }
+    }
+    for (const QJsonValue value : object.value(QStringLiteral("mediaTypes")).toArray()) {
         const QJsonObject media = value.toObject();
         capabilities.mediaTypes.append({media.value(QStringLiteral("option")).toString(),
                                         media.value(QStringLiteral("display")).toString(),
@@ -523,12 +580,12 @@ PrinterCapabilities capabilitiesFromJson(const QJsonObject &object)
     }
     auto readArray = [&](const QString &key) {
         QList<QString> values;
-        for (const QJsonValue &value : object.value(key).toArray())
+        for (const QJsonValue value : object.value(key).toArray())
             values.append(value.toString());
         return values;
     };
     capabilities.qualityOptions = readArray(QStringLiteral("qualityOptions"));
-    for (const QJsonValue &quality : object.value(QStringLiteral("ippQualities")).toArray())
+    for (const QJsonValue quality : object.value(QStringLiteral("ippQualities")).toArray())
         capabilities.ippQualities.append(quality.toInt());
     capabilities.defaultIppQuality = object.value(QStringLiteral("defaultIppQuality")).toInt(4);
     capabilities.resolutionOptions = readArray(QStringLiteral("resolutionOptions"));

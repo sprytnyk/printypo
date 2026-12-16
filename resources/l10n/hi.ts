@@ -4,6 +4,18 @@
 <context>
     <name>Printypo</name>
     <message>
+        <source>Add as batch</source>
+        <translation>बैच के रूप में जोड़ें</translation>
+    </message>
+    <message>
+        <source>5 mm border</source>
+        <translation>5 मिमी का बॉर्डर</translation>
+    </message>
+    <message>
+        <source>Save the current project before creating the batch?</source>
+        <translation>बैच बनाने से पहले मौजूदा प्रोजेक्ट सहेजें?</translation>
+    </message>
+    <message>
         <source>Untitled</source>
         <translation>शीर्षकहीन</translation>
     </message>
@@ -398,6 +410,13 @@
     <message>
         <source>Waiting to print.</source>
         <translation>प्रिंट के लिए प्रतीक्षा।</translation>
+    </message>
+    <message numerus="yes">
+        <source>Create %n page</source>
+        <translation>
+            <numerusform>%n पृष्ठ बनाएँ</numerusform>
+            <numerusform>%n पृष्ठ बनाएँ</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>Print %n page</source>

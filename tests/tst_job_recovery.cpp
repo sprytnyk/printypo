@@ -411,7 +411,7 @@ void TestJobRecovery::appendWaitsForTheJournalLock()
     const QString path = dir.filePath(QStringLiteral("jobs.jsonl"));
     writeFatJournal(path, 300);
     const qint64 fat = QFileInfo(path).size();
-    QVERIFY(fat > 1024 * 1024);
+    QVERIFY(fat > (qint64{1} << 20));
 
     // Another instance is in the middle of its own read-modify-write.
     QLockFile other(QFileInfo(path).absoluteFilePath() + QStringLiteral(".lock"));
@@ -437,7 +437,7 @@ void TestJobRecovery::compactionIsNotRepeatedOnEveryAppend()
     const QString path = dir.filePath(QStringLiteral("jobs.jsonl"));
     writeFatJournal(path, 300);
     const quint64 originalInode = inodeOf(path);
-    QVERIFY(QFileInfo(path).size() > 1024 * 1024);
+    QVERIFY(QFileInfo(path).size() > (qint64{1} << 20));
 
     JobJournal journal(path);
     QVERIFY(journal.appendIntent(QUuid::createUuid(), QStringLiteral("Q1"), QStringLiteral("sha"))
@@ -446,7 +446,7 @@ void TestJobRecovery::compactionIsNotRepeatedOnEveryAppend()
     const quint64 compactedInode = inodeOf(path);
     // The live records alone keep the file above the threshold: a rewrite did
     // happen and did not bring it back under the limit.
-    QVERIFY(compacted > 1024 * 1024);
+    QVERIFY(compacted > (qint64{1} << 20));
 #if defined(Q_OS_UNIX)
     QVERIFY(originalInode != 0);
     QVERIFY2(compactedInode != originalInode, "a rewrite should replace the file");
@@ -490,13 +490,13 @@ void TestJobRecovery::largeJournalIsCompacted()
     file.write(QJsonDocument(lingering).toJson(QJsonDocument::Compact));
     file.write("\n");
     file.close();
-    QVERIFY(QFileInfo(path).size() > 1024 * 1024);
+    QVERIFY(QFileInfo(path).size() > (qint64{1} << 20));
 
     JobJournal journal(path);
     QVERIFY(
         journal.appendIntent(QUuid::createUuid(), QStringLiteral("Q"), QStringLiteral("s")).ok());
 
-    QVERIFY(QFileInfo(path).size() < 64 * 1024);
+    QVERIFY(QFileInfo(path).size() < 64 * qint64{1024});
     const auto read = journal.readAll();
     QVERIFY(read.ok());
     // One record per known job: the finished job's last state, the lingering

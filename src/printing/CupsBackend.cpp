@@ -4,6 +4,7 @@
 
 #include <QByteArray>
 #include <QCoreApplication>
+#include <QFileInfo>
 #include <QHash>
 #include <QUrl>
 
@@ -129,8 +130,8 @@ RealCupsBackend::RealCupsBackend(CupsCall *call) : m_call(call)
     }
 }
 
-ipp_t *RealCupsCall::makePrintRequest(const QByteArray &printerUri, const char *user,
-                                      const QStringList &options)
+ipp_t *RealCupsCall::makePrintRequest(const QByteArray &printerUri, const QStringList &options,
+                                      const char *user)
 {
     ipp_t *request = ippNewRequest(IPP_OP_PRINT_JOB);
     ippAddString(request, IPP_TAG_OPERATION, IPP_TAG_URI, "printer-uri", nullptr,
@@ -185,7 +186,7 @@ bool RealCupsCall::mediaCollectionSupported(ipp_t *request, ipp_t *printerAttrib
     return false;
 }
 
-CupsCallResult RealCupsCall::printFile(const QString &queue, const QString &pdfPath,
+CupsCallResult RealCupsCall::printFile(const QString &queue, const QFileInfo &pdfFile,
                                        const QStringList &options)
 {
     const QByteArray resource = QByteArrayLiteral("/printers/") + QUrl::toPercentEncoding(queue);
@@ -193,7 +194,7 @@ CupsCallResult RealCupsCall::printFile(const QString &queue, const QString &pdfP
         QByteArrayLiteral("ipp://localhost:") + QByteArray::number(ippPort()) + resource;
     using IppMessage = std::unique_ptr<ipp_t, decltype(&ippDelete)>;
     const char *user = cupsUser();
-    IppMessage request(makePrintRequest(printerUri, user, options), ippDelete);
+    IppMessage request(makePrintRequest(printerUri, options, user), ippDelete);
     CupsCallResult result;
     if (ippFindAttribute(request.get(), "media-col", IPP_TAG_ZERO)) {
         // CUPS can accept unsupported margins even with attribute fidelity enabled.
@@ -222,7 +223,7 @@ CupsCallResult RealCupsCall::printFile(const QString &queue, const QString &pdfP
         }
     }
 
-    const QByteArray path = pdfPath.toUtf8();
+    const QByteArray path = pdfFile.filePath().toUtf8();
     const IppMessage response(cupsDoFileRequest(CUPS_HTTP_DEFAULT, request.release(),
                                                 resource.constData(), path.constData()),
                               ippDelete);
@@ -285,7 +286,8 @@ SubmitOutcome RealCupsBackend::submit(const QString &queue, const ExportArtifact
     if (ticket.duplexOption != QLatin1String("one-sided"))
         add(QStringLiteral("Duplex"), ticket.duplexOption);
 
-    const CupsCallResult call = m_call->printFile(serverQueueName(queue), artifact.path, options);
+    const CupsCallResult call =
+        m_call->printFile(serverQueueName(queue), QFileInfo(artifact.path), options);
     SubmitOutcome outcome;
     outcome.detail = call.detail;
     if (!call.mediaCheckError.isEmpty()) {

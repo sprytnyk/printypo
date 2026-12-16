@@ -222,7 +222,7 @@ private slots:
     void applyingToASecondPageLeavesTheFirstAlone();
     void reapplyingTheSameLayoutChangesNothing();
     void applyingADifferentLayoutReplacesTheOldOne();
-    void addingAPhotoKeepsTemplatedGeometry();
+    void addingAnExtraPhotoToAFullTemplateKeepsItInTheLibrary();
     void openingAndCancellingChangesNothing();
     void languageRebuildClosesThePicker();
 
@@ -1330,7 +1330,7 @@ void TestTemplateBrowser::applyingADifferentLayoutReplacesTheOldOne()
     QVERIFY(window.document() == withThree);
 }
 
-void TestTemplateBrowser::addingAPhotoKeepsTemplatedGeometry()
+void TestTemplateBrowser::addingAnExtraPhotoToAFullTemplateKeepsItInTheLibrary()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -1349,40 +1349,25 @@ void TestTemplateBrowser::addingAPhotoKeepsTemplatedGeometry()
                                       Q_RETURN_ARG(bool, applied), Q_ARG(QString, templateId)));
     QVERIFY(applied);
 
-    const QList<Frame> templated = window.document().pages.first().frames;
-    QCOMPARE(templated.size(), 3);
-    for (const Frame &frame : templated) {
+    const Page before = window.document().pages.first();
+    QCOMPARE(before.frames.size(), 3);
+    for (const Frame &frame : before.frames) {
         QVERIFY(!frame.autoPlaced);
         QVERIFY(!frame.slotId.isEmpty());
     }
 
-    // The cells are full, so the next photo goes to a new page with the same
-    // layout: the arrangement is never overlapped by a free frame.
-    QVERIFY(addPhotos(window, QStringList{photos.at(3)}));
+    const QString &extra = photos.at(3);
+    QVERIFY(addPhotos(window, {extra}));
     QVERIFY(window.waitForPreview(15000));
 
     const DocumentSnapshot document = window.document();
-    QCOMPARE(document.pages.size(), 2);
-    const Page page = document.pages.first();
-    QCOMPARE(page.frames.size(), 3);
-    QCOMPARE(page.slotList.size(), 3);
+    QCOMPARE(document.pages.size(), 1);
+    const Page &page = document.pages.first();
     QCOMPARE(page.layoutId, templateId);
-    for (int i = 0; i < templated.size(); ++i) {
-        const Frame &frame = page.frames.at(i);
-        QCOMPARE(frame.id, templated.at(i).id);
-        QCOMPARE(frame.slotId, templated.at(i).slotId);
-        QCOMPARE(frame.cx, templated.at(i).cx);
-        QCOMPARE(frame.cy, templated.at(i).cy);
-        QCOMPARE(frame.width, templated.at(i).width);
-        QCOMPARE(frame.height, templated.at(i).height);
-    }
-    const Page added = document.pages.at(1);
-    QVERIFY(added.hasLayout());
-    QCOMPARE(added.layoutId, templateId);
-    QCOMPARE(added.slotList.size(), 3);
-    QCOMPARE(added.frames.size(), 1);
-    QCOMPARE(added.frames.first().sourcePath, photos.at(3));
-    QVERIFY(!added.frames.first().slotId.isEmpty());
+    QCOMPARE(page.slotList, before.slotList);
+    QCOMPARE(page.frames, before.frames);
+    QCOMPARE(page.unusedPhotos.size(), 1);
+    QCOMPARE(page.unusedPhotos.first().path, extra);
 }
 
 void TestTemplateBrowser::openingAndCancellingChangesNothing()

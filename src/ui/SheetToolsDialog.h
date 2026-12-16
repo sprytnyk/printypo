@@ -36,7 +36,7 @@ public:
     explicit SheetPreview(QWidget *parent = nullptr);
 
     void setSheetMm(const SheetLayout::Sheet &sheet);
-    void setCopyLayout(const QList<QRectF> &cells, int columns, double minimumMarginMm);
+    void setCopyLayout(int columns, const QList<QRectF> &cells, double minimumMarginMm);
     void setFrames(const QList<Frame> &frames, const QList<QImage> &images);
     void setGuideState(CutGuides guides);
     /// What the preview is showing, for the accessible description.

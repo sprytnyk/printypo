@@ -37,7 +37,8 @@ DocumentSnapshot pageWithFrames(int count)
         Frame frame;
         frame.id = QStringLiteral("frame-%1").arg(i);
         frame.cx = 60.0 + (i % 2) * 90.0;
-        frame.cy = 70.0 + (i / 2) * 80.0;
+        const int row = i / 2;
+        frame.cy = 70.0 + row * 80.0;
         frame.width = 80.0;
         frame.height = 55.0;
         frame.fit = FitMode::Fill;
@@ -132,12 +133,12 @@ bool closeTo(QSize actual, QSize expected, int tolerance)
 
 /// A linear premultiplied page-like image. `alphaMode` 0 is opaque, 1 fully
 /// transparent, 2 a varying alpha.
-QImage linearPattern(int width, int height, int alphaMode)
+QImage linearPattern(const QSize &size, int alphaMode)
 {
-    QImage image(width, height, QImage::Format_RGBA64_Premultiplied);
-    for (int y = 0; y < height; ++y) {
+    QImage image(size, QImage::Format_RGBA64_Premultiplied);
+    for (int y = 0; y < size.height(); ++y) {
         QRgba64 *row = reinterpret_cast<QRgba64 *>(image.scanLine(y));
-        for (int x = 0; x < width; ++x) {
+        for (int x = 0; x < size.width(); ++x) {
             quint16 alpha = 65535;
             if (alphaMode == 1)
                 alpha = 0;
@@ -950,7 +951,7 @@ void TestCanvasCache::parallelConversionMatchesSerial()
                                 QSize(673, 952)};
     for (const QSize size : sizes) {
         for (int alphaMode = 0; alphaMode < 3; ++alphaMode) {
-            const QImage linear = linearPattern(size.width(), size.height(), alphaMode);
+            const QImage linear = linearPattern(size, alphaMode);
             for (const bool grayscale : {false, true}) {
                 const QImage serial = ColorPipeline::linearToSrgbBanded(linear, grayscale, 1);
                 const QImage four = ColorPipeline::linearToSrgbBanded(linear, grayscale, 4);
@@ -975,7 +976,7 @@ void TestCanvasCache::parallelConversionMatchesSerial()
     }
 
     // A cancelled conversion does no work and reports nothing to install.
-    const QImage page = linearPattern(673, 952, 2);
+    const QImage page = linearPattern({673, 952}, 2);
     std::stop_source stop;
     stop.request_stop();
     QVERIFY(ColorPipeline::linearToSrgb(page, false, stop.get_token()).isNull());

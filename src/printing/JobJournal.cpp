@@ -37,7 +37,7 @@ namespace {
 /// Above this size the journal is rewritten with only the last record of each
 /// job. The file is a state log, not an audit trail, so older transitions of an
 /// already finished job carry no information for the recovery checks.
-constexpr qint64 kCompactBytes = 1024 * 1024;
+constexpr qint64 kCompactBytes = 1024LL * 1024;
 
 /// A second instance may be appending at the same moment; wait rather than
 /// fail, but not forever.
@@ -219,7 +219,7 @@ Result<void> JobJournal::compactIfNeeded()
 
     // Keep the last state of every job, in first-appearance order.
     QList<JobRecord> kept;
-    QHash<QUuid, int> indexById;
+    QHash<QUuid, qsizetype> indexById;
     for (const JobRecord &record : records.value()) {
         const auto it = indexById.constFind(record.id);
         if (it == indexById.constEnd()) {

@@ -6,6 +6,7 @@
 #include <QObject>
 #include <QUndoStack>
 
+#include <functional>
 #include <optional>
 #include <variant>
 
@@ -112,6 +113,7 @@ struct SetRecipeEdit {
 
 struct SetProjectPaperEdit {
     PaperSpec paper;
+    bool turnOffBorderless = false;
 };
 
 struct SetProjectLandscapeEdit {
@@ -121,6 +123,15 @@ struct SetProjectLandscapeEdit {
 struct SetPrintQualityEdit {
     bool fineQuality = true;
     bool draftQuality = false;
+};
+
+struct SetBorderlessEdit {
+    QString pageId;
+    BorderlessOverride mode = BorderlessOverride::Auto;
+};
+
+struct SetProjectPrintOptionsEdit {
+    ProjectPrintOptions options;
 };
 
 struct SetPrintSetupEdit {
@@ -136,7 +147,8 @@ using DocumentEdit =
     std::variant<FrameChange, AddFrameEdit, SetPaperEdit, RotatePageEdit, FitPageEdit, AddPageEdit,
                  DuplicatePageEdit, RemovePageEdit, MovePageEdit, ReorderFrameEdit, SetFramesEdit,
                  ApplyLayoutEdit, SetRecipeEdit, SetProjectPaperEdit, SetProjectLandscapeEdit,
-                 SetPrintQualityEdit, SetPrintSetupEdit>;
+                 SetPrintQualityEdit, SetPrintSetupEdit, SetBorderlessEdit,
+                 SetProjectPrintOptionsEdit>;
 
 /// Owns the edited document and its undo history. Every user-visible edit goes
 /// through here; a long drag is committed once, not per mouse move.
@@ -156,6 +168,7 @@ public:
     /// a caller never has to guess whether an edit landed. A guard that makes the
     /// edit a no-op returns success without touching the undo stack.
     Result<void> apply(const DocumentEdit &edit);
+    Result<void> disableBorderless(const std::function<bool(const Page &)> &unsupported);
 
     /// Publishes one finished page as a single undo step. The whole page is
     /// supplied, so the frames, the slot list, the style and the layout label
@@ -174,18 +187,11 @@ signals:
     void documentChanged(const DocumentSnapshot &document, Change change);
 
 private:
-    friend class FrameChangeCommand;
-    friend class AddFrameCommand;
-    friend class SetPaperCommand;
-    friend class RotatePageCommand;
-    friend class FitPageCommand;
     friend class SnapshotCommand;
-    friend class ReorderFrameCommand;
-    void applyFrame(const QString &frameId, const Frame &frame);
-    void removeFrame(const QString &frameId);
-    void insertFrameAt(int pageIndex, const Frame &frame);
-    void replacePage(int pageIndex, const Page &page);
-    void replaceSnapshot(const DocumentSnapshot &snapshot);
+    using PrintChange = std::function<void(DocumentSnapshot &)>;
+    Result<void> applyPrintChange(const PrintChange &change);
+    void pushPageEdit(DocumentSnapshot after);
+    void replaceSnapshot(const DocumentSnapshot &snapshot, bool keepSelection = false);
     void finishEdit();
     /// Remove invalid and duplicate slot assignments without moving the photos.
     void repairDocument();

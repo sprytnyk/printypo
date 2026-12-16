@@ -382,20 +382,20 @@ bool isIdentifierChar(QChar character)
 QString blankedSource(const QString &source)
 {
     QString out = source;
-    const int size = out.size();
-    int i = 0;
+    const qsizetype size = out.size();
+    qsizetype i = 0;
     while (i < size) {
         const QChar character = out.at(i);
         if (character == QLatin1Char('"') && i > 0 && out.at(i - 1) == QLatin1Char('R') &&
             (i == 1 || !isIdentifierChar(out.at(i - 2)))) {
-            const int open = out.indexOf(QLatin1Char('('), i + 1);
+            const qsizetype open = out.indexOf(QLatin1Char('('), i + 1);
             if (open < 0)
                 break;
             const QString delimiter = out.mid(i + 1, open - i - 1);
             const QString terminator = QStringLiteral(")") + delimiter + QStringLiteral("\"");
-            int end = out.indexOf(terminator, open + 1);
+            qsizetype end = out.indexOf(terminator, open + 1);
             end = end < 0 ? size : end + terminator.size();
-            for (int k = i; k < end; ++k) {
+            for (qsizetype k = i; k < end; ++k) {
                 if (out.at(k) != QLatin1Char('\n'))
                     out[k] = QLatin1Char(' ');
             }
@@ -414,7 +414,7 @@ QString blankedSource(const QString &source)
                 ++i;
             }
         } else if (character == QLatin1Char('\'')) {
-            int end = i + 1;
+            qsizetype end = i + 1;
             bool closed = false;
             while (end < size && out.at(end) != QLatin1Char('\n')) {
                 if (out.at(end) == QLatin1Char('\\')) {
@@ -429,22 +429,22 @@ QString blankedSource(const QString &source)
                 ++end;
             }
             if (closed) {
-                for (int k = i; k < end; ++k)
+                for (qsizetype k = i; k < end; ++k)
                     out[k] = QLatin1Char(' ');
                 i = end;
             } else {
                 ++i;
             }
         } else if (out.mid(i, 2) == QStringLiteral("//")) {
-            int end = out.indexOf(QLatin1Char('\n'), i);
+            qsizetype end = out.indexOf(QLatin1Char('\n'), i);
             end = end < 0 ? size : end;
-            for (int k = i; k < end; ++k)
+            for (qsizetype k = i; k < end; ++k)
                 out[k] = QLatin1Char(' ');
             i = end;
         } else if (out.mid(i, 2) == QStringLiteral("/*")) {
-            int end = out.indexOf(QStringLiteral("*/"), i + 2);
+            qsizetype end = out.indexOf(QStringLiteral("*/"), i + 2);
             end = end < 0 ? size : end + 2;
-            for (int k = i; k < end; ++k) {
+            for (qsizetype k = i; k < end; ++k) {
                 if (out.at(k) != QLatin1Char('\n'))
                     out[k] = QLatin1Char(' ');
             }
@@ -457,8 +457,8 @@ QString blankedSource(const QString &source)
 }
 
 struct SourceLiteral {
-    int position = 0;
-    int end = 0;
+    qsizetype position = 0;
+    qsizetype end = 0;
     QString text;
 };
 
@@ -467,14 +467,14 @@ struct SourceLiteral {
 QList<SourceLiteral> sourceLiterals(const QString &source)
 {
     QList<SourceLiteral> raw;
-    const int size = source.size();
-    int i = 0;
+    const qsizetype size = source.size();
+    qsizetype i = 0;
     while (i < size) {
         if (source.at(i) != QLatin1Char('"')) {
             ++i;
             continue;
         }
-        const int start = i;
+        const qsizetype start = i;
         QString content;
         ++i;
         while (i < size) {
@@ -512,19 +512,19 @@ QList<SourceLiteral> sourceLiterals(const QString &source)
 
 /// The identifier of the call whose argument list contains @p position, or an
 /// empty string when the literal is not an argument.
-QString enclosingCall(const QString &source, int position)
+QString enclosingCall(const QString &source, qsizetype position)
 {
     int depth = 0;
-    for (int i = position - 1; i >= 0; --i) {
+    for (qsizetype i = position - 1; i >= 0; --i) {
         const QChar character = source.at(i);
         if (character == QLatin1Char(')')) {
             ++depth;
         } else if (character == QLatin1Char('(')) {
             if (depth == 0) {
-                int end = i - 1;
+                qsizetype end = i - 1;
                 while (end >= 0 && source.at(end).isSpace())
                     --end;
-                int start = end;
+                qsizetype start = end;
                 while (start >= 0 && (isIdentifierChar(source.at(start)) ||
                                       source.at(start) == QLatin1Char(':'))) {
                     --start;
@@ -764,7 +764,7 @@ void TestEnglishUi::sourceHasNoUntranslatedHungarianText()
             const QString call = enclosingCall(source, literal.position);
             if (diagnosticCalls.contains(call))
                 continue;
-            const int line = source.left(literal.position).count(QLatin1Char('\n')) + 1;
+            const qsizetype line = source.left(literal.position).count(QLatin1Char('\n')) + 1;
             offenders.append(
                 QStringLiteral("  %1:%2 | %3 | %4")
                     .arg(QDir(root).relativeFilePath(path))

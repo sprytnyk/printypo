@@ -98,7 +98,7 @@ QString resolveProjectSource(const QString &projectDir, const QString &stored)
     if (projectDir.isEmpty() || stored.isEmpty() || QDir::isAbsolutePath(stored))
         return QString();
 
-    const QString joined = QDir::cleanPath(QDir(projectDir).absoluteFilePath(stored));
+    QString joined = QDir::cleanPath(QDir(projectDir).absoluteFilePath(stored));
     if (!isInsideDirectory(projectDir, joined))
         return QString();
 
@@ -151,7 +151,7 @@ QString resolveOriginalSource(const QString &projectDir, const QString &original
     if (!QDir::isAbsolutePath(original))
         return resolveProjectSource(projectDir, original);
 
-    const QString candidate = QDir::cleanPath(original);
+    QString candidate = QDir::cleanPath(original);
     const QFileInfo info(candidate);
     if (!info.exists() || !info.isFile() || expectedSha256.isEmpty())
         return QString();
@@ -170,9 +170,10 @@ struct ResolvedSource {
     QString refused;
 };
 
-ResolvedSource resolveStoredSource(const QString &projectDir, const QString &stored,
-                                   const QString &original, const QByteArray &expectedSha256)
+ResolvedSource resolveStoredSource(const QString &projectDir, const QJsonObject &object,
+                                   const QByteArray &expectedSha256)
 {
+    const QString stored = object.value(QStringLiteral("source")).toString();
     ResolvedSource resolved;
     QString contained;
     if (!stored.isEmpty()) {
@@ -199,6 +200,7 @@ ResolvedSource resolveStoredSource(const QString &projectDir, const QString &sto
     } else {
         // The absolute `original` is only worth the stat and the full content
         // hash when the contained source cannot be used.
+        const QString original = object.value(QStringLiteral("original")).toString();
         const QString fallback = resolveOriginalSource(projectDir, original, expectedSha256);
         resolved.path = fallback.isEmpty() ? contained : fallback;
     }
@@ -252,7 +254,7 @@ QHash<QString, QString> portableFileNames(const DocumentSnapshot &document)
     // Plain base names first, in a stable order: they are what a bundle of
     // unique photos has always looked like.
     for (auto it = sourcesByBase.cbegin(); it != sourcesByBase.cend(); ++it) {
-        const QString base = it.key();
+        const QString &base = it.key();
         const QSet<QString> hashes = hashesByBase.value(base);
         const bool sameContent =
             it.value().size() > 1 && !hashes.contains(QString()) && hashes.size() == 1;
@@ -271,7 +273,7 @@ QHash<QString, QString> portableFileNames(const DocumentSnapshot &document)
     for (auto it = baseBySource.cbegin(); it != baseBySource.cend(); ++it) {
         if (!pending.contains(it.key()))
             continue;
-        const QString base = it.value();
+        const QString &base = it.value();
         const QFileInfo info(it.key());
         QString stem = info.completeBaseName();
         if (stem.isEmpty())
@@ -359,7 +361,7 @@ ParsedLayout layoutFromJson(const QJsonValue &value, const QSizeF &sheetMm)
     QSet<QString> ids;
     const QJsonValue slotsValue = object.value(QStringLiteral("slots"));
     if (slotsValue.isArray()) {
-        for (const QJsonValue &slotValue : slotsValue.toArray()) {
+        for (const QJsonValue slotValue : slotsValue.toArray()) {
             if (!slotValue.isObject())
                 continue;
             const QJsonObject slotObject = slotValue.toObject();
@@ -410,7 +412,7 @@ ParsedLayout layoutFromJson(const QJsonValue &value, const QSizeF &sheetMm)
     return parsed;
 }
 
-QJsonObject photoSourceToJson(const PhotoSource &source, const QString &projectDir,
+QJsonObject photoSourceToJson(const PhotoSource &source, const QDir &projectDir,
                               const QString &portableDir,
                               const QHash<QString, QString> &portableNames)
 {
@@ -423,10 +425,10 @@ QJsonObject photoSourceToJson(const PhotoSource &source, const QString &projectD
             object.insert(QStringLiteral("source"), QString());
         } else {
             const QString target = QDir(portableDir).filePath(name);
-            object.insert(QStringLiteral("source"), QDir(projectDir).relativeFilePath(target));
+            object.insert(QStringLiteral("source"), projectDir.relativeFilePath(target));
         }
     } else {
-        const QString relative = QDir(projectDir).relativeFilePath(source.path);
+        const QString relative = projectDir.relativeFilePath(source.path);
         object.insert(QStringLiteral("source"), relative.isEmpty() ? source.path : relative);
         object.insert(QStringLiteral("original"), source.path);
     }
@@ -434,7 +436,7 @@ QJsonObject photoSourceToJson(const PhotoSource &source, const QString &projectD
     return object;
 }
 
-QJsonObject frameToJson(const Frame &frame, const QString &projectDir, const QString &portableDir,
+QJsonObject frameToJson(const Frame &frame, const QDir &projectDir, const QString &portableDir,
                         const QHash<QString, QString> &portableNames)
 {
     QJsonObject object = photoSourceToJson({frame.sourcePath, frame.sourceSha256}, projectDir,
@@ -451,6 +453,8 @@ QJsonObject frameToJson(const Frame &frame, const QString &projectDir, const QSt
                   QJsonArray{frame.cropCenter.x(), frame.cropCenter.y()});
     object.insert(QStringLiteral("fit"),
                   frame.fit == FitMode::Fill ? QStringLiteral("fill") : QStringLiteral("full"));
+    if (frame.pageMarginMm)
+        object.insert(QStringLiteral("pageMarginMm"), *frame.pageMarginMm);
     object.insert(QStringLiteral("autoPlaced"), frame.autoPlaced);
     // Free frames omit the optional slot ID.
     if (!frame.slotId.isEmpty())
@@ -497,6 +501,9 @@ Frame frameFromJson(const QJsonObject &object)
     frame.fit = object.value(QStringLiteral("fit")).toString() == QLatin1String("fill")
                     ? FitMode::Fill
                     : FitMode::Full;
+    const double pageMarginMm = object.value(QStringLiteral("pageMarginMm")).toDouble(-1.0);
+    if (std::isfinite(pageMarginMm) && pageMarginMm >= 0.0)
+        frame.pageMarginMm = pageMarginMm;
     frame.autoPlaced = object.value(QStringLiteral("autoPlaced")).toBool(true);
     frame.slotId = object.value(QStringLiteral("slotId")).toString();
     frame.autoTone = object.value(QStringLiteral("autoTone")).toBool(true);
@@ -521,10 +528,7 @@ std::optional<PhotoSource> unusedSourceFromJson(const QJsonObject &object,
     PhotoSource source;
     source.sha256 =
         QByteArray::fromHex(object.value(QStringLiteral("sha256")).toString().toLatin1());
-    const QString stored = object.value(QStringLiteral("source")).toString();
-    const QString original = object.value(QStringLiteral("original")).toString();
-    const ResolvedSource resolved =
-        resolveStoredSource(projectDir, stored, original, source.sha256);
+    const ResolvedSource resolved = resolveStoredSource(projectDir, object, source.sha256);
     // A library entry is kept whenever its path is lexically resolvable, even
     // when the file is away right now. The row is marked missing and the drop
     // refuses with a notice, exactly as a frame keeps a missing photograph and
@@ -537,6 +541,7 @@ std::optional<PhotoSource> unusedSourceFromJson(const QJsonObject &object,
         // is unplugged, so the lexical join is the only thing left to keep.
         // Dropping it here would delete the entry from the project on the next
         // save, which is exactly what the library must not do.
+        const QString stored = object.value(QStringLiteral("source")).toString();
         if (stored.isEmpty() || QDir::isAbsolutePath(stored) || projectDir.isEmpty())
             return std::nullopt;
         source.path = QDir::cleanPath(QDir(projectDir).absoluteFilePath(stored));
@@ -671,8 +676,16 @@ Result<ParsedProject> parseDocument(const QJsonObject &root, const QString &proj
     parsed.document.draftQuality = root.value(QStringLiteral("draftQuality")).toBool(false);
     if (parsed.document.draftQuality)
         parsed.document.fineQuality = false;
+    if (root.value(QStringLiteral("printOptions")).isObject()) {
+        const auto options = root.value(QStringLiteral("printOptions")).toObject();
+        parsed.document.printOptions =
+            ProjectPrintOptions{options.value(QStringLiteral("queue")).toString(),
+                                options.value(QStringLiteral("media")).toString(),
+                                std::clamp(options.value(QStringLiteral("copies")).toInt(1), 1, 99),
+                                options.value(QStringLiteral("automaticOrientation")).toBool()};
+    }
 
-    for (const QJsonValue &pageValue : root.value(QStringLiteral("pages")).toArray()) {
+    for (const QJsonValue pageValue : root.value(QStringLiteral("pages")).toArray()) {
         const QJsonObject pageObject = pageValue.toObject();
         Page page;
         page.id = pageObject.value(QStringLiteral("id")).toString();
@@ -690,7 +703,7 @@ Result<ParsedProject> parseDocument(const QJsonObject &root, const QString &proj
         // is dropped by the sanitiser, not the page.
         const QJsonValue textsValue = pageObject.value(QStringLiteral("texts"));
         if (textsValue.isArray()) {
-            for (const QJsonValue &textValue : textsValue.toArray()) {
+            for (const QJsonValue textValue : textsValue.toArray()) {
                 if (page.texts.size() >= kMaxTextsPerPage)
                     break;
                 if (!textValue.isObject())
@@ -703,7 +716,7 @@ Result<ParsedProject> parseDocument(const QJsonObject &root, const QString &proj
         // skipped and the rest of the page still loads.
         const QJsonValue unusedValue = pageObject.value(QStringLiteral("unused"));
         if (unusedValue.isArray()) {
-            for (const QJsonValue &sourceValue : unusedValue.toArray()) {
+            for (const QJsonValue sourceValue : unusedValue.toArray()) {
                 if (page.unusedPhotos.size() >= kMaxUnusedPhotos)
                     break;
                 if (!sourceValue.isObject())
@@ -714,14 +727,11 @@ Result<ParsedProject> parseDocument(const QJsonObject &root, const QString &proj
                 }
             }
         }
-        for (const QJsonValue &frameValue : pageObject.value(QStringLiteral("frames")).toArray()) {
+        for (const QJsonValue frameValue : pageObject.value(QStringLiteral("frames")).toArray()) {
             const QJsonObject frameObject = frameValue.toObject();
             Frame frame = frameFromJson(frameObject);
-            const QString stored = frameObject.value(QStringLiteral("source")).toString();
-            const QString original = frameObject.value(QStringLiteral("original")).toString();
-
             const ResolvedSource resolved =
-                resolveStoredSource(projectDir, stored, original, frame.sourceSha256);
+                resolveStoredSource(projectDir, frameObject, frame.sourceSha256);
             frame.sourcePath = resolved.path;
 
             SourceIssue issue;
@@ -793,10 +803,10 @@ QString unusedBackupPath(const QString &directory)
 /// canonicalBundleRoot()). The caller rolls the listed changes back when any
 /// later step fails.
 Result<void> copyPortableSources(const DocumentSnapshot &document, const QString &portableDir,
-                                 const QString &projectFile, PortableChanges *changes)
+                                 const QFileInfo &projectFile, PortableChanges *changes)
 {
     const QHash<QString, QString> names = portableFileNames(document);
-    const QString projectPath = lexicalPath(projectFile);
+    const QString projectPath = lexicalPath(projectFile.absoluteFilePath());
     QSet<QString> handled;
 
     const auto copySource = [&](const QString &path, const QByteArray &sha256,
@@ -888,7 +898,7 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
 
 } // namespace
 
-QByteArray ProjectStore::serialize(const DocumentSnapshot &document, const QString &projectDir,
+QByteArray ProjectStore::serialize(const DocumentSnapshot &document, const QDir &projectDir,
                                    const QString &portableDir)
 {
     const QHash<QString, QString> portableNames = portableFileNames(document);
@@ -904,6 +914,15 @@ QByteArray ProjectStore::serialize(const DocumentSnapshot &document, const QStri
     root.insert(QStringLiteral("currentPage"), document.currentPage);
     root.insert(QStringLiteral("fineQuality"), document.fineQuality);
     root.insert(QStringLiteral("draftQuality"), document.draftQuality);
+    if (document.printOptions) {
+        const auto &options = *document.printOptions;
+        root.insert(
+            QStringLiteral("printOptions"),
+            QJsonObject{{QStringLiteral("queue"), options.queueName},
+                        {QStringLiteral("media"), options.mediaType},
+                        {QStringLiteral("copies"), options.copies},
+                        {QStringLiteral("automaticOrientation"), options.automaticOrientation}});
+    }
 
     QJsonArray pages;
     for (const Page &page : document.pages) {
@@ -985,10 +1004,10 @@ Result<DocumentSnapshot> ProjectStore::deserialize(const QByteArray &json)
                                                  "A newer version of the app made this project."));
     }
 
-    const auto document = parseDocument(root, QString());
+    auto document = parseDocument(root, QString());
     if (!document)
         return document.error();
-    return document.value().document;
+    return std::move(document.value().document);
 }
 
 Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &document,
@@ -1052,15 +1071,14 @@ Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &doc
                          QCoreApplication::translate(
                              "Printypo", "The directory for the portable copy cannot be created."));
         }
-        const auto copied =
-            copyPortableSources(document, bundleRoot, info.absoluteFilePath(), &changes);
+        const auto copied = copyPortableSources(document, bundleRoot, info, &changes);
         if (!copied) {
             rollback();
             return copied.error();
         }
     }
 
-    const QByteArray json = serialize(document, projectDir.absolutePath(), portableDir);
+    const QByteArray json = serialize(document, projectDir, portableDir);
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)) {
         rollback();

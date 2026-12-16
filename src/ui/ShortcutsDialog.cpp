@@ -49,7 +49,7 @@ public:
 struct ShortcutRow {
     QString action;
     QString keys;
-    QIcon icon = {};
+    QIcon icon;
 };
 
 QString keyText(const QList<QKeySequence> &sequences)
@@ -74,7 +74,7 @@ QList<ShortcutRow> boundShortcuts(const QObject &owner,
     for (const QShortcut *shortcut : owner.findChildren<QShortcut *>(QString(), options)) {
         const QString label = shortcut->whatsThis();
         if (!label.isEmpty())
-            rows.append({label, keyText(shortcut->keys())});
+            rows.append({label, keyText(shortcut->keys()), {}});
     }
     return rows;
 }
@@ -169,26 +169,31 @@ void showShortcutsDialog(QMainWindow &window, const QWidget &pages, const QWidge
     QList<ShortcutRow> canvasRows = boundShortcuts(canvas);
     canvasRows.append({
         {QCoreApplication::translate("Printypo", "Move the zoomed page"),
-         panKeys + QStringLiteral(", ") + panDrag},
-        {QCoreApplication::translate("Printypo", "Select all"), selectAll},
-        {QCoreApplication::translate("Printypo", "Copy"), standardKeys(QKeySequence::Copy)},
-        {QCoreApplication::translate("Printypo", "Paste"), standardKeys(QKeySequence::Paste)},
+         panKeys + QStringLiteral(", ") + panDrag,
+         {}},
+        {QCoreApplication::translate("Printypo", "Select all"), selectAll, {}},
+        {QCoreApplication::translate("Printypo", "Copy"), standardKeys(QKeySequence::Copy), {}},
+        {QCoreApplication::translate("Printypo", "Paste"), standardKeys(QKeySequence::Paste), {}},
         {QCoreApplication::translate("Printypo", "Remove selected element"),
-         keyText({Qt::Key_Delete, Qt::Key_Backspace})},
-        {QCoreApplication::translate("Printypo", "Move photo or text"), arrows},
-        {QCoreApplication::translate("Printypo", "Move photo or text by 0.1 mm"), shiftArrows},
+         keyText({Qt::Key_Delete, Qt::Key_Backspace}),
+         {}},
+        {QCoreApplication::translate("Printypo", "Move photo or text"), arrows, {}},
+        {QCoreApplication::translate("Printypo", "Move photo or text by 0.1 mm"), shiftArrows, {}},
         {QCoreApplication::translate("Printypo", "Clear selection or exit crop"),
-         keyText({Qt::Key_Escape})},
-        {QCoreApplication::translate("Printypo", "Edit selected text or exit crop"), enter},
+         keyText({Qt::Key_Escape}),
+         {}},
+        {QCoreApplication::translate("Printypo", "Edit selected text or exit crop"), enter, {}},
     });
     addSection(*tree, QCoreApplication::translate("Printypo", "Canvas"), canvasRows);
     addSection(
         *tree, QCoreApplication::translate("Printypo", "Photos"),
-        {{QCoreApplication::translate("Printypo", "Select all"), selectAll},
-         {QCoreApplication::translate("Printypo", "Add selected photos to the page"), enter},
-         {QCoreApplication::translate("Printypo", "Delete"), standardKeys(QKeySequence::Delete)}});
+        {{QCoreApplication::translate("Printypo", "Select all"), selectAll, {}},
+         {QCoreApplication::translate("Printypo", "Add selected photos to the page"), enter, {}},
+         {QCoreApplication::translate("Printypo", "Delete"),
+          standardKeys(QKeySequence::Delete),
+          {}}});
     addSection(*tree, QCoreApplication::translate("Printypo", "Templates"),
-               {{QCoreApplication::translate("Printypo", "Change photo count"), arrows}});
+               {{QCoreApplication::translate("Printypo", "Change photo count"), arrows, {}}});
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);

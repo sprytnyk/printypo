@@ -354,8 +354,8 @@ void TestSheetLayout::presetsAreTheOfferedSizes()
         QVERIFY(!preset.label.isEmpty());
         QVERIFY(preset.widthMm >= kMinCopyMm && preset.heightMm >= kMinCopyMm);
         // Paper sizes are not copy sizes.
-        QVERIFY(!(preset.widthMm == 90.0 && preset.heightMm == 130.0));
-        QVERIFY(!(preset.widthMm == 100.0 && preset.heightMm == 150.0));
+        QVERIFY(preset.widthMm != 90.0 || preset.heightMm != 130.0);
+        QVERIFY(preset.widthMm != 100.0 || preset.heightMm != 150.0);
     }
     QCOMPARE(ids, QStringList({QStringLiteral("passport"), QStringLiteral("id50x70"),
                                QStringLiteral("sq40"), QStringLiteral("s30x40"),

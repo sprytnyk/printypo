@@ -32,7 +32,7 @@ QJsonObject runJson(const QString &program, const QStringList &arguments, qint64
         return {};
     *elapsedMs = timer.elapsed();
     const QList<QByteArray> lines = process.readAllStandardOutput().split('\n');
-    for (int i = lines.size() - 1; i >= 0; --i) {
+    for (qsizetype i = lines.size() - 1; i >= 0; --i) {
         const QByteArray line = lines.at(i).trimmed();
         if (line.startsWith('{'))
             return QJsonDocument::fromJson(line).object();
@@ -65,7 +65,7 @@ void TestRuntimeTargets::measuredTargets()
     const QJsonObject probe = runJson(binary, {QStringLiteral("--startup-probe")}, &probeMs, true);
     QVERIFY2(!probe.isEmpty(), "startup probe produced no JSON");
     QVERIFY(probe.value(QStringLiteral("maximized")).toBool());
-    const double coldStartMs = probeMs - 350.0; // the probe deliberately waits 350 ms
+    const double coldStartMs = double(probeMs) - 350.0; // the probe deliberately waits 350 ms
 
     qint64 benchmarkMs = 0;
     const QJsonObject benchmark =

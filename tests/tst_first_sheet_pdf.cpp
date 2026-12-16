@@ -143,7 +143,7 @@ double meanLuminance(const QImage &image, const QRect &area)
             ++count;
         }
     }
-    return count > 0 ? sum / count : 0.0;
+    return count > 0 ? sum / double(count) : 0.0;
 }
 
 } // namespace
@@ -179,7 +179,7 @@ void TestFirstSheetPdf::realPhotoIsDrawnOnRealPaper()
     const auto rendered = renderer.renderPage(m_fixture.snapshot, 0, 300.0);
     if (!rendered)
         QFAIL(qPrintable(rendered.error().message));
-    const QImage page = rendered.value();
+    const QImage &page = rendered.value();
 
     QVERIFY(std::abs(page.width() - 210.0 / 25.4 * 300.0) <= 1.0);
     QVERIFY(std::abs(page.height() - 297.0 / 25.4 * 300.0) <= 1.0);

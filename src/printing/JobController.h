@@ -63,7 +63,7 @@ public:
     /// kept, and lastPdfPath()/lastManifestPath() point at them, because an
     /// intent without its spool is a phantom job nobody can settle.
     Result<JobResult> start(const DocumentSnapshot &document, const PrintTicket &ticket,
-                            std::stop_token token = {});
+                            const std::stop_token &token = {});
 
     bool busy() const { return m_busy.load(std::memory_order_acquire); }
     QString lastManifestPath() const;

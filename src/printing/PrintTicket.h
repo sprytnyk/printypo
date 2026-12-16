@@ -11,6 +11,7 @@
 #include <QStringList>
 
 #include <cmath>
+#include <optional>
 
 namespace pp {
 
@@ -47,6 +48,8 @@ struct PrinterCapabilities {
     bool online = true;
 
     QList<PageSizeCapability> pageSizes;
+    // Width and height ranges in millimetres. An empty report means fixed sizes only.
+    std::optional<QList<QRectF>> customMediaRangesMm;
     QList<MediaTypeCapability> mediaTypes;
     QList<QString> qualityOptions;
     QList<int> ippQualities;
@@ -128,6 +131,7 @@ public:
     /// (88.9-215.9 mm by 127-355.6 mm, in either orientation).
     static bool customSizeInRange(double widthMm, double heightMm);
 
+    static bool supportsPaperSize(const PrinterCapabilities &capabilities, const PaperSpec &paper);
     static bool supportsBorderless(const PrinterCapabilities &capabilities, const PaperSpec &paper,
                                    bool landscape, const QString &mediaType = {});
 

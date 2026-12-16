@@ -11,24 +11,26 @@ namespace TextGeometry {
 namespace {
 
 /// Rotates a page-space point back into an overlay's own frame.
-QPointF toLocal(double cx, double cy, double angleDeg, const QPointF &pagePoint)
+QPointF toLocal(const QPointF &centre, double angleDeg, const QPointF &pagePoint)
 {
     const double radians = qDegreesToRadians(-angleDeg);
-    const double dx = pagePoint.x() - cx;
-    const double dy = pagePoint.y() - cy;
+    const double dx = pagePoint.x() - centre.x();
+    const double dy = pagePoint.y() - centre.y();
     return QPointF(dx * std::cos(radians) - dy * std::sin(radians),
                    dx * std::sin(radians) + dy * std::cos(radians));
 }
 
 /// Rotates a local half-extent box into the page quad.
-QPolygonF rotatedQuad(double cx, double cy, double halfWidth, double halfHeight, double angleDeg)
+QPolygonF rotatedQuad(const QPointF &centre, const QSizeF &halfSize, double angleDeg)
 {
     const double radians = qDegreesToRadians(angleDeg);
     const double cosine = std::cos(radians);
     const double sine = std::sin(radians);
     const auto corner = [&](double x, double y) {
-        return QPointF(cx + x * cosine - y * sine, cy + x * sine + y * cosine);
+        return QPointF(centre.x() + x * cosine - y * sine, centre.y() + x * sine + y * cosine);
     };
+    const double halfWidth = halfSize.width();
+    const double halfHeight = halfSize.height();
     return QPolygonF{corner(-halfWidth, -halfHeight), corner(halfWidth, -halfHeight),
                      corner(halfWidth, halfHeight), corner(-halfWidth, halfHeight)};
 }
@@ -79,7 +81,7 @@ QRectF textBlockMm(const TextItem &item)
     for (const QString &row : rows)
         width = std::max(width, metrics.horizontalAdvance(row));
     const double advance = metrics.height() * item.lineSpacing;
-    const double blockHeight = (rows.size() - 1) * advance + metrics.height();
+    const double blockHeight = double(rows.size() - 1) * advance + metrics.height();
     const double pxToMm = 25.4 / kTextLayoutPpi;
     width *= pxToMm;
     const double height = blockHeight * pxToMm;
@@ -93,7 +95,7 @@ QPolygonF textQuadMm(const TextItem &item)
     const QRectF block = textBlockMm(item);
     if (block.isEmpty())
         return {};
-    return rotatedQuad(item.cx, item.cy, block.width() / 2.0, block.height() / 2.0, item.angleDeg);
+    return rotatedQuad(QPointF(item.cx, item.cy), block.size() / 2.0, item.angleDeg);
 }
 
 bool textContains(const TextItem &item, const QPointF &pageMm)
@@ -101,7 +103,7 @@ bool textContains(const TextItem &item, const QPointF &pageMm)
     const QRectF block = textBlockMm(item);
     if (block.isEmpty())
         return false;
-    const QPointF local = toLocal(item.cx, item.cy, item.angleDeg, pageMm);
+    const QPointF local = toLocal(QPointF(item.cx, item.cy), item.angleDeg, pageMm);
     return std::abs(local.x()) <= block.width() / 2.0 &&
            std::abs(local.y()) <= block.height() / 2.0;
 }

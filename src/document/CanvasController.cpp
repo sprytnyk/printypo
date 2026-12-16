@@ -146,116 +146,6 @@ Result<void> validateLayoutEdit(const DocumentSnapshot &document, const ApplyLay
     return Result<void>();
 }
 
-class FrameChangeCommand : public QUndoCommand
-{
-public:
-    FrameChangeCommand(CanvasController *controller, QString frameId, Frame after,
-                       QUndoCommand *parent = nullptr)
-        : QUndoCommand(parent), m_controller(controller), m_frameId(std::move(frameId)),
-          m_after(std::move(after))
-    {
-        const LocatedFrame located = locate(m_controller->document(), m_frameId);
-        m_before = located.frame;
-    }
-
-    void undo() override { m_controller->applyFrame(m_frameId, m_before); }
-    void redo() override { m_controller->applyFrame(m_frameId, m_after); }
-
-private:
-    CanvasController *m_controller;
-    QString m_frameId;
-    Frame m_before;
-    Frame m_after;
-};
-
-class AddFrameCommand : public QUndoCommand
-{
-public:
-    AddFrameCommand(CanvasController *controller, Frame frame, int pageIndex,
-                    QUndoCommand *parent = nullptr)
-        : QUndoCommand(parent), m_controller(controller), m_frame(std::move(frame)),
-          m_pageIndex(pageIndex)
-    {
-    }
-
-    void undo() override { m_controller->removeFrame(m_frame.id); }
-    void redo() override { m_controller->insertFrameAt(m_pageIndex, m_frame); }
-
-private:
-    CanvasController *m_controller;
-    Frame m_frame;
-    int m_pageIndex;
-};
-
-void rotatePageTo(Page &page, bool targetLandscape);
-
-class SetPaperCommand : public QUndoCommand
-{
-public:
-    SetPaperCommand(CanvasController *controller, int pageIndex, PaperSpec paper,
-                    QUndoCommand *parent = nullptr)
-        : QUndoCommand(parent), m_controller(controller), m_pageIndex(pageIndex)
-    {
-        if (pageIndex < 0 || pageIndex >= m_controller->document().pages.size())
-            return;
-        // The whole page on both sides, because a paper change re-maps the
-        // slotted photographs proportionally with their cells. Storing the pages
-        // makes undo exact instead of relying on the inverse of a scale.
-        m_before = m_controller->document().pages.at(pageIndex);
-        m_after = m_before;
-        m_after.paper = std::move(paper);
-        m_after = SlotGeometry::remapToPaper(m_before, std::move(m_after));
-    }
-
-    void undo() override
-    {
-        if (m_pageIndex >= 0)
-            m_controller->replacePage(m_pageIndex, m_before);
-    }
-    void redo() override
-    {
-        if (m_pageIndex >= 0)
-            m_controller->replacePage(m_pageIndex, m_after);
-    }
-
-private:
-    CanvasController *m_controller;
-    int m_pageIndex;
-    Page m_before;
-    Page m_after;
-};
-
-class RotatePageCommand : public QUndoCommand
-{
-public:
-    RotatePageCommand(CanvasController *controller, int pageIndex, QUndoCommand *parent = nullptr)
-        : QUndoCommand(parent), m_controller(controller), m_pageIndex(pageIndex)
-    {
-        if (pageIndex < 0 || pageIndex >= m_controller->document().pages.size())
-            return;
-        m_before = m_controller->document().pages.at(pageIndex);
-        m_after = m_before;
-        rotatePageTo(m_after, !m_before.landscape);
-    }
-
-    void undo() override
-    {
-        if (m_pageIndex >= 0)
-            m_controller->replacePage(m_pageIndex, m_before);
-    }
-    void redo() override
-    {
-        if (m_pageIndex >= 0)
-            m_controller->replacePage(m_pageIndex, m_after);
-    }
-
-private:
-    CanvasController *m_controller;
-    int m_pageIndex;
-    Page m_before;
-    Page m_after;
-};
-
 void rotatePageTo(Page &page, bool targetLandscape)
 {
     if (page.landscape == targetLandscape)
@@ -344,36 +234,17 @@ Page fittedPage(const Page &page)
     return fitted;
 }
 
-class FitPageCommand : public QUndoCommand
-{
-public:
-    FitPageCommand(CanvasController *controller, int pageIndex, QUndoCommand *parent = nullptr)
-        : QUndoCommand(parent), m_controller(controller), m_pageIndex(pageIndex)
-    {
-        if (pageIndex >= 0 && pageIndex < m_controller->document().pages.size()) {
-            m_before = m_controller->document().pages.at(pageIndex);
-            m_after = fittedPage(m_before);
-        }
-    }
-
-    void undo() override { m_controller->replacePage(m_pageIndex, m_before); }
-    void redo() override { m_controller->replacePage(m_pageIndex, m_after); }
-
-private:
-    CanvasController *m_controller;
-    int m_pageIndex;
-    Page m_before;
-    Page m_after;
-};
-
 class SnapshotCommand : public QUndoCommand
 {
 public:
+    struct CoalesceKey {
+        QString value;
+    };
+
     SnapshotCommand(CanvasController *controller, DocumentSnapshot before, DocumentSnapshot after,
-                    const QString &text, const QString &coalesceKey = QString(),
-                    QUndoCommand *parent = nullptr)
-        : QUndoCommand(parent), m_controller(controller), m_before(std::move(before)),
-          m_after(std::move(after)), m_coalesceKey(coalesceKey)
+                    const QString &text, CoalesceKey coalesceKey = {}, bool keepSelection = false)
+        : m_controller(controller), m_before(std::move(before)), m_after(std::move(after)),
+          m_coalesceKey(std::move(coalesceKey.value)), m_keepSelection(keepSelection)
     {
         setText(text);
     }
@@ -393,14 +264,22 @@ public:
         return true;
     }
 
-    void undo() override { m_controller->replaceSnapshot(m_before); }
-    void redo() override { m_controller->replaceSnapshot(m_after); }
+    void undo() override { m_controller->replaceSnapshot(m_before, m_keepSelection); }
+    void redo() override { m_controller->replaceSnapshot(m_after, m_keepSelection); }
+
+    void updatePrintSettings(const CanvasController::PrintChange &change) const
+    {
+        change(m_before);
+        change(m_after);
+    }
 
 private:
     CanvasController *m_controller;
-    DocumentSnapshot m_before;
-    DocumentSnapshot m_after;
+    // QUndoStack exposes const commands. Their saved pages follow manual print settings.
+    mutable DocumentSnapshot m_before;
+    mutable DocumentSnapshot m_after;
     QString m_coalesceKey;
+    bool m_keepSelection;
 };
 
 CanvasController::CanvasController(QObject *parent) : QObject(parent), m_undo(new QUndoStack(this))
@@ -414,6 +293,41 @@ void CanvasController::setDocument(const DocumentSnapshot &document)
     repairDocument();
     m_undo->clear();
     emit documentChanged(m_document, Change::Load);
+}
+
+Result<void> CanvasController::applyPrintChange(const PrintChange &change)
+{
+    DocumentSnapshot after = m_document;
+    change(after);
+    auto repaired = SlotLayoutEngine::repair(std::move(after));
+    if (!repaired)
+        return repaired.error();
+    // Paper and orientation also move the artwork. Apply the same change to
+    // both sides of each canvas edit, including edits waiting to be redone.
+    for (int i = 0; i < m_undo->count(); ++i)
+        static_cast<const SnapshotCommand *>(m_undo->command(i))->updatePrintSettings(change);
+    if (repaired.value() == m_document)
+        return {};
+    m_document = std::move(repaired.value());
+    emit documentChanged(m_document, Change::Edit);
+    return {};
+}
+
+Result<void>
+CanvasController::disableBorderless(const std::function<bool(const Page &)> &unsupported)
+{
+    return applyPrintChange([&](DocumentSnapshot &document) {
+        for (Page &page : document.pages) {
+            if (page.borderlessOverride == BorderlessOverride::On && unsupported(page))
+                page.borderlessOverride = BorderlessOverride::Off;
+        }
+    });
+}
+
+void CanvasController::pushPageEdit(DocumentSnapshot after)
+{
+    m_undo->push(new SnapshotCommand(this, m_document, std::move(after), {},
+                                     SnapshotCommand::CoalesceKey{}, true));
 }
 
 Result<void> CanvasController::apply(const DocumentEdit &edit)
@@ -441,19 +355,33 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                 const Frame *after = findFrame(repaired.value(), value.frameId);
                 if (!after || located.frame == *after)
                     return Result<void>();
-                m_undo->push(new FrameChangeCommand(this, value.frameId, *after));
+                pushPageEdit(std::move(repaired.value()));
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, AddFrameEdit>) {
-                m_undo->push(new AddFrameCommand(this, value.frame, value.pageIndex));
+                if (m_document.pages.isEmpty())
+                    return Result<void>();
+                DocumentSnapshot after = m_document;
+                const int index = value.pageIndex >= 0 && value.pageIndex < after.pages.size()
+                                      ? value.pageIndex
+                                      : after.currentPage;
+                after.pages[index].frames.append(value.frame);
+                pushPageEdit(std::move(after));
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, FitPageEdit>) {
                 if (value.pageIndex >= 0 && value.pageIndex < m_document.pages.size() &&
-                    !m_document.pages.at(value.pageIndex).frames.isEmpty())
-                    m_undo->push(new FitPageCommand(this, value.pageIndex));
+                    !m_document.pages.at(value.pageIndex).frames.isEmpty()) {
+                    DocumentSnapshot after = m_document;
+                    after.pages[value.pageIndex] = fittedPage(after.pages.at(value.pageIndex));
+                    pushPageEdit(std::move(after));
+                }
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, RotatePageEdit>) {
-                if (value.pageIndex >= 0 && value.pageIndex < m_document.pages.size())
-                    m_undo->push(new RotatePageCommand(this, value.pageIndex));
+                if (value.pageIndex >= 0 && value.pageIndex < m_document.pages.size()) {
+                    DocumentSnapshot after = m_document;
+                    Page &page = after.pages[value.pageIndex];
+                    rotatePageTo(page, !page.landscape);
+                    pushPageEdit(std::move(after));
+                }
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, AddPageEdit>) {
                 DocumentSnapshot after = m_document;
@@ -527,79 +455,55 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                                         QCoreApplication::translate("Printypo", "Layer order")));
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, SetProjectPaperEdit>) {
-                bool differs = false;
-                for (const Page &page : m_document.pages)
-                    if (page.paper != value.paper)
-                        differs = true;
-                if (!differs)
-                    return Result<void>();
-                DocumentSnapshot after = m_document;
-                for (Page &page : after.pages) {
-                    // Each page is re-mapped from its own old sheet, so the
-                    // composition inside every section survives the change.
-                    const Page before = page;
-                    page.paper = value.paper;
-                    page = SlotGeometry::remapToPaper(before, std::move(page));
-                }
-                auto repaired = SlotLayoutEngine::repair(std::move(after));
-                if (!repaired)
-                    return repaired.error();
-                m_undo->push(new SnapshotCommand(
-                    this, m_document, repaired.value(),
-                    QCoreApplication::translate("Printypo", "Paper on every page")));
-                return Result<void>();
-            } else if constexpr (std::is_same_v<T, SetProjectLandscapeEdit>) {
-                DocumentSnapshot after = m_document;
-                for (Page &page : after.pages)
-                    rotatePageTo(page, value.landscape);
-                if (after == m_document)
-                    return Result<void>();
-                m_undo->push(new SnapshotCommand(
-                    this, m_document, after,
-                    QCoreApplication::translate("Printypo", "Orientation on every page")));
-                return Result<void>();
-            } else if constexpr (std::is_same_v<T, SetPrintSetupEdit>) {
-                DocumentSnapshot after = m_document;
-                for (Page &page : after.pages) {
-                    if (page.paper != value.paper) {
-                        const Page before = page;
-                        page.paper = value.paper;
-                        page = SlotGeometry::remapToPaper(before, std::move(page));
+                return applyPrintChange([&](DocumentSnapshot &document) {
+                    for (Page &page : document.pages) {
+                        if (page.paper != value.paper) {
+                            const Page before = page;
+                            page.paper = value.paper;
+                            page = SlotGeometry::remapToPaper(before, std::move(page));
+                        }
+                        if (value.turnOffBorderless &&
+                            page.borderlessOverride == BorderlessOverride::On)
+                            page.borderlessOverride = BorderlessOverride::Off;
                     }
-                    rotatePageTo(page, value.landscape);
-                    page.borderlessOverride = value.borderless;
-                }
-                after.fineQuality = value.fineQuality;
-                after.draftQuality = value.draftQuality;
-                after.recipe.grayscale = value.grayscale;
-                auto repaired = SlotLayoutEngine::repair(std::move(after));
-                if (!repaired)
-                    return repaired.error();
-                if (repaired.value() != m_document)
-                    m_undo->push(new SnapshotCommand(
-                        this, m_document, repaired.value(),
-                        QCoreApplication::translate("Printypo", "Apply printer preset")));
-                return Result<void>();
+                });
+            } else if constexpr (std::is_same_v<T, SetProjectLandscapeEdit>) {
+                return applyPrintChange([&](DocumentSnapshot &document) {
+                    for (Page &page : document.pages)
+                        rotatePageTo(page, value.landscape);
+                });
+            } else if constexpr (std::is_same_v<T, SetPrintSetupEdit>) {
+                return applyPrintChange([&](DocumentSnapshot &document) {
+                    for (Page &page : document.pages) {
+                        if (page.paper != value.paper) {
+                            const Page before = page;
+                            page.paper = value.paper;
+                            page = SlotGeometry::remapToPaper(before, std::move(page));
+                        }
+                        rotatePageTo(page, value.landscape);
+                        page.borderlessOverride = value.borderless;
+                    }
+                    document.fineQuality = value.fineQuality;
+                    document.draftQuality = value.draftQuality;
+                    document.recipe.grayscale = value.grayscale;
+                });
             } else if constexpr (std::is_same_v<T, SetPrintQualityEdit>) {
-                if (m_document.fineQuality == value.fineQuality &&
-                    m_document.draftQuality == value.draftQuality)
-                    return Result<void>();
-                DocumentSnapshot after = m_document;
-                after.fineQuality = value.fineQuality;
-                after.draftQuality = value.draftQuality;
-                m_undo->push(
-                    new SnapshotCommand(this, m_document, after,
-                                        QCoreApplication::translate("Printypo", "Print quality")));
-                return Result<void>();
+                return applyPrintChange([&](DocumentSnapshot &document) {
+                    document.fineQuality = value.fineQuality;
+                    document.draftQuality = value.draftQuality;
+                });
             } else if constexpr (std::is_same_v<T, SetRecipeEdit>) {
-                if (m_document.recipe == value.recipe)
-                    return Result<void>();
-                DocumentSnapshot after = m_document;
-                after.recipe = value.recipe;
-                m_undo->push(
-                    new SnapshotCommand(this, m_document, after,
-                                        QCoreApplication::translate("Printypo", "Colour setting")));
-                return Result<void>();
+                return applyPrintChange(
+                    [&](DocumentSnapshot &document) { document.recipe = value.recipe; });
+            } else if constexpr (std::is_same_v<T, SetBorderlessEdit>) {
+                return applyPrintChange([&](DocumentSnapshot &document) {
+                    const int index = pageIndexOf(document, value.pageId);
+                    if (index >= 0)
+                        document.pages[index].borderlessOverride = value.mode;
+                });
+            } else if constexpr (std::is_same_v<T, SetProjectPrintOptionsEdit>) {
+                return applyPrintChange(
+                    [&](DocumentSnapshot &document) { document.printOptions = value.options; });
             } else if constexpr (std::is_same_v<T, SetFramesEdit>) {
                 if (value.pageIndex < 0 || value.pageIndex >= m_document.pages.size())
                     return Result<void>();
@@ -686,12 +590,19 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                 const QString text = value.actionText.isEmpty()
                                          ? QCoreApplication::translate("Printypo", "Layout")
                                          : value.actionText;
-                m_undo->push(new SnapshotCommand(this, m_document, after, text, value.coalesceKey));
+                m_undo->push(new SnapshotCommand(this, m_document, after, text,
+                                                 SnapshotCommand::CoalesceKey{value.coalesceKey}));
                 return Result<void>();
             } else if constexpr (std::is_same_v<T, SetPaperEdit>) {
                 if (value.pageIndex >= 0 && value.pageIndex < m_document.pages.size() &&
-                    m_document.pages.at(value.pageIndex).paper != value.paper)
-                    m_undo->push(new SetPaperCommand(this, value.pageIndex, value.paper));
+                    m_document.pages.at(value.pageIndex).paper != value.paper) {
+                    DocumentSnapshot after = m_document;
+                    Page &page = after.pages[value.pageIndex];
+                    const Page before = page;
+                    page.paper = value.paper;
+                    page = SlotGeometry::remapToPaper(before, std::move(page));
+                    pushPageEdit(std::move(after));
+                }
                 return Result<void>();
             }
             return Result<void>();
@@ -733,29 +644,6 @@ Result<void> CanvasController::publishPage(const Page &page, const QString &acti
     return apply(edit);
 }
 
-void CanvasController::applyFrame(const QString &frameId, const Frame &frame)
-{
-    Frame *target = findFrame(m_document, frameId);
-    if (!target)
-        return;
-    *target = frame;
-    finishEdit();
-}
-
-void CanvasController::removeFrame(const QString &frameId)
-{
-    for (int p = 0; p < m_document.pages.size(); ++p) {
-        Page &page = m_document.pages[p];
-        for (int f = 0; f < page.frames.size(); ++f) {
-            if (page.frames.at(f).id == frameId) {
-                page.frames.removeAt(f);
-                finishEdit();
-                return;
-            }
-        }
-    }
-}
-
 void CanvasController::setCurrentPage(int index)
 {
     if (index < 0 || index >= m_document.pages.size() || index == m_document.currentPage)
@@ -764,35 +652,16 @@ void CanvasController::setCurrentPage(int index)
     emit documentChanged(m_document, Change::Navigation);
 }
 
-void CanvasController::replaceSnapshot(const DocumentSnapshot &snapshot)
+void CanvasController::replaceSnapshot(const DocumentSnapshot &snapshot, bool keepSelection)
 {
-    // Undoing a colour or quality change should keep the current page in view.
     const int currentPage = m_document.currentPage;
-    const bool keepPage = currentPage != snapshot.currentPage && m_document.pages == snapshot.pages;
+    const bool keepPage = keepSelection || m_document.pages == snapshot.pages;
     m_document = snapshot;
     if (keepPage)
         m_document.currentPage = currentPage;
     if (m_document.currentPage < 0 || m_document.currentPage >= m_document.pages.size())
         m_document.currentPage =
             std::clamp(m_document.currentPage, 0, std::max(0, int(m_document.pages.size()) - 1));
-    finishEdit();
-}
-
-void CanvasController::replacePage(int pageIndex, const Page &page)
-{
-    if (pageIndex < 0 || pageIndex >= m_document.pages.size())
-        return;
-    m_document.pages[pageIndex] = page;
-    finishEdit();
-}
-
-void CanvasController::insertFrameAt(int pageIndex, const Frame &frame)
-{
-    if (m_document.pages.isEmpty())
-        return;
-    const int index =
-        pageIndex >= 0 && pageIndex < m_document.pages.size() ? pageIndex : m_document.currentPage;
-    m_document.pages[index].frames.append(frame);
     finishEdit();
 }
 

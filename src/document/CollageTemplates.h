@@ -133,7 +133,7 @@ public:
 
 private:
     QList<CollageTemplate> m_templates;
-    QHash<QString, int> m_indexById;
+    QHash<QString, qsizetype> m_indexById;
 };
 
 /// The catalogue name, falling back to the id for an unnamed template.

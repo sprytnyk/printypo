@@ -161,7 +161,7 @@ private slots:
     void orientationRotatesPageAndFramesOnce();
     void fitPageShrinksOverflowingFrames();
     void paperAndOrientationApplyToEveryPage();
-    void applyingPrintSetupIsOneUndoStep();
+    void printSetupSurvivesUndoAndRedo();
     void viewZoomOnlyChangesTheView();
     void rulersFollowThePaperAndPointer();
     void spaceDragPansThePage_data();
@@ -390,12 +390,10 @@ void TestCanvasEdits::paperAndOrientationApplyToEveryPage()
     for (const Page &page : controller.document().pages)
         QCOMPARE(page.frames.at(0).angleDeg, 90.0);
 
-    controller.undoStack()->undo();
-    controller.undoStack()->undo();
-    QCOMPARE(controller.document(), document);
+    QVERIFY(!controller.canUndo());
 }
 
-void TestCanvasEdits::applyingPrintSetupIsOneUndoStep()
+void TestCanvasEdits::printSetupSurvivesUndoAndRedo()
 {
     DocumentSnapshot before = documentWith(baseFrame());
     Page second = before.pages.first();
@@ -403,6 +401,13 @@ void TestCanvasEdits::applyingPrintSetupIsOneUndoStep()
     before.pages.append(second);
     CanvasController controller;
     controller.setDocument(before);
+    const Frame original = before.pages.first().frames.first();
+    Frame moved = original;
+    moved.cx += 10.0;
+    QVERIFY(controller.apply(FrameChange{moved.id, moved}));
+    QVERIFY(controller.apply(DuplicatePageEdit{1}));
+    controller.undoStack()->undo();
+    QVERIFY(controller.canRedo());
 
     PaperSpec paper = before.pages.first().paper;
     paper.name = QStringLiteral("A5");
@@ -420,9 +425,24 @@ void TestCanvasEdits::applyingPrintSetupIsOneUndoStep()
     }
     QVERIFY(after.draftQuality);
     QVERIFY(after.recipe.grayscale);
-    QCOMPARE(controller.undoStack()->count(), 1);
+    QCOMPARE(controller.undoStack()->count(), 2);
+    QVERIFY(controller.canRedo());
     controller.undoStack()->undo();
-    QCOMPARE(controller.document(), before);
+    const auto undone = controller.document();
+    QCOMPARE(undone.pages.first().paper, paper);
+    QVERIFY(undone.pages.first().landscape);
+    QCOMPARE(undone.pages.first().borderlessOverride, BorderlessOverride::Off);
+    QVERIFY(undone.draftQuality);
+    QVERIFY(undone.recipe.grayscale);
+    QCOMPARE(undone.pages.first().frames.first().angleDeg, 90.0);
+    QCOMPARE(undone.pages.first().frames.first().cy, original.cx);
+
+    controller.undoStack()->redo();
+    QCOMPARE(controller.document(), after);
+    controller.undoStack()->redo();
+    QCOMPARE(controller.document().pages.size(), 3);
+    QCOMPARE(controller.document().pages.last().paper, paper);
+    QCOMPARE(controller.document().pages.last().borderlessOverride, BorderlessOverride::Off);
 }
 
 void TestCanvasEdits::viewZoomOnlyChangesTheView()
@@ -522,9 +542,9 @@ void TestCanvasEdits::rulersFollowThePaperAndPointer()
 
     view.setFocus();
     QTRY_VERIFY(view.hasFocus());
-    QVERIFY(hasColor(view.grab().toImage(), QPointF(ruler / 2, ruler - 2), pointerColor));
+    QVERIFY(hasColor(view.grab().toImage(), QPoint(ruler / 2, ruler - 2), pointerColor));
     view.clearFocus();
-    QVERIFY(!hasColor(view.grab().toImage(), QPointF(ruler / 2, ruler - 2), pointerColor));
+    QVERIFY(!hasColor(view.grab().toImage(), QPoint(ruler / 2, ruler - 2), pointerColor));
 }
 
 void TestCanvasEdits::spaceDragPansThePage_data()
@@ -692,7 +712,7 @@ void TestCanvasEdits::pdfCarriesTheRotatedCrop()
     const auto rendered = renderer.renderPage(document, 0, ppi, {}, RenderOptions{});
     if (!rendered)
         QFAIL(qPrintable(rendered.error().message));
-    const QImage page = rendered.value();
+    const QImage &page = rendered.value();
     const double pxPerMm = ppi / 25.4;
     auto sampleMm = [&](const QPointF &mm) {
         return page.pixel(qRound(mm.x() * pxPerMm), qRound(mm.y() * pxPerMm));
@@ -775,7 +795,7 @@ void TestCanvasEdits::slottedRotationStaysInsideItsCell()
     const auto rendered = renderer.renderPage(document, 0, ppi, {}, RenderOptions{});
     if (!rendered)
         QFAIL(qPrintable(rendered.error().message));
-    const QImage pageImage = rendered.value();
+    const QImage &pageImage = rendered.value();
     const double pxPerMm = ppi / 25.4;
     auto sample = [&](const QPointF &mm) {
         return pageImage.pixel(qRound(mm.x() * pxPerMm), qRound(mm.y() * pxPerMm));
@@ -873,7 +893,7 @@ void TestCanvasEdits::rotationKeepsTheUserZoomAndTheCellClips()
         const auto rendered = renderer.renderPage(document, 0, ppi, {}, RenderOptions{});
         if (!rendered)
             QFAIL(qPrintable(rendered.error().message));
-        const QImage pageImage = rendered.value();
+        const QImage &pageImage = rendered.value();
         // The centre is the photograph; a 45 degree turn leaves the cell
         // corners on the paper, which is the composition the user chose.
         const QRgb centre = pageImage.pixel(qRound(photoRect.center().x() * pxPerMm),
@@ -975,7 +995,6 @@ void TestCanvasEdits::oversizedFrameIsClippedInThePrint()
 
     const QRectF cell0 = SlotGeometry::slotCellMm(page, page.slotList.at(0));
     const QRectF cell1 = SlotGeometry::slotCellMm(page, page.slotList.at(1));
-    const QSizeF sheet = pageSizeMm(page);
     const double ppi = 200.0;
     const double pxPerMm = ppi / 25.4;
     auto isRed = [](QRgb pixel) {
@@ -989,7 +1008,7 @@ void TestCanvasEdits::oversizedFrameIsClippedInThePrint()
     const auto rendered = renderer.renderPage(document, 0, ppi, {}, RenderOptions{});
     if (!rendered)
         QFAIL(qPrintable(rendered.error().message));
-    const QImage printed = rendered.value();
+    const QImage &printed = rendered.value();
     auto sample = [&](const QPointF &mm) {
         return printed.pixel(qRound(mm.x() * pxPerMm), qRound(mm.y() * pxPerMm));
     };

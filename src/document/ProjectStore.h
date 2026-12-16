@@ -6,6 +6,8 @@
 #include <QList>
 #include <QString>
 
+class QDir;
+
 namespace pp {
 
 enum class SaveMode { Normal, Portable };
@@ -74,7 +76,7 @@ public:
     /// `portableDir` empty serialises a normal project. A non-empty value is
     /// the `.files` directory of a portable copy; the stored paths are relative to
     /// it and no absolute `original` is written.
-    static QByteArray serialize(const DocumentSnapshot &document, const QString &projectDir,
+    static QByteArray serialize(const DocumentSnapshot &document, const QDir &projectDir,
                                 const QString &portableDir = QString());
     /// Parses without a project directory, so no relative `source` can be
     /// followed; only an absolute `original` is resolved. Use load() when

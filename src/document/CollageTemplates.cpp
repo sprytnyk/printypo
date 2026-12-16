@@ -484,8 +484,8 @@ Result<QList<QRectF>> CollageTemplates::slotsMm(const CollageTemplate &t,
     // scale and offset later, and the margin keeps the content out of the bleed.
     const QSizeF sheet = geometry.physicalSizeMm();
     const QString reference = paperReference(geometry.paper, sheet);
-    if (!(std::isfinite(sheet.width()) && std::isfinite(sheet.height()) && sheet.width() > 0.0 &&
-          sheet.height() > 0.0)) {
+    if (!std::isfinite(sheet.width()) || !std::isfinite(sheet.height()) || sheet.width() <= 0.0 ||
+        sheet.height() <= 0.0) {
         return tooSmall(reference);
     }
 
@@ -582,8 +582,7 @@ Result<QList<Frame>> CollageTemplates::apply(const CollageTemplate &t, const Pap
         Frame &frame = result[i];
         const QRectF &slot = rects.value().at(i);
         // One rule for the picker, the engine and the drop handler.
-        const bool keepCrop = SlotGeometry::keepCropAcrossAspect(frame.width, frame.height,
-                                                                 slot.width(), slot.height());
+        const bool keepCrop = SlotGeometry::keepCropAcrossAspect(frame, slot.size());
         if (!keepCrop) {
             frame.cropCenter = QPointF(0.5, 0.5);
             frame.zoom = 1.0;

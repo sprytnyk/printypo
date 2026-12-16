@@ -62,8 +62,8 @@ QByteArray flateImage(const QImage &image)
         return {};
 
     QByteArray output;
-    output.reserve(std::max(1024, rgb.width() * rgb.height() / 2));
-    QByteArray row(rgb.width() * 3, Qt::Uninitialized);
+    output.reserve(std::max<qsizetype>(1024, qsizetype{rgb.width()} * rgb.height() / 2));
+    QByteArray row(qsizetype{rgb.width()} * 3, Qt::Uninitialized);
     QByteArray chunk(1 << 16, Qt::Uninitialized);
     bool ok = true;
 
@@ -438,7 +438,8 @@ QString verificationKey(const Frame &frame)
 } // namespace
 
 Result<QImage> PageRenderer::renderPage(const DocumentSnapshot &snapshot, int pageIndex, double ppi,
-                                        std::stop_token token, const RenderOptions &options) const
+                                        const std::stop_token &token,
+                                        const RenderOptions &options) const
 {
     // A single call still verifies a source once: a page of copies is one job
     // as far as the identity check is concerned.
@@ -447,7 +448,7 @@ Result<QImage> PageRenderer::renderPage(const DocumentSnapshot &snapshot, int pa
 }
 
 Result<QImage> PageRenderer::renderPageUsing(const DocumentSnapshot &snapshot, int pageIndex,
-                                             double ppi, std::stop_token token,
+                                             double ppi, const std::stop_token &token,
                                              const RenderOptions &options,
                                              QHash<QString, SourceImage> *verified) const
 {
@@ -767,7 +768,7 @@ private:
 };
 
 Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, const QString &path,
-                                              std::stop_token token,
+                                              const std::stop_token &token,
                                               const RenderOptions &options) const
 {
     if (snapshot.pages.isEmpty())
@@ -786,9 +787,17 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
         return error(QStringLiteral("pdf-write"),
                      QCoreApplication::translate("Printypo", "Saving the PDF did not work."));
 
-    // One job-wide identity cache: a four-page batch of one photograph verifies
-    // the file on page one and reuses that verified snapshot on every later copy.
+    // Release each verified original after the last page that uses it.
     QHash<QString, SourceImage> verified;
+    QHash<QString, qsizetype> lastPageBySource;
+    if (options.verifySources) {
+        for (qsizetype i = 0; i < snapshot.pages.size(); ++i) {
+            for (const Frame &frame : snapshot.pages.at(i).frames) {
+                if (LayoutEngine::validFrame(frame))
+                    lastPageBySource.insert(verificationKey(frame), i);
+            }
+        }
+    }
     for (int i = 0; i < snapshot.pages.size(); ++i) {
         if (token.stop_requested())
             return error(QStringLiteral("cancelled"),
@@ -809,6 +818,15 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
         Result<QImage> rendered = renderPageUsing(snapshot, i, ppi, token, options, &verified);
         if (!rendered)
             return rendered.error();
+        if (options.verifySources) {
+            for (const Frame &frame : page.frames) {
+                if (!LayoutEngine::validFrame(frame))
+                    continue;
+                const QString key = verificationKey(frame);
+                if (lastPageBySource.value(key) == i)
+                    verified.remove(key);
+            }
+        }
         const std::vector<Mark> marks =
             options.developerMarks ? developerMarksMm(size) : std::vector<Mark>{};
         if (!writer.addPage(rendered.value(), size, media, options.contentOffsetMm, contentScale,

@@ -495,6 +495,8 @@ private:
 
 private slots:
     void addPhotos();
+    void addPhotosAsBatch();
+    void createPhotoBatch(QStringList paths);
     /// Fills the selected empty section with the pictures the picker returns. The
     /// panel is talking about that section, so the file lands there and not in
     /// whichever cell happens to be first.
@@ -510,12 +512,14 @@ private slots:
     void colorChanged(int index);
     void manageCustomPapers();
     void refreshPrinters();
+    void applyDiscoveredPrinters(const QList<pp::PrinterCapabilities> &printers);
     void onDocumentChanged();
     void selectFrame(const QString &frameId, bool fromList);
     void toggleCrop(bool enabled);
     void deleteSelected();
     void fitPage();
-    void placePhoto(const QString &frameId, FitMode mode);
+    void placePhoto(const QString &frameId, FitMode mode,
+                    std::optional<double> requestedMargin = std::nullopt);
     void pageSelected(int index);
     void addPage();
     void duplicatePage();
@@ -526,6 +530,7 @@ private slots:
     void savePdfAll();
     void saveProject();
     void saveProjectAs();
+    void saveProjectTo(const QString &path);
     void savePortableCopy();
     void openProject();
     void printNow();
@@ -595,6 +600,7 @@ private:
     void managePrinterPresets();
     void syncMediaTypes();
     void syncPrinterMargins();
+    void turnOffUnsupportedBorderless();
     void showPrinterAvailability(const QString &detail = {});
     QList<PaperSpec> papersForQueue(const QString &queue) const;
     void buildUi();
@@ -675,6 +681,7 @@ private:
     /// skipping the slider while the user is dragging it.
     void syncImageRotationControls(const Frame &frame);
     void prepareForPageChange();
+    bool canReplaceProject(const QString &question);
     /// The page-level sheet controls: the align button and the cut guide combo,
     /// plus the batch entry's enabled state.
     void syncPageTools();
@@ -697,7 +704,10 @@ private:
     void checkpointNow();
     void updateTitle();
     QString suggestedFileBaseName(const DocumentSnapshot &document) const;
-    void saveProjectTo(const QString &path);
+    DocumentSnapshot projectForSave() const;
+    ProjectPrintOptions currentPrintOptions() const;
+    void syncProjectPrintOptions();
+    void markProjectDirty();
     Frame makeInitialFrame(const SourceImage &source, const Page &page) const;
     /// Small sRGB thumbnails in frame order, for the template previews. A photo
     /// that is not cached yet is left null rather than loaded on the GUI thread.
@@ -890,6 +900,7 @@ private:
     QString m_originalJobSourceKey;
     int m_originalRenderCount = 0;
     QList<PaperSpec> m_papers;
+    bool m_projectPaperAppended = false;
     CustomPaperStore m_customPaperStore;
     PrinterCatalog m_catalog;
     QList<PrinterCapabilities> m_printers;

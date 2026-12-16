@@ -103,10 +103,10 @@ qint64 peakRssKiB()
     // readAll(), not an atEnd() loop: /proc files report a size of zero, so
     // QFile::atEnd() is true before the first read.
     const QByteArray all = status.readAll();
-    const int start = all.indexOf("VmHWM:");
+    const qsizetype start = all.indexOf("VmHWM:");
     if (start < 0)
         return -1;
-    const int end = all.indexOf('\n', start);
+    const qsizetype end = all.indexOf('\n', start);
     const QByteArray line = all.mid(start, end < 0 ? -1 : end - start);
     const QList<QByteArray> parts = line.simplified().split(' ');
     return parts.size() >= 2 ? parts.at(1).toLongLong() : -1;
@@ -174,7 +174,7 @@ void TestPdfStreaming::hundredCopiesAtPrintResolutionStayBounded()
     // count this slice allows, and the worst case for retained rasters.
     DocumentSnapshot document = batchDocument(photo, sha, 100);
     QCOMPARE(document.pages.size(), 17);
-    int copies = 0;
+    qsizetype copies = 0;
     for (const Page &page : document.pages)
         copies += page.frames.size();
     QCOMPARE(copies, 100);
@@ -219,8 +219,8 @@ void TestPdfStreaming::hundredCopiesAtPrintResolutionStayBounded()
     QFile report(evidenceDir() + QStringLiteral("/pdf-streaming.txt"));
     QVERIFY(report.open(QIODevice::WriteOnly | QIODevice::Text));
     report.write(QStringLiteral("copies=100 pages=17 ppi=600 resolution=2362x3543\n").toUtf8());
-    report.write(QStringLiteral("baseline_peak_mib=%1\n").arg(before / 1024.0).toUtf8());
-    report.write(QStringLiteral("job_peak_mib=%1\n").arg(after / 1024.0).toUtf8());
+    report.write(QStringLiteral("baseline_peak_mib=%1\n").arg(double(before) / 1024.0).toUtf8());
+    report.write(QStringLiteral("job_peak_mib=%1\n").arg(double(after) / 1024.0).toUtf8());
     report.write(QStringLiteral("peak_growth_mib=%1\n").arg(growthMiB).toUtf8());
     report.write(QStringLiteral("one_page_raster_mib=%1\n").arg(pageMiB).toUtf8());
     report.write(QStringLiteral("retained_all_pages_mib=%1\n").arg(retainedMiB).toUtf8());

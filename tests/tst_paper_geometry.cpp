@@ -490,8 +490,8 @@ void TestPaperGeometry::grayscalePreviewAndPdfAreNeutral()
     int graySpread = 0;
     int darkest = 255;
     const double previewPxPerMm = 100.0 / 25.4;
-    for (double yMm = 95.0; yMm < 200.0; yMm += 12.0) {
-        for (double xMm = 20.0; xMm < 190.0; xMm += 12.0) {
+    for (int yMm = 95; yMm < 200; yMm += 12) {
+        for (int xMm = 20; xMm < 190; xMm += 12) {
             const int x = qRound(xMm * previewPxPerMm);
             const int y = qRound(yMm * previewPxPerMm);
             colourSpread = std::max(colourSpread, maxChannelSpread(colourPage.value(), x, y));
@@ -514,8 +514,8 @@ void TestPaperGeometry::grayscalePreviewAndPdfAreNeutral()
     QVERIFY(inspect(pdfPath, dir.filePath(QStringLiteral("grayscale")), &pdfPage));
     int pdfSpread = 0;
     const double pdfPxPerMm = 300.0 / 25.4;
-    for (double yMm = 95.0; yMm < 200.0; yMm += 20.0) {
-        for (double xMm = 20.0; xMm < 190.0; xMm += 20.0) {
+    for (int yMm = 95; yMm < 200; yMm += 20) {
+        for (int xMm = 20; xMm < 190; xMm += 20) {
             pdfSpread =
                 std::max(pdfSpread, maxChannelSpread(pdfPage.raster, qRound(xMm * pdfPxPerMm),
                                                      qRound(yMm * pdfPxPerMm)));

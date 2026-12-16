@@ -124,7 +124,7 @@ QList<Frame> LayoutEngine::arrangeGrid(const Page &page, const QList<Frame> &fra
                                        const QHash<QString, QSize> &pixelSizes)
 {
     QList<Frame> result = frames;
-    const int count = result.size();
+    const qsizetype count = result.size();
     if (count < 2)
         return result;
     const QSizeF size = pageSizeMm(page);
@@ -132,18 +132,19 @@ QList<Frame> LayoutEngine::arrangeGrid(const Page &page, const QList<Frame> &fra
         return result;
 
     const int columns = count <= 4 ? 2 : 3;
-    const int rows = (count + columns - 1) / columns;
+    const qsizetype rows = (count + columns - 1) / columns;
     const double margin = 10.0;
     const double gutter = 8.0;
     const double cellWidth = (size.width() - 2.0 * margin - (columns - 1) * gutter) / columns;
-    const double cellHeight = (size.height() - 2.0 * margin - (rows - 1) * gutter) / rows;
+    const double rowCount = double(rows);
+    const double cellHeight = (size.height() - 2.0 * margin - (rowCount - 1) * gutter) / rowCount;
     const double padding = 2.0;
 
-    for (int i = 0; i < count; ++i) {
-        const int column = i % columns;
-        const int row = i / columns;
+    for (qsizetype i = 0; i < count; ++i) {
+        const int column = int(i % columns);
+        const qsizetype row = i / columns;
         const double cellX = margin + column * (cellWidth + gutter);
-        const double cellY = margin + row * (cellHeight + gutter);
+        const double cellY = margin + double(row) * (cellHeight + gutter);
         Frame &frame = result[i];
         const QSize pixels = pixelSizes.value(frame.id);
         frame.angleDeg = 0.0;

@@ -275,6 +275,8 @@ void TestProjectStore::roundTripKeepsEveryTransform()
 {
     DocumentSnapshot original = sampleDocument(m_red, m_blue);
     original.draftQuality = true;
+    original.printOptions =
+        ProjectPrintOptions{QStringLiteral("Photo queue"), QStringLiteral("Glossy"), 3, true};
     // Trial-sheet fields: a numbered variant with its own paper tone.
     original.pages[0].frames[0].label = QStringLiteral("3");
     original.pages[0].frames[0].paperOverride = true;
@@ -300,6 +302,7 @@ void TestProjectStore::roundTripKeepsEveryTransform()
     QVERIFY(restored.recipe.grayscale);
     QCOMPARE(restored.fineQuality, original.fineQuality);
     QCOMPARE(restored.draftQuality, original.draftQuality);
+    QCOMPARE(restored.printOptions, original.printOptions);
     QVERIFY(!restored.fineQuality);
     QCOMPARE(restored.pages.at(0).paper.type, PaperType::Matte);
     QCOMPARE(restored.pages.at(1).paper.type, PaperType::Glossy);
@@ -590,8 +593,8 @@ void TestProjectStore::portableCopyDoesNotStoreAbsolutePaths()
     QVERIFY(!text.contains(QStringLiteral("\"original\"")));
 
     const QJsonObject root = readJson(path);
-    for (const QJsonValue &pageValue : root.value(QStringLiteral("pages")).toArray()) {
-        for (const QJsonValue &frameValue :
+    for (const QJsonValue pageValue : root.value(QStringLiteral("pages")).toArray()) {
+        for (const QJsonValue frameValue :
              pageValue.toObject().value(QStringLiteral("frames")).toArray()) {
             const QString stored = frameValue.toObject().value(QStringLiteral("source")).toString();
             QVERIFY2(stored.contains(QStringLiteral(".files/")), qPrintable(stored));
@@ -852,8 +855,8 @@ void TestProjectStore::portableGeneratedNamesNeverShadowPlainNames()
 
     // Three different photos, three different carried files.
     QStringList stored;
-    for (const QJsonValue &pageValue : readJson(path).value(QStringLiteral("pages")).toArray()) {
-        for (const QJsonValue &frameValue :
+    for (const QJsonValue pageValue : readJson(path).value(QStringLiteral("pages")).toArray()) {
+        for (const QJsonValue frameValue :
              pageValue.toObject().value(QStringLiteral("frames")).toArray()) {
             stored.append(frameValue.toObject().value(QStringLiteral("source")).toString());
         }
@@ -931,8 +934,8 @@ void TestProjectStore::portableAnonymousNamesAvoidPlainNames()
         QFAIL(qPrintable(saved.error().message));
 
     QStringList stored;
-    for (const QJsonValue &pageValue : readJson(path).value(QStringLiteral("pages")).toArray()) {
-        for (const QJsonValue &frameValue :
+    for (const QJsonValue pageValue : readJson(path).value(QStringLiteral("pages")).toArray()) {
+        for (const QJsonValue frameValue :
              pageValue.toObject().value(QStringLiteral("frames")).toArray()) {
             stored.append(frameValue.toObject().value(QStringLiteral("source")).toString());
         }
@@ -1349,7 +1352,7 @@ void TestProjectStore::unusedSourceRoundTripAndOldFile()
     // A page that never removed a photograph writes no key at all, so a build
     // that knows nothing about the library sees the file it already knows.
     const DocumentSnapshot plain = sampleDocument(m_red, m_blue);
-    const QByteArray json = ProjectStore::serialize(plain, QString());
+    const QByteArray json = ProjectStore::serialize(plain, QDir());
     const QJsonObject pageObject = QJsonDocument::fromJson(json)
                                        .object()
                                        .value(QStringLiteral("pages"))

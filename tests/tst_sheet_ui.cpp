@@ -245,7 +245,7 @@ private slots:
     void batchGuideOverwriteIsStated();
     void fillCapIsNamed();
     void alignDoesNotClaimReplacement();
-    void borderlessComboIsUndoable();
+    void borderlessComboStaysOutsideUndoHistory();
     void borderlessConsistencyIsEnforced();
     void printGuardNamesTheGivenPages();
     void guideHintsFollowTheSelection();
@@ -290,7 +290,8 @@ void TestSheetUi::batchDefaultsShowFitAndMargins()
     QVERIFY(dialog.createEnabledForTest());
 
     const auto grid = dialog.batchGridForTest();
-    QVERIFY(grid.has_value());
+    if (!grid)
+        QFAIL("Expected a copy grid");
     QCOMPARE(grid->columns, 2);
     QCOMPARE(grid->rows, 3);
     QCOMPARE(grid->perPage, 6);
@@ -360,14 +361,16 @@ void TestSheetUi::batchMarginUpdatesPreviewWhileTyping()
         return image.toImage().pixelColor(point * image.devicePixelRatio());
     };
     const auto before = dialog.batchGridForTest();
-    QVERIFY(before.has_value());
+    if (!before)
+        QFAIL("Expected a copy grid before changing the margin");
     QCOMPARE(colourAt(nearEdge), QColor(Qt::white));
     QCOMPARE(colourAt(centre), photoColour);
 
     margin->selectAll();
     QTest::keyClicks(margin, "15");
     const auto after = dialog.batchGridForTest();
-    QVERIFY(after.has_value());
+    if (!after)
+        QFAIL("Expected a copy grid after changing the margin");
     QCOMPARE(after->marginMm, 15.0);
     QCOMPARE(after->pagesMm, before->pagesMm);
     const QColor marginColour = colourAt(nearEdge);
@@ -410,7 +413,8 @@ void TestSheetUi::batchPresetAndCustomSize()
     QVERIFY(std::abs(width->value() - 5.0) < 1e-9);
     QVERIFY(std::abs(height->value() - 7.0) < 1e-9);
     auto grid = dialog.batchGridForTest();
-    QVERIFY(grid.has_value());
+    if (!grid)
+        QFAIL("Expected a copy grid");
     QCOMPARE(grid->columns, 1);
     QCOMPARE(grid->rows, 2);
     QCOMPARE(grid->perPage, 2);
@@ -420,7 +424,8 @@ void TestSheetUi::batchPresetAndCustomSize()
     QVERIFY(std::abs(width->value() - 7.0) < 1e-9);
     QVERIFY(std::abs(height->value() - 5.0) < 1e-9);
     grid = dialog.batchGridForTest();
-    QVERIFY(grid.has_value());
+    if (!grid)
+        QFAIL("Expected a copy grid");
     QVERIFY(std::abs(grid->copyWidthMm - 70.0) < 1e-6);
     QVERIFY(std::abs(grid->copyHeightMm - 50.0) < 1e-6);
 
@@ -429,7 +434,8 @@ void TestSheetUi::batchPresetAndCustomSize()
     height->setValue(4.0);
     QCOMPARE(preset->currentIndex(), preset->count() - 1);
     grid = dialog.batchGridForTest();
-    QVERIFY(grid.has_value());
+    if (!grid)
+        QFAIL("Expected a copy grid");
     QVERIFY(std::abs(grid->copyWidthMm - 30.0) < 1e-6);
     QVERIFY(std::abs(grid->copyHeightMm - 40.0) < 1e-6);
     QCOMPARE(grid->perPage, 6);
@@ -455,7 +461,8 @@ void TestSheetUi::batchCountSplitsPages()
     count->setValue(20);
 
     const auto grid = dialog.batchGridForTest();
-    QVERIFY(grid.has_value());
+    if (!grid)
+        QFAIL("Expected a copy grid");
     QCOMPARE(grid->perPage, 6);
     QCOMPARE(grid->pageCount(), 4);
     QCOMPARE(grid->pagesMm.at(0).size(), 6);
@@ -486,14 +493,23 @@ void TestSheetUi::batchFillUsesFitCount()
     QVERIFY(fill && count);
     fill->setChecked(false);
     count->setValue(4);
-    QCOMPARE(dialog.batchGridForTest()->count, 4);
+    auto grid = dialog.batchGridForTest();
+    if (!grid)
+        QFAIL("Expected a copy grid");
+    QCOMPARE(grid->count, 4);
     fill->setChecked(true);
     QCOMPARE(count->value(), 6);
-    QCOMPARE(dialog.batchGridForTest()->count, 6);
-    QCOMPARE(dialog.batchGridForTest()->pageCount(), 1);
+    grid = dialog.batchGridForTest();
+    if (!grid)
+        QFAIL("Expected a copy grid in Fill mode");
+    QCOMPARE(grid->count, 6);
+    QCOMPARE(grid->pageCount(), 1);
     fill->setChecked(false);
     QCOMPARE(count->value(), 4);
-    QCOMPARE(dialog.batchGridForTest()->count, 4);
+    grid = dialog.batchGridForTest();
+    if (!grid)
+        QFAIL("Expected a copy grid after turning Fill off");
+    QCOMPARE(grid->count, 4);
 }
 
 void TestSheetUi::batchCapRefusesTooManyPages()
@@ -553,7 +569,8 @@ void TestSheetUi::tinyPaperRefusesAndCustomCopyFits()
         singlePage(paperMm(QStringLiteral("60 × 80 mm"), 60.0, 80.0, PaperType::Plain), {source});
     SheetToolsDialog fits(SheetToolsDialog::Mode::Batch, custom, 0, source, previewsFor(custom));
     const auto grid = fits.batchGridForTest();
-    QVERIFY(grid.has_value());
+    if (!grid)
+        QFAIL("Expected a copy grid");
     QCOMPARE(grid->columns, 1);
     QCOMPARE(grid->rows, 1);
     QCOMPARE(grid->perPage, 1);
@@ -719,7 +736,10 @@ void TestSheetUi::batchHundredCopiesAcrossSeventeenPages()
     fill->setChecked(false);
     count->setValue(100);
     placeNew->setChecked(true);
-    QCOMPARE(dialog.batchGridForTest()->pageCount(), 17);
+    const auto grid = dialog.batchGridForTest();
+    if (!grid)
+        QFAIL("Expected a copy grid");
+    QCOMPARE(grid->pageCount(), 17);
     QVERIFY(dialog.createEnabledForTest());
     dialog.accept();
     QVERIFY(dialog.hasEdit());
@@ -730,7 +750,7 @@ void TestSheetUi::batchHundredCopiesAcrossSeventeenPages()
     QCOMPARE(window.undoStackForTest()->count(), undoBefore + 1);
     const DocumentSnapshot after = window.document();
     QCOMPARE(after.pages.size(), 18);
-    int copies = 0;
+    qsizetype copies = 0;
     for (const Page &page : after.pages)
         copies += page.frames.size();
     QCOMPARE(copies, 101); // the source page's own photo plus the hundred copies
@@ -885,7 +905,8 @@ void TestSheetUi::alignGridPreservesFieldsAndCentres()
     gutter->setValue(10.0);
 
     const auto plan = dialog.alignPlanForTest();
-    QVERIFY(plan.has_value());
+    if (!plan)
+        QFAIL("Expected an alignment plan");
     QCOMPARE(plan->columns, 2);
     QCOMPARE(plan->rows, 2);
     QVERIFY(std::abs(plan->cellWidthMm - 90.0) < 1e-6);
@@ -898,7 +919,7 @@ void TestSheetUi::alignGridPreservesFieldsAndCentres()
 
     dialog.accept();
     QVERIFY(dialog.hasEdit());
-    const QList<Frame> aligned = dialog.edit().pages.first().frames.value();
+    const QList<Frame> aligned = dialog.edit().pages.first().frames.value_or(QList<Frame>{});
     QCOMPARE(aligned.size(), 4);
     for (int i = 0; i < aligned.size(); ++i) {
         const Frame &before = frames.at(i);
@@ -994,7 +1015,7 @@ void TestSheetUi::alignSinglePhotoCentresOnly()
              qPrintable(dialog.summaryTextForTest()));
     dialog.accept();
     QVERIFY(dialog.hasEdit());
-    const QList<Frame> after = dialog.edit().pages.first().frames.value();
+    const QList<Frame> after = dialog.edit().pages.first().frames.value_or(QList<Frame>{});
     QCOMPARE(after.size(), 1);
     QCOMPARE(after.at(0).width, 40.0);
     QCOMPARE(after.at(0).height, 50.0);
@@ -1038,7 +1059,11 @@ void TestSheetUi::alignShowsWholePhotoAfterFillPage()
 
     dialog.accept();
     QVERIFY(dialog.hasEdit());
-    const Frame fitted = dialog.edit().pages.first().frames->first();
+    const auto frames = dialog.edit().pages.first().frames;
+    if (!frames)
+        QFAIL("Expected fitted frames in the edit");
+    QCOMPARE(frames->size(), 1);
+    const Frame &fitted = frames->first();
     QCOMPARE(fitted.fit, FitMode::Full);
     QCOMPARE(fitted.cropCenter, QPointF(0.5, 0.5));
     QCOMPARE(fitted.zoom, 1.0);
@@ -1160,7 +1185,8 @@ void TestSheetUi::distributeKeepsSizesAndEqualGaps()
     gap->setValue(5.0);
 
     const auto plan = dialog.distributePlanForTest();
-    QVERIFY(plan.has_value());
+    if (!plan)
+        QFAIL("Expected an alignment plan");
     QVERIFY(std::abs(plan->gapMm - 5.0) < 1e-6);
     QVERIFY(std::abs(plan->startMm - 25.0) < 1e-6);
     QCOMPARE(plan->centresMm.size(), 3);
@@ -1171,8 +1197,9 @@ void TestSheetUi::distributeKeepsSizesAndEqualGaps()
 
     dialog.accept();
     QVERIFY(dialog.hasEdit());
-    const QList<Frame> after = dialog.edit().pages.first().frames.value();
+    const QList<Frame> after = dialog.edit().pages.first().frames.value_or(QList<Frame>{});
     // Sizes and order survive; only the centres move.
+    QCOMPARE(after.size(), 3);
     QCOMPARE(after.at(0).width, 40.0);
     QCOMPARE(after.at(1).width, 60.0);
     QCOMPARE(after.at(2).width, 50.0);
@@ -1204,7 +1231,8 @@ void TestSheetUi::distributeShrinksGapAndRefusesOverflow()
     margin->setValue(10.0);
     gap->setValue(30.0);
     const auto shrunk = dialog.distributePlanForTest();
-    QVERIFY(shrunk.has_value());
+    if (!shrunk)
+        QFAIL("Expected a plan with smaller frames");
     QVERIFY(std::abs(shrunk->gapMm - 20.0) < 1e-6);
     QVERIFY(std::abs(shrunk->startMm - 10.0) < 1e-6);
     QVERIFY2(dialog.warningTextForTest().contains(QStringLiteral("20")),
@@ -1287,7 +1315,8 @@ void TestSheetUi::printedCutGuidesHaveSolidPreview()
     const auto countChanged = [&](const QImage &image, const QImage &bare) {
         int changed = 0;
         int total = 0;
-        for (double yMm = topMm + 4.0; yMm < topMm + frame.height - 4.0; yMm += 1.0) {
+        for (int offsetMm = 4; offsetMm < frame.height - 4.0; ++offsetMm) {
+            const double yMm = topMm + offsetMm;
             const QPointF widget = toWidget(leftMm, yMm);
             const int px = std::clamp(int(std::floor(widget.x())), 0, image.width() - 1);
             const int py = std::clamp(int(std::round(widget.y())), 0, image.height() - 1);
@@ -1635,7 +1664,7 @@ void TestSheetUi::batchGuideOverwriteIsStated()
              qPrintable(dialog.warningTextForTest()));
     dialog.accept();
     QVERIFY(dialog.hasEdit());
-    QCOMPARE(dialog.edit().pages.first().cutGuides.value(), CutGuides::Print);
+    QCOMPARE(dialog.edit().pages.first().cutGuides, std::optional<CutGuides>(CutGuides::Print));
 }
 
 void TestSheetUi::fillCapIsNamed()
@@ -1658,7 +1687,8 @@ void TestSheetUi::fillCapIsNamed()
     height->setValue(1.0);
     gutter->setValue(0.0);
     const auto grid = dialog.batchGridForTest();
-    QVERIFY(grid.has_value());
+    if (!grid)
+        QFAIL("Expected a copy grid");
     // A4 holds 580 of these cells, but one sheet is capped at 100.
     QCOMPARE(grid->perPage, 100);
     QVERIFY2(dialog.summaryTextForTest().contains(QStringLiteral("At most 100")),
@@ -1766,7 +1796,7 @@ void TestSheetUi::canvasRulersAfterApplyingSheetTool()
     if (newPages) {
         QCOMPARE(after.pages.first(), before.pages.first());
         QVERIFY(after.pages.size() > 2);
-        int copies = 0;
+        qsizetype copies = 0;
         for (qsizetype i = 1; i < after.pages.size(); ++i)
             copies += after.pages.at(i).frames.size();
         QCOMPARE(copies, 17);
@@ -1959,7 +1989,7 @@ void TestSheetUi::alignDoesNotClaimReplacement()
     QVERIFY(!dialog.replacesCurrentPage());
 }
 
-void TestSheetUi::borderlessComboIsUndoable()
+void TestSheetUi::borderlessComboStaysOutsideUndoHistory()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -1980,10 +2010,10 @@ void TestSheetUi::borderlessComboIsUndoable()
     QCOMPARE(combo->currentIndex(), 0);
     combo->setCurrentIndex(combo->findData(int(BorderlessOverride::On)));
     QCOMPARE(window.document().pages.at(0).borderlessOverride, BorderlessOverride::On);
-    QCOMPARE(window.undoStackForTest()->undoText(), QStringLiteral("Borderless printing"));
+    QVERIFY(!window.undoStackForTest()->canUndo());
     window.undoStackForTest()->undo();
-    QCOMPARE(window.document().pages.at(0).borderlessOverride, BorderlessOverride::Auto);
-    QCOMPARE(combo->currentIndex(), 0);
+    QCOMPARE(window.document().pages.at(0).borderlessOverride, BorderlessOverride::On);
+    QCOMPARE(combo->currentData().toInt(), int(BorderlessOverride::On));
 
     combo->setCurrentIndex(combo->findData(int(BorderlessOverride::Off)));
     QCOMPARE(window.document().pages.at(0).borderlessOverride, BorderlessOverride::Off);
@@ -2204,7 +2234,7 @@ void TestSheetUi::verifyOncePerPrintJob()
     const auto pages = SheetLayout::batchPages(target, spec, source);
     QVERIFY2(pages.ok(), qPrintable(why(pages)));
     QCOMPARE(pages.value().size(), 17);
-    int copies = 0;
+    qsizetype copies = 0;
     for (const Page &page : pages.value())
         copies += page.frames.size();
     QCOMPARE(copies, 100);

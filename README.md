@@ -19,6 +19,14 @@ sheet up to the margin. A photo in a template cell has its own fit and fill
 buttons. Use **Adjust crop** to pan or zoom the photo inside the crop. Select
 a photo in the sidebar and press Delete to remove it from the project.
 
+Choose **File > Add as batch** or press **Ctrl+B**. Select your photos and paper
+size, then preview them with **5 mm border** or **Borderless**. Printypo creates
+one page per photo in filename order. It rotates the photos to match the paper
+and crops them to fill the chosen layout. Adjust any crops before printing.
+
+The paper list follows the selected printer. Choose **10 × 15 cm** for
+100 × 150 mm stock or **4 × 6 in** for 101.6 × 152.4 mm stock.
+
 Use **Page > Arrange photos… > Into a grid** to arrange several photos with a
 shared margin and gap. The grid crops photos to fill their cells by default.
 Turn on **Show the whole photo** to clear existing crops and keep each photo
@@ -28,6 +36,8 @@ Choose a printer, paper size and orientation at the top of the window. Press
 **Ctrl+R** or click the refresh button to update the printer list. Choose
 Automatic orientation to match the first photo on a blank page. Open
 **Print settings** to choose paper type, borderless printing, quality and colour.
+Save the project to keep these settings. **Ctrl+Z** and **Ctrl+Shift+Z** undo
+and redo page edits with the current print settings.
 
 For IPP-over-USB printers, refresh the list after connecting the printer so
 Printypo can check which paper sizes and types support borderless printing.

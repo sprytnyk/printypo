@@ -4,6 +4,18 @@
 <context>
     <name>Printypo</name>
     <message>
+        <source>Add as batch</source>
+        <translation>Ajouter en lot</translation>
+    </message>
+    <message>
+        <source>5 mm border</source>
+        <translation>Bordure de 5 mm</translation>
+    </message>
+    <message>
+        <source>Save the current project before creating the batch?</source>
+        <translation>Enregistrer le projet actuel avant de créer le lot ?</translation>
+    </message>
+    <message>
         <source>Untitled</source>
         <translation>Sans titre</translation>
     </message>
@@ -398,6 +410,13 @@
     <message>
         <source>Waiting to print.</source>
         <translation>En attente d&apos;impression.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Create %n page</source>
+        <translation>
+            <numerusform>Créer %n page</numerusform>
+            <numerusform>Créer %n pages</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>Print %n page</source>

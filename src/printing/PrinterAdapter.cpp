@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <initializer_list>
 
 namespace pp {
 
@@ -73,8 +74,12 @@ const PhotoMapping *photoMapping(const PaperSpec &paper)
          {QStringLiteral("BrPhoto2L_S"), QStringLiteral("5x7")},
          {QStringLiteral("BrPhoto2L_B"), QStringLiteral("5x7.Borderless")}},
     };
+    // Use the same driver options for true 4 × 6 in and 10 × 15 cm paper.
+    const bool fourBySix = sameSize(paper.physicalWidthMm, paper.physicalHeightMm, 101.6, 152.4);
+    const double width = fourBySix ? 100.0 : paper.physicalWidthMm;
+    const double height = fourBySix ? 150.0 : paper.physicalHeightMm;
     for (const PhotoMapping &mapping : mappings) {
-        if (sameSize(paper.physicalWidthMm, paper.physicalHeightMm, mapping.width, mapping.height))
+        if (sameSize(width, height, mapping.width, mapping.height))
             return &mapping;
     }
     return nullptr;
@@ -141,31 +146,37 @@ QString dimensionText(double millimetres)
     return text;
 }
 
-/// A user-defined sheet never borrows a fixed page mode unless its physical
-/// size is exactly one of them; otherwise the driver gets its custom option.
+bool acceptsCustomSize(const PrinterCapabilities &capabilities, double width, double height)
+{
+    if (!capabilities.customMediaRangesMm)
+        return PrinterAdapter::customSizeInRange(width, height);
+    for (const QRectF &range : *capabilities.customMediaRangesMm) {
+        constexpr double rounding = 0.005;
+        const QRectF allowed = range.adjusted(-rounding, -rounding, rounding, rounding);
+        if (allowed.contains(width, height) || allowed.contains(height, width))
+            return true;
+    }
+    return false;
+}
+
 ChosenPage choosePage(const PrinterCapabilities &capabilities, const PrintSelection &selection)
 {
     ChosenPage chosen;
     const PaperSpec &paper = selection.paper;
-    // The driver page and the PDF media box must describe the same sheet, so the
-    // logical size is used only when both of its axes are declared, exactly as
-    // PaperGeometry decides it. A per-axis fallback here produced a page option
-    // for one sheet and a media box for another. The landscape flag is part of
-    // the same decision: the box is rotated by the ticket geometry, so the sheet
-    // this option names has to be rotated by the same amount.
+    // Resolve the same sheet and orientation that the print PDF uses.
     const QSizeF target = PaperGeometry::forPaper(paper, selection.landscape).logicalSizeMm();
     const double targetWidth = target.width();
     const double targetHeight = target.height();
 
     if (paper.custom && !photoMapping(paper)) {
-        // The custom option names the sheet the driver will be asked for, and
-        // that sheet is the logical one: the media box is built from the same
-        // size, so the option and the PDF cannot describe two different sheets.
+        if (const auto *page = findBySize(capabilities, targetWidth, targetHeight, false))
+            return {*page, true};
+        if (!acceptsCustomSize(capabilities, targetWidth, targetHeight))
+            return chosen;
         chosen.page.option = PrinterAdapter::customPageSizeOption(targetWidth, targetHeight);
         chosen.page.displayName = chosen.page.option;
         chosen.page.widthMm = targetWidth;
         chosen.page.heightMm = targetHeight;
-        chosen.page.borderless = false;
         chosen.found = true;
         return chosen;
     }
@@ -180,16 +191,8 @@ ChosenPage choosePage(const PrinterCapabilities &capabilities, const PrintSelect
     }
 
     if (const PageSizeCapability *page = findNamed(capabilities, names, selection.borderless)) {
-        // A named mode is the driver's own page for this paper, so it has
-        // authority over the exact sheet only when the paper declares no
-        // logical size at all: the photo papers are sold by their centimetre
-        // name and made in inches, and a 4x6 mode is 1.6 mm larger than the
-        // 10 x 15 cm paper it prints. That authority stops where the paper
-        // declares a logical size. The mode then has to agree with it within
-        // sameSize(), otherwise the project contradicts itself and nothing is
-        // printed below; when it agrees, the declared sheet stands, because
-        // rewriting it with the mode's slightly different millimetres would
-        // silently invalidate every paper preset saved against that context.
+        // The driver can supply the logical size when the paper leaves it unset.
+        // Keep declared dimensions so saved presets retain their exact size.
         if (!declaresAnyLogicalAxis(paper)) {
             chosen.page = *page;
             chosen.found = true;
@@ -238,11 +241,11 @@ ChosenPage choosePrintPage(const PrinterCapabilities &capabilities, const PrintS
     return {};
 }
 
-QString pickOption(const QList<QString> &options, const QStringList &preferred)
+QString pickOption(const QStringList &options, std::initializer_list<const char *> preferred)
 {
-    for (const QString &wanted : preferred) {
+    for (const char *wanted : preferred) {
         for (const QString &option : options) {
-            if (option.compare(wanted, Qt::CaseInsensitive) == 0)
+            if (option.compare(QLatin1String(wanted), Qt::CaseInsensitive) == 0)
                 return option;
         }
     }
@@ -314,6 +317,17 @@ bool PrinterAdapter::customSizeInRange(double widthMm, double heightMm)
             inRange(widthMm, kCustomMinHeightMm, kCustomMaxHeightMm));
 }
 
+bool PrinterAdapter::supportsPaperSize(const PrinterCapabilities &capabilities,
+                                       const PaperSpec &paper)
+{
+    PrintSelection selection;
+    selection.paper = paper;
+    if (choosePrintPage(capabilities, selection).found)
+        return true;
+    selection.borderless = true;
+    return choosePrintPage(capabilities, selection).found;
+}
+
 bool PrinterAdapter::supportsBorderless(const PrinterCapabilities &capabilities,
                                         const PaperSpec &paper, bool landscape,
                                         const QString &mediaType)
@@ -347,19 +361,14 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
                      QCoreApplication::translate("Printypo",
                                                  "This paper cannot be printed without a border."));
     }
-    // The sheet the driver is asked for is the logical one, so the custom range
-    // is checked against the same size the page option and the media box use,
-    // rotation included.
-    const QSizeF driverSheet = PaperGeometry::forPaper(paper, selection.landscape).logicalSizeMm();
-    if (paper.custom && !photoMapping(paper) &&
-        !customSizeInRange(driverSheet.width(), driverSheet.height())) {
-        return error(QStringLiteral("custom-size-range"),
-                     QCoreApplication::translate(
-                         "Printypo", "Use paper 8.9 to 21.6 cm wide and 12.7 to 35.6 cm long."));
-    }
-
     const ChosenPage chosen = choosePrintPage(capabilities, selection);
     if (!chosen.found) {
+        if (!capabilities.customMediaRangesMm && paper.custom && !photoMapping(paper)) {
+            return error(
+                QStringLiteral("custom-size-range"),
+                QCoreApplication::translate(
+                    "Printypo", "Use paper 8.9 to 21.6 cm wide and 12.7 to 35.6 cm long."));
+        }
         if (selection.borderless && capabilities.borderlessUnverified)
             return error(QStringLiteral("borderless-unverified"),
                          QCoreApplication::translate(
@@ -404,18 +413,16 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
         return error(QStringLiteral("borderless-unsupported"),
                      QCoreApplication::translate("Printypo",
                                                  "This paper cannot be printed without a border."));
-    QStringList qualityNames;
     if (selection.draftQuality) {
         ticket.ippPrintQuality = 3;
-        qualityNames = {QStringLiteral("Draft"), QStringLiteral("Fast")};
+        ticket.qualityOption = pickOption(capabilities.qualityOptions, {"Draft", "Fast"});
     } else if (selection.fineQuality) {
         ticket.ippPrintQuality = 5;
-        qualityNames = {QStringLiteral("Fine"), QStringLiteral("High"), QStringLiteral("Best")};
+        ticket.qualityOption = pickOption(capabilities.qualityOptions, {"Fine", "High", "Best"});
     } else {
         ticket.ippPrintQuality = 4;
-        qualityNames = {QStringLiteral("Normal"), QStringLiteral("Standard")};
+        ticket.qualityOption = pickOption(capabilities.qualityOptions, {"Normal", "Standard"});
     }
-    ticket.qualityOption = pickOption(capabilities.qualityOptions, qualityNames);
     const bool hasIppQuality = !capabilities.ippQualities.isEmpty();
     const bool missingIppQuality =
         hasIppQuality && !capabilities.ippQualities.contains(ticket.ippPrintQuality);
@@ -481,20 +488,15 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
 
     ticket.colorOption =
         selection.color
-            ? pickOption(capabilities.colorOptions,
-                         {QStringLiteral("FullColor"), QStringLiteral("RGB"),
-                          QStringLiteral("sRGB"), QStringLiteral("CMYK"), QStringLiteral("Color")})
+            ? pickOption(capabilities.colorOptions, {"FullColor", "RGB", "sRGB", "CMYK", "Color"})
             : pickOption(capabilities.colorOptions,
-                         {QStringLiteral("Gray"), QStringLiteral("Grayscale"),
-                          QStringLiteral("Mono"), QStringLiteral("monochrome"),
-                          QStringLiteral("Black"), QStringLiteral("K")});
+                         {"Gray", "Grayscale", "Mono", "monochrome", "Black", "K"});
     if (!capabilities.colorOptions.isEmpty() && ticket.colorOption.isEmpty()) {
         return error(QStringLiteral("color-unsupported"),
                      QCoreApplication::translate(
                          "Printypo", "This printer does not support the selected colour mode."));
     }
-    ticket.duplexOption = pickOption(capabilities.duplexOptions,
-                                     {QStringLiteral("one-sided"), QStringLiteral("None")});
+    ticket.duplexOption = pickOption(capabilities.duplexOptions, {"one-sided", "None"});
     if (!capabilities.duplexOptions.isEmpty() && ticket.duplexOption.isEmpty()) {
         return error(QStringLiteral("single-sided-unsupported"),
                      QCoreApplication::translate(

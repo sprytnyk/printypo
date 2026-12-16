@@ -178,10 +178,10 @@ QList<QRectF> cellsMm(const Page &page)
     return cells;
 }
 
-bool keepCropAcrossAspect(double fromWidth, double fromHeight, double toWidth, double toHeight)
+bool keepCropAcrossAspect(const Frame &from, const QSizeF &to)
 {
-    const double current = fromHeight > 0.0 ? fromWidth / fromHeight : 0.0;
-    const double target = toHeight > 0.0 ? toWidth / toHeight : 0.0;
+    const double current = from.height > 0.0 ? from.width / from.height : 0.0;
+    const double target = to.height() > 0.0 ? to.width() / to.height() : 0.0;
     if (!(current > 0.0) || !(target > 0.0))
         return false;
     return std::abs(target - current) <= 0.15 * std::max(target, current);
@@ -233,7 +233,7 @@ const Slot *slotAt(const Page &page, const QPointF &pagePointMm)
 {
     // Later slots win, matching the fill order the picker draws and the order
     // the renderer paints in.
-    for (int i = page.slotList.size() - 1; i >= 0; --i) {
+    for (qsizetype i = page.slotList.size() - 1; i >= 0; --i) {
         const Slot &slot = page.slotList.at(i);
         if (slotCellMm(page, slot).contains(pagePointMm))
             return &slot;

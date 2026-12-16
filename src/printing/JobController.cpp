@@ -214,7 +214,7 @@ void JobController::clearArtifacts()
 }
 
 Result<JobResult> JobController::start(const DocumentSnapshot &document, const PrintTicket &ticket,
-                                       std::stop_token token)
+                                       const std::stop_token &token)
 {
     if (!ticket.valid || ticket.queueName.isEmpty())
         return error(QStringLiteral("job-ticket"),

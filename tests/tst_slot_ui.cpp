@@ -622,7 +622,7 @@ private slots:
     void pageNavigationKeepsSavedProjectClean();
     void undoCannotEditAnOffscreenPhoto_data();
     void undoCannotEditAnOffscreenPhoto();
-    void undoPrintSettingsKeepsCurrentPage();
+    void pageUndoKeepsPrintSettings();
     void newPageInheritsBorderlessChoice();
     void widthHeightAndAngleSpinsEditASlottedFrame();
     void canvasHandlesResizeAndTurnASlottedFrame();
@@ -2202,6 +2202,7 @@ void TestSlotUi::undoCannotEditAnOffscreenPhoto()
     const DocumentSnapshot original = window.document();
     combo->setCurrentIndex(2);
     QVERIFY(window.document() != original);
+    const DocumentSnapshot configured = window.document();
     QVERIFY(QMetaObject::invokeMethod(&window, "pageSelected", Q_ARG(int, 1)));
     QVERIFY(window.waitForPreview());
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, view->pageRect().center().toPoint());
@@ -2209,20 +2210,15 @@ void TestSlotUi::undoCannotEditAnOffscreenPhoto()
 
     window.undoStackForTest()->undo();
     const DocumentSnapshot restored = window.document();
-    QCOMPARE(restored.pages, original.pages);
-    if (restored.currentPage == 1) {
-        QVERIFY(brightness->isEnabled());
-        QTest::keyClick(brightness, Qt::Key_Right);
-        QVERIFY(window.document().pages.last() != restored.pages.last());
-        QCOMPARE(window.document().pages.first(), restored.pages.first());
-    } else {
-        QVERIFY(view->selectedFrame().isEmpty());
-        QVERIFY(!brightness->isEnabled());
-        QCOMPARE(window.document().pages.last(), restored.pages.last());
-    }
+    QCOMPARE(restored.pages, QList<Page>{configured.pages.first()});
+    QCOMPARE(restored.draftQuality, configured.draftQuality);
+    QVERIFY(view->selectedFrame().isEmpty());
+    QVERIFY(!brightness->isEnabled());
+    QTest::keyClick(brightness, Qt::Key_Right);
+    QCOMPARE(window.document(), restored);
 }
 
-void TestSlotUi::undoPrintSettingsKeepsCurrentPage()
+void TestSlotUi::pageUndoKeepsPrintSettings()
 {
     MainWindow window;
     QVERIFY(QMetaObject::invokeMethod(&window, "addPage"));
@@ -2235,14 +2231,14 @@ void TestSlotUi::undoPrintSettingsKeepsCurrentPage()
 
     auto *undo = window.undoStackForTest();
     undo->undo();
-    QVERIFY(!window.document().recipe.grayscale);
-    QCOMPARE(window.document().currentPage, 0);
-    undo->undo();
-    QVERIFY(!window.document().draftQuality);
+    QVERIFY(window.document().recipe.grayscale);
+    QVERIFY(window.document().draftQuality);
+    QCOMPARE(window.document().pages.size(), 1);
     QCOMPARE(window.document().currentPage, 0);
     undo->redo();
     QVERIFY(window.document().draftQuality);
-    QCOMPARE(window.document().currentPage, 0);
+    QVERIFY(window.document().recipe.grayscale);
+    QCOMPARE(window.document().pages.size(), 2);
 }
 
 void TestSlotUi::newPageInheritsBorderlessChoice()
@@ -2742,10 +2738,14 @@ void TestSlotUi::paperChangeKeepsTheCompositionInsideTheSection()
     QCOMPARE(afterFrame->angleDeg, 14.0);
     QCOMPARE(after.slotList.at(0).unitRect, unit);
 
-    // One paper change, one undo: the exact previous composition returns.
+    // Undo the last photo rotation on the current paper.
     undoAction(window)->trigger();
     QTest::qWait(100);
-    QVERIFY(window.document().pages.first() == before);
+    const Page undone = window.document().pages.first();
+    QCOMPARE(undone.paper, after.paper);
+    QCOMPARE(frameInSlot(undone, slotId)->angleDeg, 0.0);
+    window.undoStackForTest()->redo();
+    QCOMPARE(window.document().pages.first(), after);
 }
 
 void TestSlotUi::frameControlsFollowSelectionAndUndo()
@@ -2863,7 +2863,6 @@ void TestSlotUi::dragFullyOutIsClamped()
     const QSizeF sheet = pageSizeMm(after);
     const Slot *slot = SlotGeometry::slotById(after, slotId);
     QVERIFY(slot);
-    const QRectF cell = SlotGeometry::slotCellMm(after, *slot);
     // The clamp leaves a visible sliver at the cell edge, not the cell centre.
     const QRectF visible = SlotGeometry::visibleRectMm(after, *frame);
     QVERIFY(!visible.isEmpty());
@@ -3079,7 +3078,8 @@ void TestSlotUi::libraryDragPayloadForUsedAndUnused()
     QVERIFY(sourceData->hasFormat(QString::fromLatin1(kSourceMimeType)));
     const std::optional<PhotoSource> decoded =
         decodePhotoSourcePayload(sourceData->data(QString::fromLatin1(kSourceMimeType)));
-    QVERIFY(decoded);
+    if (!decoded)
+        QFAIL("Expected the spare photo in the cache");
     QCOMPARE(decoded->path, spare);
     QCOMPARE(decoded->sha256, fileSha256(spare));
 
@@ -3109,7 +3109,8 @@ void TestSlotUi::libraryDragPayloadForUsedAndUnused()
     QVERIFY2(startedHasSource, "the drag does not carry the unused source");
     QVERIFY2(startedHasPixmap, "the drag has no thumbnail");
     const std::optional<PhotoSource> startedSource = decodePhotoSourcePayload(startedPayload);
-    QVERIFY(startedSource);
+    if (!startedSource)
+        QFAIL("Expected the spare photo after the drag began");
     QCOMPARE(startedSource->path, spare);
     list->dragRunner = nullptr;
 }
@@ -5463,8 +5464,7 @@ void TestSlotUi::marginAndGutterAreAutomaticOrZero()
     QTest::qWait(50);
     QVERIFY(marginSpin->isEnabled());
     page = window.document().pages.first();
-    QVERIFY(page.slotStyle.marginMm.has_value());
-    QCOMPARE(*page.slotStyle.marginMm, 10.0);
+    QCOMPARE(page.slotStyle.marginMm, std::optional<double>(10.0));
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     QVERIFY2(undoLabelIs(window, QStringLiteral("Set margin")), qPrintable(undo->text()));
@@ -5474,8 +5474,7 @@ void TestSlotUi::marginAndGutterAreAutomaticOrZero()
     commitSpin(marginSpin);
     QTest::qWait(50);
     page = window.document().pages.first();
-    QVERIFY(page.slotStyle.marginMm.has_value());
-    QCOMPARE(*page.slotStyle.marginMm, 0.0);
+    QCOMPARE(page.slotStyle.marginMm, std::optional<double>(0.0));
     QCOMPARE(SlotGeometry::slotCellMm(page, page.slotList.at(0)).left(), 0.0);
 
     // The switch brings the automatic margin back, in one step.
@@ -5487,8 +5486,7 @@ void TestSlotUi::marginAndGutterAreAutomaticOrZero()
     undo->trigger();
     QTest::qWait(50);
     page = window.document().pages.first();
-    QVERIFY(page.slotStyle.marginMm.has_value());
-    QCOMPARE(*page.slotStyle.marginMm, 0.0);
+    QCOMPARE(page.slotStyle.marginMm, std::optional<double>(0.0));
 
     // The gutter has its own switch and its own value.
     gutterAuto->setChecked(false);
@@ -5499,8 +5497,7 @@ void TestSlotUi::marginAndGutterAreAutomaticOrZero()
     commitSpin(gutterSpin);
     QTest::qWait(50);
     page = window.document().pages.first();
-    QVERIFY(page.slotStyle.gutterMm.has_value());
-    QCOMPARE(*page.slotStyle.gutterMm, 2.5);
+    QCOMPARE(page.slotStyle.gutterMm, std::optional<double>(2.5));
     QVERIFY(SlotGeometry::layoutConsistent(page));
 }
 
@@ -5540,8 +5537,7 @@ void TestSlotUi::styleValuesClampOnSmallPaper()
     commitSpin(marginSpin);
     QTest::qWait(30);
     page = window.document().pages.first();
-    QVERIFY(page.slotStyle.marginMm.has_value());
-    QCOMPARE(*page.slotStyle.marginMm, 48.0);
+    QCOMPARE(page.slotStyle.marginMm, std::optional<double>(48.0));
     QCOMPARE(marginSpin->value(), 48.0);
     marginAuto->setChecked(true);
     QTest::qWait(30);
@@ -5552,8 +5548,7 @@ void TestSlotUi::styleValuesClampOnSmallPaper()
     commitSpin(gutterSpin);
     QTest::qWait(30);
     page = window.document().pages.first();
-    QVERIFY(page.slotStyle.gutterMm.has_value());
-    QCOMPARE(*page.slotStyle.gutterMm, 48.0);
+    QCOMPARE(page.slotStyle.gutterMm, std::optional<double>(48.0));
     QCOMPARE(gutterSpin->value(), 48.0);
 
     QVERIFY(SlotGeometry::layoutConsistent(page));
@@ -5642,8 +5637,7 @@ void TestSlotUi::gapControlReplacesTheMatControls()
     commitSpin(gutterSpin);
     QTest::qWait(50);
     Page page = window.document().pages.first();
-    QVERIFY(page.slotStyle.gutterMm.has_value());
-    QCOMPARE(*page.slotStyle.gutterMm, 0.0);
+    QCOMPARE(page.slotStyle.gutterMm, std::optional<double>(0.0));
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     QVERIFY2(undoLabelIs(window, QStringLiteral("Set gap")), qPrintable(undo->text()));

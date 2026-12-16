@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QFile>
+#include <QFileInfo>
 #include <QHash>
 #include <QRegularExpression>
 #include <QStringList>
@@ -56,7 +57,7 @@ bool parseArea(const QString &value, Area *area)
 
 void splitOption(const QString &raw, QString *option, QString *display)
 {
-    const int slash = raw.indexOf(QLatin1Char('/'));
+    const qsizetype slash = raw.indexOf(QLatin1Char('/'));
     if (slash < 0) {
         *option = raw.trimmed();
         *display = *option;
@@ -107,13 +108,13 @@ Result<PrinterCapabilities> LegacyPpdReader::parse(const QByteArray &ppdText,
         if (!line.startsWith(QLatin1Char('*')))
             continue;
         line.remove(0, 1);
-        const int colon = line.indexOf(QLatin1Char(':'));
+        const qsizetype colon = line.indexOf(QLatin1Char(':'));
         if (colon < 0)
             continue;
         const QString left = line.left(colon).trimmed();
         const QString value = unquote(line.mid(colon + 1));
 
-        const int space = left.indexOf(QLatin1Char(' '));
+        const qsizetype space = left.indexOf(QLatin1Char(' '));
         const QString key = space < 0 ? left : left.left(space);
         const QString optionRaw = space < 0 ? QString() : left.mid(space + 1).trimmed();
 
@@ -189,7 +190,9 @@ Result<PrinterCapabilities> LegacyPpdReader::parse(const QByteArray &ppdText,
                                display.contains(QLatin1String("Glossy"), Qt::CaseInsensitive) ||
                                display.contains(QLatin1String("Photo"), Qt::CaseInsensitive) ||
                                option.contains(QLatin1String("Photo"), Qt::CaseInsensitive);
-            mediaTypes.append({option, printerMediaTypeLabel(option, display), photo});
+            MediaTypeCapability media{option, display, photo};
+            media.displayName = printerMediaTypeLabel(media);
+            mediaTypes.append(media);
         } else if (key == QLatin1String("Resolution") || key == QLatin1String("BRResolution") ||
                    key == QLatin1String("cupsPrintQuality")) {
             if (key == QLatin1String("BRResolution"))
@@ -283,9 +286,10 @@ Result<PrinterCapabilities> LegacyPpdReader::parse(const QByteArray &ppdText,
     return capabilities;
 }
 
-Result<PrinterCapabilities> LegacyPpdReader::readFile(const QString &path, const QString &queueName)
+Result<PrinterCapabilities> LegacyPpdReader::readFile(const QFileInfo &description,
+                                                      const QString &queueName)
 {
-    QFile file(path);
+    QFile file(description.filePath());
     if (!file.open(QIODevice::ReadOnly))
         return error(
             QStringLiteral("ppd-unreadable"),

@@ -277,7 +277,7 @@ Result<void> assignFrame(Page &page, const QString &slotId, Frame payload, bool 
                           QT_TRANSLATE_NOOP("Printypo", "The photo has no source file."));
     }
 
-    for (int i = page.frames.size() - 1; i >= 0; --i) {
+    for (qsizetype i = page.frames.size() - 1; i >= 0; --i) {
         if (page.frames.at(i).slotId != slotId)
             continue;
         if (page.frames.at(i).id == payload.id)
@@ -287,18 +287,17 @@ Result<void> assignFrame(Page &page, const QString &slotId, Frame payload, bool 
         page.frames.removeAt(i);
     }
 
-    int index = frameIndexById(page, payload.id);
+    qsizetype index = frameIndexById(page, payload.id);
     if (index < 0) {
-        page.frames.append(payload);
+        page.frames.append(std::move(payload));
         index = page.frames.size() - 1;
     } else {
-        page.frames[index] = payload;
+        page.frames[index] = std::move(payload);
     }
     Frame &frame = page.frames[index];
 
     if (existing) {
-        if (!SlotGeometry::keepCropAcrossAspect(frame.width, frame.height, photo.width(),
-                                                photo.height())) {
+        if (!SlotGeometry::keepCropAcrossAspect(frame, photo.size())) {
             frame.cropCenter = QPointF(0.5, 0.5);
             frame.zoom = 1.0;
             if (report)
@@ -438,14 +437,14 @@ Result<Page> applyTemplate(const Page &page, const CollageTemplate &t, Report *r
             photos.append(index);
     }
 
-    const int assigned = std::min<int>(photos.size(), result.slotList.size());
-    for (int i = 0; i < assigned; ++i) {
+    const qsizetype assigned = std::min(photos.size(), result.slotList.size());
+    for (qsizetype i = 0; i < assigned; ++i) {
         const Slot &slot = result.slotList.at(i);
         auto placed = assignFrame(result, slot.id, result.frames.at(photos.at(i)), true, report);
         if (!placed)
             return placed.error();
     }
-    for (int i = assigned; i < photos.size(); ++i) {
+    for (qsizetype i = assigned; i < photos.size(); ++i) {
         if (report)
             report->leftFreeIds.append(result.frames.at(photos.at(i)).id);
     }
@@ -571,8 +570,9 @@ Result<Page> placePhotos(Page page, const QString &slotId, const QList<Frame> &f
     return finish(std::move(page), report);
 }
 
-Result<Page> movePhoto(Page page, const QString &frameId, const QString &slotId, Report *report)
+Result<Page> movePhoto(Page page, const PhotoTransfer &transfer, Report *report)
 {
+    const auto &[frameId, slotId] = transfer;
     if (report)
         *report = Report{};
     if (!SlotGeometry::slotById(page, slotId))
@@ -586,8 +586,9 @@ Result<Page> movePhoto(Page page, const QString &frameId, const QString &slotId,
     return finish(std::move(page), report);
 }
 
-Result<Page> swapPhotos(Page page, const QString &frameId, const QString &slotId, Report *report)
+Result<Page> swapPhotos(Page page, const PhotoTransfer &transfer, Report *report)
 {
+    const auto &[frameId, slotId] = transfer;
     if (report)
         *report = Report{};
     if (!SlotGeometry::slotById(page, slotId))
@@ -597,17 +598,17 @@ Result<Page> swapPhotos(Page page, const QString &frameId, const QString &slotId
         return frameMissing();
     const int targetIndex = occupantIndex(page, slotId);
     if (targetIndex < 0 || page.frames.at(targetIndex).id == frameId)
-        return movePhoto(std::move(page), frameId, slotId, report);
+        return movePhoto(std::move(page), transfer, report);
 
     Frame &source = page.frames[sourceIndex];
     Frame &target = page.frames[targetIndex];
     // Each photograph's crop was tuned for the aspect of the frame it came from;
     // compare that with the frame it lands in before the payload swaps, because
     // the geometry does not change.
-    const bool keepForSource = SlotGeometry::keepCropAcrossAspect(target.width, target.height,
-                                                                  source.width, source.height);
-    const bool keepForTarget = SlotGeometry::keepCropAcrossAspect(source.width, source.height,
-                                                                  target.width, target.height);
+    const bool keepForSource =
+        SlotGeometry::keepCropAcrossAspect(target, QSizeF(source.width, source.height));
+    const bool keepForTarget =
+        SlotGeometry::keepCropAcrossAspect(source, QSizeF(target.width, target.height));
     swapImageState(source, target);
 
     if (!keepForSource) {
@@ -633,7 +634,7 @@ Result<Page> emptySlot(Page page, const QString &slotId, Report *report)
         *report = Report{};
     if (!SlotGeometry::slotById(page, slotId))
         return slotMissing();
-    for (int i = page.frames.size() - 1; i >= 0; --i) {
+    for (qsizetype i = page.frames.size() - 1; i >= 0; --i) {
         if (page.frames.at(i).slotId != slotId)
             continue;
         if (report)
@@ -783,7 +784,7 @@ Result<Page> repair(Page page)
     // photograph twice, and an empty path is not a photograph at all. The cap
     // bounds a hand-edited file.
     QList<PhotoSource> unused;
-    unused.reserve(std::min<int>(page.unusedPhotos.size(), kMaxUnusedPhotos));
+    unused.reserve(std::min<qsizetype>(page.unusedPhotos.size(), kMaxUnusedPhotos));
     for (const PhotoSource &source : page.unusedPhotos) {
         if (unused.size() >= kMaxUnusedPhotos)
             break;

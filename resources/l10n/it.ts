@@ -4,6 +4,18 @@
 <context>
     <name>Printypo</name>
     <message>
+        <source>Add as batch</source>
+        <translation>Aggiungi come gruppo</translation>
+    </message>
+    <message>
+        <source>5 mm border</source>
+        <translation>Bordo di 5 mm</translation>
+    </message>
+    <message>
+        <source>Save the current project before creating the batch?</source>
+        <translation>Salvare il progetto attuale prima di creare il gruppo?</translation>
+    </message>
+    <message>
         <source>Untitled</source>
         <translation>Senza titolo</translation>
     </message>
@@ -398,6 +410,13 @@
     <message>
         <source>Waiting to print.</source>
         <translation>In attesa di stampa.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Create %n page</source>
+        <translation>
+            <numerusform>Crea %n pagina</numerusform>
+            <numerusform>Crea %n pagine</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>Print %n page</source>

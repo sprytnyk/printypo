@@ -4,6 +4,18 @@
 <context>
     <name>Printypo</name>
     <message>
+        <source>Add as batch</source>
+        <translation>Додати пакетом</translation>
+    </message>
+    <message>
+        <source>5 mm border</source>
+        <translation>Поля 5 мм</translation>
+    </message>
+    <message>
+        <source>Save the current project before creating the batch?</source>
+        <translation>Зберегти поточний проєкт перед створенням пакета?</translation>
+    </message>
+    <message>
         <source>Untitled</source>
         <translation>Без назви</translation>
     </message>
@@ -399,6 +411,14 @@
     <message>
         <source>Waiting to print.</source>
         <translation>Очікування друку.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Create %n page</source>
+        <translation>
+            <numerusform>Створити %n сторінку</numerusform>
+            <numerusform>Створити %n сторінки</numerusform>
+            <numerusform>Створити %n сторінок</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>Print %n page</source>

@@ -539,7 +539,7 @@ void TestJobController::compactionIsNotRepeatedOnEveryPrint()
     config.workDir = m_dir.filePath(QStringLiteral("compacting-jobs"));
     config.journalPath = m_dir.filePath(QStringLiteral("compacting.jsonl"));
     writeFatJournal(config.journalPath);
-    QVERIFY(QFileInfo(config.journalPath).size() > 1024 * 1024);
+    QVERIFY(QFileInfo(config.journalPath).size() > (qint64{1} << 20));
     const quint64 fatInode = inodeOf(config.journalPath);
 
     FakeCupsBackend backend;
@@ -551,7 +551,7 @@ void TestJobController::compactionIsNotRepeatedOnEveryPrint()
     QVERIFY(first.ok());
     // The live records keep the journal above the threshold, so this print did
     // rewrite it.
-    QVERIFY(QFileInfo(config.journalPath).size() > 1024 * 1024);
+    QVERIFY(QFileInfo(config.journalPath).size() > (qint64{1} << 20));
     const quint64 compactedInode = inodeOf(config.journalPath);
 #if defined(Q_OS_UNIX)
     QVERIFY(fatInode != 0);
@@ -602,7 +602,7 @@ public:
     int calls = 0;
     QString queue;
     QStringList options;
-    CupsCallResult printFile(const QString &destination, const QString &,
+    CupsCallResult printFile(const QString &destination, const QFileInfo &,
                              const QStringList &sent) override
     {
         ++calls;
@@ -684,7 +684,7 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
     QVERIFY(call.options.contains(QStringLiteral("print-quality=3")));
     const std::unique_ptr<ipp_t, decltype(&ippDelete)> request(
         RealCupsCall::makePrintRequest(QByteArrayLiteral("ipp://localhost/printers/FakeQueue"),
-                                       "printypo-test", call.options),
+                                       call.options, "printypo-test"),
         ippDelete);
     QCOMPARE(ippGetOperation(request.get()), IPP_OP_PRINT_JOB);
     auto *fidelity = ippFindAttribute(request.get(), "ipp-attribute-fidelity", IPP_TAG_BOOLEAN);
@@ -762,7 +762,7 @@ void TestJobController::driverQualityKeepsTheIppQuality()
         ticket.ippPrintQuality = 3;
         backend.submit(ticket.queueName, {}, ticket);
         const std::unique_ptr<ipp_t, decltype(&ippDelete)> request(
-            RealCupsCall::makePrintRequest("ipp://localhost/printers/test", "test", call.options),
+            RealCupsCall::makePrintRequest("ipp://localhost/printers/test", call.options, "test"),
             ippDelete);
         auto *quality = ippFindAttribute(request.get(), "print-quality", IPP_TAG_ENUM);
         QVERIFY(quality);
@@ -784,7 +784,7 @@ void TestJobController::mediaCheckRequiresOneMatchingSizeAndMarginCombination()
                 .arg(type);
         return Message(
             RealCupsCall::makePrintRequest(QByteArrayLiteral("ipp://localhost/printers/FakeQueue"),
-                                           "printypo-test", {media}),
+                                           {media}, "printypo-test"),
             ippDelete);
     };
     const QString glossy = QStringLiteral("photographic-glossy");

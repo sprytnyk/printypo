@@ -11,6 +11,13 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>Create %n page</source>
+        <translation>
+            <numerusform>Create %n page</numerusform>
+            <numerusform>Create %n pages</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>Print %n page</source>
         <translation>
             <numerusform>Print %n page</numerusform>

@@ -4,6 +4,18 @@
 <context>
     <name>Printypo</name>
     <message>
+        <source>Add as batch</source>
+        <translation>Als Stapel hinzufügen</translation>
+    </message>
+    <message>
+        <source>5 mm border</source>
+        <translation>5 mm Rand</translation>
+    </message>
+    <message>
+        <source>Save the current project before creating the batch?</source>
+        <translation>Das aktuelle Projekt vor dem Erstellen des Stapels speichern?</translation>
+    </message>
+    <message>
         <source>Untitled</source>
         <translation>Unbenannt</translation>
     </message>
@@ -398,6 +410,13 @@
     <message>
         <source>Waiting to print.</source>
         <translation>Wartet auf den Druck.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Create %n page</source>
+        <translation>
+            <numerusform>%n Seite erstellen</numerusform>
+            <numerusform>%n Seiten erstellen</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>Print %n page</source>

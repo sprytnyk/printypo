@@ -67,14 +67,15 @@ int templateIndex(const QJsonObject &root, const QString &id)
     return -1;
 }
 
-QJsonObject replaceTemplate(QJsonObject root, int index, const QJsonObject &entry)
+QJsonObject replaceTemplate(const QJsonObject &root, int index, const QJsonObject &entry)
 {
     QJsonArray entries = templatesOf(root);
     entries.replace(index, entry);
     return withTemplates(root, entries);
 }
 
-QJsonObject replaceSlot(QJsonObject root, int templateIndex, int slotIndex, const QJsonObject &slot)
+QJsonObject replaceSlot(const QJsonObject &root, int templateIndex, int slotIndex,
+                        const QJsonObject &slot)
 {
     QJsonObject entry = templateAt(root, templateIndex);
     QJsonArray slotArray = entry.value(QStringLiteral("slots")).toArray();
@@ -509,7 +510,7 @@ void TestCollageTemplates::mapsEveryPaperBothWays()
 {
     const CollageTemplates &catalogue = CollageTemplates::instance();
     const QList<PaperSpec> papers = defaultPapers();
-    QCOMPARE(papers.size(), 6);
+    QCOMPARE(papers.size(), 7);
 
     for (const PaperSpec &paper : papers) {
         for (bool landscape : {false, true}) {
@@ -526,7 +527,7 @@ void TestCollageTemplates::mapsEveryPaperBothWays()
                     QFAIL(qPrintable(QStringLiteral("%1 on %2: %3")
                                          .arg(t.id, paper.name, mapped.error().message)));
                 }
-                const QList<QRectF> rects = mapped.value();
+                const QList<QRectF> &rects = mapped.value();
                 QCOMPARE(rects.size(), t.photoCount);
 
                 double left = 1e9;

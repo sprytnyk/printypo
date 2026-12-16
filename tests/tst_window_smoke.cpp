@@ -1,17 +1,23 @@
 #include "AppSettings.h"
+#include "FakeCupsBackend.h"
 #include "MainWindow.h"
 #include "PaperCatalog.h"
+#include "PhotoItem.h"
+#include "Translation.h"
 
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QDoubleSpinBox>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPixmap>
+#include <QProcess>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScopeGuard>
@@ -50,6 +56,8 @@ private slots:
     void landscapePhotoPaperChangesTheSheet();
     void printChoicesReachTheDocument();
     void rememberedChoicesComeBack();
+    void batchPreviewAndPrinting_data();
+    void batchPreviewAndPrinting();
 };
 
 void TestWindowSmoke::windowShowsTheRealPhoto()
@@ -300,6 +308,250 @@ void TestWindowSmoke::rememberedChoicesComeBack()
     QCOMPARE(legacy.value(QStringLiteral("paper/name")).toString(), QStringLiteral("A5"));
     QCOMPARE(legacy.value(QStringLiteral("customPapers/1/name")).toString(),
              QStringLiteral("Custom square"));
+}
+
+void TestWindowSmoke::batchPreviewAndPrinting_data()
+{
+    QTest::addColumn<bool>("borderless");
+    QTest::addColumn<QString>("paperName");
+    QTest::addColumn<int>("count");
+    QTest::addColumn<bool>("cancelSetup");
+    QTest::newRow("5 mm on 4x6") << false << QStringLiteral("10,16 × 15,24 cm") << 36 << false;
+    QTest::newRow("borderless on 10x15") << true << QStringLiteral("10 × 15 cm") << 36 << false;
+    QTest::newRow("two-photo navigation")
+        << false << QStringLiteral("10,16 × 15,24 cm") << 2 << true;
+}
+
+void TestWindowSmoke::batchPreviewAndPrinting()
+{
+    QFETCH(bool, borderless);
+    QFETCH(QString, paperName);
+    QFETCH(int, count);
+    QFETCH(bool, cancelSetup);
+    const QString caption = borderless ? paperName : QStringLiteral("4 × 6 in");
+    const QString oldLanguage = i18n::activeLanguage();
+    const auto restoreLanguage = qScopeGuard([&] { i18n::installLanguage(oldLanguage); });
+    QVERIFY(i18n::installLanguage(QStringLiteral("en")));
+    QTemporaryDir roll;
+    QVERIFY(roll.isValid());
+    QStringList paths;
+    for (int i = count; i >= 1; --i) {
+        QImage scan(i == 2 ? QSize(120, 220) : QSize(220, 120), QImage::Format_RGB32);
+        scan.fill(i == 2 ? Qt::blue : Qt::red);
+        const QString path = roll.filePath(QStringLiteral("Scan %1.jpg").arg(i));
+        QVERIFY(scan.save(path));
+        paths.append(path);
+    }
+
+    MainWindow window;
+    window.show();
+    const DocumentSnapshot before = window.document();
+    bool clickedCancel = false;
+    QTimer driveSetup;
+    connect(&driveSetup, &QTimer::timeout, &window, [&] {
+        auto *dialog = window.findChild<QDialog *>(QStringLiteral("batchPhotosDialog"));
+        if (!dialog || !dialog->isVisible())
+            return;
+        auto *create = dialog->findChild<QPushButton *>(QStringLiteral("batchPhotosCreate"));
+        if (!create || !create->isEnabled())
+            return;
+        driveSetup.stop();
+        QCOMPARE(dialog->windowTitle(), QStringLiteral("Add as batch"));
+        auto *paper = dialog->findChild<QComboBox *>(QStringLiteral("batchPhotosPaper"));
+        QVERIFY(paper);
+        const int choice = paper->findData(paperName);
+        QVERIFY(choice >= 0);
+        paper->setCurrentIndex(choice);
+        QCOMPARE(paper->currentText(), caption);
+        QVERIFY(dialog->width() >= 760 && dialog->height() >= 620);
+        auto *layout = dialog->findChild<QComboBox *>(QStringLiteral("batchPhotosLayout"));
+        QVERIFY(layout);
+        layout->setCurrentIndex(borderless ? 1 : 0);
+        auto *previous = dialog->findChild<QPushButton *>(QStringLiteral("batchPhotosPrevious"));
+        auto *next = dialog->findChild<QPushButton *>(QStringLiteral("batchPhotosNext"));
+        auto *position = dialog->findChild<QLabel *>(QStringLiteral("batchPhotosPreviewNumber"));
+        QVERIFY(previous && next && position);
+        QCOMPARE(previous->text(), QStringLiteral("<"));
+        QCOMPARE(next->text(), QStringLiteral(">"));
+        const QString first = QStringLiteral("1 / %1").arg(count);
+        QCOMPARE(position->text(), first);
+        QVERIFY(!previous->isEnabled());
+        QVERIFY(next->isEnabled());
+        QVERIFY(create->isDefault());
+        QCOMPARE(create->text(), QStringLiteral("Create %1 pages").arg(count));
+        auto *buttons = dialog->findChild<QDialogButtonBox *>();
+        QVERIFY(buttons);
+        QPushButton *cancel = nullptr;
+        for (auto *candidate : buttons->buttons()) {
+            if (buttons->buttonRole(candidate) == QDialogButtonBox::RejectRole) {
+                cancel = qobject_cast<QPushButton *>(candidate);
+                break;
+            }
+        }
+        QVERIFY(cancel);
+        const auto buttonFill = [](QPushButton &target) {
+            return target.grab().toImage().pixelColor(10, target.height() / 2);
+        };
+        const QColor primaryColour = window.palette().color(QPalette::Highlight);
+        QTest::mouseMove(dialog, QPoint(5, 5));
+        create->setFocus();
+        QCOMPARE(dialog->focusWidget(), create);
+        const QColor cancelColour = buttonFill(*cancel);
+        QCOMPARE(buttonFill(*create), primaryColour);
+        QTest::mousePress(next, Qt::LeftButton);
+        QCOMPARE(buttonFill(*cancel), cancelColour);
+        QTest::mouseRelease(next, Qt::LeftButton);
+        QCOMPARE(position->text(), QStringLiteral("2 / %1").arg(count));
+        QCOMPARE(dialog->focusWidget(), create);
+        QVERIFY(create->isEnabled());
+        QCOMPARE(buttonFill(*create), primaryColour);
+        QCOMPARE(buttonFill(*cancel), cancelColour);
+        QTest::mousePress(previous, Qt::LeftButton);
+        QCOMPARE(buttonFill(*cancel), cancelColour);
+        QTest::mouseRelease(previous, Qt::LeftButton);
+        QCOMPARE(dialog->focusWidget(), create);
+        QVERIFY(create->isDefault());
+        QCOMPARE(buttonFill(*create), primaryColour);
+        QCOMPARE(buttonFill(*cancel), cancelColour);
+        QCOMPARE(position->text(), first);
+        next->setFocus(Qt::TabFocusReason);
+        QCOMPARE(dialog->focusWidget(), next);
+        QTest::keyClick(next, Qt::Key_Space);
+        QCOMPARE(position->text(), QStringLiteral("2 / %1").arg(count));
+        QTest::mouseClick(previous, Qt::LeftButton);
+        QCOMPARE(position->text(), first);
+        for (int i = 1; i < count; ++i)
+            next->click();
+        QCOMPARE(position->text(), QStringLiteral("%1 / %1").arg(count));
+        QVERIFY(!next->isEnabled());
+        QVERIFY(create->isEnabled());
+        if (cancelSetup) {
+            QTest::mouseClick(cancel, Qt::LeftButton);
+            clickedCancel = true;
+            return;
+        }
+        create->click();
+    });
+    driveSetup.start(10);
+    QTimer setupTimeout;
+    setupTimeout.setSingleShot(true);
+    connect(&setupTimeout, &QTimer::timeout, &window, [&] {
+        if (auto *dialog = window.findChild<QDialog *>(QStringLiteral("batchPhotosDialog")))
+            dialog->reject();
+    });
+    setupTimeout.start(10000);
+    QVERIFY(QMetaObject::invokeMethod(&window, "createPhotoBatch", Qt::DirectConnection,
+                                      Q_ARG(QStringList, paths)));
+    driveSetup.stop();
+    setupTimeout.stop();
+
+    const DocumentSnapshot batch = window.document();
+    if (cancelSetup) {
+        QVERIFY(clickedCancel);
+        QCOMPARE(batch, before);
+        return;
+    }
+    QCOMPARE(batch.pages.size(), count);
+    QVERIFY(window.borderlessConsistentForTest());
+    auto *pageInfo = window.findChild<QLabel *>(QStringLiteral("pageInfoLabel"));
+    QVERIFY(pageInfo);
+    QCOMPARE(pageInfo->text(), borderless ? QStringLiteral("15 × 10 cm") : caption);
+    for (int i = 0; i < batch.pages.size(); ++i) {
+        const Page &page = batch.pages.at(i);
+        QCOMPARE(page.paper.name, paperName);
+        QVERIFY(page.landscape);
+        QCOMPARE(page.borderlessOverride,
+                 borderless ? BorderlessOverride::On : BorderlessOverride::Off);
+        QCOMPARE(page.frames.size(), 1);
+        const Frame &frame = page.frames.first();
+        QCOMPARE(QFileInfo(frame.sourcePath).fileName(), QStringLiteral("Scan %1.jpg").arg(i + 1));
+        QCOMPARE(frame.angleDeg, i == 1 ? 90.0 : 0.0);
+        const QRectF bounds = PhotoItem::frameQuadMm(frame).boundingRect();
+        const double margin = borderless ? 0.0 : 5.0;
+        const QRectF sheet(QPointF(), pageSizeMm(page));
+        QCOMPARE(bounds, sheet.adjusted(margin, margin, -margin, -margin));
+    }
+
+    QVERIFY(window.waitForPreview(10000));
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+    const QPoint centre = view->pageRect().center().toPoint();
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, centre);
+    auto *margin = window.findChild<QDoubleSpinBox *>(QStringLiteral("photoPageMargin"));
+    QVERIFY(margin);
+    const double initialMargin = borderless ? 0.0 : 5.0;
+    QCOMPARE(margin->value(), initialMargin);
+    const double changedMargin = initialMargin + 2.0;
+    margin->setValue(changedMargin);
+    const DocumentSnapshot changed = window.document();
+    QCOMPARE(changed.pages.first().frames.first().pageMarginMm,
+             std::optional<double>(changedMargin));
+    QCOMPARE(changed.pages.first().borderlessOverride, batch.pages.first().borderlessOverride);
+    QCOMPARE(changed.pages.sliced(1), batch.pages.sliced(1));
+    const QString projectPath = roll.filePath(QStringLiteral("batch.ppj"));
+    ProjectStore projects;
+    QVERIFY(projects.save(projectPath, changed, SaveMode::Normal));
+    const auto loaded = projects.load(projectPath);
+    QVERIFY(loaded);
+    QCOMPARE(loaded->document, changed);
+    window.undoStackForTest()->undo();
+    QCOMPARE(margin->value(), initialMargin);
+    auto *crop = window.findChild<QPushButton *>(QStringLiteral("cropButton"));
+    QVERIFY(crop && crop->isEnabled());
+    crop->click();
+    const QPoint shifted = centre + QPoint(30, 0);
+    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, centre);
+    QTest::mouseMove(view, shifted);
+    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, shifted);
+    QTest::keyClick(view, Qt::Key_Escape);
+    const DocumentSnapshot edited = window.document();
+    QVERIFY(edited.pages.first().frames.first().cropCenter !=
+            batch.pages.first().frames.first().cropCenter);
+    QCOMPARE(edited.pages.first().borderlessOverride, batch.pages.first().borderlessOverride);
+    QCOMPARE(edited.pages.sliced(1), batch.pages.sliced(1));
+
+    PrinterCapabilities printer;
+    printer.queueName = QStringLiteral("Test printer");
+    printer.pageSizes.append({borderless ? QStringLiteral("4x6.Borderless") : QStringLiteral("4x6"),
+                              {},
+                              101.6,
+                              152.4,
+                              borderless});
+    PrintSelection selection;
+    selection.paper = edited.pages.first().paper;
+    selection.landscape = edited.pages.first().landscape;
+    selection.borderless = borderless;
+    auto ticket = PrinterAdapter::resolve(printer, selection);
+    QVERIFY2(ticket, ticket ? "" : qPrintable(ticket.error().message));
+    ticket.value().printResolutionDpi = 150;
+    ImageStore store;
+    FakeCupsBackend backend;
+    // An uncertain result keeps the PDF so the test can check the printed border.
+    backend.outcome.status = SubmitStatus::Uncertain;
+    JobController job(
+        store,
+        {roll.filePath(QStringLiteral("jobs")), roll.filePath(QStringLiteral("journal.jsonl"))},
+        &backend);
+    const auto printed = job.start(edited, ticket.value());
+    QVERIFY2(printed, printed ? "" : qPrintable(printed.error().message));
+    QCOMPARE(backend.submits, 1);
+    QCOMPARE(backend.lastArtifact.pageCount, count);
+    QCOMPARE(backend.lastTicket.geometry.borderless, borderless);
+
+    QProcess pdf;
+    const QString raster = roll.filePath(QStringLiteral("first-page"));
+    pdf.start(QStringLiteral("pdftoppm"),
+              {QStringLiteral("-singlefile"), QStringLiteral("-png"), QStringLiteral("-r"),
+               QStringLiteral("254"), printed->pdfPath, raster});
+    QVERIFY(pdf.waitForFinished(5000));
+    QCOMPARE(pdf.exitCode(), 0);
+    const QImage firstPage(raster + QStringLiteral(".png"));
+    QVERIFY(!firstPage.isNull());
+    const int midY = firstPage.height() / 2;
+    QCOMPARE(firstPage.pixelColor(48, midY).green() > 240, !borderless);
+    QVERIFY(firstPage.pixelColor(52, midY).green() < 20);
+    QCOMPARE(firstPage.pixelColor(firstPage.width() - 49, midY).green() > 240, !borderless);
+    QVERIFY(firstPage.pixelColor(firstPage.width() - 53, midY).green() < 20);
 }
 
 QTEST_MAIN(TestWindowSmoke)

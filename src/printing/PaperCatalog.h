@@ -24,8 +24,10 @@ QString sizeLabelCm(double widthMm, double heightMm);
 /// Translated name of a paper type.
 QString paperTypeLabel(PaperType type);
 
+struct MediaTypeCapability;
+
 /// Prefer the driver's label and format descriptive option codes when it has none.
-QString printerMediaTypeLabel(const QString &option, const QString &driverLabel);
+QString printerMediaTypeLabel(const MediaTypeCapability &media);
 
 /// Stable key used in project files and settings: plain, glossy, matte.
 QString paperTypeKey(PaperType type);
@@ -33,8 +35,7 @@ QString paperTypeKey(PaperType type);
 /// Reads a key; an unknown or missing key falls back to the legacy photo flag.
 PaperType paperTypeFromKey(const QString &key, bool legacyPhoto = false);
 
-/// True when the physical size is one of the fixed photo papers the driver
-/// knows by name (9 × 13, 10 × 15, 13 × 18 cm). Borderless is offered only here.
+/// Whether the sheet matches a standard photo size.
 bool isFixedPhotoSize(const PaperSpec &paper);
 
 /// Papers the user defined themselves, kept in QSettings. The file argument is

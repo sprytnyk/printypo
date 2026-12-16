@@ -33,7 +33,7 @@ class PrinterCatalog
 public:
     /// Read-only discovery through the local CUPS scheduler. Never changes
     /// system configuration and never prints.
-    Result<QList<PrinterCapabilities>> refresh(std::stop_token token = {}) const;
+    Result<QList<PrinterCapabilities>> refresh(const std::stop_token &token = {}) const;
 
     /// Checks for the selected queue's USB printer.
     static PrinterConnection checkConnection(const QString &queue);

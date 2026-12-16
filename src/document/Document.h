@@ -55,8 +55,9 @@ struct Frame {
     double zoom = 1.0;             ///< extra magnification above fit/fill
     QPointF cropCenter{0.5, 0.5};  ///< normalised centre of the visible crop
     FitMode fit = FitMode::Full;
-    bool autoPlaced = true; ///< false after a manual move, resize or crop
-    PhotoTone tone;         ///< image component suggested by the tone engine
+    std::optional<double> pageMarginMm; ///< inset used when fitting this photo to the page
+    bool autoPlaced = true;             ///< false after a manual move, resize or crop
+    PhotoTone tone;                     ///< image component suggested by the tone engine
     bool autoTone = false;
     double brightness = 0.0;    ///< manual offset in EV, -0.5 .. +0.5
     bool paperOverride = false; ///< legacy project frames can override the paper tone
@@ -388,6 +389,15 @@ inline ColorRecipe sanitiseRecipe(ColorRecipe recipe)
     return recipe;
 }
 
+struct ProjectPrintOptions {
+    QString queueName;
+    QString mediaType;
+    int copies = 1;
+    bool automaticOrientation = false;
+
+    bool operator==(const ProjectPrintOptions &) const = default;
+};
+
 /// Immutable-by-convention document state. Editing code copies, changes and
 /// publishes a new snapshot; the print path records one and never edits it.
 struct DocumentSnapshot {
@@ -397,6 +407,8 @@ struct DocumentSnapshot {
     /// Print quality choice: true is the best setting the driver offers.
     bool fineQuality = true;
     bool draftQuality = false;
+    /// The window records these controls when it saves the project.
+    std::optional<ProjectPrintOptions> printOptions;
 
     bool operator==(const DocumentSnapshot &) const = default;
 };

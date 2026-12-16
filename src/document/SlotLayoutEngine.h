@@ -103,18 +103,19 @@ Result<Page> placePhoto(Page page, const QString &slotId, Frame frame, Report *r
 Result<Page> placePhotos(Page page, const QString &slotId, const QList<Frame> &frames,
                          Report *report = nullptr);
 
-/// Moves a frame that is already on the page into another slot. The target's
-/// occupant is removed (replace semantics), not swapped; use swapPhotos for an
-/// exchange.
-Result<Page> movePhoto(Page page, const QString &frameId, const QString &slotId,
-                       Report *report = nullptr);
+struct PhotoTransfer {
+    QString frameId;
+    QString slotId;
+};
+
+/// Moves a frame to another slot and removes the target's occupant.
+Result<Page> movePhoto(Page page, const PhotoTransfer &transfer, Report *report = nullptr);
 
 /// Exchanges the photograph payload of a frame with the photograph in a slot,
 /// leaving both frames and their ids in place. The target must be filled; an
 /// empty target behaves like movePhoto. Both crops follow the 15 % rule, so a
 /// swap between very different cells resets and reports them.
-Result<Page> swapPhotos(Page page, const QString &frameId, const QString &slotId,
-                        Report *report = nullptr);
+Result<Page> swapPhotos(Page page, const PhotoTransfer &transfer, Report *report = nullptr);
 
 /// Removes the photograph in a slot and leaves the slot empty. Emptying an
 /// empty slot is a no-op; an unknown id is an error.

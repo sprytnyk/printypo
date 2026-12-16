@@ -8,6 +8,7 @@
 #include <memory>
 
 struct _ipp_s;
+class QFileInfo;
 
 namespace pp {
 
@@ -45,7 +46,7 @@ class CupsCall
 {
 public:
     virtual ~CupsCall() = default;
-    virtual CupsCallResult printFile(const QString &queue, const QString &pdfPath,
+    virtual CupsCallResult printFile(const QString &queue, const QFileInfo &pdfFile,
                                      const QStringList &options) = 0;
 };
 
@@ -53,10 +54,10 @@ class RealCupsCall : public CupsCall
 {
 public:
     /// The caller owns the request. libcups frees it on submission.
-    static _ipp_s *makePrintRequest(const QByteArray &printerUri, const char *user,
-                                    const QStringList &options);
+    static _ipp_s *makePrintRequest(const QByteArray &printerUri, const QStringList &options,
+                                    const char *user);
     static bool mediaCollectionSupported(_ipp_s *request, _ipp_s *printerAttributes);
-    CupsCallResult printFile(const QString &queue, const QString &pdfPath,
+    CupsCallResult printFile(const QString &queue, const QFileInfo &pdfFile,
                              const QStringList &options) override;
 };
 

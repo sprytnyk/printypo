@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace pp {
 
@@ -56,11 +57,13 @@ QString mmText(double value)
     return text;
 }
 
-double clampSetting(double value, double fallback, double low, double high)
+double readClampedLength(const QSettings &settings, const QString &key, double fallback,
+                         std::pair<double, double> limits)
 {
+    const double value = settings.value(key, fallback).toDouble();
     if (!std::isfinite(value))
         return fallback;
-    return std::clamp(value, low, high);
+    return std::clamp(value, limits.first, limits.second);
 }
 
 bool settingsEnabled() { return !qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS"); }
@@ -106,7 +109,7 @@ void SheetPreview::setSheetMm(const SheetLayout::Sheet &sheet)
     update();
 }
 
-void SheetPreview::setCopyLayout(const QList<QRectF> &cells, int columns, double minimumMarginMm)
+void SheetPreview::setCopyLayout(int columns, const QList<QRectF> &cells, double minimumMarginMm)
 {
     m_copyCells = cells;
     m_copyColumns = columns;
@@ -474,27 +477,26 @@ void SheetToolsDialog::buildBatchForm(QWidget *page, QVBoxLayout *column)
         const QString sizeId =
             settings.value(QStringLiteral("layout/batch/sizeId"), QStringLiteral("passport"))
                 .toString();
-        const double customW =
-            clampSetting(settings.value(QStringLiteral("layout/batch/customWcm"), 3.5).toDouble(),
-                         3.5, SheetLayout::kMinCopyMm / 10.0, SheetLayout::kMaxCopyMm / 10.0);
-        const double customH =
-            clampSetting(settings.value(QStringLiteral("layout/batch/customHcm"), 4.5).toDouble(),
-                         4.5, SheetLayout::kMinCopyMm / 10.0, SheetLayout::kMaxCopyMm / 10.0);
+        const std::pair<double, double> copyLimitsCm{SheetLayout::kMinCopyMm / 10.0,
+                                                     SheetLayout::kMaxCopyMm / 10.0};
+        const double customWidthCm = readClampedLength(
+            settings, QStringLiteral("layout/batch/customWcm"), 3.5, copyLimitsCm);
+        const double customHeightCm = readClampedLength(
+            settings, QStringLiteral("layout/batch/customHcm"), 4.5, copyLimitsCm);
         if (const SheetLayout::CopyPreset *saved = SheetLayout::findCopyPreset(sizeId)) {
             m_batchWidthCm->setValue(saved->widthMm / 10.0);
             m_batchHeightCm->setValue(saved->heightMm / 10.0);
             m_batchPreset->setCurrentIndex(m_batchPreset->findData(saved->id));
         } else {
-            m_batchWidthCm->setValue(customW);
-            m_batchHeightCm->setValue(customH);
+            m_batchWidthCm->setValue(customWidthCm);
+            m_batchHeightCm->setValue(customHeightCm);
             m_batchPreset->setCurrentIndex(m_batchPreset->count() - 1);
         }
-        m_batchGutter->setValue(
-            clampSetting(settings.value(QStringLiteral("layout/batch/gutterMm"), 3.0).toDouble(),
-                         3.0, 0.0, SheetLayout::kMaxGutterMm));
+        m_batchGutter->setValue(readClampedLength(settings, QStringLiteral("layout/batch/gutterMm"),
+                                                  3.0, {0.0, SheetLayout::kMaxGutterMm}));
         m_batchMargin->setValue(
-            clampSetting(settings.value(QStringLiteral("layout/batch/marginMm"), 3.5).toDouble(),
-                         3.5, SheetLayout::kMinMarginMm, SheetLayout::kMaxMarginMm));
+            readClampedLength(settings, QStringLiteral("layout/batch/marginMm"), 3.5,
+                              {SheetLayout::kMinMarginMm, SheetLayout::kMaxMarginMm}));
         m_batchFill->setChecked(settings.value(QStringLiteral("layout/batch/fill"), true).toBool());
         m_batchRequestedCount = std::clamp(
             settings.value(QStringLiteral("layout/batch/count"), m_batchRequestedCount).toInt(), 1,
@@ -683,20 +685,18 @@ void SheetToolsDialog::buildAlignForm(QWidget *page, QVBoxLayout *v)
         const QString savedMode =
             settings.value(QStringLiteral("layout/align/mode"), QStringLiteral("grid")).toString();
         mode = savedMode == QLatin1String("gap") ? 1 : 0;
-        margin =
-            clampSetting(settings.value(QStringLiteral("layout/align/marginMm"), margin).toDouble(),
-                         margin, SheetLayout::kMinMarginMm, SheetLayout::kMaxMarginMm);
-        gutter =
-            clampSetting(settings.value(QStringLiteral("layout/align/gutterMm"), gutter).toDouble(),
-                         gutter, 0.0, SheetLayout::kMaxGutterMm);
+        margin = readClampedLength(settings, QStringLiteral("layout/align/marginMm"), margin,
+                                   {SheetLayout::kMinMarginMm, SheetLayout::kMaxMarginMm});
+        gutter = readClampedLength(settings, QStringLiteral("layout/align/gutterMm"), gutter,
+                                   {0.0, SheetLayout::kMaxGutterMm});
         fill = settings.value(QStringLiteral("layout/align/fill"), true).toBool();
         axis =
             settings.value(QStringLiteral("layout/align/axis"), QStringLiteral("h")).toString() ==
                     QLatin1String("v")
                 ? int(SheetLayout::DistributeAxis::Vertical)
                 : int(SheetLayout::DistributeAxis::Horizontal);
-        gap = clampSetting(settings.value(QStringLiteral("layout/align/gapMm"), 5.0).toDouble(),
-                           5.0, 0.0, SheetLayout::kMaxGutterMm);
+        gap = readClampedLength(settings, QStringLiteral("layout/align/gapMm"), gap,
+                                {0.0, SheetLayout::kMaxGutterMm});
     }
     m_alignMargin->setValue(margin);
     m_alignGutter->setValue(gutter);
@@ -1190,7 +1190,7 @@ void SheetToolsDialog::updatePreview()
                                       : SheetLayout::Sheet{});
             m_preview->setFrames({}, {});
             m_preview->setGuideState(CutGuides::None);
-            m_preview->setCopyLayout({}, 0, m_batchMargin->value());
+            m_preview->setCopyLayout(0, {}, m_batchMargin->value());
             m_previewLegend->hide();
             m_caption->clear();
             return;
@@ -1206,7 +1206,7 @@ void SheetToolsDialog::updatePreview()
         const auto guides = static_cast<CutGuides>(m_batchGuides->currentData().toInt());
         m_preview->setGuideState(guides);
         const QList<QRectF> &cells = grid.pagesMm.at(m_previewPage);
-        m_preview->setCopyLayout(cells, grid.columns, grid.marginMm);
+        m_preview->setCopyLayout(grid.columns, cells, grid.marginMm);
         updateBatchPreviewText(grid, cells, guides);
         return;
     }

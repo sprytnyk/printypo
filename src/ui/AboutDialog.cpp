@@ -53,7 +53,7 @@ protected:
 
     void paintEvent(QPaintEvent *) override
     {
-        const double elapsed = m_elapsed.isValid() ? m_elapsed.elapsed() : 0;
+        const double elapsed = m_elapsed.isValid() ? double(m_elapsed.elapsed()) : 0.0;
         const double cycle = elapsed / 1333.0;
         const double phase = cycle - std::floor(cycle);
         const auto ease = [](double value) { return value * value * (3.0 - 2.0 * value); };

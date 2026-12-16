@@ -178,7 +178,9 @@ QPointF rotationHandle(const QPolygonF &frameCorners, const QRect &canvas)
         return topMidpoint + outward * kRotateOffsetPx;
 
     // Shorten the stem along the frame's axis to preserve the drag angle.
-    const auto distanceToEdge = [](double start, double direction, double minEdge, double maxEdge) {
+    const auto distanceToEdge = [](double start, double direction,
+                                   std::pair<double, double> edges) {
+        const auto [minEdge, maxEdge] = edges;
         if (direction > 0)
             return (maxEdge - start) / direction;
         if (direction < 0)
@@ -186,9 +188,9 @@ QPointF rotationHandle(const QPolygonF &frameCorners, const QRect &canvas)
         return kRotateOffsetPx;
     };
     const double horizontalSpace =
-        distanceToEdge(topMidpoint.x(), outward.x(), handleBounds.left(), handleBounds.right());
+        distanceToEdge(topMidpoint.x(), outward.x(), {handleBounds.left(), handleBounds.right()});
     const double verticalSpace =
-        distanceToEdge(topMidpoint.y(), outward.y(), handleBounds.top(), handleBounds.bottom());
+        distanceToEdge(topMidpoint.y(), outward.y(), {handleBounds.top(), handleBounds.bottom()});
     const double offset = std::min({kRotateOffsetPx, horizontalSpace, verticalSpace});
     return topMidpoint + outward * offset;
 }
@@ -340,25 +342,17 @@ void offsetPastedItem(Item &copy, const QList<Item> &items, const QSizeF &sheet)
     copy.cy = centre.y();
 }
 
-/// Draws a ring that stays visible on white paper and on a dark or busy
-/// background: a light underlay and the coloured line on top. The underlay is
-/// invisible on white and provides the contrast on a dark page, so the same
-/// furniture works on every background without a luminance guess.
-void drawTwoToneRing(QPainter &painter, const QRectF &rect, const QColor &colour, double radius,
-                     double width, Qt::PenStyle style, const QList<qreal> &dash = {})
+/// A light outline behind the ring gives it contrast on dark photos.
+void drawTwoToneRing(QPainter &painter, const QRectF &rect, const QPen &pen, double radius)
 {
-    QPen underlay(QColor(255, 255, 255, 220), width + 2.0, style);
-    if (!dash.isEmpty())
-        underlay.setDashPattern(dash);
+    QPen underlay = pen;
+    underlay.setColor(QColor(255, 255, 255, 220));
+    underlay.setWidthF(pen.widthF() + 2.0);
     painter.setPen(underlay);
     painter.setBrush(Qt::NoBrush);
     painter.drawRoundedRect(rect, radius, radius);
 
-    QPen inner(colour, width, style);
-    if (!dash.isEmpty())
-        inner.setDashPattern(dash);
-    painter.setPen(inner);
-    painter.setBrush(Qt::NoBrush);
+    painter.setPen(pen);
     painter.drawRoundedRect(rect, radius, radius);
 }
 
@@ -409,6 +403,31 @@ Page emptyPage(const PaperSpec &paper)
     page.paper = paper;
     page.landscape = false;
     return page;
+}
+
+std::optional<double> placedPageMargin(const Page &page, const Frame &frame)
+{
+    if (frame.pageMarginMm)
+        return frame.pageMarginMm;
+    // Read the border from the crop in batches saved before margins were stored.
+    if (page.frames.size() != 1 || frame.fit != FitMode::Fill || !frame.slotId.isEmpty() ||
+        !LayoutEngine::validFrame(frame))
+        return std::nullopt;
+    const QSizeF size = pageSizeMm(page);
+    const QRectF bounds = PhotoItem::frameQuadMm(frame).boundingRect();
+    const auto [smallestInset, largestInset] =
+        std::minmax({bounds.left(), bounds.top(), size.width() - bounds.right(),
+                     size.height() - bounds.bottom()});
+    constexpr double toleranceMm = 0.01;
+    if (smallestInset >= -toleranceMm && largestInset - smallestInset <= toleranceMm)
+        return std::max(0.0, (smallestInset + largestInset) / 2.0);
+    return std::nullopt;
+}
+
+double maxPhotoPageMargin(const QSizeF &sheet)
+{
+    const double shortestSide = std::min(sheet.width(), sheet.height());
+    return std::max(0.0, (shortestSide - 1.0) / 2.0);
 }
 
 struct ThemeColors {
@@ -577,15 +596,19 @@ QPushButton:hover, QToolButton:hover { background: @hover; border-color: @second
 QPushButton:pressed, QToolButton:pressed { background: @selected; border-color: @accent; }
 QPushButton:checked, QToolButton:checked { background: @selected; border-color: @accent; color: @text; }
 QPushButton:focus, QToolButton:focus, QComboBox:focus, QLineEdit:focus, QPlainTextEdit:focus { border-color: @accent; }
-QPushButton#addButton, QPushButton#templatesButton, QPushButton#printButton,
+QPushButton#addButton, QPushButton#templatesButton, QPushButton#printButton, QPushButton#batchPhotosCreate,
 QDialogButtonBox QPushButton:default { background: @primary; color: #ffffff; border: 1px solid @primary; font-weight: 600; }
 QPushButton#addButton:hover, QPushButton#templatesButton:hover, QPushButton#printButton:hover,
+QPushButton#batchPhotosCreate:hover,
 QDialogButtonBox QPushButton:default:hover { background: @primaryHover; color: #ffffff; border-color: @primaryHover; }
 QPushButton#addButton:pressed, QPushButton#templatesButton:pressed, QPushButton#printButton:pressed,
+QPushButton#batchPhotosCreate:pressed,
 QDialogButtonBox QPushButton:default:pressed { background: @primaryPressed; color: #ffffff; border-color: @primaryPressed; }
 QPushButton#addButton:focus, QPushButton#templatesButton:focus, QPushButton#printButton:focus,
+QPushButton#batchPhotosCreate:focus,
 QDialogButtonBox QPushButton:default:focus { border-color: #93c5fd; }
 QPushButton#addButton:disabled, QPushButton#templatesButton:disabled, QPushButton#printButton:disabled,
+QPushButton#batchPhotosCreate:disabled,
 QDialogButtonBox QPushButton:default:disabled { background: @hover; color: @secondary; border-color: @border; }
 QLabel#sectionHeader, QLabel#brightnessValue, QLabel#imageRotationValue { color: @secondary; font-size: 11px; font-weight: 600; margin-top: 10px; }
 QListWidget { border: none; background: transparent; outline: none; color: @text; }
@@ -689,24 +712,25 @@ protected:
         if (text.isEmpty())
             return;
         if (!text.startsWith(QLatin1String("  "))) {
-            const int boundary = text.indexOf(QLatin1Char(' '));
-            setFormat(0, boundary < 0 ? text.size() : boundary, m_heading);
+            const qsizetype boundary = text.indexOf(QLatin1Char(' '));
+            setFormat(0, int(boundary < 0 ? text.size() : boundary), m_heading);
             return;
         }
-        int labelStart = 2;
+        qsizetype labelStart = 2;
         while (labelStart < text.size()) {
-            const int separator = text.indexOf(QLatin1String("  "), labelStart);
+            const qsizetype separator = text.indexOf(QLatin1String("  "), labelStart);
             if (separator < 0)
                 break;
-            setFormat(labelStart, separator - labelStart, m_label);
-            int valueStart = separator;
+            setFormat(int(labelStart), int(separator - labelStart), m_label);
+            qsizetype valueStart = separator;
             while (valueStart < text.size() && text.at(valueStart) == QLatin1Char(' '))
                 ++valueStart;
             const QString label = text.mid(labelStart, separator - labelStart);
             if (label == QLatin1String("sha256"))
                 break;
-            const int nextLabel = text.indexOf(QLatin1String("  "), valueStart);
-            setFormat(valueStart, (nextLabel < 0 ? text.size() : nextLabel) - valueStart, m_value);
+            const qsizetype nextLabel = text.indexOf(QLatin1String("  "), valueStart);
+            const qsizetype valueEnd = nextLabel < 0 ? text.size() : nextLabel;
+            setFormat(int(valueStart), int(valueEnd - valueStart), m_value);
             if (nextLabel < 0)
                 break;
             labelStart = nextLabel + 2;
@@ -1876,7 +1900,7 @@ int PageView::hitFrame(const QPointF &widgetPoint) const
         return -1;
     const Page &page = m_document.pages.at(m_document.currentPage);
     const QPointF pagePoint = widgetToPage(widgetPoint);
-    for (int i = page.frames.size() - 1; i >= 0; --i) {
+    for (int i = int(page.frames.size()) - 1; i >= 0; --i) {
         const Frame &frame = page.frames.at(i);
         if (!frameQuadWidget(frame).containsPoint(widgetPoint, Qt::OddEvenFill))
             continue;
@@ -2466,11 +2490,12 @@ void PageView::paintSlotOverlays(QPainter &painter, const Page &page) const
         // The clip window is always visible, filled or not: without it a
         // photograph that fills its cell would look like a free frame. The
         // two-tone ring keeps it readable on a coloured page.
-        const Qt::PenStyle sectionStyle = state == SlotState::Filled ? Qt::SolidLine : Qt::DashLine;
-        const QList<qreal> sectionDash =
-            state == SlotState::Filled ? QList<qreal>{} : QList<qreal>{5.0, 4.0};
-        if (!croppedCell)
-            drawTwoToneRing(painter, ring, muted, 3.0, 1.0, sectionStyle, sectionDash);
+        if (!croppedCell) {
+            QPen pen(muted, 1.0);
+            if (state != SlotState::Filled)
+                pen.setDashPattern({5.0, 4.0});
+            drawTwoToneRing(painter, ring, pen, 3.0);
+        }
 
         if (state != SlotState::Filled) {
             painter.setPen(Qt::NoPen);
@@ -2495,7 +2520,7 @@ void PageView::paintSlotOverlays(QPainter &painter, const Page &page) const
         if (selected && !croppedCell) {
             // A selected cell reads as one object even when the cell is filled:
             // the photograph's outline and this ring are the same rectangle.
-            drawTwoToneRing(painter, ring, accent, 3.0, 2.0, Qt::SolidLine);
+            drawTwoToneRing(painter, ring, QPen(accent, 2.0), 3.0);
         }
 
         if (hovered) {
@@ -2504,8 +2529,7 @@ void PageView::paintSlotOverlays(QPainter &painter, const Page &page) const
             // will do before the photo disappears.
             const bool occupied = SlotGeometry::frameInSlot(page, slot.id) != nullptr;
             const QColor cue = occupied ? QColor(0xc4, 0x55, 0x00) : accent;
-            drawTwoToneRing(painter, cell.adjusted(1.5, 1.5, -1.5, -1.5), cue, 4.0, 2.4,
-                            Qt::SolidLine);
+            drawTwoToneRing(painter, cell.adjusted(1.5, 1.5, -1.5, -1.5), QPen(cue, 2.4), 4.0);
             if (occupied) {
                 const QString label = QCoreApplication::translate("Printypo", "Replace");
                 QFont font = baseFont;
@@ -2879,9 +2903,8 @@ void PageView::wheelEvent(QWheelEvent *event)
         if (PhotoItem::clampCrop(updated, pixels).cropCenter != target.cropCenter ||
             updated.zoom != target.zoom) {
             if (m_zoomFrameId != targetId) {
-                const Frame start = target;
                 flushWheelZoom();
-                m_zoomStartFrame = start;
+                m_zoomStartFrame = target;
             }
             m_zoomFrameId = targetId;
             m_zoomCurrentFrame = updated;
@@ -3237,7 +3260,7 @@ void PageView::dropEvent(QDropEvent *event)
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 {
     const QStyle *currentStyle = QApplication::style();
-    if (!dynamic_cast<const ButtonFocusStyle *>(currentStyle))
+    if (currentStyle && !dynamic_cast<const ButtonFocusStyle *>(currentStyle))
         QApplication::setStyle(new ButtonFocusStyle(currentStyle->name()));
     resize(1280, 800);
     buildUi();
@@ -3260,11 +3283,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     statusBar()->hide();
     connect(&m_controller, &CanvasController::documentChanged, this,
             [this](const DocumentSnapshot &, CanvasController::Change change) {
-                if (change == CanvasController::Change::Edit) {
-                    m_dirty = true;
-                    updateTitle();
-                    m_checkpointTimer->start();
-                }
+                if (change == CanvasController::Change::Edit)
+                    markProjectDirty();
                 onDocumentChanged();
             });
 
@@ -3380,7 +3400,9 @@ void MainWindow::addPrintSettings(QToolBar &toolbar)
             return;
         const QVariant media = m_mediaTypeCombo->currentData();
         m_mediaByQueue.insert(m_queue, media);
+        turnOffUnsupportedBorderless();
         syncPrinterMargins();
+        syncProjectPrintOptions();
         if (qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS"))
             return;
         QSettings settings = appSettings();
@@ -3461,6 +3483,7 @@ void MainWindow::buildUi()
     connect(m_printerCombo, &QComboBox::currentIndexChanged, this, &MainWindow::printerChanged);
     connect(m_printerCombo, &QComboBox::activated, this, [this](int index) {
         rememberPreference(QStringLiteral("printer/queue"), m_printerCombo->itemData(index));
+        syncProjectPrintOptions();
     });
 
     m_recheckButton = new QPushButton(toolbar);
@@ -3483,7 +3506,6 @@ void MainWindow::buildUi()
     m_paperCombo->setMinimumContentsLength(10);
     m_paperCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     m_paperCombo->setMaximumWidth(228);
-    connect(m_paperCombo, &QComboBox::currentTextChanged, m_paperCombo, &QWidget::setToolTip);
     toolbar->addWidget(m_paperCombo);
     m_customPaperButton = new QPushButton(QStringLiteral("+"), this);
     m_customPaperButton->setObjectName(QStringLiteral("customPaperButton"));
@@ -3630,33 +3652,32 @@ void MainWindow::buildUi()
         m_inspectorTabChosen = true;
     });
 
-    const auto makeScrollPage = [this](const QString &scrollName, const QString &contentName,
-                                       const QString &accessibleName) {
+    const auto makeScrollPage = [this](QLatin1String name, const QString &accessibleName) {
         auto *scroll = new QScrollArea(m_inspectorTabs);
-        scroll->setObjectName(scrollName);
+        scroll->setObjectName(name + QStringLiteral("Scroll"));
         scroll->setAccessibleName(accessibleName);
         scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);
         auto *content = new QWidget(scroll);
-        content->setObjectName(contentName);
+        content->setObjectName(name + QStringLiteral("Panel"));
         auto *layout = new QVBoxLayout(content);
         layout->setContentsMargins(0, 8, 12, 8);
         scroll->setWidget(content);
         return scroll;
     };
 
-    auto *photoScroll = makeScrollPage(QStringLiteral("photoScroll"), QStringLiteral("photoPanel"),
-                                       QCoreApplication::translate("Printypo", "Photo"));
+    auto *photoScroll =
+        makeScrollPage(QLatin1String("photo"), QCoreApplication::translate("Printypo", "Photo"));
     auto *photoTab = photoScroll->widget();
     auto *photoLayout = qobject_cast<QVBoxLayout *>(photoTab->layout());
 
-    auto *slotScroll = makeScrollPage(QStringLiteral("slotScroll"), QStringLiteral("slotPanel"),
-                                      QCoreApplication::translate("Printypo", "Placement"));
+    auto *slotScroll =
+        makeScrollPage(QLatin1String("slot"), QCoreApplication::translate("Printypo", "Placement"));
     auto *slotTab = slotScroll->widget();
     auto *slotLayout = qobject_cast<QVBoxLayout *>(slotTab->layout());
 
-    auto *pageScroll = makeScrollPage(QStringLiteral("pageScroll"), QStringLiteral("pagePanel"),
-                                      QCoreApplication::translate("Printypo", "Page"));
+    auto *pageScroll =
+        makeScrollPage(QLatin1String("page"), QCoreApplication::translate("Printypo", "Page"));
     auto *pageTab = pageScroll->widget();
     auto *pageTabLayout = qobject_cast<QVBoxLayout *>(pageTab->layout());
 
@@ -3693,21 +3714,21 @@ void MainWindow::buildUi()
     // fields share the same shape: a named group title, an "Automatikus" switch
     // and the value below it. The title names the field, so the switch never has
     // to repeat it.
-    const auto addTitle = [layoutPanel, layoutLayout](const QString &text, const QString &name) {
+    const auto addTitle = [layoutPanel, layoutLayout](const QString &text, QLatin1String name) {
         auto *title = new QLabel(text, layoutPanel);
         title->setObjectName(name);
         title->setWordWrap(true);
         layoutLayout->addWidget(title);
     };
-    const auto addLength = [layoutPanel, layoutLayout](const QString &spinName,
+    const auto addLength = [layoutPanel, layoutLayout](QLatin1String spinName,
                                                        const QString &accessibleName,
-                                                       double maximum, double step) {
+                                                       double maximum) {
         auto *spin = new QDoubleSpinBox(layoutPanel);
         spin->setObjectName(spinName);
         spin->setAccessibleName(accessibleName);
         spin->setDecimals(1);
         spin->setRange(0.0, maximum);
-        spin->setSingleStep(step);
+        spin->setSingleStep(0.5);
         spin->setSuffix(QStringLiteral(" mm"));
         spin->setMinimumWidth(96);
         layoutLayout->addWidget(spin);
@@ -3721,23 +3742,22 @@ void MainWindow::buildUi()
         return check;
     };
 
-    addTitle(QCoreApplication::translate("Printypo", "Outer margin"),
-             QStringLiteral("marginTitle"));
+    addTitle(QCoreApplication::translate("Printypo", "Outer margin"), QLatin1String("marginTitle"));
     m_marginAutoCheck = addAutomatic(QCoreApplication::translate("Printypo", "Automatic"),
-                                     QStringLiteral("marginAutoCheck"));
-    m_marginSpin = addLength(QStringLiteral("marginSpin"),
+                                     QLatin1String("marginAutoCheck"));
+    m_marginSpin = addLength(QLatin1String("marginSpin"),
                              QCoreApplication::translate("Printypo", "Outer margin"),
-                             SlotGeometry::kMaxMarginMm, 0.5);
+                             SlotGeometry::kMaxMarginMm);
 
     // The gap is the border: the white paper between two photographs. It has
     // no width and no colour of its own, only the distance.
     addTitle(QCoreApplication::translate("Printypo", "Gap between photos"),
-             QStringLiteral("gutterTitle"));
+             QLatin1String("gutterTitle"));
     m_gutterAutoCheck = addAutomatic(QCoreApplication::translate("Printypo", "Automatic"),
-                                     QStringLiteral("gutterAutoCheck"));
-    m_gutterSpin = addLength(QStringLiteral("gutterSpin"),
+                                     QLatin1String("gutterAutoCheck"));
+    m_gutterSpin = addLength(QLatin1String("gutterSpin"),
                              QCoreApplication::translate("Printypo", "Gap between photos"),
-                             SlotGeometry::kMaxGutterMm, 0.5);
+                             SlotGeometry::kMaxGutterMm);
     m_gutterHint = new QLabel(
         QCoreApplication::translate(
             "Printypo",
@@ -3958,10 +3978,8 @@ void MainWindow::buildUi()
     pageMarginRow->addWidget(m_photoPageMargin);
     photoLayout->addLayout(pageMarginRow);
     connect(m_photoPageMargin, &QDoubleSpinBox::valueChanged, this, [this](double value) {
-        m_photoPageMarginMm = value;
-        rememberPreference(QStringLiteral("photo/pageMarginMm"), value);
         if (const auto frame = selectedFrame(); frame && frame->slotId.isEmpty())
-            placePhoto(frame->id, frame->fit);
+            placePhoto(frame->id, frame->fit, value);
     });
 
     auto *actionRow = new QHBoxLayout;
@@ -4272,8 +4290,10 @@ void MainWindow::buildUi()
     auto *copiesLabel = new QLabel(QCoreApplication::translate("Printypo", "Copies"), printBar);
     printLayout->addWidget(copiesLabel);
     m_copiesSpin = new QSpinBox(printBar);
+    m_copiesSpin->setObjectName(QStringLiteral("printCopies"));
     m_copiesSpin->setRange(1, 99);
     m_copiesSpin->setValue(1);
+    connect(m_copiesSpin, &QSpinBox::valueChanged, this, &MainWindow::syncProjectPrintOptions);
     m_copiesSpin->setAccessibleName(QCoreApplication::translate("Printypo", "Number of copies"));
     copiesLabel->setBuddy(m_copiesSpin);
     printLayout->addWidget(m_copiesSpin);
@@ -4380,6 +4400,11 @@ void MainWindow::buildMenus()
     add->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+A")));
     connect(add, &QAction::triggered, this, &MainWindow::addPhotos);
 
+    QAction *batch = addAction(fileMenu, QCoreApplication::translate("Printypo", "Add as batch"),
+                               "insert_reference");
+    batch->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_B));
+    connect(batch, &QAction::triggered, this, &MainWindow::addPhotosAsBatch);
+
     QAction *save =
         addAction(fileMenu, QCoreApplication::translate("Printypo", "Save as PDF"), "sheet");
     save->setShortcut(QKeySequence(QStringLiteral("Ctrl+E")));
@@ -4407,7 +4432,11 @@ void MainWindow::buildMenus()
     setMenuIcon(m_undoAction, QStringLiteral("undo"), iconColor);
     m_redoAction = m_controller.undoStack()->createRedoAction(
         this, QCoreApplication::translate("Printypo", "Redo"));
-    m_redoAction->setShortcut(QKeySequence::Redo);
+    QList<QKeySequence> redoKeys = QKeySequence::keyBindings(QKeySequence::Redo);
+    const QKeySequence ctrlShiftZ(Qt::CTRL | Qt::SHIFT | Qt::Key_Z);
+    if (!redoKeys.contains(ctrlShiftZ))
+        redoKeys.append(ctrlShiftZ);
+    m_redoAction->setShortcuts(redoKeys);
     setMenuIcon(m_redoAction, QStringLiteral("redo"), iconColor);
     editMenu->addAction(m_undoAction);
     editMenu->addAction(m_redoAction);
@@ -4578,8 +4607,9 @@ void MainWindow::rebuildUi()
     updateBusyOverlay();
 
     m_orientationCombo->blockSignals(true);
-    m_orientationCombo->setCurrentIndex(m_autoOrientation ? 2 : landscape ? 1 : 0);
+    m_orientationCombo->setCurrentIndex(m_autoOrientation ? 2 : int(landscape));
     m_orientationCombo->blockSignals(false);
+    const QSignalBlocker copiesBlocker(m_copiesSpin);
     m_copiesSpin->setValue(copies);
     if (m_pageView)
         m_pageView->setViewZoom(zoom);
@@ -4714,9 +4744,12 @@ QList<PaperSpec> MainWindow::papersForQueue(const QString &queue) const
     if (!qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS"))
         papers.append(m_customPaperStore.all());
     const PrinterCapabilities *printer = printerByQueue(queue);
-    if (!printer)
+    if (!printer || printer->pageSizes.isEmpty())
         return papers;
 
+    papers.removeIf([&](const PaperSpec &paper) {
+        return !PrinterAdapter::supportsPaperSize(*printer, paper);
+    });
     for (const PageSizeCapability &mode : printer->pageSizes) {
         const double width = std::min(mode.widthMm, mode.heightMm);
         const double height = std::max(mode.widthMm, mode.heightMm);
@@ -4747,12 +4780,13 @@ void MainWindow::rebuildPaperCombo(const QString &selectedName)
         return;
     m_papers = papersForQueue(m_queue);
 
-    int selected = 0;
+    m_projectPaperAppended = false;
+    int selected = m_papers.isEmpty() ? -1 : 0;
     for (int i = 0; i < m_papers.size(); ++i) {
         if (!selectedName.isEmpty() && m_papers.at(i).name == selectedName)
             selected = i;
     }
-    m_paperName = m_papers.at(selected).name;
+    m_paperName = selected >= 0 ? m_papers.at(selected).name : QString();
 
     const bool wasSyncing = m_syncing;
     m_syncing = true;
@@ -4761,26 +4795,42 @@ void MainWindow::rebuildPaperCombo(const QString &selectedName)
         m_paperCombo->addItem(paperLabel(paper), paper.name);
     m_paperCombo->setCurrentIndex(selected);
     m_syncing = wasSyncing;
+    const DocumentSnapshot document = m_controller.document();
+    if (!document.pages.isEmpty()) {
+        const PaperSpec &paper = document.pages.at(document.currentPage).paper;
+        ensurePaperInCombo(paper);
+        m_paperName = paper.name;
+    }
 }
 
 void MainWindow::ensurePaperInCombo(const PaperSpec &paper)
 {
     if (!m_paperCombo || paper.name.isEmpty())
         return;
-    for (int i = 0; i < m_papers.size(); ++i) {
-        if (m_papers.at(i) == paper) {
-            m_paperCombo->blockSignals(true);
-            m_paperCombo->setCurrentIndex(i);
-            m_paperCombo->blockSignals(false);
-            return;
+    const QSignalBlocker blocker(m_paperCombo);
+    int index = int(m_papers.indexOf(paper));
+    // The extra entry belongs only to the current project page.
+    if (m_projectPaperAppended && index != m_papers.size() - 1) {
+        m_paperCombo->removeItem(m_paperCombo->count() - 1);
+        m_papers.removeLast();
+        m_projectPaperAppended = false;
+    }
+    if (index < 0) {
+        const auto *printer = printerByQueue(m_queue);
+        const bool unavailable = printer && !printer->pageSizes.isEmpty() &&
+                                 !PrinterAdapter::supportsPaperSize(*printer, paper);
+        m_papers.append(paper);
+        m_projectPaperAppended = true;
+        index = m_paperCombo->count();
+        const QIcon icon =
+            unavailable ? style()->standardIcon(QStyle::SP_MessageBoxWarning) : QIcon();
+        m_paperCombo->addItem(icon, paperLabel(paper), paper.name);
+        if (unavailable) {
+            if (auto *model = qobject_cast<QStandardItemModel *>(m_paperCombo->model()))
+                model->item(index)->setEnabled(false);
         }
     }
-    // A project may carry a paper that is not in the saved list any more.
-    m_papers.append(paper);
-    m_paperCombo->blockSignals(true);
-    m_paperCombo->addItem(paperLabel(paper), paper.name);
-    m_paperCombo->setCurrentIndex(m_papers.size() - 1);
-    m_paperCombo->blockSignals(false);
+    m_paperCombo->setCurrentIndex(index);
 }
 
 Frame MainWindow::makeInitialFrame(const SourceImage &source, const Page &page) const
@@ -5084,8 +5134,9 @@ void MainWindow::dropFrameAt(const QString &frameId, const QString &slotId,
     }
 
     SlotLayoutEngine::Report report;
-    auto moved = occupant ? SlotLayoutEngine::swapPhotos(page, frameId, slotId, &report)
-                          : SlotLayoutEngine::movePhoto(page, frameId, slotId, &report);
+    const SlotLayoutEngine::PhotoTransfer transfer{.frameId = frameId, .slotId = slotId};
+    auto moved = occupant ? SlotLayoutEngine::swapPhotos(page, transfer, &report)
+                          : SlotLayoutEngine::movePhoto(page, transfer, &report);
     if (!moved) {
         showProblem(moved.error().message);
         return;
@@ -5202,7 +5253,7 @@ void MainWindow::onDocumentChanged()
     if (page) {
         m_landscape = page->landscape;
         const QSignalBlocker blocker(m_orientationCombo);
-        m_orientationCombo->setCurrentIndex(m_autoOrientation ? 2 : m_landscape ? 1 : 0);
+        m_orientationCombo->setCurrentIndex(m_autoOrientation ? 2 : int(m_landscape));
         ensurePaperInCombo(page->paper);
         m_paperName = page->paper.name;
     }
@@ -5239,12 +5290,11 @@ void MainWindow::onDocumentChanged()
 
     // A laid-out page carries its own drop hints on the cells; the page-wide
     // line would draw a second instruction over them.
-    m_pageView->setEmptyHint(!page || hasLayout
-                                 ? QString()
-                                 : (page->frames.isEmpty() && page->texts.isEmpty()
-                                        ? QCoreApplication::translate(
-                                              "Printypo", "Drop photos here, or choose Add photos.")
-                                        : QString()));
+    QString emptyHint;
+    if (page && !hasLayout && page->frames.isEmpty() && page->texts.isEmpty())
+        emptyHint =
+            QCoreApplication::translate("Printypo", "Drop photos here, or choose Add photos.");
+    m_pageView->setEmptyHint(emptyHint);
     updatePrintButton();
     updateCutOffWarning();
     if (m_pagesPanel)
@@ -5719,7 +5769,7 @@ void MainWindow::refreshPhotoThumbnails(const Page &page, const QList<int> &fram
     }
     m_unusedDecodeBudget = 8;
     for (int index = 0; index < page.unusedPhotos.size(); ++index) {
-        QListWidgetItem *item = m_photoList->item(frameOrder.size() + index);
+        QListWidgetItem *item = m_photoList->item(int(frameOrder.size()) + index);
         if (!item->icon().isNull())
             continue;
         const QPixmap thumb = unusedThumbnail(page.unusedPhotos.at(index));
@@ -6008,11 +6058,10 @@ void MainWindow::syncFrameControls()
     m_photoPageMarginLabel->setVisible(canPlace && !inCell);
     m_photoPageMargin->setVisible(canPlace && !inCell);
     if (currentPage) {
-        const QSizeF sheet = pageSizeMm(*currentPage);
-        const double shortestSide = std::min(sheet.width(), sheet.height());
         const QSignalBlocker blocker(m_photoPageMargin);
-        m_photoPageMargin->setMaximum(std::max(0.0, (shortestSide - 1.0) / 2.0));
-        m_photoPageMargin->setValue(m_photoPageMarginMm);
+        m_photoPageMargin->setMaximum(maxPhotoPageMargin(pageSizeMm(*currentPage)));
+        const auto margin = frame ? placedPageMargin(*currentPage, *frame) : std::nullopt;
+        m_photoPageMargin->setValue(margin.value_or(m_photoPageMarginMm));
     }
     m_cropButton->setEnabled(hasSelection);
     m_deleteButton->setEnabled(hasSelection);
@@ -6223,7 +6272,7 @@ void MainWindow::syncLayoutPanel()
     // interface language: "Layout: Four equal photos in a 2x2 grid".
     m_layoutNameLabel->setText(
         QCoreApplication::translate("Printypo", "Layout: %1").arg(layoutDisplayName(*page)));
-    const int count = page->slotList.size();
+    const int count = int(page->slotList.size());
     m_layoutCountLabel->setText(QCoreApplication::translate("Printypo", "%n cell", nullptr, count));
 
     const bool automaticMargin = !style.marginMm.has_value();
@@ -6263,18 +6312,13 @@ void MainWindow::syncPageTools()
                                               "There is no cut guide on screen or on the print."));
     }
 
-    int borderlessIndex = 0;
-    if (page) {
-        borderlessIndex = page->borderlessOverride == BorderlessOverride::Off
-                              ? 1
-                              : (page->borderlessOverride == BorderlessOverride::On ? 2 : 0);
-    }
+    const auto borderless = page ? page->borderlessOverride : BorderlessOverride::Auto;
     const bool wasSyncing = m_syncing;
     m_syncing = true;
     m_guidesCombo->setCurrentIndex(m_guidesCombo->findData(int(guides)));
     m_guidesCombo->setEnabled(page != nullptr);
     if (m_borderlessCombo) {
-        m_borderlessCombo->setCurrentIndex(borderlessIndex);
+        m_borderlessCombo->setCurrentIndex(m_borderlessCombo->findData(int(borderless)));
         m_borderlessCombo->setEnabled(page != nullptr);
         syncPrinterMargins();
     }
@@ -6492,7 +6536,8 @@ void MainWindow::fitPage()
     m_controller.apply(FitPageEdit{document.currentPage});
 }
 
-void MainWindow::placePhoto(const QString &frameId, FitMode mode)
+void MainWindow::placePhoto(const QString &frameId, FitMode mode,
+                            std::optional<double> requestedMargin)
 {
     const DocumentSnapshot document = m_controller.document();
     if (document.pages.isEmpty())
@@ -6520,7 +6565,10 @@ void MainWindow::placePhoto(const QString &frameId, FitMode mode)
         return;
 
     const Slot *slot = SlotGeometry::slotById(page, frame->slotId);
-    const double margin = m_photoPageMargin->value();
+    const auto previousMargin = placedPageMargin(page, *frame);
+    const double preferredMargin = previousMargin.value_or(m_photoPageMarginMm);
+    const double margin =
+        std::clamp(requestedMargin.value_or(preferredMargin), 0.0, maxPhotoPageMargin(sheet));
     const QRectF target = slot
                               ? SlotGeometry::slotCellMm(page, *slot)
                               : QRectF(QPointF(), sheet).adjusted(margin, margin, -margin, -margin);
@@ -6556,9 +6604,17 @@ void MainWindow::placePhoto(const QString &frameId, FitMode mode)
             return;
         }
     }
+    if (!slot)
+        fitted.pageMarginMm = margin;
     const auto changed = m_controller.apply(FrameChange{fitted.id, fitted});
-    if (!changed)
+    if (!changed) {
         showProblem(changed.error().message);
+        return;
+    }
+    if (!slot && requestedMargin && !previousMargin) {
+        m_photoPageMarginMm = margin;
+        rememberPreference(QStringLiteral("photo/pageMarginMm"), margin);
+    }
 }
 
 bool MainWindow::pageCutsOffPhoto(const Page &page) const
@@ -6718,7 +6774,12 @@ void MainWindow::paperChanged(int index)
     // page. Keep the selection that triggered the change before that happens.
     const PaperSpec chosen = m_papers.at(index);
     flushSlotStyle();
-    const auto result = m_controller.apply(SetProjectPaperEdit{chosen});
+    const auto *printer = printerByQueue(m_queue);
+    const QString media = m_mediaTypeCombo->currentData().toString();
+    const bool borderlessSupported =
+        printer ? PrinterAdapter::supportsBorderless(*printer, chosen, m_landscape, media)
+                : chosen.isPhotoPaper();
+    const auto result = m_controller.apply(SetProjectPaperEdit{chosen, !borderlessSupported});
     if (!result) {
         ensurePaperInCombo(document.pages.at(document.currentPage).paper);
         showProblem(result.error().message);
@@ -6751,7 +6812,10 @@ void MainWindow::syncPrintControls()
     const DocumentSnapshot document = m_controller.document();
     const bool wasSyncing = m_syncing;
     m_syncing = true;
-    m_qualityCombo->setCurrentIndex(document.draftQuality ? 2 : document.fineQuality ? 0 : 1);
+    int quality = document.fineQuality ? 0 : 1;
+    if (document.draftQuality)
+        quality = 2;
+    m_qualityCombo->setCurrentIndex(quality);
     m_colorCombo->setCurrentIndex(document.recipe.grayscale ? 1 : 0);
     m_syncing = wasSyncing;
 }
@@ -6842,7 +6906,7 @@ void MainWindow::managePrinterPresets()
             appSettings().setValue(key, presets);
         list->clear();
         list->addItems(presets.keys());
-        list->setCurrentRow(presets.keys().indexOf(name));
+        list->setCurrentRow(int(presets.keys().indexOf(name)));
     });
     connect(remove, &QPushButton::clicked, &dialog, [&] {
         if (auto *item = list->currentItem()) {
@@ -6910,8 +6974,9 @@ void MainWindow::managePrinterPresets()
         m_landscape = selection.landscape;
         m_autoOrientation = false;
         const QSignalBlocker orientationBlocker(m_orientationCombo);
-        m_orientationCombo->setCurrentIndex(m_autoOrientation ? 2 : m_landscape ? 1 : 0);
+        m_orientationCombo->setCurrentIndex(m_autoOrientation ? 2 : int(m_landscape));
         m_copiesSpin->setValue(preset.value(QStringLiteral("copies"), 1).toInt());
+        syncProjectPrintOptions();
         dialog.accept();
     });
     dialog.exec();
@@ -6988,15 +7053,7 @@ void MainWindow::manageCustomPapers()
     };
     refreshList();
 
-    const auto refreshPaperChoices = [this] {
-        const DocumentSnapshot document = m_controller.document();
-        rebuildPaperCombo(m_paperName);
-        if (document.pages.isEmpty())
-            return;
-        const PaperSpec &paper = document.pages.at(document.currentPage).paper;
-        ensurePaperInCombo(paper);
-        m_paperName = paper.name;
-    };
+    const auto refreshPaperChoices = [this] { rebuildPaperCombo(m_paperName); };
 
     auto updateBorderless = [widthSpin, heightSpin, typeCombo, borderlessCheck] {
         PaperSpec probe;
@@ -7088,7 +7145,7 @@ void MainWindow::manageCustomPapers()
             }
             savedPapers = m_customPaperStore.all();
         } else {
-            for (int i = savedPapers.size() - 1; i >= 0; --i) {
+            for (qsizetype i = savedPapers.size() - 1; i >= 0; --i) {
                 if (savedPapers.at(i).name == name)
                     savedPapers.removeAt(i);
             }
@@ -7105,7 +7162,11 @@ void MainWindow::orientationChanged(int index)
 {
     if (m_restoring || m_syncing || index < 0)
         return;
-    m_autoOrientation = index == 2;
+    const bool automatic = index == 2;
+    if (m_autoOrientation != automatic) {
+        m_autoOrientation = automatic;
+        syncProjectPrintOptions();
+    }
     if (!m_autoOrientation && !m_controller.document().pages.isEmpty()) {
         flushSlotStyle();
         m_controller.apply(SetProjectLandscapeEdit{index == 1});
@@ -7137,11 +7198,25 @@ void MainWindow::syncMediaTypes()
     syncPrinterMargins();
 }
 
+void MainWindow::turnOffUnsupportedBorderless()
+{
+    const auto *printer = printerByQueue(m_queue);
+    if (!printer)
+        return;
+    const QString media = m_mediaTypeCombo->currentData().toString();
+    const auto result = m_controller.disableBorderless([&](const Page &page) {
+        return !PrinterAdapter::supportsBorderless(*printer, page.paper, page.landscape, media);
+    });
+    if (!result)
+        showProblem(result.error().message);
+}
+
 void MainWindow::syncPrinterMargins()
 {
     const auto document = m_controller.document();
     const auto *printer = printerByQueue(m_queue);
     QStringList hints;
+    QString sizeWarning;
     QRectF printable;
     bool supported = true;
     if (printer && !document.pages.isEmpty()) {
@@ -7151,9 +7226,13 @@ void MainWindow::syncPrinterMargins()
         if (selection.paper.type == PaperType::Matte)
             hints << QCoreApplication::translate("Printypo",
                                                  "The printer treats matte paper as inkjet paper.");
-        if (!supported) {
-            // Show the available margins even if the project explicitly requests
-            // borderless printing. Only the user can change that request.
+        if (!printer->pageSizes.isEmpty() &&
+            !PrinterAdapter::supportsPaperSize(*printer, selection.paper)) {
+            sizeWarning = QCoreApplication::translate(
+                "Printypo", "We cannot print on this paper. Choose another paper.");
+            hints << sizeWarning;
+        } else if (!supported) {
+            // Show the printer's margins while keeping the project's borderless setting.
             selection.borderless = false;
             if (printer->borderlessUnverified)
                 hints << QCoreApplication::translate(
@@ -7174,6 +7253,11 @@ void MainWindow::syncPrinterMargins()
         model->item(m_borderlessCombo->findData(int(BorderlessOverride::On)))
             ->setEnabled(supported);
     m_pageView->setPrintableArea(printable);
+    QString paperTooltip = m_paperCombo->currentText();
+    if (!sizeWarning.isEmpty())
+        paperTooltip += QLatin1Char('\n') + sizeWarning;
+    m_paperCombo->setToolTip(paperTooltip);
+    m_paperCombo->setAccessibleDescription(sizeWarning);
     m_paperHint->setText(hints.join(QLatin1Char('\n')));
     m_paperHint->setVisible(!hints.isEmpty());
 }
@@ -7194,13 +7278,7 @@ void MainWindow::printerChanged(int index)
     if (m_restoring || index < 0)
         return;
     m_queue = m_printerCombo->itemData(index).toString();
-    const DocumentSnapshot document = m_controller.document();
     rebuildPaperCombo(m_paperName);
-    if (!document.pages.isEmpty()) {
-        const PaperSpec &paper = document.pages.at(document.currentPage).paper;
-        ensurePaperInCombo(paper);
-        m_paperName = paper.name;
-    }
     syncMediaTypes();
     const PrinterCapabilities *capabilities = printerByQueue(m_queue);
     const bool unavailable = !m_queue.isEmpty() && (!capabilities || !capabilities->online);
@@ -7214,11 +7292,13 @@ void MainWindow::refreshPrinters()
 {
     m_recheckButton->setEnabled(false);
     if (qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS")) {
+        m_printers.clear();
         m_printerCombo->blockSignals(true);
         m_printerCombo->clear();
         m_printerCombo->addItem(QCoreApplication::translate("Printypo", "No printer"));
         m_printerCombo->setEnabled(false);
         m_printerCombo->blockSignals(false);
+        rebuildPaperCombo(m_paperName);
         syncMediaTypes();
         showPrinterAvailability();
         return;
@@ -7232,12 +7312,18 @@ void MainWindow::refreshPrinters()
         m_printerCombo->addItem(QCoreApplication::translate("Printypo", "No printer"));
         m_printerCombo->setEnabled(false);
         m_printerCombo->blockSignals(false);
+        rebuildPaperCombo(m_paperName);
         syncMediaTypes();
         showPrinterAvailability(discovered.error().message);
         return;
     }
 
-    m_printers = discovered.value();
+    applyDiscoveredPrinters(discovered.value());
+}
+
+void MainWindow::applyDiscoveredPrinters(const QList<pp::PrinterCapabilities> &printers)
+{
+    m_printers = printers;
     QHash<QString, int> displayNames;
     for (const PrinterCapabilities &printer : m_printers)
         ++displayNames[printer.displayName];
@@ -7252,15 +7338,7 @@ void MainWindow::refreshPrinters()
                 : printer.displayName;
         m_printerCombo->addItem(label, printer.queueName);
     }
-    int selected = -1;
-    if (!m_queue.isEmpty() && printerByQueue(m_queue)) {
-        for (int i = 0; i < m_printerCombo->count(); ++i) {
-            if (m_printerCombo->itemData(i).toString() == m_queue) {
-                selected = i;
-                break;
-            }
-        }
-    }
+    int selected = m_queue.isEmpty() ? -1 : m_printerCombo->findData(m_queue);
     if (selected < 0 && m_queue.isEmpty() && m_printerCombo->count() > 0) {
         m_queue = m_printerCombo->itemData(0).toString();
         selected = 0;
@@ -7271,6 +7349,7 @@ void MainWindow::refreshPrinters()
     if (selected >= 0) {
         printerChanged(selected);
     } else {
+        rebuildPaperCombo(m_paperName);
         syncMediaTypes();
         showPrinterAvailability(QCoreApplication::translate("Printypo", "Printer unavailable."));
     }
@@ -7293,7 +7372,7 @@ void MainWindow::restoreSettings()
     m_photoPageMarginMm = std::isfinite(margin) ? std::max(0.0, margin) : 0.0;
     rebuildPaperCombo(m_paperName);
     m_orientationCombo->blockSignals(true);
-    m_orientationCombo->setCurrentIndex(m_autoOrientation ? 2 : m_landscape ? 1 : 0);
+    m_orientationCombo->setCurrentIndex(m_autoOrientation ? 2 : int(m_landscape));
     m_orientationCombo->blockSignals(false);
     m_restoring = false;
 }
@@ -7898,7 +7977,7 @@ void MainWindow::openBatchCopies()
     // is undoable, so the count is named before anything changes. New pages
     // leave the current one alone and need no question.
     if (dialog.replacesCurrentPage()) {
-        const int frames = document.pages.at(document.currentPage).frames.size();
+        const int frames = int(document.pages.at(document.currentPage).frames.size());
         if (frames > 0) {
             const auto answer =
                 askQuestion(this, QCoreApplication::translate("Printypo", "Replace photos"),
@@ -7994,14 +8073,8 @@ void MainWindow::borderlessChanged(int index)
     if (page.borderlessOverride == choice)
         return;
 
-    ApplyLayoutEdit edit;
-    PageLayout change;
-    change.pageIndex = document.currentPage;
-    change.borderlessOverride = choice;
-    edit.pages.append(change);
-    edit.selectPage = document.currentPage;
-    edit.actionText = QCoreApplication::translate("Printypo", "Borderless printing");
-    const auto applied = applySheetEdit(edit);
+    flushSlotStyle();
+    const auto applied = m_controller.apply(SetBorderlessEdit{page.id, choice});
     if (!applied) {
         showProblem(applied.error().message);
         syncPageTools();
@@ -8097,7 +8170,7 @@ void MainWindow::updateTitle()
 
 QString MainWindow::suggestedFileBaseName(const DocumentSnapshot &document) const
 {
-    const QString projectName = QFileInfo(m_projectPath).completeBaseName();
+    QString projectName = QFileInfo(m_projectPath).completeBaseName();
     if (!projectName.isEmpty())
         return projectName;
     for (const Page &page : document.pages) {
@@ -8140,6 +8213,7 @@ void MainWindow::saveProject()
 void MainWindow::saveProjectTo(const QString &path)
 {
     finishPendingEdits();
+    syncProjectPrintOptions();
     ProjectStore store;
     const auto saved = store.save(path, m_controller.document(), SaveMode::Normal);
     if (!saved) {
@@ -8200,7 +8274,7 @@ void MainWindow::savePortableCopy()
     if (!path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive))
         path += QStringLiteral(".ppj");
     ProjectStore store;
-    const auto saved = store.save(path, m_controller.document(), SaveMode::Portable);
+    const auto saved = store.save(path, projectForSave(), SaveMode::Portable);
     if (!saved) {
         showProblem(saved.error().message);
         return;
@@ -8208,23 +8282,26 @@ void MainWindow::savePortableCopy()
     statusBar()->showMessage(QCoreApplication::translate("Printypo", "Portable copy ready."), 5000);
 }
 
-void MainWindow::openProject()
+bool MainWindow::canReplaceProject(const QString &question)
 {
     finishPendingEdits();
-    if (m_dirty) {
-        const auto answer = askQuestion(
-            this, QStringLiteral("Printypo"),
-            QCoreApplication::translate("Printypo",
-                                        "The current work is not saved. Open the other one?"),
-            QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel);
-        if (answer == QMessageBox::Cancel)
-            return;
-        if (answer == QMessageBox::Save) {
-            saveProject();
-            if (m_dirty)
-                return;
-        }
+    if (!m_dirty)
+        return true;
+    const auto answer = askQuestion(this, QStringLiteral("Printypo"), question,
+                                    QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel,
+                                    QMessageBox::Cancel);
+    if (answer == QMessageBox::Save) {
+        saveProject();
+        return !m_dirty;
     }
+    return answer == QMessageBox::Discard;
+}
+
+void MainWindow::openProject()
+{
+    if (!canReplaceProject(QCoreApplication::translate(
+            "Printypo", "The current work is not saved. Open the other one?")))
+        return;
     const QString path = QFileDialog::getOpenFileName(
         this, QCoreApplication::translate("Printypo", "Open project"), QString(),
         QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
@@ -8243,7 +8320,18 @@ void MainWindow::openProject()
 void MainWindow::applyLoadedProject(const LoadedProject &loaded, bool recovery)
 {
     m_pageView->clearSelection();
-    m_controller.setDocument(loaded.document);
+    const DocumentSnapshot &document = loaded.document;
+    if (document.printOptions) {
+        const auto &options = *document.printOptions;
+        m_queue = options.queueName;
+        m_mediaByQueue.insert(m_queue, options.mediaType);
+        m_autoOrientation = options.automaticOrientation;
+        const QSignalBlocker blocker(m_copiesSpin);
+        m_copiesSpin->setValue(options.copies);
+    }
+    m_controller.setDocument(document);
+    if (document.printOptions && !m_printers.isEmpty())
+        applyDiscoveredPrinters(m_printers);
     m_sourceIssues = loaded.issues;
     m_recoveryEnabled = !qEnvironmentVariableIsSet("PRINTYPO_NO_RECOVERY");
     if (recovery) {
@@ -8365,8 +8453,34 @@ void MainWindow::checkpointNow()
 {
     if (!m_recoveryEnabled || !m_dirty)
         return;
-    const auto saved = m_recovery.checkpoint(m_controller.document());
+    const auto saved = m_recovery.checkpoint(projectForSave());
     Q_UNUSED(saved)
+}
+
+DocumentSnapshot MainWindow::projectForSave() const
+{
+    DocumentSnapshot project = m_controller.document();
+    project.printOptions = currentPrintOptions();
+    return project;
+}
+
+ProjectPrintOptions MainWindow::currentPrintOptions() const
+{
+    return {m_queue, m_mediaByQueue.value(m_queue).toString(), m_copiesSpin->value(),
+            m_autoOrientation};
+}
+
+void MainWindow::syncProjectPrintOptions()
+{
+    m_controller.apply(SetProjectPrintOptionsEdit{currentPrintOptions()});
+}
+
+void MainWindow::markProjectDirty()
+{
+    m_dirty = true;
+    updateTitle();
+    if (m_checkpointTimer)
+        m_checkpointTimer->start();
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)

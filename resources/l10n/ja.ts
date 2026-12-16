@@ -4,6 +4,18 @@
 <context>
     <name>Printypo</name>
     <message>
+        <source>Add as batch</source>
+        <translation>まとめて追加</translation>
+    </message>
+    <message>
+        <source>5 mm border</source>
+        <translation>5 mm の余白</translation>
+    </message>
+    <message>
+        <source>Save the current project before creating the batch?</source>
+        <translation>一括印刷用のページを作成する前に、現在のプロジェクトを保存しますか？</translation>
+    </message>
+    <message>
         <source>Untitled</source>
         <translation>名称未設定</translation>
     </message>
@@ -397,6 +409,12 @@
     <message>
         <source>Waiting to print.</source>
         <translation>印刷待ちです。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Create %n page</source>
+        <translation>
+            <numerusform>%nページを作成</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>Print %n page</source>

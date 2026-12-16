@@ -90,10 +90,11 @@ public:
     explicit PageRenderer(ImageStore &store);
 
     Result<QImage> renderPage(const DocumentSnapshot &snapshot, int pageIndex, double ppi,
-                              std::stop_token token = {}, const RenderOptions &options = {}) const;
+                              const std::stop_token &token = {},
+                              const RenderOptions &options = {}) const;
 
     Result<ExportArtifact> writePdf(const DocumentSnapshot &snapshot, const QString &path,
-                                    std::stop_token token = {},
+                                    const std::stop_token &token = {},
                                     const RenderOptions &options = {}) const;
 
     /// Counts source verifications across jobs. Tests use the count to check
@@ -112,7 +113,7 @@ private:
     /// job cannot put two versions of it into one document. A null map gives
     /// this call its own, so even a direct multi-copy render verifies once.
     Result<QImage> renderPageUsing(const DocumentSnapshot &snapshot, int pageIndex, double ppi,
-                                   std::stop_token token, const RenderOptions &options,
+                                   const std::stop_token &token, const RenderOptions &options,
                                    QHash<QString, SourceImage> *verified) const;
 
     ImageStore &m_store;

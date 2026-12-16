@@ -4,6 +4,18 @@
     <context>
         <name>Printypo</name>
         <message>
+            <source>Add as batch</source>
+            <translation>Hozzáadás kötegként</translation>
+        </message>
+        <message>
+            <source>5 mm border</source>
+            <translation>5 mm-es szegély</translation>
+        </message>
+        <message>
+            <source>Save the current project before creating the batch?</source>
+            <translation>Menti az aktuális projektet a köteg létrehozása előtt?</translation>
+        </message>
+        <message>
             <source>Untitled</source>
             <translation>Névtelen</translation>
         </message>
@@ -397,6 +409,12 @@
         <message>
             <source>Waiting to print.</source>
             <translation>Nyomtatásra vár.</translation>
+        </message>
+        <message numerus="yes">
+            <source>Create %n page</source>
+            <translation>
+                <numerusform>%n oldal létrehozása</numerusform>
+            </translation>
         </message>
         <message numerus="yes">
             <source>Print %n page</source>

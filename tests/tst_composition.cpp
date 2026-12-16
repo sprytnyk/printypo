@@ -213,7 +213,7 @@ void TestComposition::alphaOverlayBlendsInLinearSpace()
     const auto rendered = renderer.renderPage(m_case.document, 0, 200.0);
     if (!rendered)
         QFAIL(qPrintable(rendered.error().message));
-    const QImage page = rendered.value();
+    const QImage &page = rendered.value();
     const double pxPerMm = 200.0 / 25.4;
 
     const QImage overlay = m_case.overlay.pixels;

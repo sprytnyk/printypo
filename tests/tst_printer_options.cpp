@@ -114,6 +114,7 @@ private slots:
     void paperTypesChooseTheirOwnMedia();
     void customSizeUsesTheCustomOption();
     void customSizeOutsideTheRangeIsRejected();
+    void customSizeUsesTheAdvertisedRange();
     void customBorderlessIsRejected();
     void qualityChoiceMapsToTheHighAndNormalOptions();
     void resolutionGroupIsRead();
@@ -288,7 +289,7 @@ void TestPrinterOptions::unknownDriverGetsNoBrotherOptions()
 void TestPrinterOptions::unsupportedBorderlessIsRejected()
 {
     PrinterCapabilities capabilities = ippCaps();
-    for (int i = capabilities.pageSizes.size() - 1; i >= 0; --i) {
+    for (qsizetype i = capabilities.pageSizes.size() - 1; i >= 0; --i) {
         if (capabilities.pageSizes.at(i).borderless)
             capabilities.pageSizes.removeAt(i);
     }
@@ -356,10 +357,11 @@ void TestPrinterOptions::deviceLimitsBorderlessBySizeAndType()
     using Message = std::unique_ptr<ipp_t, decltype(&ippDelete)>;
     const Message photo(
         RealCupsCall::makePrintRequest(
-            "ipp://localhost/ipp/print", "test",
+            "ipp://localhost/ipp/print",
             {QStringLiteral("media-col={media-size={x-dimension=10160 y-dimension=15240} "
                             "media-left-margin=0 media-top-margin=0 media-right-margin=0 "
-                            "media-bottom-margin=0 media-type=com.canon-mtglossy}")}),
+                            "media-bottom-margin=0 media-type=com.canon-mtglossy}")},
+            "test"),
         ippDelete);
     Message device(ippNew(), ippDelete);
     ippAddCollection(
@@ -619,6 +621,25 @@ void TestPrinterOptions::customSizeOutsideTheRangeIsRejected()
     const auto tooWide = PrinterAdapter::resolve(ippCaps(), customSelection(250.0, 250.0));
     QVERIFY(!tooWide.ok());
     QCOMPARE(tooWide.error().code, QStringLiteral("custom-size-range"));
+}
+
+void TestPrinterOptions::customSizeUsesTheAdvertisedRange()
+{
+    PrinterCapabilities printer = genericCaps();
+    printer.customMediaRangesMm.emplace();
+    const PrintSelection custom = customSelection(70.0, 100.0);
+    QVERIFY(!PrinterAdapter::supportsPaperSize(printer, custom.paper));
+    QVERIFY(!PrinterAdapter::resolve(printer, custom));
+
+    const QRectF advertised(QPointF(55.0, 89.0), QPointF(215.9, 676.0));
+    printer.customMediaRangesMm->append(advertised);
+    printer = capabilitiesFromJson(capabilitiesToJson(printer));
+    QVERIFY(PrinterAdapter::supportsPaperSize(printer, custom.paper));
+    const auto ticket = PrinterAdapter::resolve(printer, custom);
+    QVERIFY(ticket);
+    QCOMPARE(ticket->pageSizeOption, QStringLiteral("Custom.70x100mm"));
+    QVERIFY(!PrinterAdapter::supportsPaperSize(printer, customSelection(220.0, 300.0).paper));
+    QVERIFY(!PrinterAdapter::resolve(printer, customSelection(220.0, 300.0)));
 }
 
 void TestPrinterOptions::customBorderlessIsRejected()

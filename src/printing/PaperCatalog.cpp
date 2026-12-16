@@ -1,6 +1,7 @@
 #include "PaperCatalog.h"
 
 #include "AppSettings.h"
+#include "PrintTicket.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -37,15 +38,14 @@ QString cm(double millimetres)
     return text;
 }
 
-PaperSpec photoPaper(const QString &name, double widthMm, double heightMm, double logicalWidthMm,
-                     double logicalHeightMm)
+PaperSpec photoPaper(const QString &name, const QSizeF &size)
 {
     PaperSpec paper;
     paper.name = name;
-    paper.physicalWidthMm = widthMm;
-    paper.physicalHeightMm = heightMm;
-    paper.logicalWidthMm = logicalWidthMm;
-    paper.logicalHeightMm = logicalHeightMm;
+    paper.physicalWidthMm = size.width();
+    paper.physicalHeightMm = size.height();
+    paper.logicalWidthMm = size.width();
+    paper.logicalHeightMm = size.height();
     paper.type = PaperType::Glossy;
     paper.borderlessSupported = true;
     return paper;
@@ -54,7 +54,7 @@ PaperSpec photoPaper(const QString &name, double widthMm, double heightMm, doubl
 void writeAll(QSettings &settings, const QList<PaperSpec> &papers)
 {
     settings.remove(QStringLiteral("customPapers"));
-    settings.beginWriteArray(QStringLiteral("customPapers"), papers.size());
+    settings.beginWriteArray(QStringLiteral("customPapers"), int(papers.size()));
     for (int i = 0; i < papers.size(); ++i) {
         settings.setArrayIndex(i);
         const PaperSpec &paper = papers.at(i);
@@ -137,20 +137,26 @@ QList<PaperSpec> defaultPapers()
     a6.physicalWidthMm = 105.0;
     a6.physicalHeightMm = 148.0;
 
-    // European photo paper is sold by the centimetre name; the printer's
-    // logical media is the nearest inch-based mode. The physical size is the
-    // paper actually loaded, the logical one is what the driver expects.
+    // 10 × 15 cm paper uses the driver's 4 × 6 in mode.
+    const QSizeF fourBySixSize(101.6, 152.4);
+    PaperSpec tenByFifteen = photoPaper(QStringLiteral("10 × 15 cm"), QSizeF(100.0, 150.0));
+    tenByFifteen.logicalWidthMm = fourBySixSize.width();
+    tenByFifteen.logicalHeightMm = fourBySixSize.height();
     return {a4,
             a5,
             a6,
-            photoPaper(QStringLiteral("9 × 13 cm"), 88.9, 127.0, 88.9, 127.0),
-            photoPaper(QStringLiteral("10 × 15 cm"), 100.0, 150.0, 101.6, 152.4),
-            photoPaper(QStringLiteral("13 × 18 cm"), 127.0, 177.8, 127.0, 177.8)};
+            photoPaper(QStringLiteral("9 × 13 cm"), QSizeF(88.9, 127.0)),
+            tenByFifteen,
+            photoPaper(sizeLabelCm(fourBySixSize.width(), fourBySixSize.height()), fourBySixSize),
+            photoPaper(QStringLiteral("13 × 18 cm"), QSizeF(127.0, 177.8))};
 }
 
 QString paperLabel(const PaperSpec &paper, const QSizeF &sheetSize)
 {
     const QString storedSize = sizeLabelCm(paper.physicalWidthMm, paper.physicalHeightMm);
+    if (!paper.custom && paper.name == storedSize &&
+        sameSize(paper.physicalWidthMm, paper.physicalHeightMm, 101.6, 152.4))
+        return QStringLiteral("4 × 6 in");
     const bool showPageSize = sheetSize.isValid();
     QString displaySize =
         showPageSize ? sizeLabelCm(sheetSize.width(), sheetSize.height()) : storedSize;
@@ -198,9 +204,10 @@ QString paperTypeLabel(PaperType type)
     return QCoreApplication::translate("Printypo", "Normal");
 }
 
-QString printerMediaTypeLabel(const QString &option, const QString &driverLabel)
+QString printerMediaTypeLabel(const MediaTypeCapability &media)
 {
-    QString driverText = driverLabel.trimmed();
+    const QString &option = media.option;
+    QString driverText = media.displayName.trimmed();
     if (!driverText.isEmpty() && driverText.compare(option, Qt::CaseInsensitive) != 0)
         return driverText;
 
@@ -266,6 +273,7 @@ bool isFixedPhotoSize(const PaperSpec &paper)
 {
     return sameSize(paper.physicalWidthMm, paper.physicalHeightMm, 88.9, 127.0) ||
            sameSize(paper.physicalWidthMm, paper.physicalHeightMm, 100.0, 150.0) ||
+           sameSize(paper.physicalWidthMm, paper.physicalHeightMm, 101.6, 152.4) ||
            sameSize(paper.physicalWidthMm, paper.physicalHeightMm, 127.0, 177.8);
 }
 
@@ -402,7 +410,7 @@ Result<void> CustomPaperStore::save(const PaperSpec &paper)
     if (!existing)
         return existing.error();
     QList<PaperSpec> papers = existing.value();
-    for (int i = papers.size() - 1; i >= 0; --i) {
+    for (qsizetype i = papers.size() - 1; i >= 0; --i) {
         if (papers.at(i).name.compare(stored.name, Qt::CaseInsensitive) == 0)
             papers.removeAt(i);
     }
@@ -429,7 +437,7 @@ Result<void> CustomPaperStore::remove(const QString &name)
         return existing.error();
     QList<PaperSpec> papers = existing.value();
     bool matched = false;
-    for (int i = papers.size() - 1; i >= 0; --i) {
+    for (qsizetype i = papers.size() - 1; i >= 0; --i) {
         if (papers.at(i).name.compare(trimmed, Qt::CaseInsensitive) == 0) {
             papers.removeAt(i);
             matched = true;

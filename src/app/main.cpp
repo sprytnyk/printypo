@@ -22,9 +22,10 @@
 #include <QTimer>
 
 #include <cstdio>
+#include <exception>
 
 int main(int argc, char *argv[])
-{
+try {
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("Printypo"));
     QApplication::setOrganizationName(QStringLiteral("Printypo"));
@@ -67,7 +68,7 @@ int main(int argc, char *argv[])
     }
 
     if (arguments.contains(QStringLiteral("--benchmark"))) {
-        const int index = arguments.indexOf(QStringLiteral("--benchmark"));
+        const qsizetype index = arguments.indexOf(QStringLiteral("--benchmark"));
         QString photo = index + 1 < arguments.size() ? arguments.at(index + 1) : QString();
         if (photo.isEmpty())
             photo = qEnvironmentVariable("PRINTYPO_TEST_PHOTO",
@@ -158,4 +159,10 @@ int main(int argc, char *argv[])
     pp::MainWindow window;
     window.showMaximized();
     return app.exec();
+} catch (const std::exception &failure) {
+    fprintf(stderr, "%s\n", failure.what());
+    return 1;
+} catch (...) {
+    fputs("Printypo stopped after an unexpected error.\n", stderr);
+    return 1;
 }
