@@ -230,6 +230,7 @@ public:
     std::function<void(const QStringList &, const QString &)> onFilesDroppedAt;
     /// The copied frame and its offset from the centre of its source cell.
     std::function<void(Frame, const QPointF &)> onPhotoPasted;
+    std::function<void(const TextItem &)> onTextPasted;
     /// One frame dragged out of the library
     /// (frame id, slot id or empty when dropped outside every slot, and the drop
     /// point in page millimetres so a layout-free page can place it there).
@@ -332,8 +333,8 @@ private:
     void setCellSelection(QSet<QString> cellIds);
     void toggleCellSelection(const QString &slotId);
     void selectAllOnCanvas();
-    void copySelectedPhoto() const;
-    void pasteCopiedPhoto();
+    void copySelection() const;
+    void pasteSelection();
     /// Recomputes the drag cue for the cell under the pointer and updates the
     /// accessible description with it, restoring the base text afterwards.
     void updateDropCue();
@@ -583,7 +584,7 @@ private slots:
     bool applyTemplate(const QString &templateId);
 
 private:
-    void addText();
+    void addText(const TextItem *copiedText = nullptr);
     void editSelectedText();
     void deleteSelectedText();
     void moveSelectedText(const TextItem &item);

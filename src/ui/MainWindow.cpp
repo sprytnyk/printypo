@@ -277,6 +277,17 @@ public:
     const QPointF sourceCellOffset;
 };
 
+class CopiedText final : public QMimeData
+{
+public:
+    explicit CopiedText(const TextItem &text) : item(text)
+    {
+        setData(QStringLiteral("application/x-printypo-copied-text"), QByteArrayLiteral("1"));
+    }
+
+    const TextItem item;
+};
+
 // Check the centres on the page so moving or undoing a paste frees its spot.
 template <typename Item>
 void offsetPastedItem(Item &copy, const QList<Item> &items, const QSizeF &sheet)
@@ -2857,8 +2868,13 @@ void PageView::wheelEvent(QWheelEvent *event)
     event->accept();
 }
 
-void PageView::copySelectedPhoto() const
+void PageView::copySelection() const
 {
+    if (const TextItem *text = selectedTextPtr()) {
+        QApplication::clipboard()->setMimeData(new CopiedText(*text));
+        return;
+    }
+
     const Page *page = currentPage();
     const Frame *frame = selectedFramePtr();
     if (!page || !frame || frame->sourcePath.isEmpty())
@@ -2872,16 +2888,23 @@ void PageView::copySelectedPhoto() const
     QApplication::clipboard()->setMimeData(new CopiedPhoto(*frame, sourceCellOffset));
 }
 
-void PageView::pasteCopiedPhoto()
+void PageView::pasteSelection()
 {
-    if (!onPhotoPasted || !m_selectedCellIds.isEmpty())
+    if (!m_selectedCellIds.isEmpty())
         return;
-    const auto *copied = dynamic_cast<const CopiedPhoto *>(QApplication::clipboard()->mimeData());
-    if (!copied)
+    const QMimeData *data = QApplication::clipboard()->mimeData();
+    if (const auto *text = dynamic_cast<const CopiedText *>(data); text && onTextPasted) {
+        const TextItem item = text->item;
+        flushWheelZoom();
+        onTextPasted(item);
         return;
+    }
 
-    Frame frame = copied->frame;
-    const QPointF sourceCellOffset = copied->sourceCellOffset;
+    const auto *photo = dynamic_cast<const CopiedPhoto *>(data);
+    if (!photo || !onPhotoPasted)
+        return;
+    Frame frame = photo->frame;
+    const QPointF sourceCellOffset = photo->sourceCellOffset;
     flushWheelZoom();
     onPhotoPasted(std::move(frame), sourceCellOffset);
 }
@@ -2904,13 +2927,13 @@ void PageView::keyPressEvent(QKeyEvent *event)
         return;
     }
     if (event->matches(QKeySequence::Copy)) {
-        copySelectedPhoto();
+        copySelection();
         event->accept();
         return;
     }
     if (event->matches(QKeySequence::Paste)) {
         event->accept();
-        pasteCopiedPhoto();
+        pasteSelection();
         return;
     }
 
@@ -4099,6 +4122,7 @@ void MainWindow::buildUi()
     m_pageView->onPhotoPasted = [this](Frame frame, const QPointF &sourceCellOffset) {
         pastePhoto(std::move(frame), sourceCellOffset);
     };
+    m_pageView->onTextPasted = [this](const TextItem &item) { addText(&item); };
     m_pageView->onFrameDroppedAt = [this](const QString &frameId, const QString &slotId,
                                           const QPointF &pagePoint) {
         dropFrameAt(frameId, slotId, pagePoint);
@@ -4364,7 +4388,7 @@ void MainWindow::buildMenus()
     QAction *textAction =
         addAction(insertMenu, QCoreApplication::translate("Printypo", "Add text"), "type");
     textAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+T")));
-    connect(textAction, &QAction::triggered, this, &MainWindow::addText);
+    connect(textAction, &QAction::triggered, this, [this] { addText(); });
 
     editMenu->addSeparator();
     m_editTextAction =
@@ -4556,7 +4580,7 @@ std::optional<TextItem> MainWindow::selectedText() const
     return std::nullopt;
 }
 
-void MainWindow::addText()
+void MainWindow::addText(const TextItem *copiedText)
 {
     const DocumentSnapshot document = m_controller.document();
     if (document.pages.isEmpty())
@@ -4568,17 +4592,22 @@ void MainWindow::addText()
         return;
     }
     const QSizeF sheet = pageSizeMm(page);
-    TextItem item;
+    TextItem item = copiedText ? *copiedText : TextItem{};
     item.id = makeId(QStringLiteral("text"));
-    item.fontPt = 14.0;
-    item.cx = sheet.width() / 2.0;
-    item.cy = sheet.height() * 5.0 / 6.0;
-    for (const TextItem &existing : page.texts)
-        item.z = std::max(item.z, std::min(existing.z + 1, kMaxTextZ));
-    TextDialog dialog(item, false, this);
-    if (dialog.exec() != QDialog::Accepted)
-        return;
-    page.texts.append(dialog.item());
+    if (copiedText) {
+        offsetPastedItem(item, page.texts, sheet);
+    } else {
+        item.fontPt = 14.0;
+        item.cx = sheet.width() / 2.0;
+        item.cy = sheet.height() * 5.0 / 6.0;
+        for (const TextItem &existing : page.texts)
+            item.z = std::max(item.z, std::min(existing.z + 1, kMaxTextZ));
+        TextDialog dialog(item, false, this);
+        if (dialog.exec() != QDialog::Accepted)
+            return;
+        item = dialog.item();
+    }
+    page.texts.append(item);
     const auto published =
         m_controller.publishPage(page, QCoreApplication::translate("Printypo", "Add text"));
     if (!published) {

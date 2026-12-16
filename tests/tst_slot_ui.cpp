@@ -648,6 +648,8 @@ private slots:
     void canvasSelectsAndDeletesCells();
     void canvasCopiesAndPastesPhoto_data();
     void canvasCopiesAndPastesPhoto();
+    void canvasCopiesAndPastesText();
+    void textPastesStayOnSmallPages();
     void canvasSelectionStaysOnItsPage();
     void librarySelectAllDeletesPhotos();
     void librarySelectAllAndDoubleClickPlacePhotos();
@@ -3676,6 +3678,104 @@ void TestSlotUi::canvasCopiesAndPastesPhoto()
         QTest::mouseDClick(view, Qt::LeftButton, Qt::ControlModifier, centre);
         QVERIFY(view->cropMode());
     }
+}
+
+void TestSlotUi::canvasCopiesAndPastesText()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("background.png"), Qt::red);
+    DocumentSnapshot project = documentWithLayout({photo}, 2);
+    TextItem caption;
+    caption.id = QStringLiteral("caption");
+    caption.text = QStringLiteral("Summer\n2026");
+    caption.cx = 50.0;
+    caption.cy = 80.0;
+    caption.fontPt = 24.0;
+    caption.bold = true;
+    caption.color = qRgb(20, 40, 60);
+    caption.angleDeg = 13.0;
+    caption.outline = TextOutline::On;
+    caption.align = TextAlign::Left;
+    caption.opacity = 75;
+    project.pages.first().texts.append(caption);
+
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY(loadDocument(window, dir, project, QStringLiteral("text-clipboard.ppj")));
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+    const DocumentSnapshot before = window.document();
+    QApplication::clipboard()->clear();
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                      pageToWidget(*view, QPointF(caption.cx, caption.cy)).toPoint());
+    QCOMPARE(view->selectedText(), caption.id);
+    QTest::keyClick(view, Qt::Key_C, Qt::ControlModifier);
+    QCOMPARE(window.document(), before);
+
+    DocumentSnapshot expected = before;
+    for (int i = 1; i <= 3; ++i) {
+        QTest::keyClick(view, Qt::Key_V, Qt::ControlModifier);
+        QCOMPARE(window.document().pages.first().texts.size(), i + 1);
+        TextItem copy = caption;
+        copy.id = view->selectedText();
+        QVERIFY(!copy.id.isEmpty());
+        for (const TextItem &previous : expected.pages.first().texts)
+            QVERIFY(copy.id != previous.id);
+        copy.cx += i * 6.0;
+        copy.cy += i * 6.0;
+        expected.pages.first().texts.append(copy);
+        QCOMPARE(window.document(), expected);
+    }
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document().pages.first().texts.size(), 3);
+    window.undoStackForTest()->redo();
+    QCOMPARE(window.document(), expected);
+
+    QApplication::clipboard()->setText(QStringLiteral("plain text"));
+    QTest::keyClick(view, Qt::Key_V, Qt::ControlModifier);
+    QCOMPARE(window.document(), expected);
+    QApplication::clipboard()->clear();
+}
+
+void TestSlotUi::textPastesStayOnSmallPages()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    DocumentSnapshot project = documentWithFreeFrames({});
+    Page &page = project.pages.first();
+    page.paper = tinyPaper();
+    TextItem caption;
+    caption.id = QStringLiteral("corner");
+    caption.text = QStringLiteral("A");
+    caption.cx = 38.0;
+    caption.cy = 58.0;
+    page.texts.append(caption);
+
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY(loadDocument(window, dir, project, QStringLiteral("corner.ppj")));
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+    view->setSelectedText(caption.id);
+    QTest::keyClick(view, Qt::Key_C, Qt::ControlModifier);
+    const QRectF paper(QPointF(), pageSizeMm(page));
+    QList<QPointF> centres{{caption.cx, caption.cy}};
+    for (int i = 1; i < kMaxTextsPerPage; ++i) {
+        QTest::keyClick(view, Qt::Key_V, Qt::ControlModifier);
+        const TextItem copy = window.document().pages.first().texts.last();
+        const QPointF centre(copy.cx, copy.cy);
+        QVERIFY(paper.contains(centre));
+        QVERIFY(!centres.contains(centre));
+        centres.append(centre);
+    }
+    const DocumentSnapshot full = window.document();
+    QCOMPARE(full.pages.first().texts.size(), kMaxTextsPerPage);
+    QTest::keyClick(view, Qt::Key_V, Qt::ControlModifier);
+    QCOMPARE(window.document(), full);
+    QApplication::clipboard()->clear();
 }
 
 void TestSlotUi::canvasSelectionStaysOnItsPage()
