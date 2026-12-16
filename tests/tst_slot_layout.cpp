@@ -293,6 +293,7 @@ private slots:
     void clampKeepsAVisiblePartInsideTheCell();
     void repairClampsAnInvisibleFrame();
     void remapKeepsATurnedFrameUndistorted();
+    void quarterTurnStillFillsCellAfterOrientationChange();
     void projectPaperChangeRemapsEveryPage();
 
     void persistenceRoundTrip();
@@ -1114,6 +1115,22 @@ void TestSlotLayout::repairClampsAnInvisibleFrame()
     QVERIFY(loaded.ok());
     const Page &loadedPage = loaded.value().pages.at(0);
     QVERIFY(!SlotGeometry::visibleRectMm(loadedPage, loadedPage.frames.at(0)).isEmpty());
+}
+
+void TestSlotLayout::quarterTurnStillFillsCellAfterOrientationChange()
+{
+    Page page = layoutPage(templateNamed(QStringLiteral("n04-grid-2x2")), a4Paper(), false, 1);
+    Frame &photo = page.frames.first();
+    std::swap(photo.width, photo.height);
+    for (double angle : {90.0, -90.0, 270.0}) {
+        photo.angleDeg = angle;
+        Page landscape = page;
+        landscape.landscape = true;
+        landscape = SlotGeometry::remapToPaper(page, landscape);
+        const auto cell = SlotGeometry::slotCellMm(landscape, landscape.slotList.first());
+        QCOMPARE(landscape.frames.first().width, cell.height());
+        QCOMPARE(landscape.frames.first().height, cell.width());
+    }
 }
 
 void TestSlotLayout::remapKeepsATurnedFrameUndistorted()

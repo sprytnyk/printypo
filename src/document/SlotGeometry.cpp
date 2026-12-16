@@ -418,22 +418,20 @@ Page remapToPaper(const Page &before, Page after)
         const QPointF nowCentre = now.center();
         frame.cx = nowCentre.x() + (frame.cx - wasCentre.x()) * sx;
         frame.cy = nowCentre.y() + (frame.cy - wasCentre.y()) * sy;
-        // A frame turned off the page axes takes one uniform scale, so a cell
-        // whose aspect changed cannot shear the composition. A frame on the
-        // axes (0, 90, 180, 270) is still a rectangle under a non-uniform
-        // scale, so it follows the cell exactly.
-        const double quarter = std::fmod(std::abs(frame.angleDeg), 90.0);
-        const bool turned = std::min(quarter, 90.0 - quarter) > 1e-9;
-        if (turned) {
+        // Keep the photo's angle. A quarter turn swaps the frame's axes.
+        const double angle = std::fmod(std::abs(frame.angleDeg), 180.0);
+        if (std::abs(angle - 90.0) <= 1e-9) {
+            frame.width *= sy;
+            frame.height *= sx;
+        } else if (std::min(angle, 180.0 - angle) <= 1e-9) {
+            frame.width *= sx;
+            frame.height *= sy;
+        } else {
+            // Unequal scales would skew a tilted photo.
             const double uniform = std::sqrt(sx * sy);
             frame.width *= uniform;
             frame.height *= uniform;
-        } else {
-            frame.width *= sx;
-            frame.height *= sy;
         }
-        // The frame angle is the user's own rotation on the paper, not a
-        // property of the cell, so a paper change never turns the photograph.
     }
     return after;
 }
