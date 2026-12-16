@@ -2895,6 +2895,11 @@ void PageView::keyPressEvent(QKeyEvent *event)
         return;
     }
 
+    // The next mouse move would overwrite the nudge but leave its undo step.
+    if (dragActive()) {
+        event->accept();
+        return;
+    }
     if (m_spaceHeld) {
         // Space + arrows is still a pan gesture after resetting zoom.
         if (spacePanReady()) {

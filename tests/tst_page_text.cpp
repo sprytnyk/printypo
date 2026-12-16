@@ -136,6 +136,7 @@ private slots:
     void initTestCase() { QVERIFY(i18n::installLanguage(QStringLiteral("en"))); }
     void textCanBeAddedAndRemovedFromTheWindow();
     void arrowsMoveSelectedTextWithinThePage();
+    void textDragIgnoresArrowKeys();
     void textRendersInThePickedColour();
     void lightTextHasAnOptionalOutline();
     void dialogAddsEditsAndRefusesEmpty();
@@ -247,6 +248,52 @@ void TestPageText::arrowsMoveSelectedTextWithinThePage()
     QCOMPARE(moves.last().cx, 0.0);
     QCOMPARE(moves.last().cy, 9.1);
     QCOMPARE(view.selectedText(), item.id);
+}
+
+void TestPageText::textDragIgnoresArrowKeys()
+{
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+
+    const QSizeF sheet = view->pageMm();
+    const TextItem caption =
+        makeText(QStringLiteral("Caption"), sheet.width() / 2, sheet.height() / 2, 24);
+    PageLayout page;
+    page.pageIndex = 0;
+    page.texts = QList<TextItem>{caption};
+    ApplyLayoutEdit edit;
+    edit.pages.append(page);
+    QVERIFY(window.applySheetEdit(edit).ok());
+
+    auto *history = window.undoStackForTest();
+    const int beforeDrag = history->index();
+    const QRectF paper = view->pageRect();
+    const QPoint start = paper.center().toPoint();
+    constexpr int dragPixels = 30;
+    const QPoint end = start + QPoint(0, dragPixels);
+
+    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, start);
+    QCOMPARE(view->selectedText(), caption.id);
+    QTest::mouseMove(view, start + QPoint(0, dragPixels / 2));
+    QTest::keyClick(view, Qt::Key_Right);
+    QCOMPARE(history->index(), beforeDrag);
+    QTest::mouseMove(view, end);
+    QTest::keyClick(view, Qt::Key_Right, Qt::ShiftModifier);
+    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, end);
+
+    QCOMPARE(history->index(), beforeDrag + 1);
+    const TextItem moved = window.document().pages.first().texts.first();
+    QCOMPARE(moved.cx, caption.cx);
+    QCOMPARE(moved.cy, caption.cy + dragPixels * sheet.height() / paper.height());
+
+    history->undo();
+    QCOMPARE(window.document().pages.first().texts.first(), caption);
+
+    QTest::keyClick(view, Qt::Key_Right);
+    QCOMPARE(window.document().pages.first().texts.first().cx, caption.cx + 1.0);
 }
 
 void TestPageText::textRendersInThePickedColour()

@@ -279,6 +279,8 @@ void TestCanvasEdits::dragOnCanvasCommitsOnce()
     const QPointF end = start + QPointF(40.0, 15.0);
     QTest::mousePress(&view, Qt::LeftButton, Qt::NoModifier, start.toPoint());
     QTest::mouseMove(&view, end.toPoint());
+    QTest::keyClick(&view, Qt::Key_Left, Qt::ShiftModifier);
+    QCOMPARE(commits, 0);
     QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, end.toPoint());
 
     QCOMPARE(commits, 1);
