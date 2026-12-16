@@ -505,6 +505,7 @@ private:
     QString chooseProjectPath(const QString &title, const QString &suggestedName);
     void promptMissingSources(const QList<SourceIssue> &issues);
     void checkpointNow();
+    Result<void> clearRecovery();
     void updateTitle();
     QString suggestedFileBaseName(const DocumentSnapshot &document) const;
     DocumentSnapshot projectForSave() const;
@@ -674,7 +675,6 @@ private:
     bool m_restoring = false;
     bool m_dirty = false;
     bool m_showOriginal = false;
-    bool m_recoveryEnabled = true;
     QString m_projectPath;
     RecoveryStore m_recovery;
     QTimer *m_checkpointTimer = nullptr;

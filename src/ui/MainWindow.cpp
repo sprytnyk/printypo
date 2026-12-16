@@ -3008,7 +3008,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_jobController = std::make_unique<JobController>(m_printStore, jobConfig, &m_cups);
 
     restoreSettings();
-    m_recoveryEnabled = !qEnvironmentVariableIsSet("PRINTYPO_NO_RECOVERY");
     m_checkpointTimer = new QTimer(this);
     m_checkpointTimer->setSingleShot(true);
     m_checkpointTimer->setInterval(2000);
@@ -3037,7 +3036,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
             0);
     }
 
-    if (m_recoveryEnabled) {
+    if (!qEnvironmentVariableIsSet("PRINTYPO_NO_RECOVERY")) {
+        if (!m_recovery.beginSession()) {
+            showProblem(QCoreApplication::translate("Printypo", "The session could not be saved."));
+            return;
+        }
         const auto latest = m_recovery.loadLatest();
         if (latest && !latest.value().document.pages.isEmpty()) {
             const auto answer = askQuestion(
@@ -3047,7 +3050,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
                 QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
             if (answer == QMessageBox::Yes) {
                 applyLoadedProject(latest.value(), true);
-            } else if (const auto cleared = m_recovery.clear(); !cleared) {
+            } else if (const auto cleared = clearRecovery(); !cleared) {
                 showProblem(cleared.error().message);
             }
         }
@@ -7730,7 +7733,7 @@ void MainWindow::saveProjectTo(const QString &path)
     }
     m_projectPath = path;
     m_dirty = false;
-    if (const auto cleared = m_recovery.clear(); !cleared) {
+    if (const auto cleared = clearRecovery(); !cleared) {
         showProblem(cleared.error().message);
         updateTitle();
         return;
@@ -7837,14 +7840,13 @@ void MainWindow::applyLoadedProject(const LoadedProject &loaded, bool recovery)
     m_controller.setDocument(document);
     if (document.printOptions && !m_printers.isEmpty())
         applyDiscoveredPrinters(m_printers);
-    m_recoveryEnabled = !qEnvironmentVariableIsSet("PRINTYPO_NO_RECOVERY");
     if (recovery) {
         m_projectPath.clear();
         m_dirty = true;
         m_checkpointTimer->start();
     } else {
         m_dirty = false;
-        if (const auto cleared = m_recovery.clear(); !cleared)
+        if (const auto cleared = clearRecovery(); !cleared)
             showProblem(cleared.error().message);
     }
     updateTitle();
@@ -7892,12 +7894,17 @@ void MainWindow::promptMissingSources(const QList<SourceIssue> &issues)
     }
 }
 
+Result<void> MainWindow::clearRecovery()
+{
+    return m_recovery.hasSession() ? m_recovery.clear() : Result<void>();
+}
+
 void MainWindow::checkpointNow()
 {
-    if (!m_recoveryEnabled || !m_dirty)
+    if (!m_recovery.hasSession() || !m_dirty)
         return;
-    const auto saved = m_recovery.checkpoint(projectForSave());
-    Q_UNUSED(saved)
+    if (const auto saved = m_recovery.checkpoint(projectForSave()); !saved)
+        showProblem(saved.error().message);
 }
 
 DocumentSnapshot MainWindow::projectForSave() const
@@ -7947,7 +7954,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
             event->ignore();
             return;
         }
-    } else if (const auto cleared = m_recovery.clear(); !cleared) {
+    } else if (const auto cleared = clearRecovery(); !cleared) {
         qWarning() << "recovery cleanup failed:" << cleared.error().message;
     }
     event->accept();

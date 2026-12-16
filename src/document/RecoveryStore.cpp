@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QUuid>
 
 #include <algorithm>
 
@@ -31,6 +32,42 @@ RecoveryStore::RecoveryStore(QString directory)
     : m_directory(directory.isEmpty() ? defaultDirectory() : std::move(directory))
 {
     m_nextSlot = nextSlotFromDisk();
+}
+
+bool RecoveryStore::beginSession()
+{
+    if (m_lock)
+        return true;
+    const QDir root(m_directory);
+    if (!root.mkpath(QStringLiteral(".")))
+        return false;
+    QStringList candidates{root.path()};
+    for (const QString &name :
+         root.entryList({QStringLiteral("session-*")}, QDir::Dirs | QDir::NoSymLinks))
+        candidates.append(root.filePath(name));
+    const auto claim = [this](const QString &path) {
+        auto lock =
+            std::make_unique<QLockFile>(QDir(path).filePath(QStringLiteral("session.lock")));
+        lock->setStaleLockTime(0);
+        if (!lock->tryLock())
+            return false;
+        m_lock = std::move(lock);
+        m_directory = path;
+        m_nextSlot = nextSlotFromDisk();
+        return true;
+    };
+    for (const QString &path : candidates) {
+        const QDir dir(path);
+        if ((dir.exists(kSlotA) || dir.exists(kSlotB)) && claim(path))
+            return true;
+    }
+    for (const QString &path : candidates) {
+        if (claim(path))
+            return true;
+    }
+    const QString path = root.filePath(QStringLiteral("session-") +
+                                       QUuid::createUuid().toString(QUuid::WithoutBraces));
+    return root.mkdir(path) && claim(path);
 }
 
 QString RecoveryStore::slotName(int index) const { return index % 2 == 0 ? kSlotA : kSlotB; }

@@ -52,6 +52,7 @@ class TestRecovery : public QObject
 
 private slots:
     void initTestCase();
+    void simultaneousSessionsRecoverIndependently();
     void checkpointsReplaceEachOtherAtomically();
     void corruptNewestSlotFallsBackToTheOlderSnapshot();
     void restartDoesNotOverwriteTheNewestSlot();
@@ -74,6 +75,35 @@ void TestRecovery::initTestCase()
     QVERIFY(writer.write(solid(QColor(120, 60, 200))));
     m_sha = fileSha256(m_imagePath);
     QVERIFY(!m_sha.isEmpty());
+}
+
+void TestRecovery::simultaneousSessionsRecoverIndependently()
+{
+    ImageStore store;
+    const auto photo = store.load(m_imagePath, ImportPolicy{});
+    QVERIFY(photo);
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    {
+        RecoveryStore first(root.path());
+        QVERIFY(first.beginSession());
+        QVERIFY(first.checkpoint(documentWith(photo.value(), 40.0)));
+        RecoveryStore second(root.path());
+        QVERIFY(second.beginSession());
+        QVERIFY(!second.loadLatest());
+        QVERIFY(second.checkpoint(documentWith(photo.value(), 100.0)));
+        QVERIFY(second.clear());
+        const auto saved = first.loadLatest();
+        QVERIFY(saved);
+        QCOMPARE(saved->document.pages.first().frames.first().cx, 40.0);
+        QVERIFY(second.checkpoint(documentWith(photo.value(), 120.0)));
+        QVERIFY(first.clear());
+    }
+    RecoveryStore reopened(root.path());
+    QVERIFY(reopened.beginSession());
+    const auto saved = reopened.loadLatest();
+    QVERIFY(saved);
+    QCOMPARE(saved->document.pages.first().frames.first().cx, 120.0);
 }
 
 void TestRecovery::checkpointsReplaceEachOtherAtomically()
