@@ -384,8 +384,8 @@
         <translation>प्रिंटर उपलब्ध नहीं है।</translation>
     </message>
     <message>
-        <source>The pages use different paper or orientation. Make them the same.</source>
-        <translation>पृष्ठों का कागज़ या ओरिएंटेशन अलग है। सबको एक जैसा करें।</translation>
+        <source>Choose the same paper size for all pages.</source>
+        <translation>सभी पृष्ठों के लिए एक ही कागज़ का आकार चुनें।</translation>
     </message>
     <message>
         <source>Choose a printer.</source>

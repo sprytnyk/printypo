@@ -35,10 +35,13 @@ inside its cell. On a page with one photo, this fits it inside the margin.
 
 Choose a printer, paper size and orientation at the top of the window. Press
 **Ctrl+R** or click the refresh button to update the printer list. Choose
-Automatic orientation to match the first photo on a blank page. Open
-**Print settings** to choose paper type, borderless printing, quality and colour.
-Save the project to keep these settings. **Ctrl+Z** and **Ctrl+Shift+Z** undo
-and redo page edits with the current print settings.
+**Automatic** to match each blank page to its first photo. If you mix portrait
+and landscape pages, the PDF keeps each page's orientation. When printing,
+Printypo rotates pages to match the first sheet.
+
+Open **Print settings** to choose paper type, borderless printing, quality and
+colour. Save the project to keep these settings. **Ctrl+Z** and **Ctrl+Shift+Z**
+undo and redo page edits with the current print settings.
 
 For IPP-over-USB printers, refresh the list after connecting the printer so
 Printypo can check which paper sizes and types support borderless printing.

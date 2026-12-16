@@ -384,8 +384,8 @@
         <translation>Impressora indisponível.</translation>
     </message>
     <message>
-        <source>The pages use different paper or orientation. Make them the same.</source>
-        <translation>As páginas usam papel ou orientação diferentes. Iguale-os.</translation>
+        <source>Choose the same paper size for all pages.</source>
+        <translation>Escolha o mesmo tamanho de papel para todas as páginas.</translation>
     </message>
     <message>
         <source>Choose a printer.</source>

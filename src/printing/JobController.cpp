@@ -120,6 +120,7 @@ RenderOptions printRenderOptions(const PrintTicket &ticket)
     else if (fine)
         ppi = 600.0;
     options.printPpi = std::clamp(ppi, 150.0, 1200.0);
+    options.printLandscape = ticket.geometry.landscape;
     options.mediaSizeMm = ticket.geometry.driverPageSizeMm();
     options.contentOffsetMm = ticket.geometry.sheetOriginInDriverPageMm;
     if (ticket.geometry.borderless) {
@@ -136,12 +137,13 @@ QList<int> pagesOutsidePrintableArea(const DocumentSnapshot &document,
 {
     if (geometry.borderless || !geometry.imageableKnown || !geometry.imageableMm.isValid())
         return {};
-    const QRectF sheet = geometry.sheetRectMm();
-    // Allow for driver dimensions rounded to fractions of a point.
-    const QRectF printable = geometry.imageableMm.adjusted(-0.05, -0.05, 0.05, 0.05);
-    if (printable.contains(sheet))
+    if (geometry.imageableMm.contains(geometry.sheetRectMm()))
         return {};
     const auto clipped = [&](const Page &page) {
+        const QRectF sheet(QPointF(), sheetSizeMm(page));
+        // Allow for rounding in the driver's paper dimensions.
+        const QRectF printable =
+            geometry.printableArea(page.landscape).adjusted(-0.05, -0.05, 0.05, 0.05);
         for (const Frame &frame : page.frames) {
             QRectF bounds = PhotoItem::frameQuadMm(frame).boundingRect().intersected(sheet);
             if (!frame.slotId.isEmpty()) {

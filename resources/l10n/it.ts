@@ -384,8 +384,8 @@
         <translation>Stampante non disponibile.</translation>
     </message>
     <message>
-        <source>The pages use different paper or orientation. Make them the same.</source>
-        <translation>Le pagine usano carta o orientamento diversi. Rendili uguali.</translation>
+        <source>Choose the same paper size for all pages.</source>
+        <translation>Scegli lo stesso formato carta per tutte le pagine.</translation>
     </message>
     <message>
         <source>Choose a printer.</source>

@@ -105,6 +105,7 @@ private slots:
     void autoExposureIsCalculatedOnDemand();
     void automaticOrientationUsesTheFirstPhoto();
     void keyboardNudgeAndUndoWork();
+    void mixedOrientationsCanPrintAndExport();
     void projectRoundTripKeepsTheComposition();
     void noTechnicalVocabularyOnTheDailySurface();
     void smallWindowKeepsPrintVisible();
@@ -617,6 +618,57 @@ void TestDailyFlow::automaticOrientationUsesTheFirstPhoto()
     window.undoStackForTest()->redo();
     QCOMPARE(orientation->currentText(), QStringLiteral("Landscape"));
     QCOMPARE(window.document().pages.first().frames.size(), 1);
+}
+
+void TestDailyFlow::mixedOrientationsCanPrintAndExport()
+{
+    QTemporaryDir dir;
+    const auto photos = makePhotos(dir.path());
+    QCOMPARE(photos.size(), 3);
+    MainWindow window;
+    window.show();
+    auto *orientation = window.findChild<QComboBox *>(QStringLiteral("pageOrientation"));
+    QVERIFY(orientation);
+    orientation->setCurrentText(QStringLiteral("Automatic"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{photos.first()})));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{photos.at(1)})));
+    const auto before = window.document();
+    QVERIFY(before.pages.first().landscape);
+    QVERIFY(!before.pages.last().landscape);
+
+    // With no printer configured, printing should reach the printer check.
+    QVERIFY(QMetaObject::invokeMethod(&window, "printNow"));
+    QCOMPARE(window.statusBar()->currentMessage(), QStringLiteral("Choose a printer."));
+
+    const QString path = dir.filePath(QStringLiteral("mixed.pdf"));
+    QTimer::singleShot(0, &window, [path] {
+        if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+            dialog->selectFile(path);
+            QMetaObject::invokeMethod(dialog, "accept", Qt::QueuedConnection);
+        }
+    });
+    QVERIFY(QMetaObject::invokeMethod(&window, "savePdfAll"));
+    QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(path), 30000);
+
+    QProcess info;
+    info.start(QStringLiteral("pdfinfo"), {QStringLiteral("-f"), QStringLiteral("1"),
+                                           QStringLiteral("-l"), QStringLiteral("2"), path});
+    QVERIFY(info.waitForFinished());
+    const QString output = QString::fromLatin1(info.readAllStandardOutput());
+    const QRegularExpression pageSize(QStringLiteral(R"(Page\s+\d+ size:\s+([\d.]+) x ([\d.]+))"));
+    auto matches = pageSize.globalMatch(output);
+    QList<QSizeF> sizes;
+    while (matches.hasNext()) {
+        const auto match = matches.next();
+        sizes.append(QSizeF(match.captured(1).toDouble(), match.captured(2).toDouble()));
+    }
+    QVERIFY2(sizes.size() == 2, qPrintable(output));
+    QVERIFY(sizes.first().width() > sizes.first().height());
+    QVERIFY(sizes.last().width() < sizes.last().height());
+    QCOMPARE(window.document(), before);
 }
 
 void TestDailyFlow::keyboardNudgeAndUndoWork()

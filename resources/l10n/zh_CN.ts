@@ -383,8 +383,8 @@
         <translation>打印机不可用。</translation>
     </message>
     <message>
-        <source>The pages use different paper or orientation. Make them the same.</source>
-        <translation>各页的纸张或方向不一致，请设为相同。</translation>
+        <source>Choose the same paper size for all pages.</source>
+        <translation>请为所有页面选择相同的纸张尺寸。</translation>
     </message>
     <message>
         <source>Choose a printer.</source>

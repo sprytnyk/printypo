@@ -383,8 +383,8 @@
         <translation>プリンターを使用できません。</translation>
     </message>
     <message>
-        <source>The pages use different paper or orientation. Make them the same.</source>
-        <translation>ページごとに用紙や向きが違います。同じにしてください。</translation>
+        <source>Choose the same paper size for all pages.</source>
+        <translation>すべてのページで同じ用紙サイズを選択してください。</translation>
     </message>
     <message>
         <source>Choose a printer.</source>

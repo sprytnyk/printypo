@@ -162,6 +162,7 @@ private slots:
     void realAdapterSendsTheResolvedOptions();
     void driverQualityKeepsTheIppQuality();
     void warnOnlyForPagesReachingPrinterMargins();
+    void mixedOrientationsUseOnePrintTicket();
     void mediaCheckRequiresOneMatchingSizeAndMarginCombination();
     void borderlessPlacementCoversThePage();
     void borderlessCentersTheOvershoot();
@@ -713,6 +714,44 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
     QVERIFY(plain.options.contains(QStringLiteral("fit-to-page=false")));
     QVERIFY(plain.options.contains(QStringLiteral("print-scaling=none")));
     QVERIFY(plain.options.contains(QStringLiteral("sides=one-sided")));
+}
+
+void TestJobController::mixedOrientationsUseOnePrintTicket()
+{
+    auto document = documentWith(m_source);
+    Page landscape = document.pages.first();
+    landscape.landscape = true;
+    auto &frame = landscape.frames.first();
+    frame.cx = 270;
+    frame.cy = 30;
+    frame.width = 40;
+    frame.height = 30;
+    document.pages.append(landscape);
+
+    auto ticket = ticketFor(a4());
+    ticket.geometry.imageableKnown = true;
+    ticket.geometry.imageableMm = QRectF(5, 5, 200, 287);
+    QVERIFY(pagesOutsidePrintableArea(document, ticket.geometry).isEmpty());
+    ticket.geometry.imageableMm.setTop(10);
+    QCOMPARE(pagesOutsidePrintableArea(document, ticket.geometry), QList<int>{2});
+
+    FakeCupsBackend backend;
+    backend.outcome.status = SubmitStatus::Uncertain; // Keep the submitted PDF.
+    ImageStore store;
+    JobController controller(store, m_config, &backend);
+    const auto result = controller.start(document, ticket);
+    QVERIFY(result);
+    const auto base = m_dir.filePath(QStringLiteral("mixed"));
+    QProcess render;
+    render.start(QStringLiteral("pdftoppm"),
+                 {QStringLiteral("-f"), QStringLiteral("2"), QStringLiteral("-singlefile"),
+                  QStringLiteral("-r"), QStringLiteral("25.4"), QStringLiteral("-png"),
+                  result->pdfPath, base});
+    QVERIFY(render.waitForFinished());
+    const QImage page(base + QStringLiteral(".png"));
+    QVERIFY(!page.isNull());
+    // At one pixel per mm, rotating the sheet moves the centre to (30, 297 - 270).
+    QVERIFY(page.pixelColor(30, 27).red() < 180);
 }
 
 void TestJobController::warnOnlyForPagesReachingPrinterMargins()

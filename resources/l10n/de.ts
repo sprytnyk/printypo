@@ -384,8 +384,8 @@
         <translation>Drucker nicht verfügbar.</translation>
     </message>
     <message>
-        <source>The pages use different paper or orientation. Make them the same.</source>
-        <translation>Die Seiten nutzen unterschiedliches Papier oder verschiedene Ausrichtung. Vereinheitlichen Sie sie.</translation>
+        <source>Choose the same paper size for all pages.</source>
+        <translation>Wählen Sie für alle Seiten dasselbe Papierformat.</translation>
     </message>
     <message>
         <source>Choose a printer.</source>

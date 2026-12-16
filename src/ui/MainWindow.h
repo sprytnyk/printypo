@@ -712,7 +712,7 @@ private:
     QList<QImage> templatePhotoThumbnails(const Page &page);
     bool pageCutsOffPhoto(const Page &page) const;
     PrintSelection printSelection(const DocumentSnapshot &document) const;
-    bool projectPrintGeometryConsistent(const DocumentSnapshot &document) const;
+    bool projectPaperConsistent(const DocumentSnapshot &document) const;
     /// The print path sends one ticket for the whole job, so pages that disagree
     /// about borderless cannot be printed honestly.
     bool projectBorderlessConsistent(const DocumentSnapshot &document) const;

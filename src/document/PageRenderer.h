@@ -16,6 +16,7 @@
 
 #include <atomic>
 #include <functional>
+#include <optional>
 #include <stop_token>
 
 class QPainter;
@@ -27,7 +28,9 @@ struct RenderOptions {
     int sourceMaxDimension = 0;
     /// Resolution of the raster embedded in the PDF.
     double printPpi = 300.0;
-    /// Driver page size. Leave empty to use the sheet size for the PDF.
+    /// Set the printer's feed orientation or leave unset to export each page as laid out.
+    std::optional<bool> printLandscape;
+    /// Driver page size for the first sheet. Leave empty to use each sheet's size.
     QSizeF mediaSizeMm;
     /// Offset from the driver page's top-left corner to the sheet's top-left corner.
     QPointF contentOffsetMm;

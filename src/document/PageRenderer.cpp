@@ -789,19 +789,17 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
             }
         }
     }
+    const bool mediaLandscape = options.printLandscape.value_or(snapshot.pages.first().landscape);
     for (int i = 0; i < snapshot.pages.size(); ++i) {
         if (token.stop_requested())
             return error(QStringLiteral("cancelled"),
                          QCoreApplication::translate("Printypo", "The operation was cancelled."));
 
         const Page &page = snapshot.pages.at(i);
-        const QSizeF size = sheetSizeMm(page);
+        QSizeF size = sheetSizeMm(page);
         if (!(size.width() > 0.0) || !(size.height() > 0.0))
             return error(QStringLiteral("page-size"),
                          QCoreApplication::translate("Printypo", "The paper size is not valid."));
-        const QSizeF media = options.mediaSizeMm.width() > 0.0 && options.mediaSizeMm.height() > 0.0
-                                 ? options.mediaSizeMm
-                                 : size;
 
         Result<QImage> rendered = renderPageUsing(snapshot, i, ppi, token, options, &verified);
         if (!rendered)
@@ -815,10 +813,26 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
                     verified.remove(key);
             }
         }
+        QSizeF media = options.mediaSizeMm;
+        QPointF offset = options.contentOffsetMm;
+        if (page.landscape != mediaLandscape) {
+            if (options.printLandscape.has_value()) {
+                // Rotate the whole sheet so captions and cut guides follow the photos.
+                const int degrees = mediaLandscape ? 90 : -90;
+                rendered.value() = rendered->transformed(QTransform().rotate(degrees));
+                size.transpose();
+            } else {
+                // In an exported PDF the paper follows the layout.
+                media.transpose();
+                offset = offset.transposed();
+            }
+        }
+        if (media.isEmpty())
+            media = size;
         const std::vector<Mark> marks =
             options.developerMarks ? developerMarksMm(size) : std::vector<Mark>{};
-        if (!writer.addPage(rendered.value(), size, media, options.contentOffsetMm, contentScale,
-                            marks, &errorText)) {
+        if (!writer.addPage(rendered.value(), size, media, offset, contentScale, marks,
+                            &errorText)) {
             return error(QStringLiteral("pdf-write"),
                          QCoreApplication::translate("Printypo", "Saving the PDF did not work."));
         }

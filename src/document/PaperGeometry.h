@@ -28,6 +28,7 @@ struct PaperGeometry {
     QSizeF driverPageSizeMm() const;
 
     QRectF sheetRectMm() const;
+    QRectF printableArea(bool pageLandscape) const;
 
     static PaperGeometry forPaper(const PaperSpec &paper, bool landscape);
 };

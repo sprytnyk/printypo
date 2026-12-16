@@ -31,6 +31,18 @@ QSizeF PaperGeometry::driverPageSizeMm() const
 
 QRectF PaperGeometry::sheetRectMm() const { return QRectF(QPointF(0, 0), sheetSizeMm()); }
 
+QRectF PaperGeometry::printableArea(bool pageLandscape) const
+{
+    if (landscape == pageLandscape)
+        return imageableMm;
+    const QSizeF sheet = sheetSizeMm();
+    if (pageLandscape)
+        return {sheet.height() - imageableMm.bottom(), imageableMm.left(), imageableMm.height(),
+                imageableMm.width()};
+    return {imageableMm.top(), sheet.width() - imageableMm.right(), imageableMm.height(),
+            imageableMm.width()};
+}
+
 PaperGeometry PaperGeometry::forPaper(const PaperSpec &paper, bool landscape)
 {
     PaperGeometry geometry;

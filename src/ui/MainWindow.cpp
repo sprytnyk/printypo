@@ -119,15 +119,18 @@ bool automaticBorderless(const PrinterCapabilities *printer, const PaperSpec &pa
            PrinterAdapter::supportsBorderless(*printer, paper, landscape, mediaType);
 }
 
-QString printerMargins(const PaperGeometry &geometry)
+QString printerMargins(const QRectF &area, const QSizeF &driverPage)
 {
-    const QRectF area = geometry.imageableMm;
-    const QSizeF driverPage = geometry.driverPageSizeMm();
     const auto mm = [](double value) { return QLocale().toString(value, 'f', 1); };
     return QCoreApplication::translate(
                "Printypo", "Printer margins in mm (left, top, right, bottom)  %1 / %2 / %3 / %4")
         .arg(mm(area.left()), mm(area.top()), mm(driverPage.width() - area.right()),
              mm(driverPage.height() - area.bottom()));
+}
+
+QString printerMargins(const PaperGeometry &geometry)
+{
+    return printerMargins(geometry.imageableMm, geometry.driverPageSizeMm());
 }
 
 QThreadPool *previewThreadPool()
@@ -7243,8 +7246,12 @@ void MainWindow::syncPrinterMargins()
         }
         const auto ticket = PrinterAdapter::resolve(*printer, selection);
         if (ticket && !ticket->geometry.borderless && ticket->geometry.imageableKnown) {
-            printable = ticket->geometry.imageableMm;
-            hints << printerMargins(ticket->geometry);
+            const bool pageLandscape = document.pages.at(document.currentPage).landscape;
+            printable = ticket->geometry.printableArea(pageLandscape);
+            QSizeF driverPage = ticket->geometry.driverPageSizeMm();
+            if (pageLandscape != ticket->geometry.landscape)
+                driverPage.transpose();
+            hints << printerMargins(printable, driverPage);
         }
     }
     auto *model = qobject_cast<QStandardItemModel *>(m_borderlessCombo->model());
@@ -7433,9 +7440,9 @@ void MainWindow::exportPdf(bool allPages)
     DocumentSnapshot document = m_controller.document();
     if (document.pages.isEmpty())
         return;
-    if (allPages && !projectPrintGeometryConsistent(document)) {
-        showProblem(QCoreApplication::translate(
-            "Printypo", "The pages use different paper or orientation. Make them the same."));
+    if (allPages && !projectPaperConsistent(document)) {
+        showProblem(
+            QCoreApplication::translate("Printypo", "Choose the same paper size for all pages."));
         return;
     }
     if (allPages && !projectBorderlessConsistent(document)) {
@@ -7483,6 +7490,7 @@ void MainWindow::exportPdf(bool allPages)
         }
         ticket->geometry.borderless = selection.borderless;
         options = printRenderOptions(ticket.value());
+        options.printLandscape.reset();
     } else if (selection.borderless) {
         showProblem(QCoreApplication::translate("Printypo", "Choose a printer."));
         return;
@@ -7805,13 +7813,13 @@ bool MainWindow::projectBorderlessConsistent(const DocumentSnapshot &document) c
     return true;
 }
 
-bool MainWindow::projectPrintGeometryConsistent(const DocumentSnapshot &document) const
+bool MainWindow::projectPaperConsistent(const DocumentSnapshot &document) const
 {
     if (document.pages.isEmpty())
         return true;
-    const Page &first = document.pages.first();
+    const auto &paper = document.pages.first().paper;
     for (const Page &page : document.pages) {
-        if (page.paper != first.paper || page.landscape != first.landscape)
+        if (page.paper != paper)
             return false;
     }
     return true;
@@ -7824,7 +7832,8 @@ PrintSelection MainWindow::printSelection(const DocumentSnapshot &document) cons
     selection.queueName = m_printerCombo->currentData().toString();
     selection.paper = page.paper;
     selection.mediaTypeOption = m_mediaTypeCombo->currentData().toString();
-    selection.landscape = page.landscape;
+    // The first page sets the feed orientation regardless of which page is open.
+    selection.landscape = document.pages.first().landscape;
     selection.borderless = wantBorderless(page);
     selection.fineQuality = document.fineQuality;
     selection.draftQuality = document.draftQuality;
@@ -7843,9 +7852,9 @@ void MainWindow::printNow()
         m_lastPrintResult = message;
         showProblem(message);
     };
-    if (!projectPrintGeometryConsistent(document)) {
-        reportFailure(QCoreApplication::translate(
-            "Printypo", "The pages use different paper or orientation. Make them the same."));
+    if (!projectPaperConsistent(document)) {
+        reportFailure(
+            QCoreApplication::translate("Printypo", "Choose the same paper size for all pages."));
         return;
     }
     if (!projectBorderlessConsistent(document)) {

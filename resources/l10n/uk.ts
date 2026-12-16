@@ -385,8 +385,8 @@
         <translation>Принтер недоступний.</translation>
     </message>
     <message>
-        <source>The pages use different paper or orientation. Make them the same.</source>
-        <translation>Сторінки мають різний папір або орієнтацію. Установіть однакові параметри.</translation>
+        <source>Choose the same paper size for all pages.</source>
+        <translation>Виберіть однаковий розмір паперу для всіх сторінок.</translation>
     </message>
     <message>
         <source>Choose a printer.</source>
