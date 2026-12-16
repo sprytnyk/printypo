@@ -3952,6 +3952,14 @@ void MainWindow::buildUi()
     };
     connect(statusBar(), &QStatusBar::messageChanged, statusMessage, showStatusMessage);
 
+    const QString textWarning = QCoreApplication::translate("Printypo", "Text cut off");
+    auto *textOverflow = new NoticeLabel(notices, textWarning);
+    m_textOverflowLabel = textOverflow;
+    textOverflow->setObjectName(QStringLiteral("textOverflowLabel"));
+    textOverflow->setProperty("warning", true);
+    textOverflow->setNoticeText(textWarning);
+    noticeLayout->addWidget(textOverflow);
+
     auto *overflowLabel =
         new NoticeLabel(notices, QCoreApplication::translate("Printypo", "Photo cut off"));
     m_overflowLabel = overflowLabel;
@@ -4241,6 +4249,7 @@ void MainWindow::rebuildUi()
     m_photoList = nullptr;
     m_pagesPanel = nullptr;
     m_overflowLabel = nullptr;
+    m_textOverflowLabel = nullptr;
     m_fitPageButton = nullptr;
     m_inspectorPanel = nullptr;
     m_inspectorTabs = nullptr;
@@ -7623,6 +7632,13 @@ void MainWindow::updateCutOffWarning()
     const DocumentSnapshot document = m_controller.document();
     const Page *page =
         document.pages.isEmpty() ? nullptr : &document.pages.at(document.currentPage);
+    const bool textCutOff =
+        page && std::ranges::any_of(page->texts, [page](const TextItem &text) {
+            const QRectF sheet(QPointF(), sheetSizeMm(*page));
+            const auto bounds = TextGeometry::textQuadMm(text).boundingRect();
+            return !bounds.isEmpty() && !sheet.adjusted(-0.05, -0.05, 0.05, 0.05).contains(bounds);
+        });
+    m_textOverflowLabel->setVisible(textCutOff);
     const bool cutOff = page && pageCutsOffPhoto(*page);
     const bool canFit = page && !page->hasLayout();
     m_overflowLabel->setVisible(cutOff);

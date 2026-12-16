@@ -7,6 +7,7 @@
 #include "PhotoItem.h"
 #include "SlotGeometry.h"
 #include "SlotLayoutEngine.h"
+#include "TextGeometry.h"
 
 #include <QColor>
 #include <QDir>
@@ -156,6 +157,7 @@ private slots:
     void orientationRotatesPageAndFramesOnce();
     void fitPageShrinksOverflowingFrames();
     void paperAndOrientationApplyToEveryPage();
+    void paperChangeKeepsCaptionsOnTheSheet();
     void printSetupSurvivesUndoAndRedo();
     void viewZoomOnlyChangesTheView();
     void rulersFollowThePaperAndPointer();
@@ -382,6 +384,31 @@ void TestCanvasEdits::paperAndOrientationApplyToEveryPage()
         QCOMPARE(page.frames.at(0).angleDeg, 90.0);
 
     QVERIFY(!controller.canUndo());
+}
+
+void TestCanvasEdits::paperChangeKeepsCaptionsOnTheSheet()
+{
+    auto document = documentWith(baseFrame());
+    TextItem caption;
+    caption.id = QStringLiteral("caption");
+    caption.text = QStringLiteral("Family holiday");
+    caption.cx = 105.0;
+    caption.cy = 247.5;
+    caption.angleDeg = 30.0;
+    document.pages.first().texts.append(caption);
+    CanvasController controller;
+    controller.setDocument(document);
+    const auto original = document.pages.first().paper;
+    auto small = original;
+    small.sheetWidthMm = 100.0;
+    small.sheetHeightMm = 150.0;
+    controller.apply(SetProjectPaperEdit{small});
+    const auto reduced = controller.document().pages.first().texts.first();
+    QVERIFY(QRectF(0, 0, 100, 150).contains(TextGeometry::textQuadMm(reduced).boundingRect()));
+    controller.apply(SetProjectPaperEdit{original});
+    const auto restored = controller.document().pages.first().texts.first();
+    QCOMPARE(restored.cx, caption.cx);
+    QCOMPARE(restored.cy, caption.cy);
 }
 
 void TestCanvasEdits::printSetupSurvivesUndoAndRedo()

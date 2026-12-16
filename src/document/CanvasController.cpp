@@ -3,6 +3,7 @@
 #include "LayoutEngine.h"
 #include "SlotGeometry.h"
 #include "SlotLayoutEngine.h"
+#include "TextGeometry.h"
 
 #include <QCoreApplication>
 #include <QSet>
@@ -138,6 +139,31 @@ Result<void> validateLayoutEdit(const DocumentSnapshot &document, const ApplyLay
                      QCoreApplication::translate("Printypo", "Invalid selected page."));
     }
     return Result<void>();
+}
+
+void changePaper(Page &page, const PaperSpec &paper)
+{
+    if (page.paper == paper)
+        return;
+    const Page before = page;
+    page.paper = paper;
+    page = SlotGeometry::remapToPaper(before, std::move(page));
+    const QSizeF oldSize = sheetSizeMm(before);
+    const QSizeF size = sheetSizeMm(page);
+    if (oldSize == size || oldSize.isEmpty() || size.isEmpty())
+        return;
+
+    const auto reposition = [](double centre, double extent, double from, double to) {
+        if (extent >= from || extent >= to)
+            return to / 2.0;
+        const double fraction = std::clamp((centre - extent / 2.0) / (from - extent), 0.0, 1.0);
+        return extent / 2.0 + fraction * (to - extent);
+    };
+    for (TextItem &text : page.texts) {
+        const QSizeF bounds = TextGeometry::textQuadMm(text).boundingRect().size();
+        text.cx = reposition(text.cx, bounds.width(), oldSize.width(), size.width());
+        text.cy = reposition(text.cy, bounds.height(), oldSize.height(), size.height());
+    }
 }
 
 void rotatePageTo(Page &page, bool targetLandscape)
@@ -433,11 +459,7 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
             } else if constexpr (std::is_same_v<T, SetProjectPaperEdit>) {
                 return applyPrintChange([&](DocumentSnapshot &document) {
                     for (Page &page : document.pages) {
-                        if (page.paper != value.paper) {
-                            const Page before = page;
-                            page.paper = value.paper;
-                            page = SlotGeometry::remapToPaper(before, std::move(page));
-                        }
+                        changePaper(page, value.paper);
                         if (value.turnOffBorderless &&
                             page.borderlessOverride == BorderlessOverride::On)
                             page.borderlessOverride = BorderlessOverride::Off;
@@ -451,11 +473,7 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
             } else if constexpr (std::is_same_v<T, SetPrintSetupEdit>) {
                 return applyPrintChange([&](DocumentSnapshot &document) {
                     for (Page &page : document.pages) {
-                        if (page.paper != value.paper) {
-                            const Page before = page;
-                            page.paper = value.paper;
-                            page = SlotGeometry::remapToPaper(before, std::move(page));
-                        }
+                        changePaper(page, value.paper);
                         rotatePageTo(page, value.landscape);
                         page.borderlessOverride = value.borderless;
                     }
@@ -566,10 +584,7 @@ Result<void> CanvasController::apply(const DocumentEdit &edit)
                 if (value.pageIndex >= 0 && value.pageIndex < m_document.pages.size() &&
                     m_document.pages.at(value.pageIndex).paper != value.paper) {
                     DocumentSnapshot after = m_document;
-                    Page &page = after.pages[value.pageIndex];
-                    const Page before = page;
-                    page.paper = value.paper;
-                    page = SlotGeometry::remapToPaper(before, std::move(page));
+                    changePaper(after.pages[value.pageIndex], value.paper);
                     pushPageEdit(std::move(after));
                 }
                 return Result<void>();

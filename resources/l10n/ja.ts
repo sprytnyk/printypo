@@ -169,6 +169,10 @@
         <translation>写真の一部が切れます。</translation>
     </message>
     <message>
+        <source>Text cut off</source>
+        <translation>文字が切れます</translation>
+    </message>
+    <message>
         <source>Photo cut off</source>
         <translation>写真が切れます</translation>
     </message>

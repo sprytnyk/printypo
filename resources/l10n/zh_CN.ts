@@ -169,6 +169,10 @@
         <translation>照片的一部分会被裁掉。</translation>
     </message>
     <message>
+        <source>Text cut off</source>
+        <translation>文字将被裁切</translation>
+    </message>
+    <message>
         <source>Photo cut off</source>
         <translation>照片将被裁切</translation>
     </message>

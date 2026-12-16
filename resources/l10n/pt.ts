@@ -169,6 +169,10 @@
         <translation>Parte da foto vai ficar de fora.</translation>
     </message>
     <message>
+        <source>Text cut off</source>
+        <translation>Texto cortado</translation>
+    </message>
+    <message>
         <source>Photo cut off</source>
         <translation>Foto cortada</translation>
     </message>

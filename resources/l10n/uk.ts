@@ -169,6 +169,10 @@
         <translation>Частину фотографії буде обрізано.</translation>
     </message>
     <message>
+        <source>Text cut off</source>
+        <translation>Текст обрізано</translation>
+    </message>
+    <message>
         <source>Photo cut off</source>
         <translation>Фото буде обрізано</translation>
     </message>

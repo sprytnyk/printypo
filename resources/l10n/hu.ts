@@ -169,6 +169,10 @@
             <translation>A kép egy része lemarad.</translation>
         </message>
         <message>
+            <source>Text cut off</source>
+            <translation>A szöveg egy része lemarad</translation>
+        </message>
+        <message>
             <source>Photo cut off</source>
             <translation>A fotó le lesz vágva</translation>
         </message>

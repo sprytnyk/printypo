@@ -105,6 +105,7 @@ private slots:
     void autoExposureIsCalculatedOnDemand();
     void automaticOrientationUsesTheFirstPhoto();
     void keyboardNudgeAndUndoWork();
+    void oversizedCaptionShowsWarning();
     void immediateUndoRevertsWheelCrop();
     void mixedOrientationsCanPrintAndExport();
     void projectRoundTripKeepsTheComposition();
@@ -620,6 +621,26 @@ void TestDailyFlow::automaticOrientationUsesTheFirstPhoto()
     window.undoStackForTest()->redo();
     QCOMPARE(orientation->currentText(), QStringLiteral("Landscape"));
     QCOMPARE(window.document().pages.first().frames.size(), 1);
+}
+
+void TestDailyFlow::oversizedCaptionShowsWarning()
+{
+    MainWindow window;
+    window.show();
+    LoadedProject project;
+    project.document = window.document();
+    TextItem caption;
+    caption.id = makeId(QStringLiteral("caption"));
+    caption.text = QString(80, QLatin1Char('W'));
+    caption.fontPt = 24;
+    caption.cx = 105;
+    caption.cy = 150;
+    project.document.pages.first().texts.append(caption);
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject",
+                                      Q_ARG(pp::LoadedProject, project)));
+    auto *warning = window.findChild<QLabel *>(QStringLiteral("textOverflowLabel"));
+    QVERIFY(warning && warning->isVisible());
+    QVERIFY(!window.findChild<QPushButton *>(QStringLiteral("fitPageButton"))->isVisible());
 }
 
 void TestDailyFlow::immediateUndoRevertsWheelCrop()

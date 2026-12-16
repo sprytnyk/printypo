@@ -169,6 +169,10 @@
         <translation>तस्वीर का कुछ हिस्सा कट जाएगा।</translation>
     </message>
     <message>
+        <source>Text cut off</source>
+        <translation>टेक्स्ट कट जाएगा</translation>
+    </message>
+    <message>
         <source>Photo cut off</source>
         <translation>फ़ोटो कटेगी</translation>
     </message>

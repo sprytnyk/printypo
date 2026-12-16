@@ -634,6 +634,7 @@ private:
     QWidget *m_inspectorPanel = nullptr;
     QLabel *m_paperHint = nullptr;
     QLabel *m_overflowLabel = nullptr;
+    QLabel *m_textOverflowLabel = nullptr;
     QPushButton *m_fitPageButton = nullptr;
     QDoubleSpinBox *m_photoPageMargin = nullptr;
     QLabel *m_photoPageMarginLabel = nullptr;
