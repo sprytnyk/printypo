@@ -547,6 +547,7 @@ private slots:
     void backgroundDropFillsFirstEmptySlot();
     void multiFileDropIsOneUndo();
     void libraryDragMovesSwapsAndDetaches();
+    void cancellingPreviewKeepsSwappedPhotos();
     void dragMovesTheFrameInsideItsSlot();
     void cropModePansTheImageInsideTheFrame();
     void cropModeKeepsFreeFrameFixed();
@@ -962,6 +963,33 @@ void TestSlotUi::multiFileDropIsOneUndo()
     QVERIFY(undo);
     undo->trigger();
     QTRY_VERIFY(window.document() == before);
+}
+
+void TestSlotUi::cancellingPreviewKeepsSwappedPhotos()
+{
+    QTemporaryDir dir;
+    const QString red = makePhoto(dir.path(), QStringLiteral("red.png"), Qt::red);
+    const QString blue = makePhoto(dir.path(), QStringLiteral("blue.png"), Qt::blue);
+    MainWindow window;
+    window.show();
+    QVERIFY(
+        loadDocument(window, dir, documentWithLayout({red, blue}, 2), QStringLiteral("swap.ppj")));
+    QVERIFY(window.waitForPreview());
+    auto *view = window.findChild<PageView *>();
+    auto *cancel = window.findChild<QPushButton *>(QStringLiteral("busyCancelButton"));
+    QVERIFY(view && cancel);
+    const auto page = window.document().pages.first();
+    const auto first = page.frames.first().id;
+    const auto second = page.frames.last().id;
+    const auto before = window.previewImagesForTest();
+    QVERIFY(before.value(first) != before.value(second));
+    dropFrame(*view, view->slotRect(page.slotList.last().id).center(), first);
+    QCOMPARE(window.document().pages.first().frames.first().sourcePath, blue);
+    cancel->click();
+    QVERIFY(!window.previewPending());
+    const auto after = window.previewImagesForTest();
+    QCOMPARE(after.value(first), before.value(second));
+    QCOMPARE(after.value(second), before.value(first));
 }
 
 void TestSlotUi::libraryDragMovesSwapsAndDetaches()

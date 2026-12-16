@@ -293,6 +293,22 @@ public:
     const TextItem item;
 };
 
+QString previewSourceKey(const Frame &frame)
+{
+    return frame.sourcePath + QLatin1Char('\n') + QString::fromLatin1(frame.sourceSha256.toHex());
+}
+
+QString previewKey(const Frame &frame, const ColorRecipe &recipe)
+{
+    return previewSourceKey(frame) + QLatin1Char('|') +
+           QString::fromLatin1(recipe.digest().toHex());
+}
+
+QString framePreviewKey(const Frame &frame)
+{
+    return previewSourceKey(frame) + QStringLiteral("|frame:") + frame.id;
+}
+
 void placeOnSheet(Frame &frame, const QPointF &centre, const QSizeF &sheet)
 {
     const QSizeF bounds = PhotoItem::frameQuadMm(frame).boundingRect().size();
@@ -4978,12 +4994,14 @@ void MainWindow::rebuildPreviewImages()
     if (document.pages.isEmpty()) {
         m_previewDirty = false;
         m_previewImages.clear();
+        m_previewsBySource.clear();
         m_photoThumbnails.clear();
         m_originalPreviews.clear();
         m_previewJobActive = false;
         updateBusyOverlay();
         return;
     }
+    matchPreviewsToFrames(document.pages.at(document.currentPage), document.recipe);
     if (m_previewWatcher && m_previewWatcher->isRunning()) {
         if (m_previewStop)
             m_previewStop->request_stop();
@@ -5030,14 +5048,29 @@ void MainWindow::startPreviewJob()
             const auto thumb =
                 store->srgb(source.value(), job->document.recipe, libraryThumbnailSize, token);
             if (thumb)
-                result.thumbnails.insert(frame.id, thumb.value());
+                result.thumbnails.insert(previewKey(frame, job->document.recipe), thumb.value());
             const ColorRecipe recipe = colorRecipeForFrame(frame, job->document.recipe);
             Result<QImage> converted = store->linear(source.value(), recipe, 1600, token);
-            if (converted)
-                result.images.insert(frame.id, converted.value());
+            if (converted) {
+                result.images.insert(previewKey(frame, recipe), converted.value());
+                result.images.insert(framePreviewKey(frame), converted.value());
+            }
         }
         return result;
     }));
+}
+
+void MainWindow::matchPreviewsToFrames(const Page &page, const ColorRecipe &recipe)
+{
+    m_previewImages.clear();
+    for (const Frame &frame : page.frames) {
+        const QString key = previewKey(frame, colorRecipeForFrame(frame, recipe));
+        auto image = m_previewsBySource.constFind(key);
+        if (image == m_previewsBySource.constEnd() && m_previewDirty)
+            image = m_previewsBySource.constFind(framePreviewKey(frame));
+        if (image != m_previewsBySource.constEnd())
+            m_previewImages.insert(frame.id, image.value());
+    }
 }
 
 void MainWindow::handlePreviewFinished()
@@ -5056,12 +5089,13 @@ void MainWindow::handlePreviewFinished()
     const DocumentSnapshot document = m_controller.document();
     if (result.pageIndex != document.currentPage)
         return;
-    m_previewImages = result.images;
+    m_previewsBySource = result.images;
     m_photoThumbnails = result.thumbnails;
     const Page &page = document.pages.at(document.currentPage);
+    matchPreviewsToFrames(page, document.recipe);
     QSet<QString> unavailable;
     for (const Frame &frame : page.frames) {
-        if (frame.sourcePath.isEmpty() || result.images.contains(frame.id))
+        if (frame.sourcePath.isEmpty() || m_previewImages.contains(frame.id))
             continue;
         unavailable.insert(frame.id);
     }
@@ -5300,7 +5334,7 @@ QImage MainWindow::photoThumbnail(const Frame &frame, const ColorRecipe &recipe)
         if (const auto thumb = m_store.srgb(*source, recipe, libraryThumbnailSize))
             return thumb.value();
     }
-    return m_photoThumbnails.value(frame.id);
+    return m_photoThumbnails.value(previewKey(frame, recipe));
 }
 
 QList<QImage> MainWindow::templatePhotoThumbnails(const Page &page)

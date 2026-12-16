@@ -475,6 +475,7 @@ private:
     void rebuildPreviewImages();
     void startPreviewJob();
     void handlePreviewFinished();
+    void matchPreviewsToFrames(const Page &page, const ColorRecipe &recipe);
     void startOriginalPreview(const Frame &frame);
     void handleOriginalPreviewFinished();
     void cancelPreviewWork();
@@ -655,6 +656,7 @@ private:
     QString m_selectedId;
     QString m_selectedSlotId;
     QHash<QString, QImage> m_previewImages;
+    QHash<QString, QImage> m_previewsBySource;
     QSet<QString> m_unavailableFrames;
     QHash<QString, QImage> m_originalPreviews;
     QPointer<TemplateBrowserDialog> m_templateDialog;

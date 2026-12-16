@@ -831,11 +831,17 @@ void TestDailyFlow::immediateUndoRevertsWheelCrop()
 
     auto *brightness = window.findChild<QSlider *>(QStringLiteral("brightnessSlider"));
     QVERIFY(brightness);
+    auto *color = window.findChild<QComboBox *>(QStringLiteral("colorCombo"));
+    QVERIFY(color);
+    color->setCurrentIndex(1);
     QApplication::sendEvent(view, &wheel);
     brightness->setValue(brightness->value() + 1);
     const auto edited = window.document().pages.first().frames.first();
     QVERIFY(edited.brightness > 0);
     QVERIFY(edited.zoom > zoom);
+    QApplication::sendEvent(view, &wheel);
+    view->flushWheelBurst();
+    QVERIFY(window.document().pages.first().frames.first().zoom > edited.zoom);
 }
 
 void TestDailyFlow::mixedOrientationsCanPrintAndExport()
