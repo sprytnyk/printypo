@@ -35,6 +35,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QMouseEvent>
+#include <QPointer>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScrollArea>
@@ -7033,9 +7034,15 @@ void TestSlotUi::languageRebuildKeepsTheOpenTab()
         for (QAction *action : menu->actions()) {
             if (action->text() != name)
                 continue;
+            QPointer<PageView> previous = window.findChild<PageView *>();
             action->trigger();
-            QTest::qWait(150);
-            return true;
+            return QTest::qWaitFor(
+                [&] {
+                    auto *current = window.findChild<PageView *>();
+                    return !previous && current && current->isVisible() &&
+                           current->isActiveWindow();
+                },
+                3000);
         }
         return false;
     };
