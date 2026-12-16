@@ -2570,36 +2570,29 @@ void TestDailyFlow::exportPdfFromPrintBarWithoutPrinter()
     QVERIFY(save && save->isVisible() && save->isEnabled());
     QVERIFY(print && print->isVisible());
     QVERIFY(save->geometry().right() < print->geometry().left());
-    const QString output = directory.filePath(QStringLiteral("photo.pdf"));
-    QTimer::singleShot(0, &window, [output] {
-        auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
-        if (!dialog)
-            return;
-        dialog->selectFile(output);
-        QMetaObject::invokeMethod(dialog, "accept", Qt::QueuedConnection);
-    });
-    QTest::mouseClick(save, Qt::LeftButton);
-    QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(output), 30000);
-    QFile pdf(output);
-    QVERIFY(pdf.open(QIODevice::ReadOnly));
-    QCOMPARE(pdf.read(5), QByteArray("%PDF-"));
     auto *message = bar->findChild<QLabel *>(QStringLiteral("statusMessage"));
     QVERIFY(message);
-    QTRY_COMPARE(message->text(), QStringLiteral("PDF saved: photo.pdf"));
-    QVERIFY(message->isVisible());
+    const auto savePdf = [&](const QString &name) {
+        const QString output = directory.filePath(name);
+        QTimer::singleShot(0, &window, [output] {
+            if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+                dialog->selectFile(output);
+                QMetaObject::invokeMethod(dialog, "accept", Qt::QueuedConnection);
+            }
+        });
+        QTest::mouseClick(save, Qt::LeftButton);
+        QTRY_COMPARE_WITH_TIMEOUT(message->text(), QStringLiteral("PDF saved: ") + name, 30000);
+        QVERIFY(message->isVisible());
+        QFile pdf(output);
+        QVERIFY(pdf.open(QIODevice::ReadOnly));
+        QCOMPARE(pdf.read(5), QByteArray("%PDF-"));
+    };
+    savePdf(QStringLiteral("photo.pdf"));
 
     auto *borderless = window.findChild<QComboBox *>(QStringLiteral("borderlessCombo"));
     QVERIFY(borderless);
     borderless->setCurrentIndex(borderless->findData(int(BorderlessOverride::On)));
-    const QString borderlessOutput = directory.filePath(QStringLiteral("borderless.pdf"));
-    QTimer::singleShot(0, &window, [borderlessOutput] {
-        if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
-            dialog->selectFile(borderlessOutput);
-            QMetaObject::invokeMethod(dialog, "accept", Qt::QueuedConnection);
-        }
-    });
-    QTest::mouseClick(save, Qt::LeftButton);
-    QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(borderlessOutput), 5000);
+    savePdf(QStringLiteral("borderless.pdf"));
 }
 
 void TestDailyFlow::keyboardOpensFileMenuAndExportsPdf()
