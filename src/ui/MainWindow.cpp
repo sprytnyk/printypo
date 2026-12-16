@@ -7223,8 +7223,7 @@ void MainWindow::savePdfAll() { exportPdf(true); }
 
 void MainWindow::prepareForPageChange()
 {
-    flushSlotStyle();
-    m_pageView->flushWheelBurst();
+    finishPendingEdits();
     m_selectedId.clear();
     m_selectedSlotId.clear();
 }

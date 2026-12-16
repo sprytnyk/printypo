@@ -612,6 +612,8 @@ private slots:
     void nudgeAfterCropIsASeparateEdit();
     void saveIncludesPendingEdit_data();
     void saveIncludesPendingEdit();
+    void pageShortcutCommitsTypedWidth_data();
+    void pageShortcutCommitsTypedWidth();
     void pageNavigationKeepsSavedProjectClean();
     void undoCannotEditAnOffscreenPhoto_data();
     void undoCannotEditAnOffscreenPhoto();
@@ -1920,6 +1922,52 @@ void TestSlotUi::saveIncludesPendingEdit()
         QCOMPARE(frame.width, 50.0);
     QCOMPARE(window.document(), saved.value().document);
     QVERIFY(!window.windowTitle().endsWith('*'));
+}
+
+void TestSlotUi::pageShortcutCommitsTypedWidth_data()
+{
+    QTest::addColumn<bool>("duplicate");
+    QTest::newRow("new") << false;
+    QTest::newRow("copy") << true;
+}
+
+void TestSlotUi::pageShortcutCommitsTypedWidth()
+{
+    QFETCH(bool, duplicate);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("photo.png"), Qt::red);
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    QVERIFY(addPhoto(window, photo));
+    auto *width = spinNamed(window, "widthSpin");
+    QVERIFY(width && width->isEnabled());
+    const DocumentSnapshot before = window.document();
+
+    width->setFocus();
+    width->selectAll();
+    QTest::keyClicks(width, "5");
+    QCOMPARE(window.document(), before);
+
+    if (duplicate)
+        QTest::keyClick(window.windowHandle(), Qt::Key_C, Qt::ControlModifier | Qt::ShiftModifier);
+    else
+        QTest::keyClick(window.windowHandle(), Qt::Key_N, Qt::ControlModifier);
+
+    const DocumentSnapshot after = window.document();
+    QCOMPARE(after.pages.size(), 2);
+    QCOMPARE(after.pages.first().frames.first().width, 50.0);
+    if (duplicate)
+        QCOMPARE(after.pages.last().frames.first().width, 50.0);
+
+    auto *undo = window.undoStackForTest();
+    undo->undo();
+    const DocumentSnapshot resized = window.document();
+    QCOMPARE(resized.pages.size(), 1);
+    QCOMPARE(resized.pages.first().frames.first().width, 50.0);
+    undo->undo();
+    QCOMPARE(window.document(), before);
 }
 
 void TestSlotUi::pageNavigationKeepsSavedProjectClean()
