@@ -6645,17 +6645,32 @@ void MainWindow::applySizeFromControls()
 {
     if (m_syncing || zoomMenuOpen())
         return;
-    const std::optional<Frame> frame = selectedFrame();
-    if (!frame)
+    const QString frameId = m_selectedId;
+    if (frameId.isEmpty())
         return;
     // Compare against the displayed values so an untouched field keeps its full precision.
+    const double widthCm = m_widthSpin->value();
+    const double heightCm = m_heightSpin->value();
+    const double angleDeg = m_angleSpin->value();
+    const bool widthChanged = widthCm != m_displayedWidthCm;
+    const bool heightChanged = heightCm != m_displayedHeightCm;
+    const bool angleChanged = angleDeg != m_displayedAngleDeg;
+    if (!widthChanged && !heightChanged && !angleChanged)
+        return;
+
+    // Committing the wheel crop refreshes the controls. Apply the captured values
+    // to the newly cropped frame.
+    m_pageView->flushWheelBurst();
+    const std::optional<Frame> frame = selectedFrame();
+    if (!frame || frame->id != frameId)
+        return;
     Frame updated = *frame;
-    if (m_widthSpin->value() != m_displayedWidthCm)
-        updated.width = m_widthSpin->value() * 10.0;
-    if (m_heightSpin->value() != m_displayedHeightCm)
-        updated.height = m_heightSpin->value() * 10.0;
-    if (m_angleSpin->value() != m_displayedAngleDeg)
-        updated.angleDeg = m_angleSpin->value();
+    if (widthChanged)
+        updated.width = widthCm * 10.0;
+    if (heightChanged)
+        updated.height = heightCm * 10.0;
+    if (angleChanged)
+        updated.angleDeg = angleDeg;
     if (updated == *frame)
         return;
     updated.autoPlaced = false;
@@ -7254,6 +7269,7 @@ void MainWindow::removePage()
 
 void MainWindow::movePage(int delta)
 {
+    finishPendingEdits();
     const int current = m_controller.document().currentPage;
     m_controller.apply(MovePageEdit{current, current + delta});
 }

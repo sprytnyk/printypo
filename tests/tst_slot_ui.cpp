@@ -1927,13 +1927,20 @@ void TestSlotUi::saveIncludesPendingEdit()
 void TestSlotUi::pageShortcutCommitsTypedWidth_data()
 {
     QTest::addColumn<bool>("duplicate");
-    QTest::newRow("new") << false;
-    QTest::newRow("copy") << true;
+    QTest::addColumn<bool>("cropPending");
+    QTest::addColumn<bool>("clickCopyButton");
+    QTest::newRow("new") << false << false << false;
+    QTest::newRow("copy") << true << false << false;
+    QTest::newRow("new with a crop") << false << true << false;
+    QTest::newRow("copy with a crop") << true << true << false;
+    QTest::newRow("click copy with a crop") << true << true << true;
 }
 
 void TestSlotUi::pageShortcutCommitsTypedWidth()
 {
     QFETCH(bool, duplicate);
+    QFETCH(bool, cropPending);
+    QFETCH(bool, clickCopyButton);
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString photo = makePhoto(dir.path(), QStringLiteral("photo.png"), Qt::red);
@@ -1943,30 +1950,67 @@ void TestSlotUi::pageShortcutCommitsTypedWidth()
     QVERIFY(addPhoto(window, photo));
     auto *width = spinNamed(window, "widthSpin");
     QVERIFY(width && width->isEnabled());
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(view);
+    if (cropPending) {
+        QVERIFY(window.waitForPreview());
+        auto *crop = window.findChild<QPushButton *>(QStringLiteral("cropButton"));
+        QVERIFY(crop);
+        crop->click();
+        QVERIFY(view->cropMode());
+    }
     const DocumentSnapshot before = window.document();
 
     width->setFocus();
+    QVERIFY(width->hasFocus());
     width->selectAll();
     QTest::keyClicks(width, "5");
+    if (cropPending)
+        sendWheel(*view, view->pageRect().center(), 120);
     QCOMPARE(window.document(), before);
 
-    if (duplicate)
+    if (clickCopyButton) {
+        QPushButton *copy = nullptr;
+        for (auto *button : window.findChildren<QPushButton *>()) {
+            if (button->toolTip() == QStringLiteral("Copy the page")) {
+                copy = button;
+                break;
+            }
+        }
+        QVERIFY(copy);
+        QTest::mouseClick(copy, Qt::LeftButton);
+    } else if (duplicate) {
         QTest::keyClick(window.windowHandle(), Qt::Key_C, Qt::ControlModifier | Qt::ShiftModifier);
-    else
+    } else {
         QTest::keyClick(window.windowHandle(), Qt::Key_N, Qt::ControlModifier);
+    }
 
     const DocumentSnapshot after = window.document();
     QCOMPARE(after.pages.size(), 2);
-    QCOMPARE(after.pages.first().frames.first().width, 50.0);
-    if (duplicate)
-        QCOMPARE(after.pages.last().frames.first().width, 50.0);
+    const Frame &edited = after.pages.first().frames.first();
+    QCOMPARE(edited.width, 50.0);
+    if (cropPending)
+        QVERIFY(edited.zoom > before.pages.first().frames.first().zoom);
+    if (duplicate) {
+        const Frame &copy = after.pages.last().frames.first();
+        QCOMPARE(copy.width, edited.width);
+        QCOMPARE(copy.zoom, edited.zoom);
+        QCOMPARE(copy.cropCenter, edited.cropCenter);
+    }
 
     auto *undo = window.undoStackForTest();
     undo->undo();
     const DocumentSnapshot resized = window.document();
     QCOMPARE(resized.pages.size(), 1);
-    QCOMPARE(resized.pages.first().frames.first().width, 50.0);
+    QCOMPARE(resized.pages.first().frames.first(), edited);
     undo->undo();
+    if (cropPending) {
+        const DocumentSnapshot cropped = window.document();
+        QCOMPARE(cropped.pages.first().frames.first().width,
+                 before.pages.first().frames.first().width);
+        QCOMPARE(cropped.pages.first().frames.first().zoom, edited.zoom);
+        undo->undo();
+    }
     QCOMPARE(window.document(), before);
 }
 
