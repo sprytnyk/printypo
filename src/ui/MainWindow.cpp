@@ -8235,44 +8235,46 @@ void MainWindow::saveProjectTo(const QString &path)
     statusBar()->showMessage(QCoreApplication::translate("Printypo", "Project saved."), 4000);
 }
 
+QString MainWindow::chooseProjectPath(const QString &title, const QString &suggestedName)
+{
+    QString path = QFileDialog::getSaveFileName(
+        this, title, suggestedName,
+        QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
+    if (path.isEmpty() || path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive))
+        return path;
+
+    // The dialog checked the name before we added .ppj.
+    path += QStringLiteral(".ppj");
+    const QFileInfo target(path);
+    if (!target.isFile())
+        return path;
+
+    const QString question =
+        QCoreApplication::translate("Printypo", "Replace \"%1\"?").arg(target.fileName());
+    QMessageBox prompt(QMessageBox::NoIcon, title, question, QMessageBox::Yes | QMessageBox::No,
+                       this);
+    prompt.setTextFormat(Qt::PlainText);
+    prompt.setDefaultButton(QMessageBox::No);
+    return prompt.exec() == QMessageBox::Yes ? path : QString();
+}
+
 void MainWindow::saveProjectAs()
 {
-    const QString title = QCoreApplication::translate("Printypo", "Save project");
-    QString path = QFileDialog::getSaveFileName(
-        this, title, suggestedFileBaseName(m_controller.document()) + QStringLiteral(".ppj"),
-        QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
-    if (path.isEmpty())
-        return;
-    const bool needsExtension = !path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive);
-    if (needsExtension)
-        path += QStringLiteral(".ppj");
-
-    // The dialog checks for an existing file before we add .ppj.
-    const QFileInfo target(path);
-    if (needsExtension && target.isFile()) {
-        const QString question =
-            QCoreApplication::translate("Printypo", "Replace \"%1\"?").arg(target.fileName());
-        QMessageBox prompt(QMessageBox::NoIcon, title, question, QMessageBox::Yes | QMessageBox::No,
-                           this);
-        prompt.setTextFormat(Qt::PlainText);
-        prompt.setDefaultButton(QMessageBox::No);
-        if (prompt.exec() != QMessageBox::Yes)
-            return;
-    }
-    saveProjectTo(path);
+    const QString path =
+        chooseProjectPath(QCoreApplication::translate("Printypo", "Save project"),
+                          suggestedFileBaseName(m_controller.document()) + QStringLiteral(".ppj"));
+    if (!path.isEmpty())
+        saveProjectTo(path);
 }
 
 void MainWindow::savePortableCopy()
 {
     finishPendingEdits();
-    QString path = QFileDialog::getSaveFileName(
-        this, QCoreApplication::translate("Printypo", "Portable copy"),
-        suggestedFileBaseName(m_controller.document()) + QStringLiteral("-portable.ppj"),
-        QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
+    const QString path = chooseProjectPath(QCoreApplication::translate("Printypo", "Portable copy"),
+                                           suggestedFileBaseName(m_controller.document()) +
+                                               QStringLiteral("-portable.ppj"));
     if (path.isEmpty())
         return;
-    if (!path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive))
-        path += QStringLiteral(".ppj");
     ProjectStore store;
     const auto saved = store.save(path, projectForSave(), SaveMode::Portable);
     if (!saved) {

@@ -695,6 +695,7 @@ private:
     void ensurePaperInCombo(const PaperSpec &paper);
     void syncPrintControls();
     bool wantBorderless(const Page &page) const;
+    QString chooseProjectPath(const QString &title, const QString &suggestedName);
     void promptMissingSources();
     void checkpointNow();
     void updateTitle();

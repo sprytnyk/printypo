@@ -1979,13 +1979,16 @@ void TestDailyFlow::projectNamesAndReopenedThumbnail()
 void TestDailyFlow::saveAsConfirmsReplacementAfterAddingExtension_data()
 {
     QTest::addColumn<QString>("typedName");
-    QTest::newRow("no extension") << QStringLiteral("demo");
-    QTest::newRow("different extension") << QStringLiteral("demo.v2");
+    QTest::addColumn<bool>("portable");
+    QTest::newRow("no extension") << QStringLiteral("demo") << false;
+    QTest::newRow("different extension") << QStringLiteral("demo.v2") << false;
+    QTest::newRow("portable copy") << QStringLiteral("demo") << true;
 }
 
 void TestDailyFlow::saveAsConfirmsReplacementAfterAddingExtension()
 {
     QFETCH(QString, typedName);
+    QFETCH(bool, portable);
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
     MainWindow window;
@@ -2036,7 +2039,8 @@ void TestDailyFlow::saveAsConfirmsReplacementAfterAddingExtension()
         });
         dialogTimer.start(10);
         deadline.start(5000);
-        QMetaObject::invokeMethod(&window, "saveProjectAs", Qt::DirectConnection);
+        QMetaObject::invokeMethod(&window, portable ? "savePortableCopy" : "saveProjectAs",
+                                  Qt::DirectConnection);
         return sawExpectedPrompt;
     };
 
@@ -2050,7 +2054,7 @@ void TestDailyFlow::saveAsConfirmsReplacementAfterAddingExtension()
     const auto replaced = store.load(path);
     QVERIFY(replaced);
     QCOMPARE(replaced.value().document.pages.size(), 2);
-    QCOMPARE(window.windowTitle(), typedName);
+    QCOMPARE(window.windowTitle(), portable ? QStringLiteral("Untitled *") : typedName);
 }
 
 void TestDailyFlow::ctrlPTriggersPrint()
