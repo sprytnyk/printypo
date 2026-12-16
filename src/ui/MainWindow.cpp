@@ -943,7 +943,8 @@ void PhotoListWidget::mouseMoveEvent(QMouseEvent *event)
 PageView::PageView(QWidget *parent) : QWidget(parent)
 {
     setAcceptDrops(true);
-    setFocusPolicy(Qt::StrongFocus);
+    // Take focus on left click so a middle-button pan won't commit a pending edit.
+    setFocusPolicy(Qt::TabFocus);
     setMouseTracking(true);
     setMinimumSize(180, 140);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
@@ -2504,7 +2505,6 @@ void PageView::mousePressEvent(QMouseEvent *event)
         QWidget::mousePressEvent(event);
         return;
     }
-    setFocus();
     if (isPanning()) {
         event->accept();
         return;
@@ -2525,8 +2525,8 @@ void PageView::mousePressEvent(QMouseEvent *event)
         QWidget::mousePressEvent(event);
         return;
     }
-    // A new gesture ends a nudge and a wheel burst: their pending commits land
-    // first, so the undo stack keeps one step per gesture.
+    setFocus(Qt::MouseFocusReason);
+    // Keep the crop and the next gesture separate in Undo.
     flushWheelZoom();
     if (event->modifiers().testFlag(Qt::ControlModifier)) {
         const QString slotId = slotAtWidget(event->position());
@@ -5983,6 +5983,9 @@ void MainWindow::syncFrameControls()
         m_widthSpin->setValue(frame->width / 10.0);
         m_heightSpin->setValue(frame->height / 10.0);
         m_angleSpin->setValue(frame->angleDeg);
+        m_displayedWidthCm = m_widthSpin->value();
+        m_displayedHeightCm = m_heightSpin->value();
+        m_displayedAngleDeg = m_angleSpin->value();
         syncImageRotationControls(*frame);
         const bool slotted = !frame->slotId.isEmpty();
         if (m_replaceInSlotButton)
@@ -6604,13 +6607,16 @@ void MainWindow::applySizeFromControls()
     const std::optional<Frame> frame = selectedFrame();
     if (!frame)
         return;
-    // A slotted frame owns its rectangle exactly like a free one: the slot is a
-    // clipping window, so the user may make the photograph smaller, larger,
-    // move it or turn it inside the cell.
+    // Compare against the displayed values so an untouched field keeps its full precision.
     Frame updated = *frame;
-    updated.width = m_widthSpin->value() * 10.0;
-    updated.height = m_heightSpin->value() * 10.0;
-    updated.angleDeg = m_angleSpin->value();
+    if (m_widthSpin->value() != m_displayedWidthCm)
+        updated.width = m_widthSpin->value() * 10.0;
+    if (m_heightSpin->value() != m_displayedHeightCm)
+        updated.height = m_heightSpin->value() * 10.0;
+    if (m_angleSpin->value() != m_displayedAngleDeg)
+        updated.angleDeg = m_angleSpin->value();
+    if (updated == *frame)
+        return;
     updated.autoPlaced = false;
     if (!LayoutEngine::validFrame(updated))
         return;

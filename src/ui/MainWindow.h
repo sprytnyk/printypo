@@ -785,6 +785,10 @@ private:
     QDoubleSpinBox *m_widthSpin = nullptr;
     QDoubleSpinBox *m_heightSpin = nullptr;
     QDoubleSpinBox *m_angleSpin = nullptr;
+    // The controls round and clamp values when displaying a frame.
+    double m_displayedWidthCm = 0.0;
+    double m_displayedHeightCm = 0.0;
+    double m_displayedAngleDeg = 0.0;
     /// The photograph's own rotation inside its frame, kept compact inside the
     /// Photo tab. The frame angle is the separate spin above; this one turns the
     /// picture, not the window.

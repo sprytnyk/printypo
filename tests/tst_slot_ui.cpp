@@ -282,6 +282,12 @@ QAction *undoAction(MainWindow &window)
     return nullptr;
 }
 
+bool addPhoto(MainWindow &window, const QString &path)
+{
+    return !path.isEmpty() && QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                                        Q_ARG(QStringList, QStringList{path}));
+}
+
 void dropFiles(PageView &view, const QPointF &position, const QStringList &paths)
 {
     QMimeData mime;
@@ -592,6 +598,9 @@ private slots:
     void wheelOverASlotFrameZoomsThePage();
     void keyboardShortcutsZoomThePage();
     void viewZoomKeepsPhotoWidthEditPending();
+    void middlePanKeepsWidthPending();
+    void printSettingsLeaveUntouchedSizeAlone();
+    void angleKeepsExactDimensions();
     void widthHeightAndAngleSpinsEditASlottedFrame();
     void canvasHandlesResizeAndTurnASlottedFrame();
     void smallerPhotoShowsPaperInsideTheCell();
@@ -1575,6 +1584,82 @@ void TestSlotUi::viewZoomKeepsPhotoWidthEditPending()
     QTest::keyClick(topLevel, Qt::Key_Return);
     QCOMPARE(window.document().pages.first().frames.first().width, 50.0);
     QCOMPARE(undo->count(), undoCount + 1);
+}
+
+void TestSlotUi::middlePanKeepsWidthPending()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = makePhoto(dir.path(), QStringLiteral("pan.png"), Qt::red);
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    QVERIFY(addPhoto(window, photo));
+    auto *view = window.findChild<PageView *>();
+    auto *width = spinNamed(window, "widthSpin");
+    QVERIFY(view && width && width->isEnabled());
+    view->setViewZoom(2);
+    const DocumentSnapshot before = window.document();
+    auto *undo = window.undoStackForTest();
+    const int undoIndex = undo->index();
+
+    width->setFocus();
+    width->selectAll();
+    QTest::keyClicks(width, "5");
+    const QPoint start = view->pageRect().center().toPoint();
+    const QPoint end = start + QPoint(20, 0);
+    QTest::mousePress(view, Qt::MiddleButton, Qt::NoModifier, start);
+    QTest::mouseMove(view, end);
+    QTest::mouseRelease(view, Qt::MiddleButton, Qt::NoModifier, end);
+    QCOMPARE(view->pageRect().center().toPoint(), end);
+    QCOMPARE(undo->index(), undoIndex);
+    QCOMPARE(window.document(), before);
+    QVERIFY(width->hasFocus());
+    QCOMPARE(width->value(), 5.0);
+}
+
+void TestSlotUi::printSettingsLeaveUntouchedSizeAlone()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("print.png"), Qt::red, QSize(401, 253));
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    QVERIFY(addPhoto(window, photo));
+    auto *width = spinNamed(window, "widthSpin");
+    auto *settings = window.findChild<QPushButton *>(QStringLiteral("printSettingsButton"));
+    QVERIFY(width && settings);
+    const DocumentSnapshot before = window.document();
+    const int undoIndex = window.undoStackForTest()->index();
+
+    width->setFocus();
+    QVERIFY(width->hasFocus());
+    QTest::mouseClick(settings, Qt::LeftButton);
+    QTRY_VERIFY(!width->hasFocus());
+    QCOMPARE(window.undoStackForTest()->index(), undoIndex);
+    QCOMPARE(window.document(), before);
+}
+
+void TestSlotUi::angleKeepsExactDimensions()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("angle.png"), Qt::red, QSize(401, 253));
+    MainWindow window;
+    QVERIFY(addPhoto(window, photo));
+    auto *angle = spinNamed(window, "angleSpin");
+    QVERIFY(angle);
+    const Frame before = window.document().pages.first().frames.first();
+
+    angle->setValue(17);
+    commitSpin(angle);
+    const Frame after = window.document().pages.first().frames.first();
+    QCOMPARE(after.angleDeg, 17.0);
+    QCOMPARE(after.width, before.width);
+    QCOMPARE(after.height, before.height);
 }
 
 void TestSlotUi::widthHeightAndAngleSpinsEditASlottedFrame()
