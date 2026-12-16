@@ -144,6 +144,7 @@ private slots:
     void toolbarNoticesKeepCanvasSize();
     void printSettingsApplyWhenClosed();
     void relinkRepairsDuplicatesTogether();
+    void unusedThumbnailsFinishLoading();
     void projectNamesAndReopenedThumbnail();
     void saveAsConfirmsReplacementAfterAddingExtension_data();
     void saveAsConfirmsReplacementAfterAddingExtension();
@@ -2111,6 +2112,30 @@ void TestDailyFlow::relinkRepairsDuplicatesTogether()
         QCOMPARE(page.frames.first().sourcePath, moved);
     reopened.undoStackForTest()->undo();
     QCOMPARE(reopened.document(), loaded->document);
+}
+
+void TestDailyFlow::unusedThumbnailsFinishLoading()
+{
+    QTemporaryDir dir;
+    MainWindow window;
+    window.show();
+    LoadedProject loaded;
+    loaded.document = window.document();
+    auto &page = loaded.document.pages.first();
+    const auto image = colourImage(Qt::red, 120, 80);
+    for (int i = 0; i < 28; ++i) {
+        const QString path = dir.filePath(QStringLiteral("%1.png").arg(i));
+        QVERIFY(image.save(path));
+        page.unusedPhotos.append({path, fileSha256(path)});
+    }
+    QVERIFY(
+        QMetaObject::invokeMethod(&window, "applyLoadedProject", Q_ARG(pp::LoadedProject, loaded)));
+    auto *list = window.findChild<PhotoListWidget *>();
+    QVERIFY(list);
+    QCOMPARE(list->count(), 28);
+    QTRY_VERIFY(!list->item(27)->icon().isNull());
+    for (int i = 0; i < list->count(); ++i)
+        QVERIFY(!list->item(i)->icon().isNull());
 }
 
 void TestDailyFlow::projectNamesAndReopenedThumbnail()

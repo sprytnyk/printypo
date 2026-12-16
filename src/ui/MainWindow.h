@@ -462,6 +462,7 @@ private:
     void removePhotosFromLibrary(const QSet<QString> &frameIds, const QList<PhotoSource> &sources);
     QMenu *buildPhotoListMenu(const PhotoSource &source);
     void showPhotoListMenu(const QPoint &pos);
+    void loadUnusedThumbnails();
     QPixmap unusedThumbnail(const PhotoSource &source);
     QString unusedThumbnailKey(const PhotoSource &source) const;
     QPixmap missingThumbnail() const;
@@ -561,7 +562,8 @@ private:
     PageView *m_pageView = nullptr;
     PhotoListWidget *m_photoList = nullptr;
     QHash<QString, QPixmap> m_unusedThumbnails;
-    int m_unusedDecodeBudget = 0;
+    QTimer *m_thumbnailTimer = nullptr;
+    int m_nextThumbnailRow = 0;
     QComboBox *m_printerCombo = nullptr;
     QComboBox *m_paperCombo = nullptr;
     QComboBox *m_mediaTypeCombo = nullptr;

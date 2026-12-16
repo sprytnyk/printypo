@@ -3311,6 +3311,9 @@ void MainWindow::buildUi()
     connect(templatesButton, &QPushButton::clicked, this, &MainWindow::openTemplateBrowser);
 
     m_photoList = new PhotoListWidget(library);
+    m_thumbnailTimer = new QTimer(m_photoList);
+    m_thumbnailTimer->setSingleShot(true);
+    connect(m_thumbnailTimer, &QTimer::timeout, this, &MainWindow::loadUnusedThumbnails);
     m_photoList->setAccessibleName(QCoreApplication::translate("Printypo", "Photos"));
     libraryLayout->addWidget(m_photoList, 1);
     connect(m_photoList, &QListWidget::currentItemChanged, this, [this](QListWidgetItem *current) {
@@ -5373,14 +5376,24 @@ void MainWindow::refreshPhotoThumbnails(const Page &page, const QList<int> &fram
         if (!thumbnail.isNull())
             m_photoList->item(row)->setIcon(QIcon(libraryThumbnail(thumbnail)));
     }
-    m_unusedDecodeBudget = 8;
-    for (int index = 0; index < page.unusedPhotos.size(); ++index) {
-        QListWidgetItem *item = m_photoList->item(int(frameOrder.size()) + index);
+    m_nextThumbnailRow = int(frameOrder.size());
+    loadUnusedThumbnails();
+}
+
+void MainWindow::loadUnusedThumbnails()
+{
+    m_thumbnailTimer->stop();
+    int remaining = 8;
+    while (m_nextThumbnailRow < m_photoList->count()) {
+        auto *item = m_photoList->item(m_nextThumbnailRow++);
         if (!item->icon().isNull())
             continue;
-        const QPixmap thumb = unusedThumbnail(page.unusedPhotos.at(index));
-        if (!thumb.isNull())
-            item->setIcon(QIcon(thumb));
+        const QPixmap thumb = unusedThumbnail(unusedPhotoSource(*item));
+        item->setIcon(QIcon(thumb.isNull() ? missingThumbnail() : thumb));
+        if (--remaining == 0) {
+            m_thumbnailTimer->start(0);
+            return;
+        }
     }
 }
 
@@ -5447,9 +5460,6 @@ QPixmap MainWindow::unusedThumbnail(const PhotoSource &source)
             image = thumb.value();
     }
     if (image.isNull()) {
-        if (m_unusedDecodeBudget <= 0)
-            return {};
-        --m_unusedDecodeBudget;
         QImageReader reader(source.path);
         reader.setDecideFormatFromContent(true);
         const QSize size = reader.size();
