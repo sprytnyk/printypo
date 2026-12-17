@@ -4,6 +4,7 @@
 #include <QAccessible>
 #include <QAction>
 #include <QApplication>
+#include <QDesktopServices>
 #include <QDialog>
 #include <QFile>
 #include <QIcon>
@@ -16,6 +17,7 @@
 #include <QPixmap>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QTextDocument>
 #include <QTimer>
 #include <QtTest>
@@ -131,7 +133,11 @@ class TestAboutDialog : public QObject
 {
     Q_OBJECT
 
+signals:
+    void urlRequested(const QUrl &url);
+
 private slots:
+    void linkWithoutSessionBus();
     void showsApplicationIdentity();
     void versionComesFromTheBuild();
     void labelsAreAccessible();
@@ -139,6 +145,21 @@ private slots:
     void releaseCheckReportsTheOutcome_data();
     void releaseCheckReportsTheOutcome();
 };
+
+void TestAboutDialog::linkWithoutSessionBus()
+{
+    QCOMPARE(qgetenv("DBUS_SESSION_BUS_ADDRESS"), QByteArray("unix:path=/dev/null"));
+    QSignalSpy requested(this, &TestAboutDialog::urlRequested);
+    QDesktopServices::setUrlHandler("https", this, "urlRequested");
+    const auto restore = qScopeGuard([] { QDesktopServices::unsetUrlHandler("https"); });
+    AboutDialog dialog;
+    auto *details = labelNamed(&dialog, QStringLiteral("aboutText"));
+    QVERIFY(details);
+    const QString link = QStringLiteral("https://sprytnyk.dev/");
+    emit details->linkActivated(link);
+    QTRY_COMPARE_WITH_TIMEOUT(requested.size(), 1, 1000);
+    QCOMPARE(requested.first().first().toUrl(), QUrl(link));
+}
 
 void TestAboutDialog::releaseCheckReportsTheOutcome_data()
 {

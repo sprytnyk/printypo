@@ -27,8 +27,12 @@ void DesktopPortal::openLink(const QString &link)
     auto request = QDBusMessage::createMethodCall(
         service, path, QStringLiteral("org.freedesktop.portal.OpenURI"), QStringLiteral("OpenURI"));
     request << QString() << link << QVariantMap{};
-    auto *watcher =
-        new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(request), qApp);
+    const auto call = QDBusConnection::sessionBus().asyncCall(request);
+    if (call.isError()) {
+        QDesktopServices::openUrl(QUrl(link));
+        return;
+    }
+    auto *watcher = new QDBusPendingCallWatcher(call, qApp);
     connect(watcher, &QDBusPendingCallWatcher::finished, watcher, [watcher, link] {
         watcher->deleteLater();
         if (watcher->isError())
