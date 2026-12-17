@@ -17,16 +17,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Check the release version
-        id: version
-        run: |
-          version=$(awk '/^project\(Printypo VERSION / {print $3}' CMakeLists.txt)
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
-              echo "::error::Expected v$version, got $GITHUB_REF_NAME"
-              exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          fetch-depth: 0
       - name: Install build and test dependencies
         run: |
           sudo apt-get update -qq
@@ -42,6 +33,16 @@ jobs:
           cmake --build --preset dev
           python3 tests/fixtures/make_print_sample.py "$PRINTYPO_TEST_PHOTO"
           ctest --preset dev --no-tests=error
+      - name: Check the built version
+        id: version
+        run: |
+          version=$(build/dev/printypo --version)
+          version=${version#printypo }
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+              [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+              [[ "v$version" == "$GITHUB_REF_NAME" ]]
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
   appimage:
     name: AppImage ${{ matrix.arch }}
@@ -55,6 +56,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     container: debian:bookworm
     env:
+      VERSION: ${{ needs.checks.outputs.version }}
       NAME: Printypo-${{ needs.checks.outputs.version }}-${{ matrix.arch }}
     steps:
       - name: Install checkout and build dependencies
@@ -71,7 +73,7 @@ jobs:
           persist-credentials: false
       - name: Build the release binary
         run: |
-          cmake --preset release
+          cmake --preset release -DPRINTYPO_VERSION="$VERSION"
           cmake --build --preset release
       - name: Package
         run: tools/packaging/build-appimage.sh
@@ -82,6 +84,7 @@ jobs:
           appimage="$PWD/unpacked/$NAME.AppImage"
           test -x "$appimage"
           "$appimage" --appimage-extract
+          test "$(squashfs-root/AppRun --version)" = "printypo $VERSION"
           bash tools/packaging/qt-dependencies.sh squashfs-root
           test -f squashfs-root/usr/plugins/platforms/libqwayland-generic.so
           test -f squashfs-root/usr/plugins/platforms/libqwayland-egl.so

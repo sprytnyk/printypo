@@ -75,7 +75,7 @@ private:
 
 QString aboutText()
 {
-    const QString version = AboutDialog::versionString();
+    const QString version = QCoreApplication::applicationVersion();
     const QString description =
         QCoreApplication::translate("Printypo", "Arrange, crop and print photos on paper.");
     return QStringLiteral("<h2>Printypo %1</h2><p>%2</p>"
@@ -85,8 +85,6 @@ QString aboutText()
 }
 
 }
-
-QString AboutDialog::versionString() { return QStringLiteral(PRINTYPO_VERSION); }
 
 AboutDialog::AboutDialog(QWidget *parent, QNetworkAccessManager *network)
     : QDialog(parent), m_network(network)
@@ -155,6 +153,10 @@ void AboutDialog::showEvent(QShowEvent *event)
 
 void AboutDialog::checkForUpdates()
 {
+    const auto installed = QVersionNumber::fromString(QCoreApplication::applicationVersion());
+    if (installed.isNull())
+        return;
+
     if (!m_network)
         m_network = new QNetworkAccessManager(this);
     m_updateStatus->setText(
@@ -166,12 +168,12 @@ void AboutDialog::checkForUpdates()
         QUrl(QStringLiteral("https://api.github.com/repos/sprytnyk/printypo/releases/latest")));
     request.setRawHeader("Accept", "application/vnd.github+json");
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("Printypo/%1").arg(versionString()));
+                      QStringLiteral("Printypo/%1").arg(installed.toString()));
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::SameOriginRedirectPolicy);
     request.setTransferTimeout(15000);
     auto *reply = m_network->get(request);
-    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, installed] {
         reply->deleteLater();
         m_spinner->hide();
         const QByteArray body = reply->read(kMaxReleaseBytes + 1);
@@ -189,7 +191,6 @@ void AboutDialog::checkForUpdates()
                     .toHtmlEscaped());
             return;
         }
-        const QVersionNumber installed = QVersionNumber::fromString(versionString());
         if (latest.normalized() > installed.normalized()) {
             const QString label =
                 QCoreApplication::translate("Printypo", "Printypo %1 is available on GitHub.")

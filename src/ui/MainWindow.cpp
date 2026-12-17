@@ -7122,7 +7122,7 @@ QString MainWindow::printSettingsReport(const DocumentSnapshot &document) const
 void MainWindow::showDiagnostics()
 {
     const DocumentSnapshot document = m_controller.document();
-    QString text = QStringLiteral("Printypo %1\n\n").arg(AboutDialog::versionString());
+    QString text = QStringLiteral("Printypo %1\n\n").arg(QCoreApplication::applicationVersion());
     if (!document.pages.isEmpty()) {
         const Page &page = document.pages.at(document.currentPage);
         const QSizeF size = sheetSizeMm(page);

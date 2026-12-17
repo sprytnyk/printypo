@@ -1,4 +1,3 @@
-#include "AboutDialog.h"
 #include "AppSettings.h"
 #include "ColorPipeline.h"
 #include "Document.h"
@@ -8,6 +7,7 @@
 #include "PageRenderer.h"
 #include "PrinterCatalog.h"
 #include "Translation.h"
+#include "Version.h"
 
 #include <QApplication>
 #include <QDebug>
@@ -23,14 +23,20 @@
 
 #include <cstdio>
 #include <exception>
+#include <string_view>
 
 int main(int argc, char *argv[])
 try {
+    if (argc == 2 && std::string_view(argv[1]) == "--version") {
+        std::puts("printypo " PRINTYPO_VERSION);
+        return 0;
+    }
+
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("Printypo"));
     QApplication::setOrganizationName(QStringLiteral("Printypo"));
     QApplication::setDesktopFileName(QStringLiteral("printypo"));
-    QApplication::setApplicationVersion(pp::AboutDialog::versionString());
+    QApplication::setApplicationVersion(QStringLiteral(PRINTYPO_VERSION));
     QIcon launcherIcon(QStringLiteral(":/icons/printypo-256.png"));
     launcherIcon.addFile(QStringLiteral(":/icons/printypo-32.png"), QSize(32, 32));
     QApplication::setWindowIcon(launcherIcon);

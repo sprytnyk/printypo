@@ -16,7 +16,6 @@
 #include <QNetworkRequest>
 #include <QPixmap>
 #include <QPushButton>
-#include <QRegularExpression>
 #include <QScopeGuard>
 #include <QTextDocument>
 #include <QTimer>
@@ -102,11 +101,13 @@ public:
     }
 
     QUrl requestedUrl;
+    QByteArray userAgent;
 
 protected:
     QNetworkReply *createRequest(Operation, const QNetworkRequest &request, QIODevice *) override
     {
         requestedUrl = request.url();
+        userAgent = request.rawHeader("User-Agent");
         return new FixtureReply(request, m_body, m_unavailable, this);
     }
 
@@ -114,18 +115,6 @@ private:
     const QByteArray m_body;
     const bool m_unavailable;
 };
-
-QString cmakeProjectVersion()
-{
-    QFile file(QStringLiteral(PRINTYPO_SOURCE_DIR "/CMakeLists.txt"));
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
-        return {};
-    static const QRegularExpression pattern(
-        QStringLiteral("^project\\(Printypo VERSION ([0-9][0-9.]*)"),
-        QRegularExpression::MultilineOption);
-    const QRegularExpressionMatch match = pattern.match(QString::fromUtf8(file.readAll()));
-    return match.hasMatch() ? match.captured(1) : QString();
-}
 
 }
 
@@ -137,14 +126,20 @@ signals:
     void urlRequested(const QUrl &url);
 
 private slots:
+    void init();
     void linkWithoutSessionBus();
     void showsApplicationIdentity();
-    void versionComesFromTheBuild();
+    void skipsUpdateCheckWithoutReleaseTag();
     void labelsAreAccessible();
     void helpMenuOpensTheDialog();
     void releaseCheckReportsTheOutcome_data();
     void releaseCheckReportsTheOutcome();
 };
+
+void TestAboutDialog::init()
+{
+    QCoreApplication::setApplicationVersion(QStringLiteral("2.3.4-13-gabcdef0-dirty"));
+}
 
 void TestAboutDialog::linkWithoutSessionBus()
 {
@@ -168,7 +163,7 @@ void TestAboutDialog::releaseCheckReportsTheOutcome_data()
     QTest::addColumn<QString>("expected");
     QTest::newRow("update") << false << QByteArray(R"({"tag_name":"v999.2.3"})")
                             << QStringLiteral("Printypo 999.2.3 is available on GitHub.");
-    QTest::newRow("current") << false << QByteArray(R"({"tag_name":"v0.1.0"})")
+    QTest::newRow("current") << false << QByteArray(R"({"tag_name":"v2.3.4"})")
                              << QStringLiteral("Printypo is up to date.");
     QTest::newRow("invalid version") << false << QByteArray(R"({"tag_name":"v999.2.3-invalid"})")
                                      << QStringLiteral("Could not check for updates.");
@@ -192,6 +187,7 @@ void TestAboutDialog::releaseCheckReportsTheOutcome()
     QCOMPARE(
         network.requestedUrl,
         QUrl(QStringLiteral("https://api.github.com/repos/sprytnyk/printypo/releases/latest")));
+    QCOMPARE(network.userAgent, QByteArray("Printypo/2.3.4"));
     QVERIFY(spinner->isVisible());
     QTRY_COMPARE(plainText(status->text()), expected);
     QVERIFY(!spinner->isVisible());
@@ -215,7 +211,7 @@ void TestAboutDialog::showsApplicationIdentity()
     QLabel *details = labelNamed(&dialog, QStringLiteral("aboutText"));
     QVERIFY(details);
     const QString text = plainText(details->text());
-    QVERIFY(text.startsWith(QStringLiteral("Printypo ")));
+    QVERIFY(text.startsWith(QStringLiteral("Printypo 2.3.4-13-gabcdef0-dirty")));
     QVERIFY(text.contains(QStringLiteral("© 2026 Sprytnyk")));
     QVERIFY(text.contains(QStringLiteral("CUPS")));
     QVERIFY(text.contains(QStringLiteral("Phosphor Icons")));
@@ -238,20 +234,13 @@ void TestAboutDialog::showsApplicationIdentity()
     QVERIFY(close->isEnabled());
 }
 
-void TestAboutDialog::versionComesFromTheBuild()
+void TestAboutDialog::skipsUpdateCheckWithoutReleaseTag()
 {
-    const QString expected = cmakeProjectVersion();
-    QVERIFY2(!expected.isEmpty(), "CMakeLists.txt does not declare project(Printypo VERSION ...)");
-    QCOMPARE(AboutDialog::versionString(), expected);
-    QVERIFY2(QRegularExpression(QStringLiteral("^\\d+(?:\\.\\d+)*$"))
-                 .match(AboutDialog::versionString())
-                 .hasMatch(),
-             qPrintable(AboutDialog::versionString()));
-
-    AboutDialog dialog;
-    QLabel *details = labelNamed(&dialog, QStringLiteral("aboutText"));
-    QVERIFY(details);
-    QVERIFY(plainText(details->text()).startsWith(QStringLiteral("Printypo %1").arg(expected)));
+    QCoreApplication::setApplicationVersion(QStringLiteral("dev-abcdef0"));
+    FixtureNetwork network({}, false);
+    AboutDialog dialog(nullptr, &network);
+    dialog.show();
+    QVERIFY(network.requestedUrl.isEmpty());
 }
 
 void TestAboutDialog::labelsAreAccessible()
@@ -309,7 +298,7 @@ void TestAboutDialog::helpMenuOpensTheDialog()
     QVERIFY2(probe->opened, "the menu entry did not open a modal dialog");
     QVERIFY(probe->modal);
     QVERIFY2(probe->text.contains(QStringLiteral("Printypo")), qPrintable(probe->text));
-    QVERIFY2(probe->text.contains(AboutDialog::versionString()), qPrintable(probe->text));
+    QVERIFY2(probe->text.contains(QCoreApplication::applicationVersion()), qPrintable(probe->text));
 }
 
 QTEST_MAIN(TestAboutDialog)

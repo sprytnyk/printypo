@@ -155,6 +155,7 @@ void TestUiScreens::initTestCase()
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
     QCoreApplication::setOrganizationName(QStringLiteral("PrintypoTest"));
     QCoreApplication::setApplicationName(QStringLiteral("PrintypoUiScreensTest"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("2.3.4-13-gabcdef0-dirty"));
     QSettings().clear();
     qputenv("PRINTYPO_NO_RECOVERY", "1");
     qputenv("PRINTYPO_NO_SETTINGS", "1");
@@ -258,7 +259,7 @@ void TestUiScreens::captureDiagnostics()
     QVERIFY(report.contains(QStringLiteral("effective ppi  ") + ppi + QLatin1Char('\n')));
     QCOMPARE(copied, report);
     QVERIFY(!copied.contains(path));
-    QVERIFY(copied.contains(QStringLiteral("Printypo ") + AboutDialog::versionString()));
+    QVERIFY(copied.contains(QStringLiteral("Printypo 2.3.4-13-gabcdef0-dirty")));
     QCOMPARE(copied.count(QStringLiteral("  result  Choose a printer.\n")), 2);
     const QStringList sections = copied.split(QStringLiteral("Print attempts this session\n"));
     QCOMPARE(sections.size(), 2);

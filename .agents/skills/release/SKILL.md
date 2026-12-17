@@ -13,8 +13,8 @@ Only publish artifacts from a successful tag push.
 
 - Check `git status --short --branch` on `master`. Keep unrelated changes and
   `AGENTS.md` out of the release. Check the commits since the previous tag.
-  The first planned release of the rewrite is `v2.0.0`.
-- Set X.Y.Z in `CMakeLists.txt`. Check the README against user-visible changes.
+- Choose the next unused `vX.Y.Z` tag. It sets the app version and archive
+  names. Check the README against user-visible changes.
 - Run the tests and pre-commit checks in [README.md](../../../README.md#tests).
   Build with the release preset and run
   `QT_QPA_PLATFORM=minimal PRINTYPO_NO_CUPS=1 build/release/printypo --startup-probe`.
@@ -22,14 +22,16 @@ Only publish artifacts from a successful tag push.
 
 ## Tag and verify
 
-Commit the version changes with a signed `chore(release): ...` commit.
-Verify the commit and the signed tag before pushing either. Replace X.Y.Z
-with the release version throughout.
+Tag the verified release commit with a clean working tree. Replace X.Y.Z
+with the release version throughout. Stop if the rebuilt app reports a
+different version.
 
 ```sh
 git verify-commit HEAD
 git tag -s -u 0x5CAFBA6459067347 -m 'Printypo X.Y.Z' vX.Y.Z
 git tag -v vX.Y.Z
+cmake --build --preset release
+test "$(build/release/printypo --version)" = "printypo X.Y.Z"
 git push origin master
 git push origin refs/tags/vX.Y.Z
 ```

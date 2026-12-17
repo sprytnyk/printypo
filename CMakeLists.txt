@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Printypo VERSION 2.0.0 LANGUAGES CXX)
+project(Printypo LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -78,7 +78,6 @@ target_link_libraries(printypo_core
   PUBLIC Qt6::Widgets Qt6::Gui Qt6::Concurrent Qt6::Network ${LCMS2_LIBRARY} ${CUPS_LIBRARY} ZLIB::ZLIB
   PRIVATE Qt6::DBus)
 target_compile_options(printypo_core PRIVATE -Wall -Wextra -Wpedantic)
-target_compile_definitions(printypo_core PUBLIC PRINTYPO_VERSION="${PROJECT_VERSION}")
 
 set(qm_dir "${CMAKE_CURRENT_BINARY_DIR}/l10n")
 set(PRINTYPO_QM_FILES "")
@@ -107,7 +106,13 @@ qt_add_resources(printypo_resources "printypo_l10n"
   BASE "${qm_dir}"
   FILES ${PRINTYPO_QM_FILES})
 
+add_custom_target(printypo_version
+  COMMAND ${CMAKE_COMMAND} "-Dversion=${PRINTYPO_VERSION}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/version.cmake"
+  BYPRODUCTS Version.h
+  VERBATIM)
 add_executable(printypo src/app/main.cpp)
+add_dependencies(printypo printypo_version)
+target_include_directories(printypo PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(printypo PRIVATE printypo_core printypo_resources)
 
 if(BUILD_TESTING)
@@ -118,6 +123,11 @@ if(BUILD_TESTING)
     message(FATAL_ERROR "lupdate from the Qt Linguist tools is required for translation tests.")
   endif()
   enable_testing()
+
+  add_test(NAME tst_version COMMAND printypo --version)
+  set_tests_properties(tst_version PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=invalid"
+    PASS_REGULAR_EXPRESSION "^printypo (dev|[0-9]+[.][0-9]+[.][0-9]+)")
 
   file(GLOB_RECURSE translation_sources CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h")

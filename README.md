@@ -65,6 +65,11 @@ python3 tests/fixtures/make_print_sample.py /tmp/printypo-test-photo.png
 PRINTYPO_TEST_PHOTO=/tmp/printypo-test-photo.png ctest --preset dev
 ```
 
+Run `build/dev/printypo --version` to see what you built. A clean checkout
+of `v2.0.0` reports `2.0.0`. Later builds include the commit count and short
+hash. Changes to tracked files add `-dirty`. Without a release tag, the
+version is `dev` with the short hash if available.
+
 ### AppImage
 
 Install `qt6-wayland`, `qt6-xdgdesktopportal-platformtheme`, `curl` and `file`.

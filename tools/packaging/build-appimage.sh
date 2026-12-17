@@ -31,13 +31,13 @@ build_dir="${BUILD_DIR:-$root/build/release}"
 tools_dir="${APPIMAGE_TOOLS:-$root/build/appimage-tools}"
 out_dir="${OUT_DIR:-$root/build/release}"
 appdir="$root/build/AppDir"
-version="$(sed -n 's/^project(Printypo VERSION \([0-9][0-9.]*\).*/\1/p' "$root/CMakeLists.txt")"
-version="${version:-0.0.0}"
 
 if [ ! -x "$build_dir/printypo" ]; then
     echo "Build the release preset first: cmake --preset release && cmake --build --preset release" >&2
     exit 1
 fi
+version="$("$build_dir/printypo" --version)"
+version="${version#printypo }"
 
 command -v sha256sum >/dev/null 2>&1 || {
     echo "sha256sum is required to verify the AppImage tools" >&2
@@ -218,9 +218,12 @@ configure_desktop() {
         && gtk-update-icon-cache -f -t "$data/icons/hicolor" >/dev/null 2>&1
     return 0
 }
-configure_desktop
+if [ "$#" -ne 1 ] || [ "$1" != "--version" ]; then
+    configure_desktop
+    set -- -platformtheme xdgdesktopportal "$@"
+fi
 export LD_LIBRARY_PATH="$here/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-exec "$here/usr/bin/printypo" -platformtheme xdgdesktopportal "$@"
+exec "$here/usr/bin/printypo" "$@"
 LAUNCHER
 chmod +x "$appdir/AppRun"
 

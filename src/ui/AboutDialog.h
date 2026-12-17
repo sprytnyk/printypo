@@ -16,8 +16,6 @@ class AboutDialog : public QDialog
 public:
     explicit AboutDialog(QWidget *parent = nullptr, QNetworkAccessManager *network = nullptr);
 
-    static QString versionString();
-
     QPushButton *closeButton() const { return m_closeButton; }
 
 protected:
