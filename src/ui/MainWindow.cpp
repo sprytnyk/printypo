@@ -2654,12 +2654,12 @@ void PageView::previewCropZoom(Frame frame, const QPointF &anchor, double factor
         m_zoomStartFrame = frame;
     }
     const QSize pixels = m_images.frames.value(frame.id).size();
-    const Frame updated = PhotoItem::zoomAt(frame, anchor, factor, pixels);
-    const Frame &current = m_zoomFrameId.isEmpty() ? frame : m_zoomCurrentFrame;
+    const Frame updated = PhotoItem::zoomAt(std::move(frame), anchor, factor, pixels);
+    const Frame &current = m_zoomFrameId.isEmpty() ? m_zoomStartFrame : m_zoomCurrentFrame;
     if (updated.zoom == current.zoom && updated.cropCenter == current.cropCenter)
         return;
 
-    m_zoomFrameId = frame.id;
+    m_zoomFrameId = updated.id;
     m_zoomCurrentFrame = updated;
     m_cropZoomPulse.start();
     scheduleSettle();
