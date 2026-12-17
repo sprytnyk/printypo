@@ -3196,8 +3196,6 @@ void MainWindow::buildUi()
     m_printerCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     m_printerCombo->setMaximumWidth(240);
     m_printerCombo->setAccessibleName(QCoreApplication::translate("Printypo", "Printer"));
-    m_printerCombo->setPlaceholderText(
-        QCoreApplication::translate("Printypo", "Choose a printer."));
     toolbar->addWidget(m_printerCombo);
     connect(m_printerCombo, &QComboBox::currentIndexChanged, this, &MainWindow::printerChanged);
     connect(m_printerCombo, &QComboBox::activated, this, [this](int index) {
@@ -6870,6 +6868,10 @@ void MainWindow::showPrinterAvailability(const QString &detail)
     if (!detail.isEmpty())
         hint += QLatin1Char('\n') + detail;
     m_recheckButton->setToolTip(hint);
+    m_printerCombo->setPlaceholderText(
+        m_printerCombo->currentIndex() < 0
+            ? QCoreApplication::translate("Printypo", "Choose a printer.")
+            : QString());
     m_printerCombo->setAccessibleDescription(detail);
     m_printerCombo->setToolTip(detail.isEmpty() ? m_printerCombo->currentText() : detail);
 }

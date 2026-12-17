@@ -194,6 +194,7 @@ private slots:
     void fillMatchingPaperKeepsTheWholePhotoVisible();
     void typedDimensionsKeepThePhotoFillingItsFrame_data();
     void typedDimensionsKeepThePhotoFillingItsFrame();
+    void buttonLabelsAndMenuIconsAreVisible_data();
     void buttonLabelsAndMenuIconsAreVisible();
     void menuHoverFollowsTheActiveRow();
     void primaryButtonReturnsToItsOriginalAppearance();
@@ -2178,13 +2179,20 @@ void TestDailyFlow::typedDimensionsKeepThePhotoFillingItsFrame()
     }
 }
 
+void TestDailyFlow::buttonLabelsAndMenuIconsAreVisible_data()
+{
+    QTest::addColumn<QFont>("font");
+    QTest::newRow("default") << QApplication::font();
+    QTest::newRow("dejavu") << QFont(QStringLiteral("DejaVu Sans"), 9);
+}
+
 void TestDailyFlow::buttonLabelsAndMenuIconsAreVisible()
 {
+    QFETCH(QFont, font);
     const QFont originalFont = QApplication::font();
     const auto restore = qScopeGuard([&] { QApplication::setFont(originalFont); });
-    QFont largeFont = originalFont;
-    largeFont.setPointSizeF(originalFont.pointSizeF() * 1.35);
-    QApplication::setFont(largeFont);
+    font.setPointSizeF(font.pointSizeF() * 1.35);
+    QApplication::setFont(font);
     MainWindow window;
     window.resize(900, 600);
     window.show();
