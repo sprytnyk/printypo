@@ -20,7 +20,6 @@
 #include <QListWidget>
 #include <QMainWindow>
 #include <QPixmap>
-#include <QPointer>
 #include <QSet>
 #include <QVariant>
 
@@ -524,6 +523,7 @@ private:
     Frame makeInitialFrame(const SourceImage &source, const Page &page) const;
     QImage photoThumbnail(const Frame &frame, const ColorRecipe &recipe);
     QList<QImage> templatePhotoThumbnails(const Page &page);
+    TemplateBrowserDialog *activeTemplateDialog() const;
     void syncTemplateDialog(const Page &page);
     bool pageCutsOffPhoto(const Page &page) const;
     PrintSelection printSelection(const DocumentSnapshot &document) const;
@@ -672,7 +672,6 @@ private:
     QHash<QString, QImage> m_previewsBySource;
     QSet<QString> m_unavailableFrames;
     QHash<QString, QImage> m_originalPreviews;
-    QPointer<TemplateBrowserDialog> m_templateDialog;
     QHash<QString, QImage> m_photoThumbnails;
     QFutureWatcher<PreviewResult> *m_previewWatcher = nullptr;
     std::shared_ptr<std::stop_source> m_previewStop;

@@ -208,9 +208,8 @@ void TemplateBrowserDialog::buildUi()
         refreshSelection();
         refreshStatus();
     });
-    connect(m_grid, &QListWidget::itemActivated, this, [this](QListWidgetItem *) {
-        QMetaObject::invokeMethod(this, [this] { chooseSelected(); }, Qt::QueuedConnection);
-    });
+    connect(m_grid, &QListWidget::itemActivated, this, &TemplateBrowserDialog::chooseSelected,
+            Qt::QueuedConnection);
 }
 
 void TemplateBrowserDialog::fillChips()
@@ -875,6 +874,8 @@ void TemplateBrowserDialog::reportApplyFailure(const QString &message)
 
 void TemplateBrowserDialog::chooseSelected()
 {
+    if (!isVisible())
+        return;
     const int index = indexOfTemplate(m_selectedId);
     if (index < 0 || !m_tiles.at(index).mapped || !applyEnabled())
         return;

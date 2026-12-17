@@ -4216,10 +4216,8 @@ void MainWindow::setLanguage(const QString &code)
 
 void MainWindow::rebuildUi()
 {
-    if (m_templateDialog) {
-        m_templateDialog->close();
-        m_templateDialog = nullptr;
-    }
+    if (auto *dialog = activeTemplateDialog())
+        dialog->close();
     const QString selected = m_selectedId;
     const bool dirty = m_dirty;
     const int copies = m_copiesSpin ? m_copiesSpin->value() : 1;
@@ -5245,12 +5243,20 @@ bool MainWindow::waitForPreview(int timeoutMs)
     return !previewPending();
 }
 
+TemplateBrowserDialog *MainWindow::activeTemplateDialog() const
+{
+    for (auto *dialog : findChildren<TemplateBrowserDialog *>(Qt::FindDirectChildrenOnly)) {
+        if (dialog->isVisible())
+            return dialog;
+    }
+    return nullptr;
+}
+
 void MainWindow::syncTemplateDialog(const Page &page)
 {
-    if (m_templateDialog)
-        m_templateDialog->setPage(page.paper, page.landscape, page.frames,
-                                  templatePhotoThumbnails(page), page.slotList, page.slotStyle,
-                                  page.layoutId);
+    if (auto *dialog = activeTemplateDialog())
+        dialog->setPage(page.paper, page.landscape, page.frames, templatePhotoThumbnails(page),
+                        page.slotList, page.slotStyle, page.layoutId);
 }
 
 void MainWindow::openTemplateBrowser()
@@ -5259,10 +5265,10 @@ void MainWindow::openTemplateBrowser()
     if (document.pages.isEmpty())
         return;
     const Page &page = document.pages.at(document.currentPage);
-    if (m_templateDialog) {
+    if (auto *dialog = activeTemplateDialog()) {
         syncTemplateDialog(page);
-        m_templateDialog->raise();
-        m_templateDialog->activateWindow();
+        dialog->raise();
+        dialog->activateWindow();
         return;
     }
 
@@ -5278,7 +5284,6 @@ void MainWindow::openTemplateBrowser()
     auto *dialog = new TemplateBrowserDialog(request, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     connect(dialog, &TemplateBrowserDialog::templateChosen, this, &MainWindow::applyTemplate);
-    m_templateDialog = dialog;
     dialog->show();
     dialog->raise();
     dialog->activateWindow();
@@ -5299,27 +5304,23 @@ bool MainWindow::applyTemplate(const QString &templateId)
                        ? SlotLayoutEngine::applyTemplateKeeping(page, *chosen)
                        : SlotLayoutEngine::applyTemplate(page, *chosen);
     if (!applied) {
-        if (m_templateDialog)
-            m_templateDialog->reportApplyFailure(applied.error().message);
+        if (auto *dialog = activeTemplateDialog())
+            dialog->reportApplyFailure(applied.error().message);
         else
             showProblem(applied.error().message);
         return false;
     }
 
-    if (applied.value() == page) {
-        if (m_templateDialog)
-            m_templateDialog->accept();
-        return true;
+    if (applied.value() != page) {
+        const auto published = m_controller.publishPage(
+            applied.value(), QCoreApplication::translate("Printypo", "Apply template"));
+        if (!published) {
+            showProblem(published.error().message);
+            return false;
+        }
     }
-
-    const auto published = m_controller.publishPage(
-        applied.value(), QCoreApplication::translate("Printypo", "Apply template"));
-    if (!published) {
-        showProblem(published.error().message);
-        return false;
-    }
-    if (m_templateDialog)
-        m_templateDialog->accept();
+    if (auto *dialog = activeTemplateDialog())
+        dialog->accept();
     return true;
 }
 

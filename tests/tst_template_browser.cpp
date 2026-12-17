@@ -209,6 +209,8 @@ private slots:
     void emptyPageAppliesFromThePicker();
     void pickerMarksTheLayoutJustApplied();
     void secondClickReusesTheOpenPicker();
+    void closedPickerCanReopenImmediately();
+    void cancellingDiscardsPendingActivation();
     void selectionSurvivesApply();
     void applyingToASecondPageLeavesTheFirstAlone();
     void reapplyingTheSameLayoutChangesNothing();
@@ -1056,6 +1058,37 @@ void TestTemplateBrowser::secondClickReusesTheOpenPicker()
     first->reject();
     QTest::qWait(80);
     QVERIFY(!window.findChild<TemplateBrowserDialog *>());
+}
+
+void TestTemplateBrowser::closedPickerCanReopenImmediately()
+{
+    MainWindow window;
+    window.show();
+    auto *picker = openPicker(window);
+    QVERIFY(picker);
+    picker->reject();
+    QVERIFY(QMetaObject::invokeMethod(&window, "openTemplateBrowser"));
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    auto *reopened = window.findChild<TemplateBrowserDialog *>();
+    QVERIFY(reopened && reopened->isVisible());
+}
+
+void TestTemplateBrowser::cancellingDiscardsPendingActivation()
+{
+    MainWindow window;
+    window.show();
+    const auto before = window.document();
+    auto *picker = openPicker(window);
+    QVERIFY(picker);
+    auto *grid = picker->findChild<QListWidget *>(QStringLiteral("templateGrid"));
+    QVERIFY(grid);
+    grid->setCurrentRow(0);
+    QVERIFY(picker->applyEnabled());
+    QTest::keyPress(grid, Qt::Key_Return);
+    QTest::keyRelease(grid, Qt::Key_Return);
+    picker->reject();
+    QCoreApplication::sendPostedEvents(picker, QEvent::MetaCall);
+    QVERIFY(window.document() == before);
 }
 
 void TestTemplateBrowser::selectionSurvivesApply()
