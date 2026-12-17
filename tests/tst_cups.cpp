@@ -1,3 +1,4 @@
+#include "AppSettings.h"
 #include "CupsBackend.h"
 #include "MainWindow.h"
 #include "PaperCatalog.h"
@@ -11,6 +12,8 @@
 #include <QMessageBox>
 #include <QProcess>
 #include <QPushButton>
+#include <QScopeGuard>
+#include <QSettings>
 #include <QSpinBox>
 #include <QStatusBar>
 #include <QTcpServer>
@@ -210,6 +213,8 @@ private slots:
     void initTestCase()
     {
         QVERIFY(dir.isValid());
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, dir.path());
+        QCoreApplication::setOrganizationName(QStringLiteral("PrintypoTest"));
         QVERIFY2(server.listen(dir.filePath(QStringLiteral("cups.sock"))),
                  qPrintable(server.errorString()));
         const QByteArray socket = QFile::encodeName(server.fullServerName());
@@ -337,21 +342,33 @@ private slots:
         QCOMPARE(device.mediaQueries, 2);
     }
 
-    void missingQueueWithAvailablePrinters()
+    void missingDefaultPrinterFallsBackOnlyAtStartup()
     {
+        appSettings().setValue(QStringLiteral("printer/queue"), QStringLiteral("USB"));
+        QVERIFY(qunsetenv("PRINTYPO_NO_SETTINGS"));
+        const auto restore = qScopeGuard([] { qputenv("PRINTYPO_NO_SETTINGS", "1"); });
         FakeQueue queue;
         auto worker = queue.serve(server.socketDescriptor());
         MainWindow window;
         QVERIFY(waitForPrinters(window));
         auto *combo = window.findChild<QComboBox *>(QStringLiteral("printerCombo"));
         QVERIFY(combo);
+        QCOMPARE(combo->currentData().toString(), QStringLiteral("Studio"));
         PrinterCapabilities wifi;
         wifi.queueName = QStringLiteral("WiFi");
         wifi.displayName = QStringLiteral("Studio Photos");
         const QList<PrinterCapabilities> printers{wifi};
         QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters",
                                           Q_ARG(QList<pp::PrinterCapabilities>, printers)));
+        QCOMPARE(combo->currentIndex(), -1);
+        QVERIFY(QMetaObject::invokeMethod(&window, "printNow"));
+        QCOMPARE(window.statusBar()->currentMessage(), QStringLiteral("Choose a printer."));
+        combo->setCurrentIndex(0);
         QCOMPARE(combo->currentData().toString(), wifi.queueName);
+        QVERIFY(QMetaObject::invokeMethod(&window, "refreshPrinters"));
+        QVERIFY(waitForPrinters(window));
+        QCOMPARE(combo->currentIndex(), -1);
+
         LoadedProject project;
         project.document = window.document();
         project.document.printOptions = ProjectPrintOptions{QStringLiteral("USB"), {}, 1, false};

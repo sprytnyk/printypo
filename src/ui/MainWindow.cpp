@@ -3029,7 +3029,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     m_controller.setDocument(document);
     m_dirty = false;
     updateTitle();
-    refreshPrinters();
+    refreshPrinters(true);
     const int pendingPrints = JobJournal(jobConfig.journalPath).uncertainCount();
     if (pendingPrints < 0) {
         statusBar()->showMessage(
@@ -3210,7 +3210,7 @@ void MainWindow::buildUi()
     m_recheckButton->setAccessibleName(QCoreApplication::translate("Printypo", "Refresh printers"));
     setButtonIcon(m_recheckButton, QStringLiteral("refresh"));
     toolbar->addWidget(m_recheckButton);
-    connect(m_recheckButton, &QPushButton::clicked, this, &MainWindow::refreshPrinters);
+    connect(m_recheckButton, &QPushButton::clicked, this, [this] { refreshPrinters(); });
 
     auto *refreshShortcut = new QShortcut(QKeySequence(kRefreshPrintersKey), m_recheckButton);
     refreshShortcut->setWhatsThis(m_recheckButton->accessibleName());
@@ -6888,7 +6888,7 @@ void MainWindow::printerChanged(int index)
     updateCutOffWarning();
 }
 
-void MainWindow::refreshPrinters()
+void MainWindow::refreshPrinters(bool startup)
 {
     m_recheckButton->setEnabled(false);
     if (qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS")) {
@@ -6905,15 +6905,18 @@ void MainWindow::refreshPrinters()
     m_refreshingPrinters = true;
     updatePrintButton();
     auto *watcher = new QFutureWatcher<Result<QList<PrinterCapabilities>>>(this);
-    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher] {
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, startup] {
         const auto discovered = watcher->result();
         watcher->deleteLater();
         m_refreshingPrinters = false;
         m_recheckButton->setEnabled(true);
-        if (discovered)
+        if (discovered) {
+            if (startup && discovered->size() == 1 && !m_controller.document().printOptions)
+                m_queue = discovered->first().queueName;
             applyDiscoveredPrinters(discovered.value());
-        else
+        } else {
             showNoPrinter(discovered.error().message);
+        }
         updatePrintButton();
     });
     watcher->setFuture(QtConcurrent::run([] { return PrinterCatalog().refresh(); }));
@@ -6949,10 +6952,8 @@ void MainWindow::applyDiscoveredPrinters(const QList<pp::PrinterCapabilities> &p
                 : printer.displayName;
         m_printerCombo->addItem(label, printer.queueName);
     }
-    int selected =
+    const int selected =
         m_queue.isEmpty() && !m_printers.isEmpty() ? 0 : m_printerCombo->findData(m_queue);
-    if (selected < 0 && m_printers.size() == 1 && !m_controller.document().printOptions)
-        selected = 0;
     m_printerCombo->setCurrentIndex(selected);
     blocker.unblock();
 

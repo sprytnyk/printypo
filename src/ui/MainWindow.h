@@ -386,7 +386,7 @@ private slots:
     void qualityChanged(int index);
     void colorChanged(int index);
     void manageCustomPapers();
-    void refreshPrinters();
+    void refreshPrinters(bool startup = false);
     void applyDiscoveredPrinters(const QList<pp::PrinterCapabilities> &printers);
     void onDocumentChanged();
     void selectFrame(const QString &frameId, bool fromList);
