@@ -170,6 +170,29 @@ QString sizeLabelCm(double widthMm, double heightMm)
     return QStringLiteral("%1 × %2 cm").arg(cm(widthMm), cm(heightMm));
 }
 
+QStringList mismatchedPaperLabels(const PaperGeometry &job, const QList<QSizeF> &ready)
+{
+    QStringList labels;
+    const auto papers = defaultPapers();
+    for (const QSizeF &size : ready) {
+        const auto matches = [&](const QSizeF &other) {
+            return sameSize(size.width(), size.height(), other.width(), other.height());
+        };
+        if (matches(job.sheetSizeMm()) || matches(job.driverPageSizeMm()))
+            return {};
+        QString label = sizeLabelCm(size.width(), size.height());
+        for (const auto &paper : papers) {
+            if (matches({paper.sheetWidthMm, paper.sheetHeightMm})) {
+                label = paperLabel(paper);
+                break;
+            }
+        }
+        if (!labels.contains(label))
+            labels.append(label);
+    }
+    return labels;
+}
+
 QString paperTypeLabel(PaperType type)
 {
     switch (type) {

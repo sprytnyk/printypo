@@ -1777,6 +1777,10 @@
         <translation>打印机页边距（左、上、右、下，单位为毫米）  %1 / %2 / %3 / %4</translation>
     </message>
     <message>
+        <source>You selected %1. The printer reports %2. Print anyway?</source>
+        <translation>您选择了 %1，但打印机显示的纸张尺寸为 %2。仍要打印吗？</translation>
+    </message>
+    <message>
         <source>The printer may cut off content on these pages: %1. Print anyway?</source>
         <translation>以下页面的部分内容可能会被裁掉：%1。仍要打印吗？</translation>
     </message>

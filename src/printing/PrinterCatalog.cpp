@@ -18,6 +18,8 @@
 #include <algorithm>
 #include <cups/cups.h>
 #include <cups/ppd.h>
+#include <cups/pwg.h>
+#include <initializer_list>
 #include <memory>
 #include <utility>
 
@@ -85,20 +87,40 @@ bool localScheduler()
            QHostAddress(server).isLoopback();
 }
 
-void checkDeviceMedia(cups_dest_t *dest, PrinterCapabilities &printer)
+auto suppressPasswordPrompt()
 {
-    if (!localScheduler() || !printer.borderlessSupported())
-        return;
+    const auto skipPasswordPrompt = [](const char *, http_t *, const char *, const char *,
+                                       void *) -> const char * { return nullptr; };
+    cupsSetPasswordCB2(skipPasswordPrompt, nullptr);
+    return qScopeGuard([] { cupsSetPasswordCB2(nullptr, nullptr); });
+}
 
+using IppMessage = std::unique_ptr<ipp_t, decltype(&ippDelete)>;
+
+IppMessage queryMedia(http_t *connection, const QByteArray &uri, const char *resource,
+                      std::initializer_list<const char *> fields)
+{
+    auto *query = ippNewRequest(IPP_OP_GET_PRINTER_ATTRIBUTES);
+    ippAddString(query, IPP_TAG_OPERATION, IPP_TAG_URI, "printer-uri", nullptr, uri.constData());
+    ippAddStrings(query, IPP_TAG_OPERATION, IPP_TAG_KEYWORD, "requested-attributes",
+                  int(fields.size()), nullptr, fields.begin());
+    IppMessage response(cupsDoRequest(connection, query, resource), ippDelete);
+    if (response && ippGetStatusCode(response.get()) != IPP_STATUS_OK)
+        response.reset();
+    return response;
+}
+
+IppMessage deviceMedia(cups_dest_t *dest, const PrinterCapabilities &printer,
+                       std::initializer_list<const char *> fields)
+{
+    IppMessage response(nullptr, ippDelete);
     QByteArray uri = printer.deviceUri.toUtf8();
     char resource[HTTP_MAX_URI] = "/ipp/print";
     std::unique_ptr<http_t, decltype(&httpClose)> connection(nullptr, httpClose);
     if (uri.startsWith("implicitclass://")) {
         const int port = printer.localIppPort;
-        if (port < 1024) {
-            restrictBorderlessMedia(printer, nullptr);
-            return;
-        }
+        if (port < 1024)
+            return response;
         uri = "ipp://localhost:" + QByteArray::number(port) + resource;
         connection.reset(httpConnect2("localhost", port, nullptr, AF_UNSPEC, HTTP_ENCRYPTION_NEVER,
                                       1, 500, nullptr));
@@ -106,32 +128,54 @@ void checkDeviceMedia(cups_dest_t *dest, PrinterCapabilities &printer)
         connection.reset(cupsConnectDest(dest, CUPS_DEST_FLAGS_DEVICE, 1000, nullptr, resource,
                                          sizeof(resource), nullptr, nullptr));
         uri = optionValue(dest, "device-uri").toUtf8();
-    } else {
-        return;
     }
-
-    std::unique_ptr<ipp_t, decltype(&ippDelete)> response(nullptr, ippDelete);
-    if (connection) {
-        httpSetTimeout(connection.get(), 2.0, nullptr, nullptr);
-        auto *query = ippNewRequest(IPP_OP_GET_PRINTER_ATTRIBUTES);
-        ippAddString(query, IPP_TAG_OPERATION, IPP_TAG_URI, "printer-uri", nullptr,
-                     uri.constData());
-        const char *fields[] = {"printer-make-and-model", "media-col-database"};
-        ippAddStrings(query, IPP_TAG_OPERATION, IPP_TAG_KEYWORD, "requested-attributes", 2, nullptr,
-                      fields);
-        response.reset(cupsDoRequest(connection.get(), query, resource));
-    }
+    if (!connection)
+        return response;
+    httpSetTimeout(connection.get(), 2.0, nullptr, nullptr);
+    response = queryMedia(connection.get(), uri, resource, fields);
     if (response) {
         auto *model = ippFindAttribute(response.get(), "printer-make-and-model", IPP_TAG_TEXT);
         const QString name =
             normalizePrinterModel(QString::fromUtf8(ippGetString(model, 0, nullptr)));
-        if (ippGetStatusCode(response.get()) != IPP_STATUS_OK || name.isEmpty() ||
-            (name != normalizePrinterModel(printer.queueName) &&
+        if (name.isEmpty() ||
+            (name != normalizePrinterModel(QString::fromUtf8(dest->name)) &&
              name != normalizePrinterModel(printer.displayName) &&
+             name != normalizePrinterModel(optionValue(dest, "printer-make-and-model")) &&
              name != normalizePrinterModel(printer.modelName)))
             response.reset();
     }
-    restrictBorderlessMedia(printer, response.get());
+    return response;
+}
+
+QList<QSizeF> readySizes(ipp_t *response)
+{
+    QList<QSizeF> sizes;
+    const auto addNamedSize = [&](const char *keyword) {
+        if (!keyword)
+            return;
+        auto *media = pwgMediaForPWG(keyword);
+        if (!media)
+            media = pwgMediaForPPD(keyword);
+        if (media && media->width > 0 && media->length > 0)
+            sizes.append(QSizeF(media->width / 100.0, media->length / 100.0));
+    };
+    auto *ready = ippFindAttribute(response, "media-col-ready", IPP_TAG_BEGIN_COLLECTION);
+    for (int i = 0; i < ippGetCount(ready); ++i) {
+        auto *entry = ippGetCollection(ready, i);
+        auto *size =
+            ippGetCollection(ippFindAttribute(entry, "media-size", IPP_TAG_BEGIN_COLLECTION), 0);
+        const int width = ippGetInteger(ippFindAttribute(size, "x-dimension", IPP_TAG_INTEGER), 0);
+        const int height = ippGetInteger(ippFindAttribute(size, "y-dimension", IPP_TAG_INTEGER), 0);
+        if (width > 0 && height > 0)
+            sizes.append(QSizeF(width / 100.0, height / 100.0));
+        else
+            addNamedSize(
+                ippGetString(ippFindAttribute(entry, "media-size-name", IPP_TAG_ZERO), 0, nullptr));
+    }
+    auto *names = ippFindAttribute(response, "media-ready", IPP_TAG_ZERO);
+    for (int i = 0; i < ippGetCount(names); ++i)
+        addNamedSize(ippGetString(names, i, nullptr));
+    return sizes;
 }
 
 PrinterConnection checkDiscoveredUsbPrinter(const QList<UsbPrinter> &printers,
@@ -331,7 +375,14 @@ PrinterCapabilities readQueue(cups_dest_t *dest, const QString &name)
     if (capabilities.displayName.isEmpty())
         capabilities.displayName = name;
     capabilities.deviceUri = optionValue(dest, "device-uri");
-    checkDeviceMedia(dest, capabilities);
+    const QString scheme = QUrl(capabilities.deviceUri).scheme();
+    if (localScheduler() && capabilities.borderlessSupported() &&
+        (scheme == QLatin1String("implicitclass") || scheme == QLatin1String("ipp") ||
+         scheme == QLatin1String("ipps"))) {
+        const auto media =
+            deviceMedia(dest, capabilities, {"printer-make-and-model", "media-col-database"});
+        restrictBorderlessMedia(capabilities, media.get());
+    }
     capabilities.online = optionValue(dest, "printer-is-accepting-jobs") != QLatin1String("false");
     return capabilities;
 }
@@ -353,6 +404,37 @@ LookupAnswer classifyDestinationLookup(int count, int lastError)
     return LookupAnswer::NoPrinters;
 }
 
+QList<QSizeF> PrinterCatalog::readyPaperSizes(const PrinterCapabilities &printer)
+{
+    if (!localScheduler())
+        return {};
+    const auto restorePasswordCallback = suppressPasswordPrompt();
+    const QString queue = printer.queueName.section(QLatin1Char('/'), 0, 0);
+    IppMessage response(nullptr, ippDelete);
+    const QString scheme = QUrl(printer.deviceUri).scheme();
+    if (scheme == QLatin1String("usb") || scheme == QLatin1String("dnssd") ||
+        (scheme == QLatin1String("implicitclass") && !printer.localIppPort)) {
+        const auto resource = "/printers/" + QUrl::toPercentEncoding(queue);
+        const auto uri = "ipp://localhost:" + QByteArray::number(ippPort()) + resource;
+        response = queryMedia(CUPS_HTTP_DEFAULT, uri, resource.constData(),
+                              {"media-col-ready", "media-ready"});
+    } else if (scheme == QLatin1String("ipp") || scheme == QLatin1String("ipps") ||
+               scheme == QLatin1String("implicitclass")) {
+        cups_dest_t *dest = nullptr;
+        if (cupsAddDest(queue.toUtf8().constData(), nullptr, 0, &dest) != 1)
+            return {};
+        const auto freeDest = qScopeGuard([dest] { cupsFreeDests(1, dest); });
+        dest->num_options = cupsAddOption("device-uri", printer.deviceUri.toUtf8().constData(),
+                                          dest->num_options, &dest->options);
+        response = deviceMedia(dest, printer,
+                               {"printer-make-and-model", "media-col-ready", "media-ready"});
+    }
+    if (!response)
+        return {};
+
+    return readySizes(response.get());
+}
+
 PrinterConnection PrinterCatalog::checkConnection(const QString &queue)
 {
     if (!localScheduler())
@@ -362,10 +444,7 @@ PrinterConnection PrinterCatalog::checkConnection(const QString &queue)
     if (queueName.isEmpty())
         return PrinterConnection::Unknown;
 
-    const auto skipPasswordPrompt = [](const char *, http_t *, const char *, const char *,
-                                       void *) -> const char * { return nullptr; };
-    cupsSetPasswordCB2(skipPasswordPrompt, nullptr);
-    const auto restorePasswordCallback = qScopeGuard([] { cupsSetPasswordCB2(nullptr, nullptr); });
+    const auto restorePasswordCallback = suppressPasswordPrompt();
     cups_dest_t *destination = cupsGetNamedDest(CUPS_HTTP_DEFAULT, queueName.constData(), nullptr);
     if (!destination)
         return PrinterConnection::Unknown;

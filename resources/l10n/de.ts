@@ -1791,6 +1791,10 @@
         <translation>Druckerränder in mm (links, oben, rechts, unten)  %1 / %2 / %3 / %4</translation>
     </message>
     <message>
+        <source>You selected %1. The printer reports %2. Print anyway?</source>
+        <translation>Sie haben %1 gewählt. Der Drucker meldet %2. Trotzdem drucken?</translation>
+    </message>
+    <message>
         <source>The printer may cut off content on these pages: %1. Print anyway?</source>
         <translation>Der Drucker schneidet auf folgenden Seiten möglicherweise Inhalte ab: %1. Trotzdem drucken?</translation>
     </message>

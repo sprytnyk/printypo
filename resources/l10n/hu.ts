@@ -1777,6 +1777,10 @@
             <translation>A nyomtató margói mm-ben (bal, felső, jobb, alsó)  %1 / %2 / %3 / %4</translation>
         </message>
         <message>
+            <source>You selected %1. The printer reports %2. Print anyway?</source>
+            <translation>A kiválasztott papírméret %1. A nyomtató %2 méretet jelez. Mégis nyomtat?</translation>
+        </message>
+        <message>
             <source>The printer may cut off content on these pages: %1. Print anyway?</source>
             <translation>A nyomtató levághatja a tartalom egy részét ezeken az oldalakon: %1. Mégis nyomtat?</translation>
         </message>

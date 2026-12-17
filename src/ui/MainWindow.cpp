@@ -7431,6 +7431,7 @@ void MainWindow::printNow()
         return;
     }
 
+    const PrinterCapabilities printer = *capabilities;
     const QList<int> clipped = pagesOutsidePrintableArea(document, ticket->geometry);
     if (!clipped.isEmpty()) {
         QStringList numbers;
@@ -7447,16 +7448,37 @@ void MainWindow::printNow()
     }
     if (!confirmCutGuides(document))
         return;
-    submitPrint(document, ticket.value());
+    m_printInProgress = true;
+    m_printButton->setEnabled(false);
+    statusBar()->showMessage(QCoreApplication::translate("Printypo", "Waiting to print."));
+    auto *check = new QFutureWatcher<QList<QSizeF>>(this);
+    connect(
+        check, &QFutureWatcherBase::finished, this,
+        [this, check, document, ticket = ticket.value(), settings = printSettingsReport(document)] {
+            const auto labels = mismatchedPaperLabels(ticket.geometry, check->result());
+            check->deleteLater();
+            if (!labels.isEmpty()) {
+                const QString warning =
+                    QCoreApplication::translate(
+                        "Printypo", "You selected %1. The printer reports %2. Print anyway?")
+                        .arg(paperLabel(ticket.geometry.paper), labels.join(QStringLiteral(", ")));
+                if (askQuestion(this, QCoreApplication::translate("Printypo", "Print"), warning,
+                                QMessageBox::Yes | QMessageBox::No,
+                                QMessageBox::No) != QMessageBox::Yes) {
+                    m_printInProgress = false;
+                    m_printButton->setEnabled(true);
+                    statusBar()->clearMessage();
+                    return;
+                }
+            }
+            submitPrint(document, ticket, settings);
+        });
+    check->setFuture(QtConcurrent::run(PrinterCatalog::readyPaperSizes, printer));
 }
 
-void MainWindow::submitPrint(const DocumentSnapshot &document, const PrintTicket &ticket)
+void MainWindow::submitPrint(const DocumentSnapshot &document, const PrintTicket &ticket,
+                             QString settings)
 {
-    if (m_printInProgress) {
-        showProblem(QCoreApplication::translate("Printypo", "A print is already in progress."));
-        return;
-    }
-    QString settings = printSettingsReport(document);
     settings += QStringLiteral("  driver  %1\n  driver page option  %2\n  IPP quality  %3\n")
                     .arg(ticket.driverIdentity, ticket.driverPageSizeOption)
                     .arg(ticket.ippPrintQuality);
@@ -7473,9 +7495,6 @@ void MainWindow::submitPrint(const DocumentSnapshot &document, const PrintTicket
     const QString waiting = QCoreApplication::translate("Printypo", "Waiting to print.");
     const qsizetype attemptIndex = m_printAttempts.size();
     m_printAttempts.append({std::move(settings), waiting});
-    m_printInProgress = true;
-    m_printButton->setEnabled(false);
-    statusBar()->showMessage(waiting);
 
     m_printWatcher = new QFutureWatcher<Result<JobResult>>(this);
     auto *watcher = m_printWatcher;

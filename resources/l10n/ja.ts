@@ -1777,6 +1777,10 @@
         <translation>プリンターの余白（左、上、右、下、単位 mm）  %1 / %2 / %3 / %4</translation>
     </message>
     <message>
+        <source>You selected %1. The printer reports %2. Print anyway?</source>
+        <translation>%1 を選択しましたが、プリンターの用紙サイズは %2 です。このまま印刷しますか？</translation>
+    </message>
+    <message>
         <source>The printer may cut off content on these pages: %1. Print anyway?</source>
         <translation>次のページの一部が印刷されない可能性があります：%1。このまま印刷しますか？</translation>
     </message>

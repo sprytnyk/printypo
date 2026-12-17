@@ -1805,6 +1805,10 @@
         <translation>Поля принтера в мм (ліворуч, угорі, праворуч, унизу)  %1 / %2 / %3 / %4</translation>
     </message>
     <message>
+        <source>You selected %1. The printer reports %2. Print anyway?</source>
+        <translation>Ви вибрали %1. Принтер повідомляє, що в ньому папір %2. Усе одно друкувати?</translation>
+    </message>
+    <message>
         <source>The printer may cut off content on these pages: %1. Print anyway?</source>
         <translation>Принтер може обрізати частину вмісту на цих сторінках: %1. Усе одно друкувати?</translation>
     </message>

@@ -26,6 +26,7 @@ public:
     Result<QList<PrinterCapabilities>> refresh(const std::stop_token &token = {}) const;
 
     static PrinterConnection checkConnection(const QString &queue);
+    static QList<QSizeF> readyPaperSizes(const PrinterCapabilities &printer);
     static PrinterConnection checkUsbConnection(const QString &deviceUri,
                                                 const QStringList &printerNames,
                                                 const QString &devicesPath);

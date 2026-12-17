@@ -1,5 +1,6 @@
 #include "CupsBackend.h"
 #include "MainWindow.h"
+#include "PaperCatalog.h"
 #include "PrinterCatalog.h"
 
 #include <cups/cups.h>
@@ -38,25 +39,25 @@ void addPrinter(ipp_t *response, const QByteArray &deviceUri)
                  "Studio Photos");
 }
 
-void addMedia(ipp_t *response, bool borderless, bool glossyOnly)
+void addMedia(ipp_t *response, bool borderless, bool glossyOnly, QSize paper)
 {
     Message fixed(ippNew(), ippDelete);
-    ippAddInteger(fixed.get(), IPP_TAG_ZERO, IPP_TAG_INTEGER, "x-dimension", 21000);
-    ippAddInteger(fixed.get(), IPP_TAG_ZERO, IPP_TAG_INTEGER, "y-dimension", 29700);
+    ippAddInteger(fixed.get(), IPP_TAG_ZERO, IPP_TAG_INTEGER, "x-dimension", paper.width());
+    ippAddInteger(fixed.get(), IPP_TAG_ZERO, IPP_TAG_INTEGER, "y-dimension", paper.height());
     Message roll(ippNew(), ippDelete);
     ippAddInteger(roll.get(), IPP_TAG_ZERO, IPP_TAG_INTEGER, "x-dimension", 10160);
     ippAddRange(roll.get(), IPP_TAG_ZERO, "y-dimension", 10000, 30000);
     const ipp_t *sizes[] = {fixed.get(), roll.get()};
     ippAddCollections(response, IPP_TAG_PRINTER, "media-size-supported", 2, sizes);
-    Message a4(ippNew(), ippDelete);
-    ippAddCollection(a4.get(), IPP_TAG_ZERO, "media-size", fixed.get());
+    Message sheet(ippNew(), ippDelete);
+    ippAddCollection(sheet.get(), IPP_TAG_ZERO, "media-size", fixed.get());
     for (const char *name :
          {"media-left-margin", "media-top-margin", "media-right-margin", "media-bottom-margin"})
-        ippAddInteger(a4.get(), IPP_TAG_ZERO, IPP_TAG_INTEGER, name, borderless ? 0 : 300);
+        ippAddInteger(sheet.get(), IPP_TAG_ZERO, IPP_TAG_INTEGER, name, borderless ? 0 : 300);
     if (glossyOnly)
-        ippAddString(a4.get(), IPP_TAG_ZERO, IPP_TAG_KEYWORD, "media-type", nullptr,
+        ippAddString(sheet.get(), IPP_TAG_ZERO, IPP_TAG_KEYWORD, "media-type", nullptr,
                      "photographic-glossy");
-    ippAddCollection(response, IPP_TAG_PRINTER, "media-col-database", a4.get());
+    ippAddCollection(response, IPP_TAG_PRINTER, "media-col-database", sheet.get());
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_KEYWORD, "media-type-supported", nullptr,
                  "photographic-glossy");
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_KEYWORD, "print-color-mode-supported", nullptr,
@@ -71,6 +72,11 @@ void addMedia(ipp_t *response, bool borderless, bool glossyOnly)
 
 struct FakeQueue {
     QByteArray deviceUri = "file:/dev/null";
+    QByteArray namedDeviceUri;
+    QSize paper{21000, 29700};
+    QList<QSize> readySizes;
+    QByteArray readyName;
+    int readyQueries = 0;
     bool borderless = false;
     bool glossyOnly = false;
     QByteArray mediaPath;
@@ -80,6 +86,30 @@ struct FakeQueue {
     int jobs = 0;
     int copies = 0;
     QByteArray document;
+
+    void addReadyMedia(ipp_t *response)
+    {
+        ++readyQueries;
+        ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_KEYWORD, "media-default", nullptr,
+                     "iso_a4_210x297mm");
+        if (!readyName.isEmpty())
+            ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_KEYWORD, "media-ready", nullptr,
+                         readyName.constData());
+        ipp_attribute_t *ready = nullptr;
+        for (const QSize &size : readySizes) {
+            Message dimensions(ippNew(), ippDelete);
+            ippAddInteger(dimensions.get(), IPP_TAG_ZERO, IPP_TAG_INTEGER, "x-dimension",
+                          size.width());
+            ippAddInteger(dimensions.get(), IPP_TAG_ZERO, IPP_TAG_INTEGER, "y-dimension",
+                          size.height());
+            Message media(ippNew(), ippDelete);
+            ippAddCollection(media.get(), IPP_TAG_ZERO, "media-size", dimensions.get());
+            if (ready)
+                ippSetCollection(response, &ready, ippGetCount(ready), media.get());
+            else
+                ready = ippAddCollection(response, IPP_TAG_PRINTER, "media-col-ready", media.get());
+        }
+    }
 
     void reply(http_t *http)
     {
@@ -102,16 +132,22 @@ struct FakeQueue {
         case IPP_OP_CUPS_GET_PRINTERS:
             addPrinter(response.get(), deviceUri);
             break;
-        case IPP_OP_GET_PRINTER_ATTRIBUTES:
+        case IPP_OP_GET_PRINTER_ATTRIBUTES: {
             ++mediaQueries;
             mediaPath = path;
             if (failMediaQuery) {
                 ippSetStatusCode(response.get(), IPP_STATUS_ERROR_SERVICE_UNAVAILABLE);
                 break;
             }
-            addPrinter(response.get(), deviceUri);
-            addMedia(response.get(), borderless, glossyOnly);
+            addPrinter(response.get(), namedDeviceUri.isEmpty() ? deviceUri : namedDeviceUri);
+            addMedia(response.get(), borderless, glossyOnly, paper);
+            auto *fields = ippFindAttribute(request.get(), "requested-attributes", IPP_TAG_KEYWORD);
+            if (ippContainsString(fields, "media-col-ready") &&
+                ippContainsString(fields, "media-ready")) {
+                addReadyMedia(response.get());
+            }
             break;
+        }
         case IPP_OP_PRINT_JOB:
             ++jobs;
             if (auto *attr = ippFindAttribute(request.get(), "copies", IPP_TAG_INTEGER))
@@ -152,7 +188,6 @@ struct FakeQueue {
         });
     }
 };
-
 }
 
 class TestCups : public QObject
@@ -371,6 +406,124 @@ private slots:
         QCOMPARE(queue.jobs, 0);
     }
 
+    void usbQueueReportsReadyPaper()
+    {
+        PrinterCapabilities printer;
+        printer.queueName = QStringLiteral("Studio/Photo");
+        printer.deviceUri = QStringLiteral("usb://Studio/Photos");
+        FakeQueue queue;
+        queue.deviceUri = printer.deviceUri.toUtf8();
+        queue.readyName = "iso_a4_210x297mm";
+        {
+            auto worker = queue.serve(server.socketDescriptor());
+            QCOMPARE(PrinterCatalog::readyPaperSizes(printer), QList<QSizeF>{QSizeF(210, 297)});
+        }
+        QCOMPARE(queue.mediaPath, QByteArray("/printers/Studio"));
+        queue.readyName.clear();
+        {
+            auto worker = queue.serve(server.socketDescriptor());
+            QVERIFY(PrinterCatalog::readyPaperSizes(printer).isEmpty());
+        }
+        QCOMPARE(queue.readyQueries, 2);
+    }
+
+    void paperCheck_data()
+    {
+        QTest::addColumn<bool>("usb");
+        QTest::addColumn<QList<QSize>>("sizes");
+        QTest::addColumn<QByteArray>("name");
+        QTest::addColumn<bool>("warn");
+        QTest::addColumn<bool>("accept");
+        const QList<QSize> a4{{21000, 29700}};
+        QTest::newRow("wifi discovered through implicit class")
+            << false << a4 << QByteArray() << true << false;
+        QTest::newRow("wifi print anyway") << false << a4 << QByteArray() << true << true;
+        QTest::newRow("usb cancel")
+            << true << QList<QSize>() << QByteArray("iso_a4_210x297mm") << true << false;
+        QTest::newRow("second tray rotated")
+            << false << QList<QSize>{{21000, 29700}, {21000, 14800}} << QByteArray() << false
+            << false;
+    }
+
+    void paperCheck()
+    {
+        QFETCH(bool, usb);
+        QFETCH(QList<QSize>, sizes);
+        QFETCH(QByteArray, name);
+        QFETCH(bool, warn);
+        QFETCH(bool, accept);
+        QTcpServer printer;
+        QVERIFY(printer.listen(QHostAddress::LocalHost));
+        FakeQueue device;
+        device.readySizes = sizes;
+        device.readyName = name;
+        FakeQueue queue;
+        queue.paper = QSize(14800, 21000);
+        queue.deviceUri =
+            usb ? QByteArray("implicitclass://Studio/")
+                : "ipp://127.0.0.1:" + QByteArray::number(printer.serverPort()) + "/photos";
+        if (warn && !accept)
+            queue.namedDeviceUri = usb ? "usb://Studio/Photos" : "implicitclass://Studio/";
+        auto scheduler = queue.serve(server.socketDescriptor());
+        auto worker = device.serve(printer.socketDescriptor());
+        MainWindow window;
+        if (usb) {
+            auto printers = PrinterCatalog().refresh();
+            QVERIFY(printers && printers->size() == 1);
+            printers->first().localIppPort = printer.serverPort();
+            QVERIFY(
+                QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters",
+                                          Q_ARG(QList<pp::PrinterCapabilities>, printers.value())));
+        }
+        LoadedProject project;
+        project.document = window.document();
+        project.document.printOptions = ProjectPrintOptions{
+            QStringLiteral("Studio"), QStringLiteral("photographic-glossy"), 1, false};
+        auto &page = project.document.pages.first();
+        page.paper = defaultPapers().at(1);
+        TextItem text;
+        text.id = QStringLiteral("caption");
+        text.text = QStringLiteral("Proof");
+        text.cx = 74;
+        text.cy = 105;
+        page.texts.append(text);
+        QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject",
+                                          Q_ARG(pp::LoadedProject, project)));
+        const auto before = window.document();
+        auto *print = window.findChild<QPushButton *>(QStringLiteral("printButton"));
+        QVERIFY(print);
+        QString warning;
+        bool defaultsToNo = false;
+        QTimer answer;
+        connect(&answer, &QTimer::timeout, &window, [&] {
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                warning = box->text();
+                defaultsToNo = box->defaultButton() == box->button(QMessageBox::No);
+                box->done(accept ? QMessageBox::Yes : QMessageBox::No);
+            }
+        });
+        answer.start(5);
+        print->click();
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(10000));
+        QCoreApplication::processEvents();
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(10000));
+        worker.request_stop();
+        worker.join();
+        scheduler.request_stop();
+        scheduler.join();
+        QTRY_VERIFY(print->isEnabled());
+        QCOMPARE(window.document(), before);
+        QCOMPARE(queue.jobs, warn && !accept ? 0 : 1);
+        QCOMPARE(device.readyQueries, 1);
+        QCOMPARE(device.mediaPath, usb ? QByteArray("/ipp/print") : QByteArray("/photos"));
+        QCOMPARE(!warning.isEmpty(), warn);
+        if (warn) {
+            QVERIFY(defaultsToNo);
+            QVERIFY(warning.contains(QStringLiteral("A5")));
+            QVERIFY(warning.contains(QStringLiteral("A4")));
+        }
+    }
+
     void printButtonSubmitsOneSnapshot()
     {
         FakeQueue queue;
@@ -399,6 +552,8 @@ private slots:
         QCOMPARE(window.statusBar()->currentMessage(), QStringLiteral("Waiting to print."));
         copies->setValue(4);
         QVERIFY(QMetaObject::invokeMethod(&window, "printNow"));
+        QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+        QCoreApplication::processEvents();
         QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
         worker.request_stop();
         worker.join();

@@ -18,6 +18,9 @@ QString paperLabel(const PaperSpec &paper, const QSizeF &sheetSize = {});
 
 QString sizeLabelCm(double widthMm, double heightMm);
 
+struct PaperGeometry;
+QStringList mismatchedPaperLabels(const PaperGeometry &job, const QList<QSizeF> &ready);
+
 QString paperTypeLabel(PaperType type);
 
 struct MediaTypeCapability;

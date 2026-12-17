@@ -501,7 +501,7 @@ private:
     void showProblem(const QString &message);
     void exportPdf(bool allPages);
     QString printSettingsReport(const DocumentSnapshot &document) const;
-    void submitPrint(const DocumentSnapshot &document, const PrintTicket &ticket);
+    void submitPrint(const DocumentSnapshot &document, const PrintTicket &ticket, QString settings);
     void updatePrintButton();
     void updateCutOffWarning();
     void applyTheme();

@@ -1791,6 +1791,10 @@
         <translation>Margens da impressora em mm (esquerda, superior, direita, inferior)  %1 / %2 / %3 / %4</translation>
     </message>
     <message>
+        <source>You selected %1. The printer reports %2. Print anyway?</source>
+        <translation>Selecionou %1. A impressora indica %2. Imprimir mesmo assim?</translation>
+    </message>
+    <message>
         <source>The printer may cut off content on these pages: %1. Print anyway?</source>
         <translation>A impressora pode cortar parte do conteúdo destas páginas: %1. Imprimir mesmo assim?</translation>
     </message>
