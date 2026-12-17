@@ -6,6 +6,7 @@
 
 #include <cups/cups.h>
 #include <poll.h>
+#include <sys/socket.h>
 
 #include <QComboBox>
 #include <QLocalServer>
@@ -185,8 +186,11 @@ struct FakeQueue {
                     continue;
                 std::unique_ptr<http_t, decltype(&httpClose)> connection(
                     httpAcceptConnection(listener, 1), httpClose);
-                if (connection)
-                    reply(connection.get());
+                if (!connection)
+                    continue;
+                const std::stop_callback interrupt(
+                    stop, [fd = httpGetFd(connection.get())] { shutdown(fd, SHUT_RDWR); });
+                reply(connection.get());
             }
         });
     }
@@ -551,6 +555,7 @@ private slots:
         project.document = window.document();
         project.document.printOptions = ProjectPrintOptions{
             QStringLiteral("Studio"), QStringLiteral("photographic-glossy"), 1, false};
+        project.document.fineQuality = false;
         auto &page = project.document.pages.first();
         page.paper = defaultPapers().at(1);
         TextItem text;
@@ -611,6 +616,7 @@ private slots:
         project.document = window.document();
         project.document.printOptions = ProjectPrintOptions{
             QStringLiteral("Studio"), QStringLiteral("photographic-glossy"), 2, false};
+        project.document.fineQuality = false;
         TextItem text;
         text.id = QStringLiteral("caption");
         text.text = QStringLiteral("Studio proof");
