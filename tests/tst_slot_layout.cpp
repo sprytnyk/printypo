@@ -272,6 +272,9 @@ private slots:
     void applyCropAndRotationPolicy();
     void rotatedPhotoFillsTemplateCell_data();
     void rotatedPhotoFillsTemplateCell();
+    void rotatedPhotoFillsNewCell_data();
+    void rotatedPhotoFillsNewCell();
+    void movingBetweenEqualCellsKeepsManualZoom();
 
     void addSlotSplitsTheLongerAxis();
     void addRestoresDeletedTemplateCell();
@@ -680,6 +683,59 @@ void TestSlotLayout::rotatedPhotoFillsTemplateCell()
     const auto cell = SlotGeometry::slotCellMm(applied.value(), applied->slotList.first());
     const auto crop = LayoutEngine::pageToImage(placed, pixels).mapRect(cell);
     QVERIFY(QRectF(QPointF(), pixels).adjusted(-0.01, -0.01, 0.01, 0.01).contains(crop));
+}
+
+void TestSlotLayout::rotatedPhotoFillsNewCell_data()
+{
+    QTest::addColumn<bool>("swap");
+    QTest::newRow("move") << false;
+    QTest::newRow("swap") << true;
+}
+
+void TestSlotLayout::rotatedPhotoFillsNewCell()
+{
+    QFETCH(bool, swap);
+    QTemporaryDir dir;
+    const auto path = writePhoto(dir, QStringLiteral("landscape.png"), Qt::red);
+    QVERIFY(!path.isEmpty());
+    Page page = pageWith(a4Paper(), false);
+    for (int i = 0; i < (swap ? 5 : 1); ++i) {
+        Frame frame = sourceFrame(QString::number(i), path);
+        frame.imageRotationDeg = 5.0;
+        page.frames.append(frame);
+    }
+    const auto layout =
+        SlotLayoutEngine::applyTemplate(page, templateNamed(QStringLiteral("n05-three-two")));
+    QVERIFY(layout);
+    const SlotLayoutEngine::PhotoTransfer transfer{layout->frames.first().id,
+                                                   layout->slotList.last().id};
+    const auto result = swap ? SlotLayoutEngine::swapPhotos(layout.value(), transfer)
+                             : SlotLayoutEngine::movePhoto(layout.value(), transfer);
+    QVERIFY(result);
+    const QSize pixels = QImage(path).size();
+    for (const Frame &frame : result->frames) {
+        const Slot *slot = SlotGeometry::slotById(result.value(), frame.slotId);
+        QVERIFY(slot);
+        QCOMPARE(frame.imageRotationDeg, 5.0);
+        const auto cell = SlotGeometry::slotCellMm(result.value(), *slot);
+        const auto crop = LayoutEngine::pageToImage(frame, pixels).mapRect(cell);
+        QVERIFY(QRectF(QPointF(), pixels).adjusted(-0.01, -0.01, 0.01, 0.01).contains(crop));
+    }
+}
+
+void TestSlotLayout::movingBetweenEqualCellsKeepsManualZoom()
+{
+    QTemporaryDir dir;
+    const auto path = writePhoto(dir, QStringLiteral("landscape.png"), Qt::red);
+    QVERIFY(!path.isEmpty());
+    Page page = layoutPage(templateNamed(QStringLiteral("n02-equal-side")), a4Paper(), false, 1);
+    Frame &frame = page.frames.first();
+    frame.sourcePath = path;
+    frame.imageRotationDeg = 5.0;
+    frame.zoom = 0.8;
+    const auto moved = SlotLayoutEngine::movePhoto(page, {frame.id, page.slotList.last().id});
+    QVERIFY(moved);
+    QCOMPARE(moved->frames.first().zoom, frame.zoom);
 }
 
 void TestSlotLayout::addSlotSplitsTheLongerAxis()

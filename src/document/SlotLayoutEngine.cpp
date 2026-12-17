@@ -246,6 +246,11 @@ QString paperReference(const Page &page)
     return QStringLiteral("%1 × %2 mm").arg(sheet.width()).arg(sheet.height());
 }
 
+bool sameAspect(const Frame &frame, const QSizeF &size)
+{
+    return qFuzzyCompare(frame.width * size.height(), frame.height * size.width());
+}
+
 Result<void> assignFrame(Page &page, const QString &slotId, Frame payload, bool forceFill,
                          Report *report)
 {
@@ -296,8 +301,9 @@ Result<void> assignFrame(Page &page, const QString &slotId, Frame payload, bool 
         frame.fit = FitMode::Fill;
     frame.slotId = slotId;
     frame.autoPlaced = false;
+    const bool adjustCrop = forceFill || !sameAspect(frame, photo.size());
     SlotGeometry::initialiseFrameInSlot(page, *slot, frame);
-    if (forceFill && frame.imageRotationDeg != 0.0)
+    if (adjustCrop)
         frame = PhotoItem::adjustCropAfterResize(frame);
     return Result<void>();
 }
@@ -600,6 +606,10 @@ Result<Page> swapPhotos(Page page, const PhotoTransfer &transfer, Report *report
         target.zoom = 1.0;
         if (report)
             report->cropResetIds.append(target.id);
+    }
+    if (!sameAspect(source, QSizeF(target.width, target.height))) {
+        source = PhotoItem::adjustCropAfterResize(source);
+        target = PhotoItem::adjustCropAfterResize(target);
     }
     return finish(std::move(page), report);
 }
