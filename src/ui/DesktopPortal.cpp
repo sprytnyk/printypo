@@ -5,9 +5,11 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusVariant>
+#include <QDesktopServices>
 #include <QGuiApplication>
 #include <QPalette>
 #include <QStyleHints>
+#include <QUrl>
 
 namespace pp {
 
@@ -18,6 +20,20 @@ const QString path = QStringLiteral("/org/freedesktop/portal/desktop");
 const QString appearance = QStringLiteral("org.freedesktop.appearance");
 const QString colorScheme = QStringLiteral("color-scheme");
 
+}
+
+void DesktopPortal::openLink(const QString &link)
+{
+    auto request = QDBusMessage::createMethodCall(
+        service, path, QStringLiteral("org.freedesktop.portal.OpenURI"), QStringLiteral("OpenURI"));
+    request << QString() << link << QVariantMap{};
+    auto *watcher =
+        new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(request), qApp);
+    connect(watcher, &QDBusPendingCallWatcher::finished, watcher, [watcher, link] {
+        watcher->deleteLater();
+        if (watcher->isError())
+            QDesktopServices::openUrl(QUrl(link));
+    });
 }
 
 DesktopPortal::DesktopPortal()

@@ -1,10 +1,16 @@
+#include "AboutDialog.h"
+#include "DesktopPortal.h"
 #include "MainWindow.h"
 
 #include <QDBusConnection>
+#include <QDBusObjectPath>
 #include <QDBusVariant>
+#include <QDesktopServices>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLabel>
 #include <QProcess>
+#include <QScopeGuard>
 #include <QtTest>
 
 class SettingsPortal : public QObject
@@ -23,6 +29,21 @@ signals:
     void SettingChanged(const QString &group, const QString &key, const QDBusVariant &value);
 };
 
+class OpenUriPortal : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.freedesktop.portal.OpenURI")
+
+public:
+    QString opened;
+
+    Q_INVOKABLE QDBusObjectPath OpenURI(const QString &, const QString &uri, const QVariantMap &)
+    {
+        opened = uri;
+        return QDBusObjectPath("/org/freedesktop/portal/desktop/request/test/link");
+    }
+};
+
 class TestDesktopPortal : public QObject
 {
     Q_OBJECT
@@ -30,11 +51,46 @@ class TestDesktopPortal : public QObject
     QDBusConnection bus = QDBusConnection::connectToBus(QDBusConnection::SessionBus, "test-portal");
     const QString path = QStringLiteral("/org/freedesktop/portal/desktop");
 
+signals:
+    void urlRequested(const QUrl &url);
+
 private slots:
     void initTestCase()
     {
         QVERIFY(qEnvironmentVariableIsSet("PRINTYPO_TEST_PORTAL"));
         QVERIFY(bus.registerService("org.freedesktop.portal.Desktop"));
+    }
+
+    void linkFallsBackToQtWithoutOpenUri()
+    {
+        QSignalSpy requested(this, &TestDesktopPortal::urlRequested);
+        QDesktopServices::setUrlHandler("https", this, "urlRequested");
+        const auto restore = qScopeGuard([] { QDesktopServices::unsetUrlHandler("https"); });
+        const QString link = QStringLiteral("https://sprytnyk.dev/");
+        pp::DesktopPortal::openLink(link);
+        QTRY_COMPARE(requested.size(), 1);
+        QCOMPARE(requested.first().first().toUrl(), QUrl(link));
+    }
+
+    void aboutLinkReachesDesktopPortal()
+    {
+        OpenUriPortal portal;
+        QVERIFY(bus.registerObject(path, &portal, QDBusConnection::ExportAllInvokables));
+        pp::AboutDialog dialog;
+        dialog.show();
+        auto *details = dialog.findChild<QLabel *>("aboutText");
+        QVERIFY(details);
+        QSignalSpy hover(details, &QLabel::linkHovered);
+        for (int y = details->height() - 1; y > 0; --y) {
+            const QPoint point(8, y);
+            QTest::mouseMove(details, point);
+            if (!hover.isEmpty() && hover.last().first().toString() == "https://sprytnyk.dev/") {
+                QTest::mouseClick(details, Qt::LeftButton, Qt::NoModifier, point);
+                break;
+            }
+        }
+        QVERIFY(!hover.isEmpty());
+        QTRY_COMPARE_WITH_TIMEOUT(portal.opened, QStringLiteral("https://sprytnyk.dev/"), 1000);
     }
 
     void startsWithDesktopPreference_data()

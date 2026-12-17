@@ -15,6 +15,7 @@ class DesktopPortal : public QObject
 public:
     DesktopPortal();
     bool isDark() const;
+    static void openLink(const QString &link);
 
 signals:
     void themeChanged();

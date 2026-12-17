@@ -1,4 +1,5 @@
 #include "AboutDialog.h"
+#include "DesktopPortal.h"
 
 #include <QCoreApplication>
 #include <QDialogButtonBox>
@@ -108,7 +109,7 @@ AboutDialog::AboutDialog(QWidget *parent, QNetworkAccessManager *network)
     details->setObjectName(QStringLiteral("aboutText"));
     details->setTextFormat(Qt::RichText);
     details->setTextInteractionFlags(Qt::TextBrowserInteraction);
-    details->setOpenExternalLinks(true);
+    connect(details, &QLabel::linkActivated, this, &DesktopPortal::openLink);
     details->setText(aboutText());
 
     m_spinner = new ReleaseSpinner(this);
@@ -118,7 +119,7 @@ AboutDialog::AboutDialog(QWidget *parent, QNetworkAccessManager *network)
     m_updateStatus->setObjectName(QStringLiteral("aboutUpdateStatus"));
     m_updateStatus->setTextFormat(Qt::RichText);
     m_updateStatus->setTextInteractionFlags(Qt::TextBrowserInteraction);
-    m_updateStatus->setOpenExternalLinks(true);
+    connect(m_updateStatus, &QLabel::linkActivated, this, &DesktopPortal::openLink);
     m_updateStatus->hide();
 
     auto *statusRow = new QHBoxLayout;
