@@ -90,12 +90,12 @@ PrintSelection a4Selection()
     return selection;
 }
 
-PrintSelection customSelection(double widthMm, double heightMm)
+PrintSelection customSelection(QSizeF sizeMm)
 {
     PrintSelection selection;
     selection.paper.name = QStringLiteral("Egyedi");
-    selection.paper.sheetWidthMm = widthMm;
-    selection.paper.sheetHeightMm = heightMm;
+    selection.paper.sheetWidthMm = sizeMm.width();
+    selection.paper.sheetHeightMm = sizeMm.height();
     selection.paper.type = PaperType::Glossy;
     selection.paper.custom = true;
     return selection;
@@ -633,7 +633,7 @@ void TestPrinterOptions::paperTypesChooseTheirOwnMedia()
 
 void TestPrinterOptions::customSizeUsesTheCustomOption()
 {
-    const PrintSelection selection = customSelection(120.0, 180.0);
+    const PrintSelection selection = customSelection({120.0, 180.0});
 
     const auto native = PrinterAdapter::resolve(nativeCaps(), selection);
     if (!native)
@@ -658,11 +658,11 @@ void TestPrinterOptions::customSizeUsesTheCustomOption()
 
 void TestPrinterOptions::customSizeOutsideTheRangeIsRejected()
 {
-    const auto tooNarrow = PrinterAdapter::resolve(nativeCaps(), customSelection(50.0, 400.0));
+    const auto tooNarrow = PrinterAdapter::resolve(nativeCaps(), customSelection({50.0, 400.0}));
     QVERIFY(!tooNarrow.ok());
     QCOMPARE(tooNarrow.error().code, QStringLiteral("custom-size-range"));
 
-    const auto tooWide = PrinterAdapter::resolve(ippCaps(), customSelection(250.0, 250.0));
+    const auto tooWide = PrinterAdapter::resolve(ippCaps(), customSelection({250.0, 250.0}));
     QVERIFY(!tooWide.ok());
     QCOMPARE(tooWide.error().code, QStringLiteral("custom-size-range"));
 }
@@ -671,7 +671,7 @@ void TestPrinterOptions::customSizeUsesTheAdvertisedRange()
 {
     PrinterCapabilities printer = genericCaps();
     printer.customMediaRangesMm.emplace();
-    const PrintSelection custom = customSelection(70.0, 100.0);
+    const PrintSelection custom = customSelection({70.0, 100.0});
     QVERIFY(!PrinterAdapter::supportsPaperSize(printer, custom.paper));
     QVERIFY(!PrinterAdapter::resolve(printer, custom));
 
@@ -682,19 +682,19 @@ void TestPrinterOptions::customSizeUsesTheAdvertisedRange()
     const auto ticket = PrinterAdapter::resolve(printer, custom);
     QVERIFY(ticket);
     QCOMPARE(ticket->driverPageSizeOption, QStringLiteral("Custom.70x100mm"));
-    QVERIFY(!PrinterAdapter::supportsPaperSize(printer, customSelection(220.0, 300.0).paper));
-    QVERIFY(!PrinterAdapter::resolve(printer, customSelection(220.0, 300.0)));
+    QVERIFY(!PrinterAdapter::supportsPaperSize(printer, customSelection({220.0, 300.0}).paper));
+    QVERIFY(!PrinterAdapter::resolve(printer, customSelection({220.0, 300.0})));
 }
 
 void TestPrinterOptions::customBorderlessIsRejected()
 {
-    PrintSelection selection = customSelection(120.0, 180.0);
+    PrintSelection selection = customSelection({120.0, 180.0});
     selection.borderless = true;
     const auto ticket = PrinterAdapter::resolve(nativeCaps(), selection);
     QVERIFY(!ticket.ok());
     QCOMPARE(ticket.error().code, QStringLiteral("borderless-unsupported"));
 
-    PrintSelection matching = customSelection(100.0, 150.0);
+    PrintSelection matching = customSelection({100.0, 150.0});
     matching.borderless = true;
     const auto matchingTicket = PrinterAdapter::resolve(nativeCaps(), matching);
     if (!matchingTicket)
@@ -934,7 +934,7 @@ void TestPrinterOptions::adapterPageDescribesTheSameSheetAsTheMediaBox()
 
     PrinterCapabilities customQueue;
     customQueue.queueName = QStringLiteral("Test");
-    PrintSelection custom = customSelection(120.0, 180.0);
+    PrintSelection custom = customSelection({120.0, 180.0});
     custom.paper.driverPageWidthMm = 130.0;
     custom.paper.driverPageHeightMm = 190.0;
     const auto customTicket = PrinterAdapter::resolve(customQueue, custom);
@@ -949,7 +949,7 @@ void TestPrinterOptions::adapterPageDescribesTheSameSheetAsTheMediaBox()
 
 void TestPrinterOptions::landscapeCustomPageMatchesTheMediaBox()
 {
-    PrintSelection selection = customSelection(130.0, 190.0);
+    PrintSelection selection = customSelection({130.0, 190.0});
     selection.landscape = true;
 
     const auto ticket = PrinterAdapter::resolve(nativeCaps(), selection);

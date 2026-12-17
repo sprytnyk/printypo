@@ -32,16 +32,16 @@ Q_DECLARE_METATYPE(pp::LoadedProject)
 
 namespace {
 
-Frame frameWith(const QString &id, double cx, double cy, double width, double height)
+Frame frameWith(const QString &id, QPointF center, QSizeF size)
 {
     Frame frame;
     frame.id = id;
     frame.sourcePath = QStringLiteral("/photos/%1.jpg").arg(id);
     frame.sourceSha256 = QByteArrayLiteral("sha-") + id.toUtf8();
-    frame.cx = cx;
-    frame.cy = cy;
-    frame.width = width;
-    frame.height = height;
+    frame.cx = center.x();
+    frame.cy = center.y();
+    frame.width = size.width();
+    frame.height = size.height();
     frame.angleDeg = 0.0;
     frame.imageRotationDeg = 90.0;
     frame.zoom = 1.4;
@@ -61,8 +61,8 @@ QList<Frame> framesFor(int count)
 {
     QList<Frame> frames;
     for (int i = 0; i < count; ++i) {
-        frames.append(frameWith(QStringLiteral("frame-%1").arg(i + 1), 30.0 + 10.0 * i,
-                                40.0 + 10.0 * i, 80.0, 20.0));
+        frames.append(frameWith(QStringLiteral("frame-%1").arg(i + 1),
+                                {30.0 + 10.0 * i, 40.0 + 10.0 * i}, {80.0, 20.0}));
     }
     return frames;
 }
@@ -180,6 +180,8 @@ class TestTemplateBrowser : public QObject
 {
     Q_OBJECT
 
+    QTemporaryDir m_settingsDir;
+
 private slots:
     void initTestCase();
 
@@ -218,9 +220,6 @@ private slots:
     void addingAnExtraPhotoToAFullTemplateKeepsItInTheLibrary();
     void openingAndCancellingChangesNothing();
     void languageRebuildClosesThePicker();
-
-private:
-    QTemporaryDir m_settingsDir;
 };
 
 void TestTemplateBrowser::initTestCase()
@@ -595,8 +594,8 @@ void TestTemplateBrowser::positionNoticeNamesEveryReset()
     QList<Frame> matching;
     int index = 0;
     for (const QRectF &slot : mapped.value()) {
-        matching.append(frameWith(QStringLiteral("exact-%1").arg(++index), slot.center().x(),
-                                  slot.center().y(), slot.width(), slot.height()));
+        matching.append(
+            frameWith(QStringLiteral("exact-%1").arg(++index), slot.center(), slot.size()));
     }
     TemplateBrowserDialog exact(requestWith(paper, matching));
     exact.show();
@@ -694,19 +693,21 @@ void TestTemplateBrowser::keyboardMovesBetweenChipsAndTiles()
         }
         return nullptr;
     };
-    QPushButton *three = chipFor(3);
-    QVERIFY(three);
-    three->setFocus();
-    QTest::keyClick(three, Qt::Key_Right);
-    QCOMPARE(dialog.selectedCount(), 4);
-    QTest::keyClick(chipFor(4), Qt::Key_Left);
-    QCOMPARE(dialog.selectedCount(), 3);
+    auto step = [&](Qt::Key key, int expected) {
+        auto *chip = chipFor(dialog.selectedCount());
+        QVERIFY(chip);
+        chip->setFocus();
+        QTest::keyPress(chip, key);
+        QCOMPARE(dialog.focusWidget(), chipFor(expected));
+        QTest::keyRelease(dialog.focusWidget(), key);
+        QCOMPARE(dialog.selectedCount(), expected);
+    };
+    step(Qt::Key_Right, 4);
+    step(Qt::Key_Left, 3);
     dialog.selectCount(6);
-    QTest::keyClick(chipFor(6), Qt::Key_Right);
-    QCOMPARE(dialog.selectedCount(), 6);
+    step(Qt::Key_Right, 6);
     dialog.selectCount(2);
-    QTest::keyClick(chipFor(2), Qt::Key_Left);
-    QCOMPARE(dialog.selectedCount(), 2);
+    step(Qt::Key_Left, 2);
 
     auto *grid = dialog.findChild<QListWidget *>(QStringLiteral("templateGrid"));
     QVERIFY(grid);
@@ -714,9 +715,10 @@ void TestTemplateBrowser::keyboardMovesBetweenChipsAndTiles()
     grid->setFocus();
     QTest::qWait(20);
     const int before = grid->currentRow();
-    QTest::keyClick(grid, Qt::Key_Right);
+    QTest::keyPress(grid, Qt::Key_Right);
     const int expected = before < 0 ? 0 : before + 1;
     QCOMPARE(grid->currentRow(), expected);
+    QTest::keyRelease(grid, Qt::Key_Right);
     QCOMPARE(dialog.selectedTemplateId(), dialog.templateIds().at(expected));
 }
 
@@ -798,7 +800,9 @@ void TestTemplateBrowser::activationWaitsForTheViewToFinish()
     QVERIFY(dialog.applyEnabled());
 
     QSignalSpy chosen(&dialog, &TemplateBrowserDialog::templateChosen);
-    QTest::keyClick(grid, Qt::Key_Return);
+    QTest::keyPress(grid, Qt::Key_Return);
+    QCOMPARE(chosen.count(), 0);
+    QTest::keyRelease(grid, Qt::Key_Return);
     QCOMPARE(chosen.count(), 0);
     QTRY_COMPARE(chosen.count(), 1);
     QCOMPARE(chosen.first().first().toString(), dialog.templateIds().at(0));
@@ -829,7 +833,10 @@ void TestTemplateBrowser::nudgingAPhotoDoesNotRebuildThePreviews()
                                       Q_ARG(QString, frameId), Q_ARG(bool, true)));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
-    QTest::keyClick(view, Qt::Key_Right);
+    const double startX = window.document().pages.first().frames.first().cx;
+    QTest::keyPress(view, Qt::Key_Right);
+    QCOMPARE(window.document().pages.first().frames.first().cx, startX + 1.0);
+    QTest::keyRelease(view, Qt::Key_Right);
     QVERIFY(picker->waitForPendingSync());
     QCOMPARE(picker->tileRebuildCount(), rebuilds);
     QCOMPARE(picker->selectedTemplateId(), tileId);
