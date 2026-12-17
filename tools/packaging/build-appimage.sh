@@ -133,6 +133,8 @@ done
 rm -rf "$appdir/usr/qml" "$appdir/usr/plugins/qmltooling" \
     "$appdir/usr/plugins/platforminputcontexts" "$appdir/usr/plugins/platformthemes" \
     "$appdir/usr/plugins/styles" "$appdir/usr/plugins/iconengines"
+install -Dm644 "$qt_plugins/platformthemes/libqxdgdesktopportal.so" \
+    "$appdir/usr/plugins/platformthemes/libqxdgdesktopportal.so"
 find "$appdir/usr/plugins/imageformats" -type f ! -name 'libqjpeg.so' -delete
 if [ -f "$qt_plugins/imageformats/libqjpeg.so" ]; then
     cp -a "$qt_plugins/imageformats/libqjpeg.so" \
@@ -218,7 +220,7 @@ configure_desktop() {
 }
 configure_desktop
 export LD_LIBRARY_PATH="$here/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-exec "$here/usr/bin/printypo" "$@"
+exec "$here/usr/bin/printypo" -platformtheme xdgdesktopportal "$@"
 LAUNCHER
 chmod +x "$appdir/AppRun"
 

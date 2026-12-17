@@ -63,6 +63,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
               git ca-certificates cmake ninja-build g++ pkg-config \
               qt6-base-dev qt6-tools-dev-tools qt6-l10n-tools qt6-wayland \
+              qt6-xdgdesktopportal-platformtheme \
               libxkbcommon-dev liblcms2-dev libcups2-dev zlib1g-dev \
               librsvg2-bin curl file
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -84,6 +85,7 @@ jobs:
           bash tools/packaging/qt-dependencies.sh squashfs-root
           test -f squashfs-root/usr/plugins/platforms/libqwayland-generic.so
           test -f squashfs-root/usr/plugins/platforms/libqwayland-egl.so
+          test -f squashfs-root/usr/plugins/platformthemes/libqxdgdesktopportal.so
           export XDG_DATA_HOME="$RUNNER_TEMP/desktop"
           QT_QPA_PLATFORM=minimal PRINTYPO_NO_CUPS=1 \
               "$appimage" --appimage-extract-and-run --startup-probe

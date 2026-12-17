@@ -67,8 +67,9 @@ PRINTYPO_TEST_PHOTO=/tmp/printypo-test-photo.png ctest --preset dev
 
 ### AppImage
 
-Install `qt6-wayland`, `curl` and `file`. The packaging script downloads and
-verifies the AppImage tools and writes the archive to `build/release/`.
+Install `qt6-wayland`, `qt6-xdgdesktopportal-platformtheme`, `curl` and `file`.
+The packaging script downloads and verifies the AppImage tools and writes
+the archive to `build/release/`.
 
 ```sh
 cmake --preset release
