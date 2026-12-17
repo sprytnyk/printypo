@@ -6,14 +6,13 @@ Branch: feature/cross-platform-printing
 Next
 ----
 
-Start with the Intel Mac running macOS Sequoia 15.6. A push to this branch
-triggers "macOS Intel test build". Check that the run matches the commit.
-Resolve any build or packaging failure before moving to Apple silicon.
+On the Intel Mac running macOS Sequoia 15.6, check the printer list and
+print settings, then print and measure a 10 x 15 cm photo. Record the
+results under "Verification log" before moving to Apple silicon.
 
-Download the workflow artifact, unzip it and extract the .tar.gz. Copy
-Printypo.app to Applications. Launch it from Finder on a Mac without Qt.
-Check the printer list, print settings and a measured 10 x 15 cm photo.
-Record results under "Verification log" and update this section.
+A push to this branch triggers "macOS Intel test build". For a new build,
+check that the run matches the commit, unzip the artifact and extract the
+.tar.gz. Copy Printypo.app to Applications and launch it from Finder.
 
 Decisions
 ---------
@@ -109,8 +108,16 @@ The injected printer received one job for two copies. The document stayed
 unchanged. The simulated CUPS printer and D-Bus tests need local sockets.
 The startup probe and PNG to PDF benchmark passed. Checked workflow YAML,
 shell syntax, ShellCheck, the configured plist and C++ formatting locally.
-Native build, packaging, Finder launch and real printer output still need
-verification. Check Qt distribution notices before a public release.
+
+Intel Mac, commit 25a0d7d. GitHub Actions run 50156101627 passed the native
+tests and packaged the app after the LittleCMS licence fix. The app runs on
+Sequoia 15.6. Printing on paper is still untested.
+
+The Intel build defaults to Portrait. Select Automatic before adding a photo
+to a blank page. Commit 1d737c0 on master changes the default to Automatic
+and keeps saved choices. It is separate from the Mac build.
+
+Check Qt distribution notices before a public release.
 
 Initial estimate for one developer is 27 to 50 working days including tests.
 Revisit after the first native builds and paper tests.
