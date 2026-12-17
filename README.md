@@ -16,7 +16,7 @@
 Printypo lets you arrange photos on paper, print them on Linux, and save pages
 as a PDF.
 
-![Printypo fitting a photo of Kachanivka Palace to 10 × 15 cm paper with a 5 mm margin](assets/screenshot.jpg)
+![Printypo showing Kachanivka Palace on 10 × 15 cm paper with a 5 mm margin on all sides](assets/screenshot.jpg)
 
 Photo by [Vladyslav Krylasov on Unsplash](https://unsplash.com/photos/kachanivka-palace-with-domed-roof-Plvv-rdsyuM).
 

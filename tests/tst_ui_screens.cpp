@@ -2,6 +2,7 @@
 #include "Document.h"
 #include "LayoutEngine.h"
 #include "MainWindow.h"
+#include "PhotoItem.h"
 #include "ProjectStore.h"
 #include "SlotGeometry.h"
 #include "SlotLayoutEngine.h"
@@ -185,21 +186,19 @@ void TestUiScreens::captureReadme()
     }
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, QStringList{path})));
-    auto *fit = window.findChild<QPushButton *>(QStringLiteral("fitButton"));
+    auto *fill = window.findChild<QPushButton *>(QStringLiteral("fillButton"));
     auto *margin = window.findChild<QDoubleSpinBox *>(QStringLiteral("photoPageMargin"));
-    QVERIFY(fit && margin);
+    QVERIFY(fill && margin);
     margin->setValue(5.0);
-    fit->click();
+    fill->click();
     QVERIFY(window.waitForPreview(15000));
     auto *view = window.findChild<PageView *>();
     QVERIFY(view);
     const QImage composed = view->composedImage();
     QVERIFY(!composed.isNull());
     QVERIFY(composed.pixelColor(composed.rect().center()) != QColor(Qt::white));
-    const QRectF sheet = view->pageRect();
-    const QPointF marginPoint(sheet.left() + sheet.width() / 60.0, sheet.center().y());
-    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, marginPoint.toPoint());
-    view->clearFocus();
+    const Frame frame = window.document().pages.first().frames.first();
+    QCOMPARE(PhotoItem::frameQuadMm(frame).boundingRect(), QRectF(5.0, 5.0, 140.0, 90.0));
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-readme.jpg"), "JPEG", 94));
 }
 
