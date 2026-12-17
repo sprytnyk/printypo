@@ -7081,9 +7081,9 @@ void MainWindow::exportPdf(bool allPages)
     options.printPpi = document.fineQuality && !document.draftQuality ? 600.0 : 300.0;
     if (!confirmCutGuides(document, guardedPages))
         return;
-    const QString path = QFileDialog::getSaveFileName(
-        this, QCoreApplication::translate("Printypo", "Save as PDF"),
-        baseName + QStringLiteral(".pdf"), QStringLiteral("PDF (*.pdf)"));
+    const QString path =
+        chooseSavePath(QCoreApplication::translate("Printypo", "Save as PDF"), baseName,
+                       QStringLiteral(".pdf"), QStringLiteral("PDF (*.pdf)"));
     if (path.isEmpty())
         return;
     statusBar()->showMessage(QCoreApplication::translate("Printypo", "Processing…"));
@@ -7814,15 +7814,14 @@ void MainWindow::saveProjectTo(const QString &path)
     statusBar()->showMessage(QCoreApplication::translate("Printypo", "Project saved."), 4000);
 }
 
-QString MainWindow::chooseProjectPath(const QString &title, const QString &suggestedName)
+QString MainWindow::chooseSavePath(const QString &title, const QString &baseName,
+                                   const QString &suffix, const QString &filter)
 {
-    QString path = QFileDialog::getSaveFileName(
-        this, title, suggestedName,
-        QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
-    if (path.isEmpty() || path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive))
+    QString path = QFileDialog::getSaveFileName(this, title, baseName + suffix, filter);
+    if (path.isEmpty() || path.endsWith(suffix, Qt::CaseInsensitive))
         return path;
 
-    path += QStringLiteral(".ppj");
+    path += suffix;
     const QFileInfo target(path);
     if (!target.isFile())
         return path;
@@ -7839,8 +7838,9 @@ QString MainWindow::chooseProjectPath(const QString &title, const QString &sugge
 void MainWindow::saveProjectAs()
 {
     const QString path =
-        chooseProjectPath(QCoreApplication::translate("Printypo", "Save project"),
-                          suggestedFileBaseName(m_controller.document()) + QStringLiteral(".ppj"));
+        chooseSavePath(QCoreApplication::translate("Printypo", "Save project"),
+                       suggestedFileBaseName(m_controller.document()), QStringLiteral(".ppj"),
+                       QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
     if (!path.isEmpty())
         saveProjectTo(path);
 }
@@ -7848,9 +7848,11 @@ void MainWindow::saveProjectAs()
 void MainWindow::savePortableCopy()
 {
     finishPendingEdits();
-    const QString path = chooseProjectPath(QCoreApplication::translate("Printypo", "Portable copy"),
-                                           suggestedFileBaseName(m_controller.document()) +
-                                               QStringLiteral("-portable.ppj"));
+    const QString path =
+        chooseSavePath(QCoreApplication::translate("Printypo", "Portable copy"),
+                       suggestedFileBaseName(m_controller.document()) + QStringLiteral("-portable"),
+                       QStringLiteral(".ppj"),
+                       QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
     if (path.isEmpty())
         return;
     ProjectStore store;

@@ -506,7 +506,8 @@ private:
     void ensurePaperInCombo(const PaperSpec &paper);
     void syncPrintControls();
     bool wantBorderless(const Page &page) const;
-    QString chooseProjectPath(const QString &title, const QString &suggestedName);
+    QString chooseSavePath(const QString &title, const QString &baseName, const QString &suffix,
+                           const QString &filter);
     void promptMissingSources(const QList<SourceIssue> &issues);
     void checkpointNow();
     Result<void> clearRecovery();

@@ -2670,11 +2670,11 @@ void TestDailyFlow::exportPdfFromPrintBarWithoutPrinter()
     QVERIFY(save->geometry().right() < print->geometry().left());
     auto *message = bar->findChild<QLabel *>(QStringLiteral("statusMessage"));
     QVERIFY(message);
-    const auto savePdf = [&](const QString &name) {
+    const auto savePdf = [&](const QString &typedName, const QString &name) {
         const QString output = directory.filePath(name);
-        QTimer::singleShot(0, &window, [output] {
+        QTimer::singleShot(0, &window, [path = directory.filePath(typedName)] {
             if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
-                dialog->selectFile(output);
+                dialog->selectFile(path);
                 QMetaObject::invokeMethod(dialog, "accept", Qt::QueuedConnection);
             }
         });
@@ -2685,12 +2685,12 @@ void TestDailyFlow::exportPdfFromPrintBarWithoutPrinter()
         QVERIFY(pdf.open(QIODevice::ReadOnly));
         QCOMPARE(pdf.read(5), QByteArray("%PDF-"));
     };
-    savePdf(QStringLiteral("photo.pdf"));
+    savePdf(QStringLiteral("photo"), QStringLiteral("photo.pdf"));
 
     auto *borderless = window.findChild<QComboBox *>(QStringLiteral("borderlessCombo"));
     QVERIFY(borderless);
     borderless->setCurrentIndex(borderless->findData(int(BorderlessOverride::On)));
-    savePdf(QStringLiteral("borderless.pdf"));
+    savePdf(QStringLiteral("borderless.pdf"), QStringLiteral("borderless.pdf"));
 }
 
 void TestDailyFlow::keyboardOpensFileMenuAndExportsPdf()
