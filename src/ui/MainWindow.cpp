@@ -3275,7 +3275,10 @@ void MainWindow::buildUi()
     toolbar->addWidget(viewLabel);
     m_zoomCombo = new QComboBox(this);
     m_zoomCombo->setObjectName(QStringLiteral("zoomCombo"));
-    m_zoomCombo->setFocusPolicy(Qt::TabFocus);
+    m_zoomCombo->setEditable(true);
+    m_zoomCombo->setInsertPolicy(QComboBox::NoInsert);
+    m_zoomCombo->setCompleter(nullptr);
+    m_zoomCombo->setFocusPolicy(Qt::StrongFocus);
     viewLabel->setBuddy(m_zoomCombo);
     m_zoomCombo->setAccessibleName(QCoreApplication::translate("Printypo", "View zoom"));
     const QString panHint = QCoreApplication::translate(
@@ -3288,9 +3291,18 @@ void MainWindow::buildUi()
     m_zoomCombo->setCurrentIndex(1);
     toolbar->addWidget(m_zoomCombo);
     connect(m_zoomCombo, &QComboBox::currentIndexChanged, this, [this](int index) {
-        if (!m_pageView)
+        if (!m_pageView || index < 0)
             return;
         m_pageView->setViewZoom(m_zoomCombo->itemData(index).toDouble());
+    });
+    connect(m_zoomCombo->lineEdit(), &QLineEdit::editingFinished, this, [this] {
+        if (!m_zoomCombo->lineEdit()->isModified())
+            return;
+        QString text = m_zoomCombo->currentText().trimmed();
+        if (text.endsWith(QLatin1Char('%')))
+            text.chop(1);
+        const int percent = text.toInt();
+        m_pageView->setViewZoom(percent > 0 ? percent / 100.0 : m_pageView->viewZoom());
     });
 
     auto *central = new QWidget(this);
@@ -3931,20 +3943,10 @@ void MainWindow::buildUi()
             m_pageView->flushWheelBurst();
     });
     m_pageView->onViewZoomChanged = [this](double zoom) {
-        int best = -1;
-        for (int i = 0; i < m_zoomCombo->count(); ++i) {
-            if (std::abs(m_zoomCombo->itemData(i).toDouble() - zoom) < 0.01)
-                best = i;
-        }
-        m_zoomCombo->blockSignals(true);
-        if (best >= 0) {
-            m_zoomCombo->setCurrentIndex(best);
-        } else {
-            m_zoomCombo->setEditable(true);
-            m_zoomCombo->setCurrentIndex(-1);
-            m_zoomCombo->setEditText(QStringLiteral("%1%").arg(qRound(zoom * 100.0)));
-        }
-        m_zoomCombo->blockSignals(false);
+        const QSignalBlocker blocker(m_zoomCombo);
+        const QString label = QStringLiteral("%1%").arg(qRound(zoom * 100.0));
+        m_zoomCombo->setCurrentIndex(m_zoomCombo->findText(label));
+        m_zoomCombo->setEditText(label);
     };
 
     side->setMinimumHeight(0);

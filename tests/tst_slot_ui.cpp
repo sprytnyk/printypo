@@ -559,6 +559,7 @@ private slots:
     void cropModeOnASlottedPhotoKeepsTheFrame();
     void wheelOverASlotFrameZoomsThePage();
     void keyboardShortcutsZoomThePage();
+    void typedViewZoomDoesNotAddPresets();
     void viewZoomKeepsPhotoWidthEditPending();
     void middlePanKeepsWidthPending();
     void printSettingsLeaveUntouchedSizeAlone();
@@ -1544,6 +1545,29 @@ void TestSlotUi::keyboardShortcutsZoomThePage()
     QTest::keyRelease(topLevel, Qt::Key_Space);
     QCOMPARE(view->pageRect(), keyboardPanned.translated(offset));
     QCOMPARE(window.document(), before);
+}
+
+void TestSlotUi::typedViewZoomDoesNotAddPresets()
+{
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    auto *view = window.findChild<PageView *>();
+    auto *zoom = window.findChild<QComboBox *>(QStringLiteral("zoomCombo"));
+    QVERIFY(view && zoom);
+    const int presets = zoom->count();
+    sendWheel(*view, view->pageRect().center(), 120);
+    QVERIFY(zoom->lineEdit());
+    QTest::mouseClick(window.windowHandle(), Qt::LeftButton, {},
+                      zoom->lineEdit()->mapTo(&window, zoom->lineEdit()->rect().center()));
+    QVERIFY(zoom->hasFocus());
+    for (const auto &text : {QStringLiteral("150"), QStringLiteral("75%")}) {
+        zoom->lineEdit()->selectAll();
+        QTest::keyClicks(zoom, text);
+        QTest::keyClick(zoom, Qt::Key_Return);
+        QCOMPARE(view->viewZoom(), text == QStringLiteral("150") ? 1.5 : 0.75);
+        QCOMPARE(zoom->count(), presets);
+    }
 }
 
 void TestSlotUi::viewZoomKeepsPhotoWidthEditPending()
