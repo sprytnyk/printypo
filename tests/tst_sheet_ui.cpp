@@ -573,7 +573,7 @@ void TestSheetUi::batchAppliesOneUndoOnCurrentPage()
     MainWindow window;
     window.resize(1100, 760);
     window.show();
-    QTest::qWait(60);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document));
     const DocumentSnapshot before = window.document();
     QCOMPARE(before.pages.size(), 1);
@@ -649,7 +649,7 @@ void TestSheetUi::batchNewPagesLeaveCurrentPageAlone()
     MainWindow window;
     window.resize(1100, 760);
     window.show();
-    QTest::qWait(60);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document));
     const DocumentSnapshot before = window.document();
 
@@ -699,7 +699,7 @@ void TestSheetUi::batchHundredCopiesAcrossSeventeenPages()
     MainWindow window;
     window.resize(1100, 760);
     window.show();
-    QTest::qWait(60);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document));
     const int undoBefore = window.undoStackForTest()->count();
 
@@ -765,7 +765,7 @@ void TestSheetUi::batchDissolvesTargetLayout()
     MainWindow window;
     window.resize(1100, 760);
     window.show();
-    QTest::qWait(60);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document));
     const DocumentSnapshot before = window.document();
 
@@ -801,7 +801,7 @@ void TestSheetUi::livePreviewDoesNotMutate()
     MainWindow window;
     window.resize(1100, 760);
     window.show();
-    QTest::qWait(60);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document));
     const DocumentSnapshot before = window.document();
     const int undoBefore = window.undoStackForTest()->count();
@@ -948,7 +948,7 @@ void TestSheetUi::alignGridPreservesFieldsAndCentres()
     MainWindow window;
     window.resize(1100, 760);
     window.show();
-    QTest::qWait(60);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document));
     const int undoBefore = window.undoStackForTest()->count();
     const auto applied = window.applySheetEdit(dialog.edit());
@@ -1316,7 +1316,7 @@ void TestSheetUi::printedCutGuidesHaveSolidPreview()
     MainWindow window;
     window.resize(1100, 760);
     window.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, QStringList{photo})));
     QVERIFY(window.waitForPreview(15000));
@@ -1447,7 +1447,7 @@ void TestSheetUi::printGuardNamesPrintedPages()
     MainWindow window;
     window.resize(1100, 760);
     window.show();
-    QTest::qWait(60);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document));
 
     QVERIFY(requiresCutGuideConfirmation(window.document()));
@@ -1523,7 +1523,7 @@ void TestSheetUi::guidesComboIsUndoable()
     MainWindow window;
     window.resize(1100, 760);
     window.show();
-    QTest::qWait(60);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document));
 
     auto *combo = window.findChild<QComboBox *>(QStringLiteral("cutGuidesCombo"));
@@ -1590,7 +1590,7 @@ void TestSheetUi::unavailableFramesFeedTheBatchDialog()
     MainWindow window;
     window.resize(1100, 760);
     window.show();
-    QTest::qWait(60);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document));
     QVERIFY(window.unavailableFramesForTest().contains(broken.id));
 
@@ -1730,6 +1730,7 @@ void TestSheetUi::canvasRulersAfterApplyingSheetTool()
     const Frame first = frameAt(photo, sha, 45, 70, 60, 75);
     const Frame second = frameAt(photo, sha, 150, 185, 60, 75);
     DocumentSnapshot document = singlePage(a4(), {first, second});
+    document.fineQuality = false;
     document.pages[0].landscape = newPages || scenario == SheetToolScenario::EqualiseGaps;
 
     MainWindow window;
@@ -2014,7 +2015,7 @@ void TestSheetUi::borderlessComboStaysOutsideUndoHistory()
     MainWindow window;
     window.resize(1100, 760);
     window.show();
-    QTest::qWait(60);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document));
 
     auto *combo = window.findChild<QComboBox *>(QStringLiteral("borderlessCombo"));
@@ -2052,7 +2053,7 @@ void TestSheetUi::borderlessConsistencyIsEnforced()
     MainWindow window;
     window.resize(1100, 760);
     window.show();
-    QTest::qWait(60);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document));
     QVERIFY(!window.borderlessConsistentForTest());
 
@@ -2088,7 +2089,7 @@ void TestSheetUi::printGuardNamesTheGivenPages()
     MainWindow window;
     window.resize(1100, 760);
     window.show();
-    QTest::qWait(60);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document));
 
     QString boxText;
@@ -2120,7 +2121,7 @@ void TestSheetUi::guideHintsFollowTheSelection()
     MainWindow window;
     window.resize(1100, 760);
     window.show();
-    QTest::qWait(60);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document));
     auto *combo = window.findChild<QComboBox *>(QStringLiteral("cutGuidesCombo"));
     auto *hint = window.findChild<QLabel *>(QStringLiteral("cutGuidesHint"));
@@ -2216,7 +2217,7 @@ void TestSheetUi::verifyOncePerPrintJob()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString photo =
-        makeNoisyPhoto(dir.path(), QStringLiteral("many-copies.png"), QSize(1200, 900));
+        makeNoisyPhoto(dir.path(), QStringLiteral("many-copies.png"), QSize(400, 300));
     const QByteArray sha = fileSha256(photo);
     QVERIFY(!sha.isEmpty());
 
@@ -2307,7 +2308,7 @@ void TestSheetUi::captureSheetToolDialogs()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(60);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, (QStringList{first, second, third}))));
     QVERIFY(window.waitForPreview(15000));
@@ -2332,7 +2333,7 @@ void TestSheetUi::captureSheetToolDialogs()
     const QSize compactSize(760, 560);
     batch.resize(compactSize);
     batch.show();
-    QTest::qWait(200);
+    QVERIFY(QTest::qWaitForWindowExposed(&batch));
     QCOMPARE(batch.size(), compactSize);
     QVERIFY(!batch.findChild<QScrollArea *>());
     const auto fitsInside = [&batch](const QWidget *widget) {
@@ -2385,7 +2386,7 @@ void TestSheetUi::captureSheetToolDialogs()
                            window.previewImagesForTest(), true, &window);
     align.resize(1020, 720);
     align.show();
-    QTest::qWait(220);
+    QVERIFY(QTest::qWaitForWindowExposed(&align));
     QVERIFY(align.grab().save(evidenceDir() + QStringLiteral("/sheet-align-dialog.png")));
     align.close();
 
@@ -2410,7 +2411,7 @@ void TestSheetUi::captureSheetToolDialogs()
     gapValue->setValue(5.0);
     distribute.resize(1020, 720);
     distribute.show();
-    QTest::qWait(220);
+    QVERIFY(QTest::qWaitForWindowExposed(&distribute));
     QVERIFY(distribute.grab().save(evidenceDir() + QStringLiteral("/sheet-align-distribute.png")));
     distribute.close();
 
@@ -2436,7 +2437,7 @@ void TestSheetUi::captureSheetToolDialogs()
                            window.previewImagesForTest(), true, &window);
     large.resize(1020, 760);
     large.show();
-    QTest::qWait(250);
+    QVERIFY(QTest::qWaitForWindowExposed(&large));
     auto *create = large.findChild<QPushButton *>(QStringLiteral("sheetCreateButton"));
     auto *summary = large.findChild<QLabel *>(QStringLiteral("sheetSummary"));
     QVERIFY(create && summary);

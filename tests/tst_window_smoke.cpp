@@ -66,7 +66,7 @@ void TestWindowSmoke::windowShowsTheRealPhoto()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(150);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
 
     const bool invoked = QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                                    Q_ARG(QStringList, QStringList{kRealPhoto}));
@@ -99,7 +99,7 @@ void TestWindowSmoke::emptyStateUsesPlainLanguage()
 {
     MainWindow window;
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     auto *list = window.findChild<QListWidget *>();
     QVERIFY(list);
     QCOMPARE(list->count(), 0);
@@ -123,7 +123,7 @@ void TestWindowSmoke::landscapePhotoPaperChangesTheSheet()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     const QList<QComboBox *> combos = window.findChildren<QComboBox *>();
     QVERIFY(combos.size() >= 3);
     QComboBox *paper = combos.at(1);
@@ -157,7 +157,7 @@ void TestWindowSmoke::printChoicesReachTheDocument()
 {
     MainWindow window;
     window.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
 
     QComboBox *quality = nullptr;
     QComboBox *colour = nullptr;
@@ -230,7 +230,7 @@ void TestWindowSmoke::rememberedChoicesComeBack()
     {
         MainWindow window;
         window.show();
-        QTest::qWait(80);
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
         const QList<QComboBox *> combos = window.findChildren<QComboBox *>();
         QVERIFY(combos.size() >= 3);
         QVERIFY(combos.at(1)->currentText().startsWith(QStringLiteral("A4")));
@@ -293,7 +293,7 @@ void TestWindowSmoke::rememberedChoicesComeBack()
     {
         MainWindow window;
         window.show();
-        QTest::qWait(80);
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
         const QList<QComboBox *> combos = window.findChildren<QComboBox *>();
         QVERIFY(combos.size() >= 3);
         QVERIFY(combos.at(1)->currentText().startsWith(QStringLiteral("10 × 15 cm")));

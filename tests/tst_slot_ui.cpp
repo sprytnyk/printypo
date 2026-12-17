@@ -1063,7 +1063,6 @@ void TestSlotUi::libraryDragMovesSwapsAndDetaches()
 
     const DocumentSnapshot beforeMove = window.document();
     dropFrame(*view, view->slotRect(slot2).center(), frameA);
-    QTest::qWait(50);
     page = window.document().pages.first();
     QVERIFY(!frameInSlot(page, slot0));
     QVERIFY(frameInSlot(page, slot2));
@@ -1072,12 +1071,10 @@ void TestSlotUi::libraryDragMovesSwapsAndDetaches()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == beforeMove);
 
     const DocumentSnapshot beforeSwap = window.document();
     dropFrame(*view, view->slotRect(slot1).center(), frameA);
-    QTest::qWait(50);
     page = window.document().pages.first();
     QCOMPARE(frameInSlot(page, slot0)->id, frameA);
     QCOMPARE(frameInSlot(page, slot1)->id, frameB);
@@ -1086,14 +1083,12 @@ void TestSlotUi::libraryDragMovesSwapsAndDetaches()
     undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == beforeSwap);
 
     const DocumentSnapshot beforeDetach = window.document();
     const QPointF background = view->pageRect().topLeft() + QPointF(4.0, 4.0);
     QVERIFY(view->slotAtWidget(background).isEmpty());
     dropFrame(*view, background, frameA);
-    QTest::qWait(50);
     page = window.document().pages.first();
     QVERIFY(!frameInSlot(page, slot0));
     bool free = false;
@@ -1105,7 +1100,6 @@ void TestSlotUi::libraryDragMovesSwapsAndDetaches()
     undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == beforeDetach);
 }
 
@@ -1152,7 +1146,6 @@ void TestSlotUi::dragMovesTheFrameInsideItsSlot()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == beforeDrag);
 }
 
@@ -1165,7 +1158,7 @@ void TestSlotUi::cropModePansTheImageInsideTheFrame()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("crop-pan.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -1198,7 +1191,6 @@ void TestSlotUi::cropModePansTheImageInsideTheFrame()
     QCOMPARE(after.angleDeg, before.angleDeg);
 
     undoAction(window)->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == beforePan);
 }
 
@@ -1352,7 +1344,7 @@ void TestSlotUi::cropModeOnASlottedPhotoKeepsTheFrame()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("crop-slot.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -1428,7 +1420,6 @@ void TestSlotUi::cropModeOnASlottedPhotoKeepsTheFrame()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(60);
     QVERIFY(window.document() == beforeCrop);
 }
 
@@ -2313,7 +2304,6 @@ void TestSlotUi::widthHeightAndAngleSpinsEditASlottedFrame()
 
     width->setValue(cell.width() / 20.0);
     commitSpin(width);
-    QTest::qWait(50);
     Frame after = *frameInSlot(window.document().pages.first(), slotId);
     QVERIFY2(
         std::abs(after.width - cell.width() / 2.0) < 0.06,
@@ -2323,25 +2313,20 @@ void TestSlotUi::widthHeightAndAngleSpinsEditASlottedFrame()
 
     height->setValue(cell.height() / 20.0);
     commitSpin(height);
-    QTest::qWait(50);
     after = *frameInSlot(window.document().pages.first(), slotId);
     QVERIFY2(std::abs(after.height - cell.height() / 2.0) < 0.06,
              qPrintable(QStringLiteral("height %1").arg(after.height)));
 
     angle->setValue(20.0);
     commitSpin(angle);
-    QTest::qWait(50);
     after = *frameInSlot(window.document().pages.first(), slotId);
     QCOMPARE(after.angleDeg, 20.0);
 
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
     undo->trigger();
-    QTest::qWait(50);
     undo->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == beforeEdit);
 }
 
@@ -2353,7 +2338,7 @@ void TestSlotUi::canvasHandlesResizeAndTurnASlottedFrame()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("handles.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -2384,7 +2369,6 @@ void TestSlotUi::canvasHandlesResizeAndTurnASlottedFrame()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
     const Frame again = *frameInSlot(window.document().pages.first(), slotId);
     QCOMPARE(again.width, before.width);
     const QPointF centreWidget = pageToWidget(*view, QPointF(again.cx, again.cy));
@@ -2433,10 +2417,8 @@ void TestSlotUi::smallerPhotoShowsPaperInsideTheCell()
     const QRectF cell = SlotGeometry::slotCellMm(page, *slot);
     width->setValue(cell.width() / 20.0);
     commitSpin(width);
-    QTest::qWait(50);
     height->setValue(cell.height() / 20.0);
     commitSpin(height);
-    QTest::qWait(150);
 
     const DocumentSnapshot document = window.document();
     ImageStore store;
@@ -2502,10 +2484,8 @@ void TestSlotUi::largerPhotoIsClippedToTheCell()
     const QRectF otherCell = SlotGeometry::slotCellMm(page, *neighbour);
     width->setValue(cell.width() / 10.0 * 1.4);
     commitSpin(width);
-    QTest::qWait(50);
     height->setValue(cell.height() / 10.0 * 1.4);
     commitSpin(height);
-    QTest::qWait(150);
 
     const DocumentSnapshot document = window.document();
     ImageStore store;
@@ -2571,13 +2551,10 @@ void TestSlotUi::rotatedPhotoStaysInsideTheSlotOnCanvas()
     const QRectF cell = SlotGeometry::slotCellMm(page, *slot);
     width->setValue(cell.width() / 10.0 * 1.5);
     commitSpin(width);
-    QTest::qWait(50);
     height->setValue(cell.height() / 10.0 * 1.5);
     commitSpin(height);
-    QTest::qWait(50);
     angle->setValue(35.0);
     commitSpin(angle);
-    QTest::qWait(600);
 
     const DocumentSnapshot document = window.document();
     const QImage canvas = view->composedImage();
@@ -2606,7 +2583,7 @@ void TestSlotUi::frameGeometryAndAngleSurviveSaveAndLoad()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("persist.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -2634,10 +2611,8 @@ void TestSlotUi::frameGeometryAndAngleSurviveSaveAndLoad()
     const QRectF cell = SlotGeometry::slotCellMm(page, *slot);
     width->setValue(cell.width() / 10.0 * 0.75);
     commitSpin(width);
-    QTest::qWait(50);
     angle->setValue(-18.0);
     commitSpin(angle);
-    QTest::qWait(50);
 
     const Frame stored = *frameInSlot(window.document().pages.first(), slotId);
     QVERIFY(!SlotGeometry::slotGeometryMatches(window.document().pages.first(), stored));
@@ -2695,10 +2670,8 @@ void TestSlotUi::paperChangeKeepsTheCompositionInsideTheSection()
     const QRectF oldCell = SlotGeometry::slotCellMm(page, *slot);
     width->setValue(oldCell.width() / 10.0 * 0.6);
     commitSpin(width);
-    QTest::qWait(50);
     angle->setValue(14.0);
     commitSpin(angle);
-    QTest::qWait(50);
 
     const Page before = window.document().pages.first();
     const Frame beforeFrame = *frameInSlot(before, slotId);
@@ -2715,7 +2688,6 @@ void TestSlotUi::paperChangeKeepsTheCompositionInsideTheSection()
     }
     QVERIFY(tenByFifteen >= 0);
     paper->setCurrentIndex(tenByFifteen);
-    QTest::qWait(150);
 
     const Page after = window.document().pages.first();
     QCOMPARE(after.paper.name, QStringLiteral("10 × 15 cm"));
@@ -2741,7 +2713,6 @@ void TestSlotUi::paperChangeKeepsTheCompositionInsideTheSection()
     QCOMPARE(after.slotList.at(0).unitRect, unit);
 
     undoAction(window)->trigger();
-    QTest::qWait(100);
     const Page undone = window.document().pages.first();
     QCOMPARE(undone.paper, after.paper);
     QCOMPARE(frameInSlot(undone, slotId)->angleDeg, 0.0);
@@ -2777,10 +2748,8 @@ void TestSlotUi::frameControlsFollowSelectionAndUndo()
     QVERIFY(width);
     angle->setValue(30.0);
     commitSpin(angle);
-    QTest::qWait(50);
     width->setValue(2.0);
     commitSpin(width);
-    QTest::qWait(50);
 
     QUndoStack *stack = window.undoStackForTest();
     QVERIFY(stack);
@@ -2806,12 +2775,10 @@ void TestSlotUi::frameControlsFollowSelectionAndUndo()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
     QCOMPARE(angle->value(), 30.0);
     QVERIFY(width->value() > 2.5);
     QCOMPARE(stack->count(), edits);
     undo->trigger();
-    QTest::qWait(50);
     QCOMPARE(angle->value(), 0.0);
     QCOMPARE(stack->count(), edits);
 }
@@ -2895,10 +2862,8 @@ void TestSlotUi::arrowNudgeFullyOutIsClamped()
     QVERIFY(height);
     width->setValue(1.0);
     commitSpin(width);
-    QTest::qWait(30);
     height->setValue(1.0);
     commitSpin(height);
-    QTest::qWait(30);
 
     for (int step = 0; step < 80; ++step)
         QTest::keyClick(view, Qt::Key_Right);
@@ -2954,7 +2919,6 @@ void TestSlotUi::resetPutsTheFrameBackOnItsCell()
     QVERIFY(!SlotGeometry::frameIsClipped(after, *frame));
 
     undoAction(window)->trigger();
-    QTest::qWait(80);
     QVERIFY(SlotGeometry::frameIsClipped(window.document().pages.first(),
                                          *frameInSlot(window.document().pages.first(), slotId)));
 }
@@ -2967,7 +2931,7 @@ void TestSlotUi::clippedFrameIsAnnouncedAndHinted()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("clipped.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -3116,7 +3080,6 @@ void TestSlotUi::unusedSourceDropsOnEmptyCell()
     const QString emptySlot = before.pages.first().slotList.at(1).id;
     PhotoSource source{spare, fileSha256(spare)};
     dropSource(*view, view->slotRect(emptySlot).center(), source);
-    QTest::qWait(80);
 
     const Page after = window.document().pages.first();
     const Frame *placed = frameInSlot(after, emptySlot);
@@ -3159,7 +3122,6 @@ void TestSlotUi::unusedSourceDropsOnFreePage()
     const QPointF target = view->pageRect().topLeft() + QPointF(-16.0, -16.0);
     const DocumentSnapshot before = window.document();
     dropSource(*view, target, source);
-    QTest::qWait(80);
 
     const Page after = window.document().pages.first();
     QCOMPARE(after.frames.size(), 1);
@@ -3214,7 +3176,6 @@ void TestSlotUi::unusedSourceReplacesOccupiedCell()
     const QString replacedId = frameInSlot(page, filledSlot)->id;
     PhotoSource source{spare, fileSha256(spare)};
     dropSource(*view, view->slotRect(filledSlot).center(), source);
-    QTest::qWait(80);
 
     const Page after = window.document().pages.first();
     const Frame *placed = frameInSlot(after, filledSlot);
@@ -3241,7 +3202,7 @@ void TestSlotUi::removingFromCanvasKeepsTheLibraryEntry()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("removed.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -3276,7 +3237,6 @@ void TestSlotUi::removingFromCanvasKeepsTheLibraryEntry()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(60);
     QVERIFY(window.document() == before);
     QVERIFY(!libraryItemForPath(window, photo));
 
@@ -3309,7 +3269,6 @@ void TestSlotUi::dragBackRemovesTheLibraryEntry()
     const QString slotId = before.pages.first().slotList.at(2).id;
     PhotoSource source{spare, fileSha256(spare)};
     dropSource(*view, view->slotRect(slotId).center(), source);
-    QTest::qWait(80);
 
     const Page after = window.document().pages.first();
     QVERIFY(frameInSlot(after, slotId));
@@ -3321,7 +3280,6 @@ void TestSlotUi::dragBackRemovesTheLibraryEntry()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(60);
     QVERIFY(window.document() == before);
     QVERIFY(libraryItemForPath(window, spare));
 }
@@ -3357,7 +3315,6 @@ void TestSlotUi::removeFromLibraryIsOneUndo()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(60);
     QVERIFY(window.document() == before);
     QCOMPARE(list->count(), 2);
 
@@ -3403,7 +3360,6 @@ void TestSlotUi::deleteInLibraryRemovesTheFocusedTile()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(60);
     QCOMPARE(list->count(), beforeCount);
     QVERIFY(libraryItemForPath(window, spare));
 
@@ -4115,7 +4071,7 @@ void TestSlotUi::libraryListAndMenuFitALargeFont()
         MainWindow window;
         window.resize(1280, 720);
         window.show();
-        QTest::qWait(150);
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
         QVERIFY(loadDocument(window, dir, documentWithUnused({used}, {spare}, 4),
                              QStringLiteral("big.ppj")));
         QVERIFY(window.waitForPreview(15000));
@@ -4154,7 +4110,7 @@ void TestSlotUi::sectionOutlineIsVisibleWhenFilledAndDeselected()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("outline.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -4234,7 +4190,7 @@ void TestSlotUi::imageRotationControlWritesAndPersists()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("image-rot.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -4312,20 +4268,16 @@ void TestSlotUi::imageRotationControlWritesAndPersists()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
     QCOMPARE(frameInSlot(window.document().pages.first(), slotId)->imageRotationDeg, 45.0);
     QCOMPARE(frameInSlot(window.document().pages.first(), slotId)->brightness, 0.25);
     QCOMPARE(brightnessValue->text(), QStringLiteral("+25"));
     undo->trigger();
     QCOMPARE(frameInSlot(window.document().pages.first(), slotId)->brightness, 0.0);
     undo->trigger();
-    QTest::qWait(50);
     QCOMPARE(frameInSlot(window.document().pages.first(), slotId)->imageRotationDeg, 135.0);
     undo->trigger();
-    QTest::qWait(50);
     QCOMPARE(frameInSlot(window.document().pages.first(), slotId)->imageRotationDeg, 45.0);
     undo->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == before);
 
     slider->setValue(-30);
@@ -4351,10 +4303,8 @@ void TestSlotUi::imageRotationControlWritesAndPersists()
     const QRectF cell = SlotGeometry::slotCellMm(window.document().pages.first(), *slot);
     width->setValue(cell.width() / 10.0 * 1.4);
     commitSpin(width);
-    QTest::qWait(40);
     height->setValue(cell.height() / 10.0 * 1.4);
     commitSpin(height);
-    QTest::qWait(40);
     slider->setValue(45);
     QTest::qWait(120);
     ImageStore store2;
@@ -4400,10 +4350,8 @@ void TestSlotUi::clipAwareHitTest()
     const QRectF cell = SlotGeometry::slotCellMm(page, *slot);
     width->setValue(cell.width() / 10.0 * 1.5);
     commitSpin(width);
-    QTest::qWait(40);
     height->setValue(cell.height() / 10.0 * 1.5);
     commitSpin(height);
-    QTest::qWait(80);
 
     const QPointF outside = pageToWidget(*view, QPointF(cell.right() + 3.0, cell.center().y()));
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, outside.toPoint());
@@ -4499,7 +4447,7 @@ void TestSlotUi::applyLayoutToAnEmptyPageThenFill()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(window.document().pages.first().frames.isEmpty());
 
     bool applied = false;
@@ -4546,7 +4494,7 @@ void TestSlotUi::topUpFillsTheDetachedPhoto()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     bool applied = false;
     QVERIFY(QMetaObject::invokeMethod(&window, "applyTemplate", Qt::DirectConnection,
                                       Q_RETURN_ARG(bool, applied),
@@ -4567,7 +4515,6 @@ void TestSlotUi::topUpFillsTheDetachedPhoto()
     const QPointF background = view->pageRect().topLeft() + QPointF(4.0, 4.0);
     QVERIFY(view->slotAtWidget(background).isEmpty());
     dropFrame(*view, background, frameB);
-    QTest::qWait(50);
     page = window.document().pages.first();
     QVERIFY(!frameInSlot(page, emptiedSlot));
     QVERIFY(frameInSlot(page, filledSlot));
@@ -4595,7 +4542,6 @@ void TestSlotUi::topUpFillsTheDetachedPhoto()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == detached);
 }
 
@@ -4655,7 +4601,7 @@ void TestSlotUi::filledCellDropReplacesAndUndoes()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({oldPhoto}, 4), QStringLiteral("filled.ppj")));
     auto *view = window.findChild<PageView *>();
@@ -4794,7 +4740,7 @@ void TestSlotUi::multiFileDropOnFreeCanvasIsOneUndo()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     const DocumentSnapshot before = window.document();
     QVERIFY(!before.pages.first().hasLayout());
 
@@ -4818,7 +4764,7 @@ void TestSlotUi::freeCanvasLibraryDropMovesThePhoto()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, QStringList{photo})));
     QVERIFY(window.waitForPreview(15000));
@@ -4831,7 +4777,6 @@ void TestSlotUi::freeCanvasLibraryDropMovesThePhoto()
 
     const QPointF target = view->pageRect().center() + QPointF(-30.0, 25.0);
     dropFrame(*view, target, oldFrame.id);
-    QTest::qWait(50);
 
     const Frame moved = window.document().pages.first().frames.first();
     QVERIFY(moved.cx != oldFrame.cx || moved.cy != oldFrame.cy);
@@ -4872,7 +4817,6 @@ void TestSlotUi::undoPromotesSelectedCell()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
     QCOMPARE(view->selectedFrame(), frameId);
     QCOMPARE(view->selectedSlot(), slotId);
 }
@@ -4933,7 +4877,7 @@ void TestSlotUi::fitPageStaysHiddenOnALaidOutPageThatOverflows()
         MainWindow window;
         window.resize(1280, 800);
         window.show();
-        QTest::qWait(100);
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
         QVERIFY(loadDocument(window, dir, overflowing, QStringLiteral("fit-layout.ppj")));
         auto *fit = window.findChild<QPushButton *>(QStringLiteral("fitPageButton"));
         QVERIFY(fit);
@@ -4948,7 +4892,7 @@ void TestSlotUi::fitPageStaysHiddenOnALaidOutPageThatOverflows()
         MainWindow window;
         window.resize(1280, 800);
         window.show();
-        QTest::qWait(100);
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
         QVERIFY(loadDocument(window, secondDir, freePage, QStringLiteral("fit-free.ppj")));
         auto *fit = window.findChild<QPushButton *>(QStringLiteral("fitPageButton"));
         QVERIFY(fit);
@@ -5104,7 +5048,7 @@ void TestSlotUi::slottedFrameControlsAreEnabled()
     MainWindow freeWindow;
     freeWindow.resize(1280, 800);
     freeWindow.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&freeWindow));
     QVERIFY(QMetaObject::invokeMethod(&freeWindow, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, QStringList{photo})));
     QTest::qWait(100);
@@ -5179,7 +5123,6 @@ void TestSlotUi::deleteClearsSelectedSlot()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == before);
 
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
@@ -5279,7 +5222,7 @@ void TestSlotUi::layoutPanelSurvivesAnEmptySelection()
     MainWindow freeWindow;
     freeWindow.resize(1280, 800);
     freeWindow.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&freeWindow));
     QVERIFY(loadDocument(freeWindow, freeDir, documentWithFreeFrames({photo}),
                          QStringLiteral("free.ppj")));
     auto *freePanel = freeWindow.findChild<QWidget *>(QStringLiteral("layoutPanel"));
@@ -5320,7 +5263,7 @@ void TestSlotUi::layoutNameIsTheEnglishCatalogueName()
     MainWindow handmadeWindow;
     handmadeWindow.resize(1280, 800);
     handmadeWindow.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&handmadeWindow));
     QVERIFY(loadDocument(handmadeWindow, handmadeDir, handmade, QStringLiteral("handmade.ppj")));
     auto *handmadeName = handmadeWindow.findChild<QLabel *>(QStringLiteral("layoutNameLabel"));
     auto *handmadeCount = handmadeWindow.findChild<QLabel *>(QStringLiteral("layoutCountLabel"));
@@ -5339,7 +5282,7 @@ void TestSlotUi::marginAndGutterAreAutomaticOrZero()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("margin.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -5365,7 +5308,6 @@ void TestSlotUi::marginAndGutterAreAutomaticOrZero()
     QCOMPARE(automaticCell.left(), 10.0);
 
     marginAuto->setChecked(false);
-    QTest::qWait(50);
     QVERIFY(marginSpin->isEnabled());
     page = window.document().pages.first();
     QCOMPARE(page.slotStyle.marginMm, std::optional<double>(10.0));
@@ -5375,28 +5317,23 @@ void TestSlotUi::marginAndGutterAreAutomaticOrZero()
 
     marginSpin->setValue(0.0);
     commitSpin(marginSpin);
-    QTest::qWait(50);
     page = window.document().pages.first();
     QCOMPARE(page.slotStyle.marginMm, std::optional<double>(0.0));
     QCOMPARE(SlotGeometry::slotCellMm(page, page.slotList.at(0)).left(), 0.0);
 
     marginAuto->setChecked(true);
-    QTest::qWait(50);
     page = window.document().pages.first();
     QVERIFY(!page.slotStyle.marginMm.has_value());
     QCOMPARE(SlotGeometry::slotCellMm(page, page.slotList.at(0)).left(), 10.0);
     undo->trigger();
-    QTest::qWait(50);
     page = window.document().pages.first();
     QCOMPARE(page.slotStyle.marginMm, std::optional<double>(0.0));
 
     gutterAuto->setChecked(false);
-    QTest::qWait(50);
     page = window.document().pages.first();
     QVERIFY(page.slotStyle.gutterMm.has_value());
     gutterSpin->setValue(2.5);
     commitSpin(gutterSpin);
-    QTest::qWait(50);
     page = window.document().pages.first();
     QCOMPARE(page.slotStyle.gutterMm, std::optional<double>(2.5));
     QVERIFY(SlotGeometry::layoutConsistent(page));
@@ -5430,21 +5367,16 @@ void TestSlotUi::styleValuesClampOnSmallPaper()
     QCOMPARE(gutterSpin->maximum(), 48.0);
 
     marginAuto->setChecked(false);
-    QTest::qWait(30);
     marginSpin->setValue(50.0);
     commitSpin(marginSpin);
-    QTest::qWait(30);
     page = window.document().pages.first();
     QCOMPARE(page.slotStyle.marginMm, std::optional<double>(48.0));
     QCOMPARE(marginSpin->value(), 48.0);
     marginAuto->setChecked(true);
-    QTest::qWait(30);
 
     gutterAuto->setChecked(false);
-    QTest::qWait(30);
     gutterSpin->setValue(50.0);
     commitSpin(gutterSpin);
-    QTest::qWait(30);
     page = window.document().pages.first();
     QCOMPARE(page.slotStyle.gutterMm, std::optional<double>(48.0));
     QCOMPARE(gutterSpin->value(), 48.0);
@@ -5519,10 +5451,8 @@ void TestSlotUi::gapControlReplacesTheMatControls()
 
     QVERIFY(gutterAuto->isChecked());
     gutterAuto->setChecked(false);
-    QTest::qWait(50);
     gutterSpin->setValue(0.0);
     commitSpin(gutterSpin);
-    QTest::qWait(50);
     Page page = window.document().pages.first();
     QCOMPARE(page.slotStyle.gutterMm, std::optional<double>(0.0));
     QAction *undo = undoAction(window);
@@ -5530,7 +5460,6 @@ void TestSlotUi::gapControlReplacesTheMatControls()
     QVERIFY2(undoLabelIs(window, QStringLiteral("Set gap")), qPrintable(undo->text()));
 
     gutterAuto->setChecked(true);
-    QTest::qWait(50);
     page = window.document().pages.first();
     QVERIFY(!page.slotStyle.gutterMm.has_value());
 }
@@ -5553,29 +5482,24 @@ void TestSlotUi::oneUndoPerStyleChange()
     QVERIFY(gutterSpin);
     QVERIFY(gutterAuto);
     gutterAuto->setChecked(false);
-    QTest::qWait(50);
     QAction *undo = undoAction(window);
     QVERIFY(undo);
 
     gutterSpin->setValue(3.0);
     commitSpin(gutterSpin);
-    QTest::qWait(50);
     const DocumentSnapshot afterThree = window.document();
     QCOMPARE(afterThree.pages.first().slotStyle.gutterMm.value_or(-1.0), 3.0);
     QVERIFY2(undoLabelIs(window, QStringLiteral("Set gap")), qPrintable(undo->text()));
 
     gutterSpin->setValue(6.0);
     commitSpin(gutterSpin);
-    QTest::qWait(50);
     QCOMPARE(window.document().pages.first().slotStyle.gutterMm.value_or(-1.0), 6.0);
 
     undo->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == afterThree);
 
     const QString text = undo->text();
     commitSpin(gutterSpin);
-    QTest::qWait(30);
     QVERIFY(window.document() == afterThree);
     QCOMPARE(undo->text(), text);
 }
@@ -5639,7 +5563,6 @@ void TestSlotUi::splitSelectedCellAndAddPastTwelve()
     QVERIFY(undo);
     QVERIFY2(undoLabelIs(window, QStringLiteral("Split cell")), qPrintable(undo->text()));
     undo->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == before);
 
     QTemporaryDir tinyDir;
@@ -5647,7 +5570,7 @@ void TestSlotUi::splitSelectedCellAndAddPastTwelve()
     MainWindow tinyWindow;
     tinyWindow.resize(1280, 800);
     tinyWindow.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&tinyWindow));
     QVERIFY(loadDocument(tinyWindow, tinyDir, documentWithLayout({}, 4, tinyPaper()),
                          QStringLiteral("tiny.ppj")));
     const DocumentSnapshot tinyBefore = tinyWindow.document();
@@ -5722,7 +5645,7 @@ void TestSlotUi::removeSlotLeavesTheGap()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("remove.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -5781,7 +5704,6 @@ void TestSlotUi::removeSlotLeavesTheGap()
     QVERIFY(undo);
     QVERIFY2(undoLabelIs(window, QStringLiteral("Delete cell")), qPrintable(undo->text()));
     undo->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == before);
 
     const QString emptyId = before.pages.first().slotList.at(1).id;
@@ -5804,7 +5726,7 @@ void TestSlotUi::removeTheLastCellDissolvesTheLayout()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({photo}, 1), QStringLiteral("last-cell.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -5844,7 +5766,6 @@ void TestSlotUi::removeTheLastCellDissolvesTheLayout()
     QAction *undo = undoAction(window);
     QVERIFY(undo);
     undo->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == before);
     auto *tabs = inspectorTabs(window);
     QVERIFY(tabs);
@@ -5908,7 +5829,6 @@ void TestSlotUi::dissolveKeepsThePhotographs()
     QVERIFY(undo);
     QVERIFY2(undoLabelIs(window, QStringLiteral("Dissolve layout")), qPrintable(undo->text()));
     undo->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == before);
     QVERIFY(panel->isVisible());
 }
@@ -6058,7 +5978,7 @@ void TestSlotUi::styleWritesOnlyTheEditedField()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("stored.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -6068,11 +5988,9 @@ void TestSlotUi::styleWritesOnlyTheEditedField()
     QVERIFY(gutterSpin);
     QVERIFY(gutterAuto);
     gutterAuto->setChecked(false);
-    QTest::qWait(50);
 
     gutterSpin->setValue(50.0);
     commitSpin(gutterSpin);
-    QTest::qWait(50);
     QCOMPARE(window.document().pages.first().slotStyle.gutterMm.value_or(-1.0), 50.0);
 
     QComboBox *paper = paperCombo(window);
@@ -6084,7 +6002,6 @@ void TestSlotUi::styleWritesOnlyTheEditedField()
     }
     QVERIFY(tenByFifteen >= 0);
     paper->setCurrentIndex(tenByFifteen);
-    QTest::qWait(100);
 
     Page page = window.document().pages.first();
     QCOMPARE(page.paper.name, QStringLiteral("10 × 15 cm"));
@@ -6098,7 +6015,6 @@ void TestSlotUi::styleWritesOnlyTheEditedField()
     automaticMargin->setChecked(false);
     margin->setValue(5.0);
     commitSpin(margin);
-    QTest::qWait(50);
     page = window.document().pages.first();
     QCOMPARE(page.slotStyle.gutterMm.value_or(-1.0), 50.0);
     QCOMPARE(page.slotStyle.marginMm.value_or(-1.0), 5.0);
@@ -6108,7 +6024,6 @@ void TestSlotUi::styleWritesOnlyTheEditedField()
     QVERIFY(undo);
     const QString label = undo->text();
     commitSpin(gutterSpin);
-    QTest::qWait(60);
     QVERIFY2(window.document() == beforeLeave, "an untouched spin republished its display");
     QCOMPARE(undo->text(), label);
     QCOMPARE(window.document().pages.first().slotStyle.gutterMm.value_or(-1.0), 50.0);
@@ -6132,7 +6047,6 @@ void TestSlotUi::layoutStyleIsLiveAndOneUndo()
     QVERIFY(gutterSpin);
     QVERIFY(gutterAuto);
     gutterAuto->setChecked(false);
-    QTest::qWait(50);
     const DocumentSnapshot before = window.document();
     QAction *undo = undoAction(window);
     QVERIFY(undo);
@@ -6146,7 +6060,6 @@ void TestSlotUi::layoutStyleIsLiveAndOneUndo()
     QVERIFY(undo->isEnabled());
     QVERIFY2(undoLabelIs(window, QStringLiteral("Set gap")), qPrintable(undo->text()));
     undo->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == before);
 
     const DocumentSnapshot afterUndo = window.document();
@@ -6175,7 +6088,6 @@ void TestSlotUi::layoutStyleIsLiveAndOneUndo()
     }
     QVERIFY(tenByFifteen >= 0);
     paper->setCurrentIndex(tenByFifteen);
-    QTest::qWait(80);
     const Page afterPaper = window.document().pages.first();
     QCOMPARE(afterPaper.paper.name, QStringLiteral("10 × 15 cm"));
     QCOMPARE(afterPaper.slotStyle.gutterMm.value_or(-1.0), 5.0);
@@ -6266,7 +6178,6 @@ void TestSlotUi::layoutPanelFollowsThePage()
         QMetaObject::invokeMethod(&window, "pageSelected", Qt::DirectConnection, Q_ARG(int, 0)));
     QTest::qWait(50);
     gutterAuto->setChecked(false);
-    QTest::qWait(50);
     gutterSpin->setValue(6.0);
     QVERIFY(
         QMetaObject::invokeMethod(&window, "pageSelected", Qt::DirectConnection, Q_ARG(int, 1)));
@@ -6287,7 +6198,7 @@ void TestSlotUi::templateApplyUndoRestoresThePanel()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     auto *panel = window.findChild<QWidget *>(QStringLiteral("layoutPanel"));
     QVERIFY(panel);
     QVERIFY2(!panel->isVisible(), "a free canvas showed the layout panel");
@@ -6305,7 +6216,6 @@ void TestSlotUi::templateApplyUndoRestoresThePanel()
     QVERIFY(undo);
     QVERIFY2(undoLabelIs(window, QStringLiteral("Apply template")), qPrintable(undo->text()));
     undo->trigger();
-    QTest::qWait(50);
     QVERIFY(window.document() == before);
     QVERIFY2(!panel->isVisible(), "the layout panel outlived the layout");
 }
@@ -6355,7 +6265,7 @@ void TestSlotUi::inspectorTabsFollowTheSelection()
     MainWindow emptyWindow;
     emptyWindow.resize(1280, 800);
     emptyWindow.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&emptyWindow));
     auto *emptyTabs = inspectorTabs(emptyWindow);
     QVERIFY(emptyTabs);
     QCOMPARE(emptyTabs->count(), 3);
@@ -6373,7 +6283,7 @@ void TestSlotUi::inspectorTabsFollowTheSelection()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo, photo}, 4),
                          QStringLiteral("tabs.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -6423,7 +6333,7 @@ void TestSlotUi::inspectorTabsFollowTheSelection()
     MainWindow freeWindow;
     freeWindow.resize(1280, 800);
     freeWindow.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&freeWindow));
     QVERIFY(loadDocument(freeWindow, freeDir, documentWithFreeFrames({photo, photo}),
                          QStringLiteral("tabs-free.ppj")));
     QVERIFY(freeWindow.waitForPreview(15000));
@@ -6468,7 +6378,7 @@ void TestSlotUi::inspectorTabsHoldTheRightControls()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
                          QStringLiteral("tabs-controls.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -6619,7 +6529,7 @@ void TestSlotUi::inspectorTabsManualChoicePersists()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photoA, photoB}, 4),
                          QStringLiteral("tabs-manual.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -6679,7 +6589,7 @@ void TestSlotUi::inspectorTabsKeyboardSwitching()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("tabs-keys.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -6745,7 +6655,7 @@ void TestSlotUi::inspectorTabsSwitchWithoutDocumentChanges()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("tabs-doc.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -6790,7 +6700,7 @@ void TestSlotUi::inspectorTabsFitAt1280By720()
     MainWindow window;
     window.resize(1280, 720);
     window.show();
-    QTest::qWait(120);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
                          QStringLiteral("tabs-small.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -6892,7 +6802,7 @@ void TestSlotUi::helpTabFillsTheSelectedCell()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({}, 4), QStringLiteral("fill-target.ppj")));
     QTest::qWait(80);
@@ -6942,7 +6852,7 @@ void TestSlotUi::removeSectionFromHelyKeepsThePhoto()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
                          QStringLiteral("remove-from-hely.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -6994,7 +6904,7 @@ void TestSlotUi::tabBarStaysOutsideTheScrollAndPagesOpenAtTheTop()
     MainWindow window;
     window.resize(1280, 420);
     window.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, documentWithLayout({photo}, 4),
                          QStringLiteral("scroll-tabs.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -7043,7 +6953,7 @@ void TestSlotUi::disabledTabsStayLegible()
         MainWindow window;
         window.resize(1280, 800);
         window.show();
-        QTest::qWait(60);
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
         const QColor panel = colourFromStyleSheet(
             window.styleSheet(),
             QStringLiteral("QWidget#inspector\\s*\\{\\s*background:\\s*(#[0-9a-fA-F]+);"));
@@ -7074,7 +6984,7 @@ void TestSlotUi::languageRebuildKeepsTheOpenTab()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(
         loadDocument(window, dir, documentWithLayout({photo}, 4), QStringLiteral("lang-tab.ppj")));
     QVERIFY(window.waitForPreview(15000));
@@ -7189,7 +7099,7 @@ void TestSlotUi::inspectorControlsExistOnce()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(60);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
 
     for (const char *name :
          {"inspectorTabs", "photoScroll", "slotScroll", "pageScroll", "fitButton", "cropButton",

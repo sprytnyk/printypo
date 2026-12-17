@@ -52,16 +52,6 @@ bool hasHungarianAccent(const QString &text)
     return false;
 }
 
-QString folded(const QString &text)
-{
-    static const QString from = QStringLiteral("áéíóöőúüűÁÉÍÓÖŐÚÜŰ");
-    static const QString to = QStringLiteral("aeiooouuuAEIOOOUUU");
-    QString out = text;
-    for (int i = 0; i < from.size(); ++i)
-        out.replace(from.at(i), to.at(i));
-    return out.toLower();
-}
-
 const QStringList &hungarianWholeWords()
 {
     static const QStringList words = {
@@ -129,19 +119,10 @@ bool looksHungarian(const QString &text)
 {
     if (hasHungarianAccent(text))
         return true;
-    const QString plain = folded(text.trimmed());
-    for (const QString &word : hungarianWholeWords()) {
-        if (plain == word)
-            return true;
-    }
-    for (const QString &stem : hungarianStems()) {
-        if (QRegularExpression(QStringLiteral("\\b") + stem + QStringLiteral("\\b"))
-                .match(plain)
-                .hasMatch()) {
-            return true;
-        }
-    }
-    return false;
+    static const QRegularExpression stem(
+        QStringLiteral("\\b(?:%1)\\b").arg(hungarianStems().join(QLatin1Char('|'))));
+    const QString plain = text.trimmed().toLower();
+    return hungarianWholeWords().contains(plain) || stem.match(plain).hasMatch();
 }
 
 void addText(const QString &where, const QString &text, QList<VisibleText> *out)
@@ -561,7 +542,7 @@ void TestEnglishUi::mainWindowEmptyPage()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(150);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
 
     verifyNoHungarian(&window, QStringLiteral("the empty main window"), 150);
 }
@@ -578,11 +559,10 @@ void TestEnglishUi::mainWindowWithPhotosAndSelection()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(120);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, photos)));
     QVERIFY(window.waitForPreview(15000));
-    QTest::qWait(150);
 
     QVERIFY(!window.document().pages.isEmpty());
     QVERIFY(!window.document().pages.first().frames.isEmpty());
@@ -602,9 +582,8 @@ void TestEnglishUi::mainWindowLayoutPageAndEmptySlot()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(120);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, fourEmptySlots()));
-    QTest::qWait(300);
 
     verifyNoHungarian(&window, QStringLiteral("the laid-out page"), 150);
 
@@ -616,7 +595,6 @@ void TestEnglishUi::mainWindowLayoutPageAndEmptySlot()
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                       view->slotRect(slot).center().toPoint());
     QCOMPARE(view->selectedSlot(), slot);
-    QTest::qWait(200);
 
     verifyNoHungarian(&window, QStringLiteral("the selected empty slot"), 150);
 }
@@ -643,7 +621,7 @@ void TestEnglishUi::templateBrowser()
 
     TemplateBrowserDialog dialog(request);
     dialog.show();
-    QTest::qWait(300);
+    QVERIFY(QTest::qWaitForWindowExposed(&dialog));
 
     verifyNoHungarian(&dialog, QStringLiteral("the template browser"), 25);
     dialog.close();
@@ -662,7 +640,7 @@ void TestEnglishUi::sheetToolsBatch()
     SheetToolsDialog dialog(SheetToolsDialog::Mode::Batch, document, 0,
                             document.pages.first().frames.first(), previewsFor(document));
     dialog.show();
-    QTest::qWait(300);
+    QVERIFY(QTest::qWaitForWindowExposed(&dialog));
 
     QCOMPARE(dialog.windowTitle(), QStringLiteral("Print multiple copies"));
     verifyNoHungarian(&dialog, QStringLiteral("the batch copies dialog"), 50);
@@ -682,7 +660,7 @@ void TestEnglishUi::sheetToolsAlign()
     SheetToolsDialog dialog(SheetToolsDialog::Mode::Align, document, 0, std::nullopt,
                             previewsFor(document));
     dialog.show();
-    QTest::qWait(300);
+    QVERIFY(QTest::qWaitForWindowExposed(&dialog));
 
     QCOMPARE(dialog.windowTitle(), QStringLiteral("Arrange photos"));
     verifyNoHungarian(&dialog, QStringLiteral("the align photos dialog"), 35);
@@ -693,7 +671,7 @@ void TestEnglishUi::aboutDialog()
 {
     AboutDialog dialog;
     dialog.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&dialog));
 
     verifyNoHungarian(&dialog, QStringLiteral("the about dialog"), 9);
     dialog.close();

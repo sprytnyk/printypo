@@ -9,12 +9,40 @@
 #include <QImage>
 #include <QImageWriter>
 #include <QPainter>
+#include <QRgba64>
 #include <QTemporaryDir>
+#include <QThread>
 #include <QtTest>
+
+#include <stop_token>
 
 using namespace pp;
 
 namespace {
+
+QImage linearPattern(const QSize &size, int alphaMode)
+{
+    QImage image(size, QImage::Format_RGBA64_Premultiplied);
+    for (int y = 0; y < size.height(); ++y) {
+        QRgba64 *row = reinterpret_cast<QRgba64 *>(image.scanLine(y));
+        for (int x = 0; x < size.width(); ++x) {
+            quint16 alpha = 65535;
+            if (alphaMode == 1)
+                alpha = 0;
+            else if (alphaMode == 2)
+                alpha = static_cast<quint16>((x * 257 + y * 977) % 65536);
+            const quint32 share = alpha;
+            const quint16 red = static_cast<quint16>(
+                (static_cast<quint32>((x * 40503 + y * 7919) % 65536) * share) / 65535);
+            const quint16 green = static_cast<quint16>(
+                (static_cast<quint32>((x * 12289 + y * 23531) % 65536) * share) / 65535);
+            const quint16 blue = static_cast<quint16>(
+                (static_cast<quint32>((x * 7919 + y * 40503) % 65536) * share) / 65535);
+            row[x] = qRgba64(red, green, blue, alpha);
+        }
+    }
+    return image;
+}
 
 QImage solidImage(int width, int height, const QColorSpace &space, QRgb colour)
 {
@@ -58,6 +86,7 @@ class TestImportColor : public QObject
     Q_OBJECT
 
 private slots:
+    void parallelConversionMatchesSerial();
     void realPhotoKeepsItsProfile();
     void p3FieldsMatchIndependentQtConversion();
     void missingProfileFallsBackToSrgb();
@@ -244,6 +273,49 @@ void TestImportColor::replacedFileIsReloaded()
     QVERIFY(second.value().sha256 != firstSha);
     QCOMPARE(second.value().size(), QSize(80, 64));
     QCOMPARE(qBlue(second.value().pixels.pixel(10, 10)), 200);
+}
+
+void TestImportColor::parallelConversionMatchesSerial()
+{
+    QCOMPARE(ColorPipeline::bandsFor(QSize(301, 257)), 1);
+    QCOMPARE(ColorPipeline::bandsFor(QSize(200, 130)), 1);
+    QVERIFY(ColorPipeline::bandsFor(QSize(1346, 1904)) > 1);
+    QVERIFY(ColorPipeline::bandsFor(QSize(20000, 20000)) <= 16);
+    const int ideal = QThread::idealThreadCount();
+    if (ideal > 1)
+        QVERIFY(ColorPipeline::bandsFor(QSize(2000, 2000)) <= ideal - 1);
+
+    const QList<QSize> sizes = {QSize(3, 2), QSize(64, 3), QSize(200, 130), QSize(301, 257),
+                                QSize(673, 952)};
+    for (const QSize size : sizes) {
+        for (int alphaMode = 0; alphaMode < 3; ++alphaMode) {
+            const QImage linear = linearPattern(size, alphaMode);
+            for (const bool grayscale : {false, true}) {
+                const QImage serial = ColorPipeline::linearToSrgbBanded(linear, grayscale, 1);
+                const QImage four = ColorPipeline::linearToSrgbBanded(linear, grayscale, 4);
+                const QImage eight = ColorPipeline::linearToSrgbBanded(linear, grayscale, 8);
+                const QImage automatic = ColorPipeline::linearToSrgb(linear, grayscale);
+                QVERIFY2(!serial.isNull(), qPrintable(QStringLiteral("%1x%2 alpha %3")
+                                                          .arg(size.width())
+                                                          .arg(size.height())
+                                                          .arg(alphaMode)));
+                QVERIFY2(serial == four, "4 bands must be bit identical to the serial path");
+                QVERIFY2(serial == eight, "8 bands must be bit identical to the serial path");
+                QVERIFY2(serial == automatic, "the production banding must match a serial run");
+                if (grayscale) {
+                    const QRgb pixel = serial.pixel(serial.width() / 2, serial.height() / 2);
+                    QCOMPARE(qRed(pixel), qGreen(pixel));
+                    QCOMPARE(qGreen(pixel), qBlue(pixel));
+                }
+            }
+        }
+    }
+
+    const QImage page = linearPattern({673, 952}, 2);
+    std::stop_source stop;
+    stop.request_stop();
+    QVERIFY(ColorPipeline::linearToSrgb(page, false, stop.get_token()).isNull());
+    QVERIFY(ColorPipeline::linearToSrgbBanded(page, false, 8, stop.get_token()).isNull());
 }
 
 QTEST_GUILESS_MAIN(TestImportColor)

@@ -328,7 +328,7 @@ void TestUiScreens::captureStates()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(150);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-empty.png")));
 
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
@@ -393,7 +393,7 @@ void TestUiScreens::captureStates()
 
     AboutDialog about(&window);
     about.show();
-    QTest::qWait(120);
+    QVERIFY(QTest::qWaitForWindowExposed(&about));
     QVERIFY(about.grab().save(evidenceDir() + QStringLiteral("/ui-dialog.png")));
     about.close();
 
@@ -422,7 +422,7 @@ void TestUiScreens::captureSlotInteraction()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(120);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, fourEmptySlots()));
     QTest::qWait(300);
 
@@ -484,7 +484,7 @@ void TestUiScreens::captureLayoutPanel()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(120);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, document));
     QTest::qWait(350);
 
@@ -551,7 +551,7 @@ void TestUiScreens::captureLayoutPanel()
         MainWindow largeWindow;
         largeWindow.resize(1280, 800);
         largeWindow.show();
-        QTest::qWait(150);
+        QVERIFY(QTest::qWaitForWindowExposed(&largeWindow));
         QVERIFY(loadDocument(largeWindow, dir, document));
         QTest::qWait(300);
         QVERIFY(largeWindow.grab().save(evidenceDir() +
@@ -589,7 +589,7 @@ void TestUiScreens::captureSectionComposition()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(120);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, fourEmptySlots()));
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, QStringList{photo})));
@@ -647,7 +647,7 @@ void TestUiScreens::captureInspectorTabs()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(120);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(loadDocument(window, dir, fourEmptySlots()));
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, QStringList{photo})));
@@ -708,7 +708,7 @@ void TestUiScreens::captureInspectorTabs()
         MainWindow largeWindow;
         largeWindow.resize(1280, 720);
         largeWindow.show();
-        QTest::qWait(150);
+        QVERIFY(QTest::qWaitForWindowExposed(&largeWindow));
         QVERIFY(loadDocument(largeWindow, dir, fourEmptySlots()));
         QVERIFY(QMetaObject::invokeMethod(&largeWindow, "addDroppedFiles", Qt::DirectConnection,
                                           Q_ARG(QStringList, QStringList{photo})));

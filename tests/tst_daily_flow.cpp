@@ -80,6 +80,14 @@ QStringList makePhotos(const QString &directory)
     return paths;
 }
 
+void selectNormalQuality(MainWindow &window)
+{
+    auto *quality = window.findChild<QComboBox *>(QStringLiteral("qualityCombo"));
+    QVERIFY(quality);
+    quality->setCurrentText(QStringLiteral("Normal"));
+    QVERIFY(!window.document().fineQuality);
+}
+
 bool saveWithAnswer(MainWindow &window, const QTemporaryDir &directory, const QString &typedName,
                     bool portable, QMessageBox::StandardButton answer)
 {
@@ -224,10 +232,10 @@ void TestDailyFlow::threePhotosOnA4WithoutHelp()
     MainWindow window;
     window.resize(1280, 720);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, photos)));
-    QTest::qWait(250);
+    QVERIFY(window.waitForPreview());
 
     auto *list = window.findChild<QListWidget *>();
     QVERIFY(list);
@@ -1115,6 +1123,7 @@ void TestDailyFlow::mixedOrientationsCanPrintAndExport()
     const auto photos = makePhotos(dir.path());
     QCOMPARE(photos.size(), 3);
     MainWindow window;
+    selectNormalQuality(window);
     window.show();
     auto *orientation = window.findChild<QComboBox *>(QStringLiteral("pageOrientation"));
     QVERIFY(orientation);
@@ -1167,10 +1176,10 @@ void TestDailyFlow::keyboardNudgeAndUndoWork()
     MainWindow window;
     window.resize(1280, 720);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, photos)));
-    QTest::qWait(200);
+    QVERIFY(window.waitForPreview());
 
     const DocumentSnapshot before = window.document();
     const QString frameId = before.pages.first().frames.first().id;
@@ -1208,10 +1217,10 @@ void TestDailyFlow::projectRoundTripKeepsTheComposition()
     const QStringList photos = makePhotos(dir.path());
     MainWindow window;
     window.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, photos)));
-    QTest::qWait(200);
+    QVERIFY(window.waitForPreview());
 
     const DocumentSnapshot original = window.document();
     const QString path = dir.filePath(QStringLiteral("daily.ppj"));
@@ -1230,7 +1239,7 @@ void TestDailyFlow::noTechnicalVocabularyOnTheDailySurface()
 {
     MainWindow window;
     window.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     const QStringList forbidden = {QStringLiteral("ICC"),    QStringLiteral("sRGB"),
                                    QStringLiteral("P3"),     QStringLiteral("DPI"),
                                    QStringLiteral("PPI"),    QStringLiteral("CUPS"),
@@ -1262,10 +1271,10 @@ void TestDailyFlow::smallWindowKeepsPrintVisible()
     MainWindow window;
     window.resize(640, 360);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, photos)));
-    QTest::qWait(200);
+    QVERIFY(window.waitForPreview());
 
     QPushButton *printButton = nullptr;
     QPushButton *addButton = nullptr;
@@ -1295,7 +1304,7 @@ void TestDailyFlow::greyscalePreviewUsesNeutralColours()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, photos)));
     QVERIFY(window.waitForPreview(15000));
@@ -1327,10 +1336,10 @@ void TestDailyFlow::pageCountAppearsOnThePrintButton()
     const QStringList photos = makePhotos(dir.path());
     MainWindow window;
     window.show();
-    QTest::qWait(80);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, photos)));
-    QTest::qWait(200);
+    QVERIFY(window.waitForPreview());
 
     QPushButton *addPage = nullptr;
     for (QPushButton *button : window.findChildren<QPushButton *>()) {
@@ -1681,10 +1690,10 @@ void TestDailyFlow::selectionReadsStayValidAcrossSelections()
     MainWindow window;
     window.resize(1280, 800);
     window.show();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, photos)));
-    QTest::qWait(250);
+    QVERIFY(window.waitForPreview());
 
     auto *list = window.findChild<QListWidget *>();
     QVERIFY(list);
@@ -2195,7 +2204,7 @@ void TestDailyFlow::buttonLabelsAndMenuIconsAreVisible()
     MainWindow window;
     window.resize(900, 600);
     window.show();
-    QTest::qWait(50);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
 
     const auto *orientation = window.findChild<QComboBox *>(QStringLiteral("pageOrientation"));
     QVERIFY(orientation && orientation->isVisible());
@@ -2666,6 +2675,7 @@ void TestDailyFlow::exportPdfFromPrintBarWithoutPrinter()
     const QStringList photos = makePhotos(directory.path());
     QVERIFY(!photos.isEmpty());
     MainWindow window;
+    selectNormalQuality(window);
     window.show();
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                       Q_ARG(QStringList, QStringList{photos.first()})));
@@ -2707,8 +2717,9 @@ void TestDailyFlow::keyboardOpensFileMenuAndExportsPdf()
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
     MainWindow window;
+    selectNormalQuality(window);
     window.show();
-    QTest::qWait(50);
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
     auto *fileMenu = window.findChild<QMenu *>(QStringLiteral("fileMenu"));
     QVERIFY(fileMenu);
     QTest::keyClick(&window, Qt::Key_F, Qt::AltModifier);

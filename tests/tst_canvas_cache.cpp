@@ -1,4 +1,3 @@
-#include "ColorPipeline.h"
 #include "Document.h"
 #include "MainWindow.h"
 
@@ -9,14 +8,11 @@
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QImage>
-#include <QRgba64>
-#include <QThread>
 #include <QWheelEvent>
 #include <QtMath>
 #include <QtTest>
 
 #include <cstdlib>
-#include <stop_token>
 
 using namespace pp;
 
@@ -126,30 +122,6 @@ bool closeTo(QSize actual, QSize expected, int tolerance)
            std::abs(actual.height() - expected.height()) <= tolerance;
 }
 
-QImage linearPattern(const QSize &size, int alphaMode)
-{
-    QImage image(size, QImage::Format_RGBA64_Premultiplied);
-    for (int y = 0; y < size.height(); ++y) {
-        QRgba64 *row = reinterpret_cast<QRgba64 *>(image.scanLine(y));
-        for (int x = 0; x < size.width(); ++x) {
-            quint16 alpha = 65535;
-            if (alphaMode == 1)
-                alpha = 0;
-            else if (alphaMode == 2)
-                alpha = static_cast<quint16>((x * 257 + y * 977) % 65536);
-            const quint32 share = alpha;
-            const quint16 red = static_cast<quint16>(
-                (static_cast<quint32>((x * 40503 + y * 7919) % 65536) * share) / 65535);
-            const quint16 green = static_cast<quint16>(
-                (static_cast<quint32>((x * 12289 + y * 23531) % 65536) * share) / 65535);
-            const quint16 blue = static_cast<quint16>(
-                (static_cast<quint32>((x * 7919 + y * 40503) % 65536) * share) / 65535);
-            row[x] = qRgba64(red, green, blue, alpha);
-        }
-    }
-    return image;
-}
-
 void sendWheel(PageView &view, const QPointF &position, int angle)
 {
     QWheelEvent event(position, QPointF(view.mapToGlobal(position.toPoint())), QPoint(),
@@ -159,9 +131,8 @@ void sendWheel(PageView &view, const QPointF &position, int angle)
 
 void settle(PageView &view)
 {
-    const QImage raster = view.composedImage();
-    Q_UNUSED(raster)
-    QTest::qWait(20);
+    view.composedImage();
+    QCoreApplication::processEvents();
 }
 
 }
@@ -190,7 +161,6 @@ private slots:
     void inFlightBuildIsSupersededByANewDocument();
     void inFlightBuildIsSupersededByAPaperChange();
     void lostMouseUpResetsTheGesture();
-    void parallelConversionMatchesSerial();
 };
 
 void TestCanvasCache::panKeepsTheComposedRaster()
@@ -204,9 +174,7 @@ void TestCanvasCache::panKeepsTheComposedRaster()
     QVERIFY(QTest::qWaitForWindowExposed(&view));
 
     view.setViewZoom(2.0);
-    QTRY_VERIFY_WITH_TIMEOUT(view.compositionCount() >= 1, 15000);
-    settle(view);
-    QTest::qWait(250);
+    QTRY_COMPARE_WITH_TIMEOUT(view.composedRasterSize(), targetRasterSize(view), 15000);
     const QImage first = view.composedImage();
     QVERIFY(!first.isNull());
     QVERIFY(first.width() > 800);
@@ -268,7 +236,6 @@ void TestCanvasCache::zoomRecomposesOnceAfterTheDebounce()
     QVERIFY(QTest::qWaitForWindowExposed(&view));
     QTRY_VERIFY_WITH_TIMEOUT(view.compositionCount() >= 1, 15000);
     settle(view);
-    QTest::qWait(200);
     const quint64 before = view.compositionCount();
     const QSize fitted = targetRasterSize(view);
 
@@ -298,7 +265,6 @@ void TestCanvasCache::documentChangeRecomposesOnce()
     QVERIFY(QTest::qWaitForWindowExposed(&view));
     QTRY_VERIFY_WITH_TIMEOUT(view.compositionCount() >= 1, 15000);
     settle(view);
-    QTest::qWait(150);
     const quint64 before = view.compositionCount();
     const quint64 requests = view.compositionRequestCount();
 
@@ -326,7 +292,6 @@ void TestCanvasCache::identicalInputsAreIgnored()
     QVERIFY(QTest::qWaitForWindowExposed(&view));
     QTRY_VERIFY_WITH_TIMEOUT(view.compositionCount() >= 1, 15000);
     settle(view);
-    QTest::qWait(150);
     const quint64 before = view.compositionCount();
     const quint64 requests = view.compositionRequestCount();
 
@@ -353,9 +318,7 @@ void TestCanvasCache::dragComposesAtTheFittedScaleAndSettlesOnRelease()
     QVERIFY(QTest::qWaitForWindowExposed(&view));
 
     view.setViewZoom(2.0);
-    QTRY_VERIFY_WITH_TIMEOUT(view.compositionCount() >= 1, 15000);
-    settle(view);
-    QTest::qWait(250);
+    QTRY_COMPARE_WITH_TIMEOUT(view.composedRasterSize(), targetRasterSize(view), 15000);
     const quint64 before = view.compositionCount();
     const QSize target = targetRasterSize(view);
     const QSize fitted = fittedRasterSize(view);
@@ -394,7 +357,6 @@ void TestCanvasCache::unrelatedRepaintsDoNotPostponeTheSettle()
     QVERIFY(QTest::qWaitForWindowExposed(&view));
     QTRY_VERIFY_WITH_TIMEOUT(view.compositionCount() >= 1, 15000);
     settle(view);
-    QTest::qWait(200);
     const quint64 before = view.compositionCount();
 
     view.setViewZoom(2.0);
@@ -417,7 +379,6 @@ void TestCanvasCache::zoomOutKeepsTheSharpRaster()
     QVERIFY(QTest::qWaitForWindowExposed(&view));
     QTRY_VERIFY_WITH_TIMEOUT(view.compositionCount() >= 1, 15000);
     settle(view);
-    QTest::qWait(200);
 
     const quint64 start = view.compositionCount();
     view.setViewZoom(2.2);
@@ -448,7 +409,6 @@ void TestCanvasCache::largeViewportStaysInsideTheCap()
     QVERIFY(QTest::qWaitForWindowExposed(&view));
     QTRY_VERIFY_WITH_TIMEOUT(view.compositionCount() >= 1, 15000);
     settle(view);
-    QTest::qWait(150);
 
     const double widthAtFit = view.pageRect().width();
     view.setViewZoom(3.0);
@@ -486,9 +446,7 @@ void TestCanvasCache::cropPanUsesTheFittedScale()
     view.setSelectedFrame(document.pages.first().frames.first().id);
     view.setCropMode(true);
     view.setViewZoom(2.0);
-    QTRY_VERIFY_WITH_TIMEOUT(view.compositionCount() >= 1, 15000);
-    settle(view);
-    QTest::qWait(250);
+    QTRY_COMPARE_WITH_TIMEOUT(view.composedRasterSize(), targetRasterSize(view), 15000);
     const quint64 before = view.compositionCount();
     const QSize target = targetRasterSize(view);
     const QSize fitted = fittedRasterSize(view);
@@ -530,9 +488,7 @@ void TestCanvasCache::cropWheelComposesAtFittedScale()
     view.setSelectedFrame(document.pages.first().frames.first().id);
     view.setCropMode(true);
     view.setViewZoom(2.0);
-    QTRY_VERIFY_WITH_TIMEOUT(view.compositionCount() >= 1, 15000);
-    settle(view);
-    QTest::qWait(250);
+    QTRY_COMPARE_WITH_TIMEOUT(view.composedRasterSize(), targetRasterSize(view), 15000);
     const QSize target = targetRasterSize(view);
     const QSize fitted = fittedRasterSize(view);
     const quint64 before = view.compositionCount();
@@ -575,7 +531,6 @@ void TestCanvasCache::nudgeBurstBuildsOnceAfterThePulse()
     QVERIFY(QTest::qWaitForWindowExposed(&view));
     view.setSelectedFrame(document.pages.first().frames.first().id);
     settle(view);
-    QTest::qWait(250);
     const quint64 before = view.compositionCount();
     const quint64 requests = view.compositionRequestCount();
 
@@ -602,7 +557,6 @@ void TestCanvasCache::composedPixelsFollowTheDocument()
     view.show();
     QVERIFY(QTest::qWaitForWindowExposed(&view));
     settle(view);
-    QTest::qWait(150);
 
     const QImage before = view.composedImage();
     QVERIFY(!before.isNull());
@@ -639,7 +593,6 @@ void TestCanvasCache::goldenRasterAtRestIsStable()
     fresh.show();
     QVERIFY(QTest::qWaitForWindowExposed(&fresh));
     settle(fresh);
-    QTest::qWait(200);
     const QByteArray gold = rasterHash(fresh.composedImage());
     const QSize goldSize = fresh.composedImage().size();
     QCOMPARE(goldSize, targetRasterSize(fresh));
@@ -651,7 +604,6 @@ void TestCanvasCache::goldenRasterAtRestIsStable()
     used.show();
     QVERIFY(QTest::qWaitForWindowExposed(&used));
     settle(used);
-    QTest::qWait(150);
 
     const quint64 first = used.compositionCount();
     used.setViewZoom(2.2);
@@ -660,7 +612,6 @@ void TestCanvasCache::goldenRasterAtRestIsStable()
     used.setViewZoom(1.0);
     QTRY_VERIFY_WITH_TIMEOUT(used.compositionCount() >= first + 2, 15000);
     settle(used);
-    QTest::qWait(150);
 
     QCOMPARE(used.composedImage().size(), goldSize);
     QCOMPARE(rasterHash(used.composedImage()), gold);
@@ -677,7 +628,6 @@ void TestCanvasCache::failedComposeDoesNotLoop()
     view.show();
     QVERIFY(QTest::qWaitForWindowExposed(&view));
     settle(view);
-    QTest::qWait(150);
     const quint64 installed = view.compositionCount();
     const quint64 requests = view.compositionRequestCount();
     const QImage good = view.composedImage();
@@ -761,7 +711,6 @@ void TestCanvasCache::inFlightBuildIsSupersededByANewDocument()
     view.show();
     QVERIFY(QTest::qWaitForWindowExposed(&view));
     settle(view);
-    QTest::qWait(150);
 
     view.setComposeDelayForTest(300);
     DocumentSnapshot left = centredFrame();
@@ -800,7 +749,6 @@ void TestCanvasCache::inFlightBuildIsSupersededByAPaperChange()
     view.show();
     QVERIFY(QTest::qWaitForWindowExposed(&view));
     settle(view);
-    QTest::qWait(150);
 
     view.setComposeDelayForTest(300);
     view.setDocument(a4);
@@ -832,9 +780,7 @@ void TestCanvasCache::lostMouseUpResetsTheGesture()
     QVERIFY(QTest::qWaitForWindowExposed(&view));
 
     view.setViewZoom(2.0);
-    QTRY_VERIFY_WITH_TIMEOUT(view.compositionCount() >= 1, 15000);
-    settle(view);
-    QTest::qWait(250);
+    QTRY_COMPARE_WITH_TIMEOUT(view.composedRasterSize(), targetRasterSize(view), 15000);
     const QSize target = targetRasterSize(view);
     const quint64 before = view.compositionCount();
 
@@ -857,49 +803,6 @@ void TestCanvasCache::lostMouseUpResetsTheGesture()
     QTest::qWait(200);
     QCOMPARE(view.compositionCount(), afterReset);
     QVERIFY(closeTo(view.composedImage().size(), target, 2));
-}
-
-void TestCanvasCache::parallelConversionMatchesSerial()
-{
-    QCOMPARE(ColorPipeline::bandsFor(QSize(301, 257)), 1);
-    QCOMPARE(ColorPipeline::bandsFor(QSize(200, 130)), 1);
-    QVERIFY(ColorPipeline::bandsFor(QSize(1346, 1904)) > 1);
-    QVERIFY(ColorPipeline::bandsFor(QSize(20000, 20000)) <= 16);
-    const int ideal = QThread::idealThreadCount();
-    if (ideal > 1)
-        QVERIFY(ColorPipeline::bandsFor(QSize(2000, 2000)) <= ideal - 1);
-
-    const QList<QSize> sizes = {QSize(3, 2), QSize(64, 3), QSize(200, 130), QSize(301, 257),
-                                QSize(673, 952)};
-    for (const QSize size : sizes) {
-        for (int alphaMode = 0; alphaMode < 3; ++alphaMode) {
-            const QImage linear = linearPattern(size, alphaMode);
-            for (const bool grayscale : {false, true}) {
-                const QImage serial = ColorPipeline::linearToSrgbBanded(linear, grayscale, 1);
-                const QImage four = ColorPipeline::linearToSrgbBanded(linear, grayscale, 4);
-                const QImage eight = ColorPipeline::linearToSrgbBanded(linear, grayscale, 8);
-                const QImage automatic = ColorPipeline::linearToSrgb(linear, grayscale);
-                QVERIFY2(!serial.isNull(), qPrintable(QStringLiteral("%1x%2 alpha %3")
-                                                          .arg(size.width())
-                                                          .arg(size.height())
-                                                          .arg(alphaMode)));
-                QVERIFY2(serial == four, "4 bands must be bit identical to the serial path");
-                QVERIFY2(serial == eight, "8 bands must be bit identical to the serial path");
-                QVERIFY2(serial == automatic, "the production banding must match a serial run");
-                if (grayscale) {
-                    const QRgb pixel = serial.pixel(serial.width() / 2, serial.height() / 2);
-                    QCOMPARE(qRed(pixel), qGreen(pixel));
-                    QCOMPARE(qGreen(pixel), qBlue(pixel));
-                }
-            }
-        }
-    }
-
-    const QImage page = linearPattern({673, 952}, 2);
-    std::stop_source stop;
-    stop.request_stop();
-    QVERIFY(ColorPipeline::linearToSrgb(page, false, stop.get_token()).isNull());
-    QVERIFY(ColorPipeline::linearToSrgbBanded(page, false, 8, stop.get_token()).isNull());
 }
 
 QTEST_MAIN(TestCanvasCache)
