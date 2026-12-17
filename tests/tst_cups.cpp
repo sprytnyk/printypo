@@ -197,6 +197,15 @@ class TestCups : public QObject
     QTemporaryDir dir;
     QLocalServer server;
 
+    static bool waitForPrinters(MainWindow &window)
+    {
+        if (!QThreadPool::globalInstance()->waitForDone(10000))
+            return false;
+        QCoreApplication::processEvents();
+        auto *refresh = window.findChild<QPushButton *>(QStringLiteral("recheckPrinterButton"));
+        return refresh && refresh->isEnabled();
+    }
+
 private slots:
     void initTestCase()
     {
@@ -289,11 +298,51 @@ private slots:
         QVERIFY(!studio.borderlessSupported());
     }
 
+    void wifiDiscoveryRunsInBackground()
+    {
+        QTcpServer printer;
+        QVERIFY(printer.listen(QHostAddress::LocalHost));
+        FakeQueue device;
+        device.borderless = true;
+        FakeQueue queue;
+        queue.borderless = true;
+        queue.deviceUri = "ipp://127.0.0.1:" + QByteArray::number(printer.serverPort()) + "/photos";
+        auto scheduler = queue.serve(server.socketDescriptor());
+        auto worker = device.serve(printer.socketDescriptor());
+        MainWindow window;
+        auto *refresh = window.findChild<QPushButton *>(QStringLiteral("recheckPrinterButton"));
+        auto *print = window.findChild<QPushButton *>(QStringLiteral("printButton"));
+        auto *combo = window.findChild<QComboBox *>(QStringLiteral("printerCombo"));
+        QVERIFY(refresh && print && combo);
+        QVERIFY(!refresh->isEnabled());
+        QVERIFY(!print->isEnabled());
+        QVERIFY(waitForPrinters(window));
+        QCOMPARE(combo->currentData().toString(), QStringLiteral("Studio"));
+        QVERIFY(print->isEnabled());
+        refresh->click();
+        QVERIFY(!refresh->isEnabled());
+        QVERIFY(!print->isEnabled());
+        LoadedProject project;
+        project.document = window.document();
+        project.document.printOptions = ProjectPrintOptions{QStringLiteral("USB"), {}, 2, false};
+        QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject",
+                                          Q_ARG(pp::LoadedProject, project)));
+        QVERIFY(!print->isEnabled());
+        QVERIFY(waitForPrinters(window));
+        QCOMPARE(combo->currentIndex(), -1);
+        QCOMPARE(window.document(), project.document);
+        QVERIFY(print->isEnabled());
+        worker.request_stop();
+        worker.join();
+        QCOMPARE(device.mediaQueries, 2);
+    }
+
     void missingQueueWithAvailablePrinters()
     {
         FakeQueue queue;
         auto worker = queue.serve(server.socketDescriptor());
         MainWindow window;
+        QVERIFY(waitForPrinters(window));
         auto *combo = window.findChild<QComboBox *>(QStringLiteral("printerCombo"));
         QVERIFY(combo);
         PrinterCapabilities wifi;
@@ -371,6 +420,7 @@ private slots:
         FakeQueue queue;
         auto worker = queue.serve(server.socketDescriptor());
         MainWindow window;
+        QVERIFY(waitForPrinters(window));
         LoadedProject project;
         project.document = window.document();
         project.document.printOptions = ProjectPrintOptions{
@@ -471,6 +521,7 @@ private slots:
         auto scheduler = queue.serve(server.socketDescriptor());
         auto worker = device.serve(printer.socketDescriptor());
         MainWindow window;
+        QVERIFY(waitForPrinters(window));
         if (usb) {
             auto printers = PrinterCatalog().refresh();
             QVERIFY(printers && printers->size() == 1);
@@ -533,6 +584,7 @@ private slots:
         FakeQueue queue;
         auto worker = queue.serve(server.socketDescriptor());
         MainWindow window;
+        QVERIFY(waitForPrinters(window));
         auto *printer = window.findChild<QComboBox *>(QStringLiteral("printerCombo"));
         auto *copies = window.findChild<QSpinBox *>(QStringLiteral("printCopies"));
         auto *print = window.findChild<QPushButton *>(QStringLiteral("printButton"));

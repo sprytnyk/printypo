@@ -4305,7 +4305,6 @@ void MainWindow::rebuildUi()
     m_copiesSpin->setValue(copies);
     if (m_pageView)
         m_pageView->setViewZoom(zoom);
-    m_printButton->setEnabled(!m_printInProgress);
     updateTitle();
     if (m_checkpointTimer && dirty)
         m_checkpointTimer->start();
@@ -6892,16 +6891,36 @@ void MainWindow::printerChanged(int index)
 void MainWindow::refreshPrinters()
 {
     m_recheckButton->setEnabled(false);
-    QString detail;
-    if (!qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS")) {
-        const auto discovered = m_catalog.refresh();
-        m_recheckButton->setEnabled(true);
-        if (discovered) {
-            applyDiscoveredPrinters(discovered.value());
-            return;
-        }
-        detail = discovered.error().message;
+    if (qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS")) {
+        showNoPrinter();
+        return;
     }
+    if (m_printerCombo->count() == 0) {
+        m_printerCombo->setEnabled(false);
+        syncMediaTypes();
+    }
+    if (m_refreshingPrinters)
+        return;
+
+    m_refreshingPrinters = true;
+    updatePrintButton();
+    auto *watcher = new QFutureWatcher<Result<QList<PrinterCapabilities>>>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher] {
+        const auto discovered = watcher->result();
+        watcher->deleteLater();
+        m_refreshingPrinters = false;
+        m_recheckButton->setEnabled(true);
+        if (discovered)
+            applyDiscoveredPrinters(discovered.value());
+        else
+            showNoPrinter(discovered.error().message);
+        updatePrintButton();
+    });
+    watcher->setFuture(QtConcurrent::run([] { return PrinterCatalog().refresh(); }));
+}
+
+void MainWindow::showNoPrinter(const QString &detail)
+{
     m_printers.clear();
     const QSignalBlocker blocker(m_printerCombo);
     m_printerCombo->clear();
@@ -7394,7 +7413,7 @@ PrintSelection MainWindow::printSelection(const DocumentSnapshot &document) cons
 
 void MainWindow::printNow()
 {
-    if (m_printInProgress)
+    if (m_printInProgress || m_refreshingPrinters)
         return;
     finishPendingEdits();
     const DocumentSnapshot document = m_controller.document();
@@ -7449,7 +7468,7 @@ void MainWindow::printNow()
     if (!confirmCutGuides(document))
         return;
     m_printInProgress = true;
-    m_printButton->setEnabled(false);
+    updatePrintButton();
     statusBar()->showMessage(QCoreApplication::translate("Printypo", "Waiting to print."));
     auto *check = new QFutureWatcher<QList<QSizeF>>(this);
     connect(
@@ -7466,7 +7485,7 @@ void MainWindow::printNow()
                                 QMessageBox::Yes | QMessageBox::No,
                                 QMessageBox::No) != QMessageBox::Yes) {
                     m_printInProgress = false;
-                    m_printButton->setEnabled(true);
+                    updatePrintButton();
                     statusBar()->clearMessage();
                     return;
                 }
@@ -7501,7 +7520,7 @@ void MainWindow::submitPrint(const DocumentSnapshot &document, const PrintTicket
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, attemptIndex] {
         const auto result = watcher->result();
         m_printInProgress = false;
-        m_printButton->setEnabled(true);
+        updatePrintButton();
         if (!result) {
             m_printAttempts[attemptIndex].result =
                 QStringLiteral("%1 (%2)").arg(result.error().message, result.error().code);
@@ -7522,6 +7541,7 @@ void MainWindow::updatePrintButton()
 {
     if (!m_printButton)
         return;
+    m_printButton->setEnabled(!m_printInProgress && !m_refreshingPrinters);
     const int pages = m_controller.pageCount();
     m_printButton->setText(
         pages > 1 ? QCoreApplication::translate("Printypo", "Print %n page", nullptr, pages)

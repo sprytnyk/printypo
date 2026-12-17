@@ -444,6 +444,7 @@ private:
     void managePrinterPresets();
     void syncMediaTypes();
     void syncPrinterMargins();
+    void showNoPrinter(const QString &detail = {});
     void turnOffUnsupportedBorderless();
     void showPrinterAvailability(const QString &detail = {});
     QList<PaperSpec> papersForQueue(const QString &queue) const;
@@ -687,7 +688,7 @@ private:
     QList<PaperSpec> m_papers;
     bool m_projectPaperAppended = false;
     CustomPaperStore m_customPaperStore;
-    PrinterCatalog m_catalog;
+    bool m_refreshingPrinters = false;
     QList<PrinterCapabilities> m_printers;
     QString m_queue;
     bool m_restoring = false;
