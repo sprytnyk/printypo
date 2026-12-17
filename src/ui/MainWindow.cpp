@@ -6982,7 +6982,8 @@ void MainWindow::restoreSettings()
     m_mediaByQueue = settings.value(QStringLiteral("printer/mediaByQueue")).toMap();
     m_paperName = settings.value(QStringLiteral("paper/name"), QStringLiteral("A4")).toString();
     m_landscape = settings.value(QStringLiteral("page/landscape"), false).toBool();
-    m_autoOrientation = settings.value(QStringLiteral("page/automaticOrientation"), false).toBool();
+    m_autoOrientation =
+        settings.value(QStringLiteral("page/automaticOrientation"), m_autoOrientation).toBool();
     const double margin = settings.value(QStringLiteral("photo/pageMarginMm"), 0.0).toDouble();
     m_photoPageMarginMm = std::isfinite(margin) ? std::max(0.0, margin) : 0.0;
     rebuildPaperCombo(m_paperName);

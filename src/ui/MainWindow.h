@@ -704,7 +704,7 @@ private:
     QFutureWatcher<Result<ExportArtifact>> *m_pdfWatcher = nullptr;
     QString m_paperName;
     bool m_landscape = false;
-    bool m_autoOrientation = false;
+    bool m_autoOrientation = true;
     double m_photoPageMarginMm = 0.0;
 };
 

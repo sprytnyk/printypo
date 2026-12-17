@@ -280,6 +280,7 @@ void TestWindowSmoke::rememberedChoicesComeBack()
         const QList<QComboBox *> combos = window.findChildren<QComboBox *>();
         QVERIFY(combos.size() >= 3);
         QVERIFY(combos.at(1)->currentText().startsWith(QStringLiteral("A4")));
+        QCOMPARE(combos.at(2)->currentText(), QStringLiteral("Automatic"));
         for (int i = 0; i < combos.at(1)->count(); ++i) {
             if (combos.at(1)->itemText(i).startsWith(QStringLiteral("10 × 15 cm")))
                 combos.at(1)->setCurrentIndex(i);
@@ -346,6 +347,14 @@ void TestWindowSmoke::rememberedChoicesComeBack()
         const DocumentSnapshot document = window.document();
         QCOMPARE(document.pages.first().paper.name, QStringLiteral("10 × 15 cm"));
         QVERIFY(document.pages.first().landscape);
+        combos.at(2)->setCurrentText(QStringLiteral("Portrait"));
+    }
+    {
+        MainWindow window;
+        auto *orientation = window.findChild<QComboBox *>(QStringLiteral("pageOrientation"));
+        QVERIFY(orientation);
+        QCOMPARE(orientation->currentText(), QStringLiteral("Portrait"));
+        QVERIFY(!window.document().pages.first().landscape);
     }
     QCOMPARE(appSettings().value(QStringLiteral("paper/name")).toString(),
              QStringLiteral("10 × 15 cm"));
