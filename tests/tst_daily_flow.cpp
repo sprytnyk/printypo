@@ -656,8 +656,7 @@ void TestDailyFlow::automaticOrientationUsesTheFirstPhoto()
     MainWindow window;
     auto *orientation = window.findChild<QComboBox *>(QStringLiteral("pageOrientation"));
     QVERIFY(orientation);
-    QCOMPARE(orientation->currentText(), QStringLiteral("Portrait"));
-    orientation->setCurrentText(QStringLiteral("Automatic"));
+    QCOMPARE(orientation->currentText(), QStringLiteral("Automatic"));
     const auto addPhoto = [&window](const QString &path) {
         return QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
                                          Q_ARG(QStringList, QStringList{path}));
@@ -2638,6 +2637,8 @@ void TestDailyFlow::pdfUsesProjectDimensionsWithPhotoPrinter()
     QCOMPARE(sheetSizeMm(window.document().pages.first()), QSizeF(100, 150));
     QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
                                       Q_ARG(QStringList, QStringList{photos.first()})));
+    const QSizeF sheet = sheetSizeMm(window.document().pages.first());
+    QCOMPARE(sheet, QSizeF(150, 100));
     const QString path = dir.filePath(QStringLiteral("metric.pdf"));
     QTimer::singleShot(0, &window, [path] {
         if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
@@ -2654,8 +2655,8 @@ void TestDailyFlow::pdfUsesProjectDimensionsWithPhotoPrinter()
     const QRegularExpression size(QStringLiteral(R"(Page size:\s+([\d.]+) x ([\d.]+))"));
     const auto match = size.match(output);
     QVERIFY2(match.hasMatch(), qPrintable(output));
-    QVERIFY(std::abs(match.captured(1).toDouble() * 25.4 / 72 - 100) < 0.01);
-    QVERIFY(std::abs(match.captured(2).toDouble() * 25.4 / 72 - 150) < 0.01);
+    QVERIFY(std::abs(match.captured(1).toDouble() * 25.4 / 72 - sheet.width()) < 0.01);
+    QVERIFY(std::abs(match.captured(2).toDouble() * 25.4 / 72 - sheet.height()) < 0.01);
 }
 
 void TestDailyFlow::exportPdfFromPrintBarWithoutPrinter()
