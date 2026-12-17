@@ -131,6 +131,10 @@ if(BUILD_TESTING)
     VERBATIM)
   add_custom_target(printypo_source_messages DEPENDS "${source_messages}")
 
+  set(ui_test_environment
+    QT_QPA_PLATFORM=offscreen DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null
+    PRINTYPO_NO_CUPS=1 PRINTYPO_NO_SETTINGS=1 PRINTYPO_NO_RECOVERY=1 PRINTYPO_NO_UPDATE_CHECK=1)
+
   function(printypo_test name)
     add_executable(${name} tests/${name}.cpp)
     target_link_libraries(${name} PRIVATE printypo_core printypo_resources Qt6::Test)
@@ -138,7 +142,7 @@ if(BUILD_TESTING)
       PRINTYPO_EVIDENCE_DIR="${CMAKE_BINARY_DIR}/evidence"
       PRINTYPO_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     add_test(NAME ${name} COMMAND ${ARGN} $<TARGET_FILE:${name}> WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-    set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PRINTYPO_NO_CUPS=1;PRINTYPO_NO_SETTINGS=1;PRINTYPO_NO_RECOVERY=1;PRINTYPO_NO_UPDATE_CHECK=1")
+    set_tests_properties(${name} PROPERTIES ENVIRONMENT "${ui_test_environment}")
   endfunction()
 
   printypo_test(tst_slot_ui)
@@ -154,7 +158,7 @@ if(BUILD_TESTING)
 
   add_test(NAME tst_canvas_cache_hidpi COMMAND tst_canvas_cache WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(tst_canvas_cache_hidpi PROPERTIES ENVIRONMENT
-    "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=2;PRINTYPO_NO_CUPS=1;PRINTYPO_NO_SETTINGS=1;PRINTYPO_NO_RECOVERY=1")
+    "${ui_test_environment};QT_SCALE_FACTOR=2")
   printypo_test(tst_printer_options)
   printypo_test(tst_cups)
   add_dependencies(tst_cups printypo)
