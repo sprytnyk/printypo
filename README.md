@@ -73,14 +73,8 @@ version is `dev` with the short hash if available.
 ### AppImage
 
 Install `qt6-wayland`, `qt6-xdgdesktopportal-platformtheme`, `curl` and `file`.
-The packaging script downloads and verifies the AppImage tools and writes
-the archive to `build/release/`.
-
-```sh
-cmake --preset release
-cmake --build --preset release
-tools/packaging/build-appimage.sh
-```
+Run `make appimage` to build the AppImage and its `.tar.gz` archive in
+`build/release/`. The packaging script downloads and verifies the AppImage tools.
 
 ## License
 
