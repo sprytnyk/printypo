@@ -1,5 +1,7 @@
 #include "CupsBackend.h"
 
+#include "PaperCatalog.h"
+
 #include <cups/cups.h>
 
 #include <QByteArray>
@@ -102,10 +104,22 @@ void restrictBorderlessMedia(PrinterCapabilities &printer, ipp_t *attributes)
                 allowed.append(type);
         }
     }
+    const auto findMedia = [&bySize](const PageSizeCapability &page) {
+        const QSize size(qRound(page.widthMm * 100), qRound(page.heightMm * 100));
+        const auto exact = bySize.constFind(size);
+        if (exact != bySize.cend() || page.ippMedia)
+            return exact;
+        for (auto it = bySize.cbegin(); it != bySize.cend(); ++it) {
+            const QSize reported = it.key();
+            if (samePaperSize(page.widthMm, page.heightMm, reported.width() / 100.0,
+                              reported.height() / 100.0))
+                return it;
+        }
+        return bySize.cend();
+    };
     for (auto it = printer.pageSizes.begin(); it != printer.pageSizes.end();) {
         if (it->borderless) {
-            const QSize size(qRound(it->widthMm * 100), qRound(it->heightMm * 100));
-            const auto match = bySize.constFind(size);
+            const auto match = findMedia(*it);
             if (match == bySize.cend()) {
                 it = printer.pageSizes.erase(it);
                 continue;

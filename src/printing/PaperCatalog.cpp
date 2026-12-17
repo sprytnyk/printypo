@@ -15,16 +15,14 @@
 
 namespace pp {
 
-namespace {
-
-constexpr double kSizeTolerance = 0.45;
-
-bool sameSize(double width, double height, double otherWidth, double otherHeight)
+bool samePaperSize(double width, double height, double otherWidth, double otherHeight)
 {
-    const auto close = [](double a, double b) { return std::abs(a - b) <= kSizeTolerance; };
+    const auto close = [](double a, double b) { return std::abs(a - b) <= kPaperSizeToleranceMm; };
     return (close(width, otherWidth) && close(height, otherHeight)) ||
            (close(width, otherHeight) && close(height, otherWidth));
 }
+
+namespace {
 
 QString cm(double millimetres)
 {
@@ -136,7 +134,7 @@ QString paperLabel(const PaperSpec &paper, const QSizeF &sheetSize)
 {
     const QString storedSize = sizeLabelCm(paper.sheetWidthMm, paper.sheetHeightMm);
     if (!paper.custom && paper.name == storedSize &&
-        sameSize(paper.sheetWidthMm, paper.sheetHeightMm, 101.6, 152.4))
+        samePaperSize(paper.sheetWidthMm, paper.sheetHeightMm, 101.6, 152.4))
         return QStringLiteral("4 × 6 in");
     const bool showOrientedSize = sheetSize.isValid();
     const QString displaySize =
@@ -160,7 +158,7 @@ QString paperLabel(const PaperSpec &paper, const QSizeF &sheetSize)
         QRegularExpression::CaseInsensitiveOption);
     if (!sizeCodePrefix.match(formatName).hasMatch())
         return QStringLiteral("%1 (%2)").arg(formatName, displaySize);
-    if (std::abs(paper.sheetWidthMm - paper.sheetHeightMm) < kSizeTolerance)
+    if (std::abs(paper.sheetWidthMm - paper.sheetHeightMm) < kPaperSizeToleranceMm)
         return QCoreApplication::translate("Printypo", "Square (%1)").arg(displaySize);
     return displaySize;
 }
@@ -176,7 +174,7 @@ QStringList mismatchedPaperLabels(const PaperGeometry &job, const QList<QSizeF> 
     const auto papers = defaultPapers();
     for (const QSizeF &size : ready) {
         const auto matches = [&](const QSizeF &other) {
-            return sameSize(size.width(), size.height(), other.width(), other.height());
+            return samePaperSize(size.width(), size.height(), other.width(), other.height());
         };
         if (matches(job.sheetSizeMm()) || matches(job.driverPageSizeMm()))
             return {};
@@ -272,10 +270,10 @@ PaperType paperTypeFromKey(const QString &key, bool legacyPhoto)
 
 bool isFixedPhotoSize(const PaperSpec &paper)
 {
-    return sameSize(paper.sheetWidthMm, paper.sheetHeightMm, 88.9, 127.0) ||
-           sameSize(paper.sheetWidthMm, paper.sheetHeightMm, 100.0, 150.0) ||
-           sameSize(paper.sheetWidthMm, paper.sheetHeightMm, 101.6, 152.4) ||
-           sameSize(paper.sheetWidthMm, paper.sheetHeightMm, 127.0, 177.8);
+    return samePaperSize(paper.sheetWidthMm, paper.sheetHeightMm, 88.9, 127.0) ||
+           samePaperSize(paper.sheetWidthMm, paper.sheetHeightMm, 100.0, 150.0) ||
+           samePaperSize(paper.sheetWidthMm, paper.sheetHeightMm, 101.6, 152.4) ||
+           samePaperSize(paper.sheetWidthMm, paper.sheetHeightMm, 127.0, 177.8);
 }
 
 CustomPaperStore::CustomPaperStore(const QString &settingsFile) : m_settingsFile(settingsFile) {}

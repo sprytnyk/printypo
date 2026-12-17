@@ -12,6 +12,10 @@ class QSettings;
 
 namespace pp {
 
+inline constexpr double kPaperSizeToleranceMm = 0.45;
+
+bool samePaperSize(double width, double height, double otherWidth, double otherHeight);
+
 QList<PaperSpec> defaultPapers();
 
 QString paperLabel(const PaperSpec &paper, const QSizeF &sheetSize = {});

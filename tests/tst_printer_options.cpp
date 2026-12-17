@@ -47,6 +47,26 @@ PrinterCapabilities genericCaps()
     return parsed.ok() ? parsed.value() : PrinterCapabilities{};
 }
 
+using Message = std::unique_ptr<ipp_t, decltype(&ippDelete)>;
+
+Message borderlessDevice(int width, int height, const QString &type)
+{
+    const QString media =
+        QStringLiteral("media-col={media-size={x-dimension=%1 y-dimension=%2} "
+                       "media-left-margin=0 media-top-margin=0 media-right-margin=0 "
+                       "media-bottom-margin=0 media-type=%3}")
+            .arg(width)
+            .arg(height)
+            .arg(type);
+    const Message request(
+        RealCupsCall::makePrintRequest("ipp://localhost/ipp/print", {media}, "test"), ippDelete);
+    Message device(ippNew(), ippDelete);
+    auto *collection = ippFindAttribute(request.get(), "media-col", IPP_TAG_BEGIN_COLLECTION);
+    ippAddCollection(device.get(), IPP_TAG_PRINTER, "media-col-database",
+                     ippGetCollection(collection, 0));
+    return device;
+}
+
 PrintSelection photoSelection()
 {
     PrintSelection selection;
@@ -99,6 +119,7 @@ private slots:
     void unsupportedBorderlessIsRejected();
     void borderedChoiceIsRejectedWhenOnlyBorderlessIsAvailable();
     void advertisedA4BorderlessIsUsable();
+    void roundedPpdSizeKeepsVerifiedBorderlessMedia();
     void landscapePrintableAreaFollowsTheSheet();
     void deviceLimitsBorderlessBySizeAndType();
     void driverlessOptionsPreservePaperAndMargins();
@@ -332,6 +353,25 @@ void TestPrinterOptions::advertisedA4BorderlessIsUsable()
     QVERIFY(ticket.value().geometry.borderless);
 }
 
+void TestPrinterOptions::roundedPpdSizeKeepsVerifiedBorderlessMedia()
+{
+    auto printer = PrinterCatalog::fromPpdText(QStringLiteral("Studio"), R"(
+*PageSize A4.Borderless: ""
+*PaperDimension A4.Borderless: "595 842"
+*MediaType Stationery: ""
+*MediaType PhotographicGlossy: ""
+)");
+    QVERIFY(printer);
+    const auto device = borderlessDevice(21000, 29700, QStringLiteral("photographic-glossy"));
+    restrictBorderlessMedia(printer.value(), device.get());
+    auto selection = a4Selection();
+    selection.borderless = true;
+    selection.mediaTypeOption = QStringLiteral("PhotographicGlossy");
+    QVERIFY(PrinterAdapter::resolve(printer.value(), selection));
+    selection.mediaTypeOption = QStringLiteral("Stationery");
+    QVERIFY(!PrinterAdapter::resolve(printer.value(), selection));
+}
+
 void TestPrinterOptions::deviceLimitsBorderlessBySizeAndType()
 {
     const auto parsed = PrinterCatalog::fromPpdText(QStringLiteral("Photo_USB"), R"(
@@ -350,19 +390,7 @@ void TestPrinterOptions::deviceLimitsBorderlessBySizeAndType()
     QVERIFY(parsed);
     QCOMPARE(parsed->localIppPort, 60000);
     auto printer = parsed.value();
-    using Message = std::unique_ptr<ipp_t, decltype(&ippDelete)>;
-    const Message photo(
-        RealCupsCall::makePrintRequest(
-            "ipp://localhost/ipp/print",
-            {QStringLiteral("media-col={media-size={x-dimension=10160 y-dimension=15240} "
-                            "media-left-margin=0 media-top-margin=0 media-right-margin=0 "
-                            "media-bottom-margin=0 media-type=com.canon-mtglossy}")},
-            "test"),
-        ippDelete);
-    Message device(ippNew(), ippDelete);
-    ippAddCollection(
-        device.get(), IPP_TAG_PRINTER, "media-col-database",
-        ippGetCollection(ippFindAttribute(photo.get(), "media-col", IPP_TAG_BEGIN_COLLECTION), 0));
+    const auto device = borderlessDevice(10160, 15240, QStringLiteral("com.canon-mtglossy"));
     restrictBorderlessMedia(printer, device.get());
     printer = capabilitiesFromJson(capabilitiesToJson(printer));
     auto selection = a4Selection();

@@ -1,5 +1,7 @@
 #include "PrintTicket.h"
 
+#include "PaperCatalog.h"
+
 #include <QCoreApplication>
 #include <QRegularExpression>
 #include <QStringList>
@@ -11,8 +13,6 @@
 namespace pp {
 
 namespace {
-
-constexpr double kTolerance = 0.45;
 
 constexpr double kCustomMinWidthMm = 88.9;
 constexpr double kCustomMaxWidthMm = 215.9;
@@ -32,20 +32,9 @@ int resolutionDpi(const QString &keyword)
     return best;
 }
 
-bool approx(double a, double b, double tolerance = kTolerance)
-{
-    return std::abs(a - b) <= tolerance;
-}
-
-bool sameSize(double width, double height, double otherWidth, double otherHeight)
-{
-    return (approx(width, otherWidth) && approx(height, otherHeight)) ||
-           (approx(width, otherHeight) && approx(height, otherWidth));
-}
-
 bool isA4(const PaperSpec &paper)
 {
-    return sameSize(paper.sheetWidthMm, paper.sheetHeightMm, 210.0, 297.0);
+    return samePaperSize(paper.sheetWidthMm, paper.sheetHeightMm, 210.0, 297.0);
 }
 
 struct PhotoMapping {
@@ -71,11 +60,11 @@ const PhotoMapping *photoMapping(const PaperSpec &paper)
          {QStringLiteral("BrPhoto2L_S"), QStringLiteral("5x7")},
          {QStringLiteral("BrPhoto2L_B"), QStringLiteral("5x7.Borderless")}},
     };
-    const bool fourBySix = sameSize(paper.sheetWidthMm, paper.sheetHeightMm, 101.6, 152.4);
+    const bool fourBySix = samePaperSize(paper.sheetWidthMm, paper.sheetHeightMm, 101.6, 152.4);
     const double width = fourBySix ? 100.0 : paper.sheetWidthMm;
     const double height = fourBySix ? 150.0 : paper.sheetHeightMm;
     for (const PhotoMapping &mapping : mappings) {
-        if (sameSize(width, height, mapping.width, mapping.height))
+        if (samePaperSize(width, height, mapping.width, mapping.height))
             return &mapping;
     }
     return nullptr;
@@ -99,7 +88,7 @@ const PageSizeCapability *findBorderlessVariant(const PrinterCapabilities &capab
 {
     for (const PageSizeCapability &candidate : capabilities.pageSizes) {
         if (candidate.borderless &&
-            sameSize(candidate.widthMm, candidate.heightMm, page.widthMm, page.heightMm))
+            samePaperSize(candidate.widthMm, candidate.heightMm, page.widthMm, page.heightMm))
             return &candidate;
     }
     return nullptr;
@@ -109,7 +98,8 @@ const PageSizeCapability *findBySize(const PrinterCapabilities &capabilities, do
                                      double height, bool borderless)
 {
     for (const PageSizeCapability &page : capabilities.pageSizes) {
-        if (page.borderless == borderless && sameSize(page.widthMm, page.heightMm, width, height))
+        if (page.borderless == borderless &&
+            samePaperSize(page.widthMm, page.heightMm, width, height))
             return &page;
     }
     return nullptr;
@@ -185,7 +175,7 @@ ChosenPage choosePage(const PrinterCapabilities &capabilities, const PrintSelect
             chosen.useOptionDimensions = true;
             return chosen;
         }
-        if (sameSize(page->widthMm, page->heightMm, targetWidth, targetHeight)) {
+        if (samePaperSize(page->widthMm, page->heightMm, targetWidth, targetHeight)) {
             chosen.page = *page;
             chosen.found = true;
             return chosen;
@@ -287,7 +277,7 @@ QString PrinterAdapter::customPageSizeOption(double widthMm, double heightMm)
 bool PrinterAdapter::customSizeInRange(double widthMm, double heightMm)
 {
     const auto inRange = [](double value, double low, double high) {
-        return value >= low - kTolerance && value <= high + kTolerance;
+        return value >= low - kPaperSizeToleranceMm && value <= high + kPaperSizeToleranceMm;
     };
     return (inRange(widthMm, kCustomMinWidthMm, kCustomMaxWidthMm) &&
             inRange(heightMm, kCustomMinHeightMm, kCustomMaxHeightMm)) ||
