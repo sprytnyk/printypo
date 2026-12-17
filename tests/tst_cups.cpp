@@ -12,6 +12,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QStatusBar>
+#include <QTcpServer>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -24,17 +25,20 @@ namespace {
 
 using Message = std::unique_ptr<ipp_t, decltype(&ippDelete)>;
 
-void addPrinter(ipp_t *response)
+void addPrinter(ipp_t *response, const QByteArray &deviceUri)
 {
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_NAME, "printer-name", nullptr, "Studio");
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_TEXT, "printer-info", nullptr, "Studio Photos");
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_URI, "printer-uri-supported", nullptr,
                  "ipp://localhost/printers/Studio");
     ippAddBoolean(response, IPP_TAG_PRINTER, "printer-is-accepting-jobs", 0);
-    ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_URI, "device-uri", nullptr, "file:/dev/null");
+    ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_URI, "device-uri", nullptr,
+                 deviceUri.constData());
+    ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_TEXT, "printer-make-and-model", nullptr,
+                 "Studio Photos");
 }
 
-void addMedia(ipp_t *response)
+void addMedia(ipp_t *response, bool borderless, bool glossyOnly)
 {
     Message fixed(ippNew(), ippDelete);
     ippAddInteger(fixed.get(), IPP_TAG_ZERO, IPP_TAG_INTEGER, "x-dimension", 21000);
@@ -48,7 +52,10 @@ void addMedia(ipp_t *response)
     ippAddCollection(a4.get(), IPP_TAG_ZERO, "media-size", fixed.get());
     for (const char *name :
          {"media-left-margin", "media-top-margin", "media-right-margin", "media-bottom-margin"})
-        ippAddInteger(a4.get(), IPP_TAG_ZERO, IPP_TAG_INTEGER, name, 300);
+        ippAddInteger(a4.get(), IPP_TAG_ZERO, IPP_TAG_INTEGER, name, borderless ? 0 : 300);
+    if (glossyOnly)
+        ippAddString(a4.get(), IPP_TAG_ZERO, IPP_TAG_KEYWORD, "media-type", nullptr,
+                     "photographic-glossy");
     ippAddCollection(response, IPP_TAG_PRINTER, "media-col-database", a4.get());
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_KEYWORD, "media-type-supported", nullptr,
                  "photographic-glossy");
@@ -63,6 +70,10 @@ void addMedia(ipp_t *response)
 }
 
 struct FakeQueue {
+    QByteArray deviceUri = "file:/dev/null";
+    bool borderless = false;
+    bool glossyOnly = false;
+    QByteArray mediaPath;
     bool failMediaQuery = false;
     bool unsupportedQuality = false;
     int mediaQueries = 0;
@@ -89,16 +100,17 @@ struct FakeQueue {
         Message response(ippNewResponse(request.get()), ippDelete);
         switch (ippGetOperation(request.get())) {
         case IPP_OP_CUPS_GET_PRINTERS:
-            addPrinter(response.get());
+            addPrinter(response.get(), deviceUri);
             break;
         case IPP_OP_GET_PRINTER_ATTRIBUTES:
             ++mediaQueries;
+            mediaPath = path;
             if (failMediaQuery) {
                 ippSetStatusCode(response.get(), IPP_STATUS_ERROR_SERVICE_UNAVAILABLE);
                 break;
             }
-            addPrinter(response.get());
-            addMedia(response.get());
+            addPrinter(response.get(), deviceUri);
+            addMedia(response.get(), borderless, glossyOnly);
             break;
         case IPP_OP_PRINT_JOB:
             ++jobs;
@@ -125,20 +137,19 @@ struct FakeQueue {
         ippWrite(http, response.get());
     }
 
-    std::jthread serve(const QLocalServer &server)
+    std::jthread serve(qintptr descriptor)
     {
-        return std::jthread(
-            [this, listener = int(server.socketDescriptor())](const std::stop_token &stop) {
-                pollfd fd{listener, POLLIN, 0};
-                while (!stop.stop_requested()) {
-                    if (poll(&fd, 1, 50) <= 0)
-                        continue;
-                    std::unique_ptr<http_t, decltype(&httpClose)> connection(
-                        httpAcceptConnection(listener, 1), httpClose);
-                    if (connection)
-                        reply(connection.get());
-                }
-            });
+        return std::jthread([this, listener = int(descriptor)](const std::stop_token &stop) {
+            pollfd fd{listener, POLLIN, 0};
+            while (!stop.stop_requested()) {
+                if (poll(&fd, 1, 50) <= 0)
+                    continue;
+                std::unique_ptr<http_t, decltype(&httpClose)> connection(
+                    httpAcceptConnection(listener, 1), httpClose);
+                if (connection)
+                    reply(connection.get());
+            }
+        });
     }
 };
 
@@ -158,6 +169,7 @@ private slots:
         QVERIFY2(server.listen(dir.filePath(QStringLiteral("cups.sock"))),
                  qPrintable(server.errorString()));
         const QByteArray socket = QFile::encodeName(server.fullServerName());
+        QVERIFY(qputenv("DBUS_SYSTEM_BUS_ADDRESS", "unix:path=" + socket + ".no-bus"));
         QVERIFY(qputenv("CUPS_SERVER", socket));
         QVERIFY(qunsetenv("PRINTYPO_NO_CUPS"));
         QVERIFY(qputenv("XDG_DATA_HOME", QFile::encodeName(dir.path())));
@@ -169,7 +181,7 @@ private slots:
     void printersCommand()
     {
         FakeQueue queue;
-        auto worker = queue.serve(server);
+        auto worker = queue.serve(server.socketDescriptor());
         QProcess process;
         auto environment = QProcessEnvironment::systemEnvironment();
         environment.insert(QStringLiteral("HOME"), dir.path());
@@ -202,6 +214,67 @@ private slots:
         QCOMPARE(printer.duplexOptions, QStringList{QStringLiteral("one-sided")});
         QCOMPARE(printer.ippQualities, QList<int>({3, 4, 5}));
         QCOMPARE(printer.defaultIppQuality, 5);
+    }
+
+    void wifiBorderlessUsesDeviceMedia()
+    {
+        QTcpServer printer;
+        QVERIFY(printer.listen(QHostAddress::LocalHost));
+        FakeQueue device;
+        device.borderless = true;
+        device.glossyOnly = true;
+        FakeQueue queue;
+        queue.borderless = true;
+        queue.deviceUri = "ipp://127.0.0.1:" + QByteArray::number(printer.serverPort()) + "/photos";
+        auto scheduler = queue.serve(server.socketDescriptor());
+        auto worker = device.serve(printer.socketDescriptor());
+        const auto printers = PrinterCatalog().refresh();
+        worker.request_stop();
+        worker.join();
+        QVERIFY(printers);
+        QCOMPARE(printers->size(), 1);
+        const auto &studio = printers->front();
+        QVERIFY(studio.borderlessSupported());
+        QCOMPARE(device.mediaPath, QByteArray("/photos"));
+        QCOMPARE(studio.pageSizes.front().borderlessMediaTypes,
+                 QStringList{QStringLiteral("photographic-glossy")});
+    }
+
+    void undiscoveredDeviceCannotConfirmBorderless()
+    {
+        FakeQueue queue;
+        queue.borderless = true;
+        queue.deviceUri = "implicitclass://Studio/";
+        auto worker = queue.serve(server.socketDescriptor());
+        const auto printers = PrinterCatalog().refresh();
+        QVERIFY(printers);
+        QCOMPARE(printers->size(), 1);
+        const auto &studio = printers->front();
+        QVERIFY(studio.borderlessUnverified);
+        QVERIFY(!studio.borderlessSupported());
+    }
+
+    void missingQueueWithAvailablePrinters()
+    {
+        FakeQueue queue;
+        auto worker = queue.serve(server.socketDescriptor());
+        MainWindow window;
+        auto *combo = window.findChild<QComboBox *>(QStringLiteral("printerCombo"));
+        QVERIFY(combo);
+        PrinterCapabilities wifi;
+        wifi.queueName = QStringLiteral("WiFi");
+        wifi.displayName = QStringLiteral("Studio Photos");
+        const QList<PrinterCapabilities> printers{wifi};
+        QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters",
+                                          Q_ARG(QList<pp::PrinterCapabilities>, printers)));
+        QCOMPARE(combo->currentData().toString(), wifi.queueName);
+        LoadedProject project;
+        project.document = window.document();
+        project.document.printOptions = ProjectPrintOptions{QStringLiteral("USB"), {}, 1, false};
+        QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject",
+                                          Q_ARG(pp::LoadedProject, project)));
+        QCOMPARE(combo->currentIndex(), -1);
+        QCOMPARE(combo->placeholderText(), QStringLiteral("Choose a printer."));
     }
 
     void submit_data()
@@ -242,7 +315,7 @@ private slots:
         queue.unsupportedQuality = unsupportedQuality;
         SubmitOutcome result;
         {
-            auto worker = queue.serve(server);
+            auto worker = queue.serve(server.socketDescriptor());
             result = RealCupsBackend().submit(QStringLiteral("Studio"), artifact, ticket);
         }
         QCOMPARE(queue.mediaQueries, 1);
@@ -261,7 +334,7 @@ private slots:
     void decliningClippingWarningStopsPrint()
     {
         FakeQueue queue;
-        auto worker = queue.serve(server);
+        auto worker = queue.serve(server.socketDescriptor());
         MainWindow window;
         LoadedProject project;
         project.document = window.document();
@@ -301,7 +374,7 @@ private slots:
     void printButtonSubmitsOneSnapshot()
     {
         FakeQueue queue;
-        auto worker = queue.serve(server);
+        auto worker = queue.serve(server.socketDescriptor());
         MainWindow window;
         auto *printer = window.findChild<QComboBox *>(QStringLiteral("printerCombo"));
         auto *copies = window.findChild<QSpinBox *>(QStringLiteral("printCopies"));

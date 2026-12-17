@@ -85,35 +85,41 @@ bool localScheduler()
            QHostAddress(server).isLoopback();
 }
 
-void checkLocalMedia(PrinterCapabilities &printer)
+void checkDeviceMedia(cups_dest_t *dest, PrinterCapabilities &printer)
 {
     if (!localScheduler() || !printer.borderlessSupported())
         return;
-    const QUrl device(printer.deviceUri);
-    int port = 0;
-    if (device.scheme() == QLatin1String("implicitclass"))
-        port = printer.localIppPort;
-    else if (device.scheme() == QLatin1String("ipp") &&
-             device.host() == QLatin1String("localhost") &&
-             device.path() == QLatin1String("/ipp/print"))
-        port = device.port();
-    if (port < 1024)
-        return;
 
-    std::unique_ptr<http_t, decltype(&httpClose)> connection(
-        httpConnect2("localhost", port, nullptr, AF_UNSPEC, HTTP_ENCRYPTION_NEVER, 1, 500, nullptr),
-        httpClose);
+    QByteArray uri = printer.deviceUri.toUtf8();
+    char resource[HTTP_MAX_URI] = "/ipp/print";
+    std::unique_ptr<http_t, decltype(&httpClose)> connection(nullptr, httpClose);
+    if (uri.startsWith("implicitclass://")) {
+        const int port = printer.localIppPort;
+        if (port < 1024) {
+            restrictBorderlessMedia(printer, nullptr);
+            return;
+        }
+        uri = "ipp://localhost:" + QByteArray::number(port) + resource;
+        connection.reset(httpConnect2("localhost", port, nullptr, AF_UNSPEC, HTTP_ENCRYPTION_NEVER,
+                                      1, 500, nullptr));
+    } else if (uri.startsWith("ipp://") || uri.startsWith("ipps://")) {
+        connection.reset(cupsConnectDest(dest, CUPS_DEST_FLAGS_DEVICE, 1000, nullptr, resource,
+                                         sizeof(resource), nullptr, nullptr));
+        uri = optionValue(dest, "device-uri").toUtf8();
+    } else {
+        return;
+    }
+
     std::unique_ptr<ipp_t, decltype(&ippDelete)> response(nullptr, ippDelete);
     if (connection) {
         httpSetTimeout(connection.get(), 2.0, nullptr, nullptr);
         auto *query = ippNewRequest(IPP_OP_GET_PRINTER_ATTRIBUTES);
-        const QByteArray uri = "ipp://localhost:" + QByteArray::number(port) + "/ipp/print";
         ippAddString(query, IPP_TAG_OPERATION, IPP_TAG_URI, "printer-uri", nullptr,
                      uri.constData());
         const char *fields[] = {"printer-make-and-model", "media-col-database"};
         ippAddStrings(query, IPP_TAG_OPERATION, IPP_TAG_KEYWORD, "requested-attributes", 2, nullptr,
                       fields);
-        response.reset(cupsDoRequest(connection.get(), query, "/ipp/print"));
+        response.reset(cupsDoRequest(connection.get(), query, resource));
     }
     if (response) {
         auto *model = ippFindAttribute(response.get(), "printer-make-and-model", IPP_TAG_TEXT);
@@ -325,7 +331,7 @@ PrinterCapabilities readQueue(cups_dest_t *dest, const QString &name)
     if (capabilities.displayName.isEmpty())
         capabilities.displayName = name;
     capabilities.deviceUri = optionValue(dest, "device-uri");
-    checkLocalMedia(capabilities);
+    checkDeviceMedia(dest, capabilities);
     capabilities.online = optionValue(dest, "printer-is-accepting-jobs") != QLatin1String("false");
     return capabilities;
 }

@@ -3196,7 +3196,8 @@ void MainWindow::buildUi()
     m_printerCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     m_printerCombo->setMaximumWidth(240);
     m_printerCombo->setAccessibleName(QCoreApplication::translate("Printypo", "Printer"));
-    m_printerCombo->setPlaceholderText(QCoreApplication::translate("Printypo", "No printer"));
+    m_printerCombo->setPlaceholderText(
+        QCoreApplication::translate("Printypo", "Choose a printer."));
     toolbar->addWidget(m_printerCombo);
     connect(m_printerCombo, &QComboBox::currentIndexChanged, this, &MainWindow::printerChanged);
     connect(m_printerCombo, &QComboBox::activated, this, [this](int index) {
@@ -6891,34 +6892,25 @@ void MainWindow::printerChanged(int index)
 void MainWindow::refreshPrinters()
 {
     m_recheckButton->setEnabled(false);
-    if (qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS")) {
-        m_printers.clear();
-        m_printerCombo->blockSignals(true);
-        m_printerCombo->clear();
-        m_printerCombo->addItem(QCoreApplication::translate("Printypo", "No printer"));
-        m_printerCombo->setEnabled(false);
-        m_printerCombo->blockSignals(false);
-        rebuildPaperCombo(m_paperName);
-        syncMediaTypes();
-        showPrinterAvailability();
-        return;
+    QString detail;
+    if (!qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS")) {
+        const auto discovered = m_catalog.refresh();
+        m_recheckButton->setEnabled(true);
+        if (discovered) {
+            applyDiscoveredPrinters(discovered.value());
+            return;
+        }
+        detail = discovered.error().message;
     }
-    const auto discovered = m_catalog.refresh();
-    m_recheckButton->setEnabled(true);
-    if (!discovered) {
-        m_printers.clear();
-        m_printerCombo->blockSignals(true);
-        m_printerCombo->clear();
-        m_printerCombo->addItem(QCoreApplication::translate("Printypo", "No printer"));
-        m_printerCombo->setEnabled(false);
-        m_printerCombo->blockSignals(false);
-        rebuildPaperCombo(m_paperName);
-        syncMediaTypes();
-        showPrinterAvailability(discovered.error().message);
-        return;
-    }
-
-    applyDiscoveredPrinters(discovered.value());
+    m_printers.clear();
+    const QSignalBlocker blocker(m_printerCombo);
+    m_printerCombo->clear();
+    m_printerCombo->addItem(QCoreApplication::translate("Printypo", "No printer"));
+    m_printerCombo->setCurrentIndex(0);
+    m_printerCombo->setEnabled(false);
+    rebuildPaperCombo(m_paperName);
+    syncMediaTypes();
+    showPrinterAvailability(detail);
 }
 
 void MainWindow::applyDiscoveredPrinters(const QList<pp::PrinterCapabilities> &printers)
@@ -6928,7 +6920,7 @@ void MainWindow::applyDiscoveredPrinters(const QList<pp::PrinterCapabilities> &p
     for (const PrinterCapabilities &printer : m_printers)
         ++displayNames[printer.displayName];
 
-    m_printerCombo->blockSignals(true);
+    QSignalBlocker blocker(m_printerCombo);
     m_printerCombo->clear();
     m_printerCombo->setEnabled(true);
     for (const PrinterCapabilities &printer : m_printers) {
@@ -6938,13 +6930,12 @@ void MainWindow::applyDiscoveredPrinters(const QList<pp::PrinterCapabilities> &p
                 : printer.displayName;
         m_printerCombo->addItem(label, printer.queueName);
     }
-    int selected = m_queue.isEmpty() ? -1 : m_printerCombo->findData(m_queue);
-    if (selected < 0 && m_queue.isEmpty() && m_printerCombo->count() > 0) {
-        m_queue = m_printerCombo->itemData(0).toString();
+    int selected =
+        m_queue.isEmpty() && !m_printers.isEmpty() ? 0 : m_printerCombo->findData(m_queue);
+    if (selected < 0 && m_printers.size() == 1 && !m_controller.document().printOptions)
         selected = 0;
-    }
     m_printerCombo->setCurrentIndex(selected);
-    m_printerCombo->blockSignals(false);
+    blocker.unblock();
 
     if (selected >= 0) {
         printerChanged(selected);
@@ -7421,13 +7412,13 @@ void MainWindow::printNow()
             "Printypo", "The pages differ in borderless printing. Make them the same."));
         return;
     }
-    if (m_queue.isEmpty()) {
-        reportFailure(QCoreApplication::translate("Printypo", "Choose a printer."));
-        return;
-    }
     if (document.pages.isEmpty())
         return;
     PrintSelection selection = printSelection(document);
+    if (selection.queueName.isEmpty()) {
+        reportFailure(QCoreApplication::translate("Printypo", "Choose a printer."));
+        return;
+    }
     const PrinterCapabilities *capabilities = printerByQueue(selection.queueName);
     if (!capabilities) {
         reportFailure(QCoreApplication::translate("Printypo", "Printer unavailable."));
