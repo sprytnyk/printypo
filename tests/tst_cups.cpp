@@ -36,7 +36,7 @@ void addPrinter(ipp_t *response, const QByteArray &deviceUri)
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_URI, "device-uri", nullptr,
                  deviceUri.constData());
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_TEXT, "printer-make-and-model", nullptr,
-                 "Studio Photos");
+                 "Example Photo 1000");
 }
 
 void addMedia(ipp_t *response, bool borderless, bool glossyOnly, QSize paper)

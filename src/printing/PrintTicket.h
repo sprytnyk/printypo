@@ -43,6 +43,7 @@ struct PrinterCapabilities {
     QString ppdFileName;
     QString ppdFingerprint;
     QString deviceUri;
+    QString cupsMakeAndModel;
     int localIppPort = 0;
     bool borderlessUnverified = false;
     bool online = true;

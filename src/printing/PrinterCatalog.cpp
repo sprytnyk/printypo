@@ -130,11 +130,10 @@ IppMessage deviceMedia(cups_dest_t *dest, const PrinterCapabilities &printer,
         auto *model = ippFindAttribute(response.get(), "printer-make-and-model", IPP_TAG_TEXT);
         const QString name =
             normalizePrinterModel(QString::fromUtf8(ippGetString(model, 0, nullptr)));
-        if (name.isEmpty() ||
-            (name != normalizePrinterModel(QString::fromUtf8(dest->name)) &&
-             name != normalizePrinterModel(printer.displayName) &&
-             name != normalizePrinterModel(optionValue(dest, "printer-make-and-model")) &&
-             name != normalizePrinterModel(printer.modelName)))
+        if (name.isEmpty() || (name != normalizePrinterModel(QString::fromUtf8(dest->name)) &&
+                               name != normalizePrinterModel(printer.displayName) &&
+                               name != normalizePrinterModel(printer.cupsMakeAndModel) &&
+                               name != normalizePrinterModel(printer.modelName)))
             response.reset();
     }
     return response;
@@ -368,6 +367,7 @@ PrinterCapabilities readQueue(cups_dest_t *dest, const QString &name)
     if (capabilities.displayName.isEmpty())
         capabilities.displayName = name;
     capabilities.deviceUri = optionValue(dest, "device-uri");
+    capabilities.cupsMakeAndModel = optionValue(dest, "printer-make-and-model");
     const QString scheme = QUrl(capabilities.deviceUri).scheme();
     if (localScheduler() && capabilities.borderlessSupported() &&
         (scheme == QLatin1String("implicitclass") || scheme == QLatin1String("ipp") ||
