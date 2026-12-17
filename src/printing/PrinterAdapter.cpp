@@ -256,9 +256,14 @@ QString pickMedia(const PrinterCapabilities &capabilities, PaperType type)
     return {};
 }
 
-bool allowsMedia(const PageSizeCapability &page, const QString &media)
+bool allowsMedia(const PrinterCapabilities &printer, const PageSizeCapability &page,
+                 const QString &media)
 {
     if (page.borderlessMediaTypes.isEmpty())
+        return true;
+    if (printer.driverIdentity == QLatin1String("brother-native") &&
+        media == QLatin1String("Glossy") &&
+        page.borderlessMediaTypes.contains(QStringLiteral("photographic-glossy")))
         return true;
     for (QString type : page.borderlessMediaTypes) {
         if (type == media || type.remove(QLatin1Char('-')).compare(media, Qt::CaseInsensitive) == 0)
@@ -306,7 +311,7 @@ bool PrinterAdapter::supportsBorderless(const PrinterCapabilities &capabilities,
     selection.borderless = true;
     const ChosenPage chosen = choosePrintPage(capabilities, selection);
     return chosen.found &&
-           allowsMedia(chosen.page,
+           allowsMedia(capabilities, chosen.page,
                        mediaType.isEmpty() ? pickMedia(capabilities, paper.type) : mediaType);
 }
 
@@ -375,7 +380,7 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
                      QCoreApplication::translate(
                          "Printypo", "This printer does not support the selected paper type."));
     }
-    if (!allowsMedia(chosen.page, ticket.mediaTypeOption))
+    if (!allowsMedia(capabilities, chosen.page, ticket.mediaTypeOption))
         return error(QStringLiteral("borderless-unsupported"),
                      QCoreApplication::translate("Printypo",
                                                  "This paper cannot be printed without a border."));

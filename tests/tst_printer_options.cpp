@@ -120,6 +120,7 @@ private slots:
     void borderedChoiceIsRejectedWhenOnlyBorderlessIsAvailable();
     void advertisedA4BorderlessIsUsable();
     void roundedPpdSizeKeepsVerifiedBorderlessMedia();
+    void brotherGlossyMatchesBorderlessPhotoPaper();
     void landscapePrintableAreaFollowsTheSheet();
     void deviceLimitsBorderlessBySizeAndType();
     void driverlessOptionsPreservePaperAndMargins();
@@ -370,6 +371,25 @@ void TestPrinterOptions::roundedPpdSizeKeepsVerifiedBorderlessMedia()
     QVERIFY(PrinterAdapter::resolve(printer.value(), selection));
     selection.mediaTypeOption = QStringLiteral("Stationery");
     QVERIFY(!PrinterAdapter::resolve(printer.value(), selection));
+}
+
+void TestPrinterOptions::brotherGlossyMatchesBorderlessPhotoPaper()
+{
+    auto printer = nativeCaps();
+    const auto device = borderlessDevice(10160, 15240, QStringLiteral("photographic-glossy"));
+    restrictBorderlessMedia(printer, device.get());
+    auto selection = photoSelection();
+    selection.borderless = true;
+    QVERIFY(PrinterAdapter::supportsBorderless(printer, selection.paper, false));
+    const auto ticket = PrinterAdapter::resolve(printer, selection);
+    QVERIFY(ticket);
+    QCOMPARE(ticket->mediaTypeOption, QStringLiteral("Glossy"));
+    QCOMPARE(ticket->driverPageSizeOption, QStringLiteral("BrPostC4x6_B"));
+    selection.mediaTypeOption = QStringLiteral("Plain");
+    QVERIFY(!PrinterAdapter::resolve(printer, selection));
+    const auto matte = borderlessDevice(10160, 15240, QStringLiteral("photographic-matte"));
+    restrictBorderlessMedia(printer, matte.get());
+    QVERIFY(!PrinterAdapter::supportsBorderless(printer, selection.paper, false));
 }
 
 void TestPrinterOptions::deviceLimitsBorderlessBySizeAndType()
