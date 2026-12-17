@@ -4351,6 +4351,7 @@ std::optional<TextItem> MainWindow::selectedText() const
 
 void MainWindow::addText(const TextItem *copiedText)
 {
+    finishPendingEdits();
     const DocumentSnapshot document = m_controller.document();
     if (document.pages.isEmpty())
         return;

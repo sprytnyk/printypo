@@ -17,8 +17,11 @@
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QProcess>
+#include <QPushButton>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QWheelEvent>
 #include <QtTest>
 
 using namespace pp;
@@ -140,6 +143,7 @@ class TestPageText : public QObject
 private slots:
     void initTestCase() { QVERIFY(i18n::installLanguage(QStringLiteral("en"))); }
     void textCanBeAddedAndRemovedFromTheWindow();
+    void addingTextKeepsPendingPhotoCrop();
     void arrowsMoveSelectedTextWithinThePage();
     void textDragIgnoresArrowKeys();
     void textRendersInThePickedColour();
@@ -152,6 +156,60 @@ private slots:
 private:
     QTemporaryDir m_dir;
 };
+
+void TestPageText::addingTextKeepsPendingPhotoCrop()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QImage image(600, 400, QImage::Format_RGB32);
+    image.fill(Qt::red);
+    const QString path = dir.filePath(QStringLiteral("photo.png"));
+    QVERIFY(image.save(path));
+
+    MainWindow window;
+    window.show();
+    window.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{path})));
+    QVERIFY(window.waitForPreview());
+    auto *view = window.findChild<PageView *>();
+    auto *crop = window.findChild<QPushButton *>(QStringLiteral("cropButton"));
+    QVERIFY(view && crop);
+    crop->click();
+    QVERIFY(view->cropMode());
+    QVERIFY(view->hasFocus());
+    const auto before = window.document();
+    const QPointF centre = view->pageRect().center();
+    QWheelEvent wheel(centre, view->mapToGlobal(centre), {}, QPoint(0, 120), Qt::NoButton,
+                      Qt::NoModifier, Qt::NoScrollPhase, false);
+    QApplication::sendEvent(view, &wheel);
+    QCOMPARE(window.document(), before);
+
+    double croppedZoom = 0.0;
+    QTimer::singleShot(0, &window, [&] {
+        auto *dialog = qobject_cast<TextDialog *>(QApplication::activeModalWidget());
+        if (!dialog)
+            return;
+        auto closeDialog = qScopeGuard([dialog] { dialog->reject(); });
+        QTRY_VERIFY(window.document().pages.first().frames.first().zoom >
+                    before.pages.first().frames.first().zoom);
+        croppedZoom = window.document().pages.first().frames.first().zoom;
+        dialog->findChild<QPlainTextEdit *>(QStringLiteral("textDialogEditor"))
+            ->setPlainText(QStringLiteral("Caption"));
+        closeDialog.dismiss();
+        dialog->accept();
+    });
+    QTest::keyClick(view, Qt::Key_T, Qt::ControlModifier);
+    const auto edited = window.document();
+    QCOMPARE(edited.pages.first().texts.size(), 1);
+    QVERIFY(croppedZoom > before.pages.first().frames.first().zoom);
+    QCOMPARE(edited.pages.first().frames.first().zoom, croppedZoom);
+    window.undoStackForTest()->undo();
+    const auto withoutCaption = window.document();
+    QVERIFY(withoutCaption.pages.first().texts.isEmpty());
+    QCOMPARE(withoutCaption.pages.first().frames.first().zoom, croppedZoom);
+}
 
 void TestPageText::textCanBeAddedAndRemovedFromTheWindow()
 {
