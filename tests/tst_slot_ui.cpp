@@ -549,6 +549,8 @@ private slots:
     void multiFileDropIsOneUndo();
     void libraryDragMovesSwapsAndDetaches();
     void cancellingPreviewKeepsSwappedPhotos();
+    void rotationFollowsPhotoAfterPlacementAndSwap_data();
+    void rotationFollowsPhotoAfterPlacementAndSwap();
     void dragMovesTheFrameInsideItsSlot();
     void cropModePansTheImageInsideTheFrame();
     void cropModeKeepsFreeFrameFixed();
@@ -991,6 +993,45 @@ void TestSlotUi::cancellingPreviewKeepsSwappedPhotos()
     const auto after = window.previewImagesForTest();
     QCOMPARE(after.value(first), before.value(second));
     QCOMPARE(after.value(second), before.value(first));
+}
+
+void TestSlotUi::rotationFollowsPhotoAfterPlacementAndSwap_data()
+{
+    QTest::addColumn<QString>("button");
+    QTest::newRow("fill") << QStringLiteral("fillButton");
+    QTest::newRow("fit") << QStringLiteral("fitButton");
+}
+
+void TestSlotUi::rotationFollowsPhotoAfterPlacementAndSwap()
+{
+    QFETCH(QString, button);
+    QTemporaryDir dir;
+    const QString red = makePhoto(dir.path(), QStringLiteral("red.png"), Qt::red);
+    const QString blue = makePhoto(dir.path(), QStringLiteral("blue.png"), Qt::blue);
+    MainWindow window;
+    window.show();
+    QVERIFY(loadDocument(window, dir, documentWithLayout({red, blue}, 2),
+                         QStringLiteral("rotate.ppj")));
+    QVERIFY(window.waitForPreview());
+    auto *view = window.findChild<PageView *>();
+    auto *rotate = window.findChild<QPushButton *>(QStringLiteral("imageRotateRight"));
+    auto *place = window.findChild<QPushButton *>(button);
+    QVERIFY(view && rotate && place);
+    const Page page = window.document().pages.first();
+    const QString first = page.slotList.first().id;
+    const QString second = page.slotList.last().id;
+    QTest::mouseClick(view, Qt::LeftButton, {}, view->slotRect(first).center().toPoint());
+    rotate->click();
+    place->click();
+    dropFrame(*view, view->slotRect(second).center(), frameInSlot(page, first)->id);
+    const Page swapped = window.document().pages.first();
+    const auto *left = frameInSlot(swapped, first);
+    const auto *right = frameInSlot(swapped, second);
+    QVERIFY(left && right);
+    QCOMPARE(left->sourcePath, blue);
+    QCOMPARE(right->sourcePath, red);
+    QCOMPARE(left->angleDeg + left->imageRotationDeg, 0.0);
+    QCOMPARE(right->angleDeg + right->imageRotationDeg, 90.0);
 }
 
 void TestSlotUi::libraryDragMovesSwapsAndDetaches()

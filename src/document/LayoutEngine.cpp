@@ -27,10 +27,11 @@ double LayoutEngine::baseScale(const Frame &frame, const QSize &orientedPixels)
 {
     if (!validFrame(frame) || orientedPixels.width() <= 0 || orientedPixels.height() <= 0)
         return 0.0;
-    const double iw = orientedPixels.width();
-    const double ih = orientedPixels.height();
-    const double sx = frame.width / iw;
-    const double sy = frame.height / ih;
+    QSizeF size = orientedPixels;
+    if (frame.fit == FitMode::Full && frame.imageRotationDeg != 0.0)
+        size = QTransform().rotate(frame.imageRotationDeg).mapRect(QRectF(QPointF(), size)).size();
+    const double sx = frame.width / size.width();
+    const double sy = frame.height / size.height();
     const double base = frame.fit == FitMode::Full ? std::min(sx, sy) : std::max(sx, sy);
     const double zoom = std::isfinite(frame.zoom) && frame.zoom > 0.0 ? frame.zoom : 1.0;
     return base * zoom;

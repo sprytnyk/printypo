@@ -6198,18 +6198,17 @@ void MainWindow::placePhoto(const QString &frameId, FitMode mode,
         fitted.cy = target.center().y();
         fitted.cropCenter = QPointF(0.5, 0.5);
         fitted.autoPlaced = false;
-        const double angle = normalizedImageRotationDeg(frame->angleDeg + frame->imageRotationDeg);
-        fitted.angleDeg = normalizedImageRotationDeg(std::round(angle / 90.0) * 90.0);
-        fitted.imageRotationDeg = normalizedImageRotationDeg(angle - fitted.angleDeg);
-        const bool quarterTurn = std::abs(fitted.angleDeg) == 90.0;
-        fitted.width = quarterTurn ? target.height() : target.width();
-        fitted.height = quarterTurn ? target.width() : target.height();
+        fitted.angleDeg = 0.0;
+        fitted.imageRotationDeg =
+            normalizedImageRotationDeg(frame->angleDeg + frame->imageRotationDeg);
+        fitted.width = target.width();
+        fitted.height = target.height();
         const QRectF crop = QTransform()
                                 .rotate(-fitted.imageRotationDeg)
                                 .mapRect(QRectF(0.0, 0.0, fitted.width, fitted.height));
         const double scale =
             std::max(crop.width() / pixels.width(), crop.height() / pixels.height());
-        fitted.zoom = scale / LayoutEngine::baseScale(fitted, pixels);
+        fitted.zoom = std::max(kMinFrameZoom, scale / LayoutEngine::baseScale(fitted, pixels));
         if (fitted.zoom > kMaxFrameZoom) {
             showProblem(QCoreApplication::translate(
                 "Printypo", "Straighten the photo a little before filling."));

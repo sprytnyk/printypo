@@ -155,15 +155,18 @@ Frame fitInside(Frame frame, const QSize &pixels, const QRectF &target)
     frame.fit = FitMode::Full;
     frame.zoom = 1.0;
     frame.cropCenter = QPointF(0.5, 0.5);
-    frame.angleDeg = normalizedImageRotationDeg(frame.angleDeg + frame.imageRotationDeg);
-    frame.imageRotationDeg = 0.0;
     frame.autoPlaced = false;
 
-    const QRectF rotated = QTransform().rotate(frame.angleDeg).mapRect(QRectF(QPointF(), pixels));
+    const double angle = normalizedImageRotationDeg(frame.angleDeg + frame.imageRotationDeg);
+    const QRectF rotated = QTransform().rotate(angle).mapRect(QRectF(QPointF(), pixels));
     const double scale =
         std::min(target.width() / rotated.width(), target.height() / rotated.height());
-    frame.width = pixels.width() * scale;
-    frame.height = pixels.height() * scale;
+    const bool inCell = !frame.slotId.isEmpty();
+    frame.angleDeg = inCell ? 0.0 : angle;
+    frame.imageRotationDeg = inCell ? angle : 0.0;
+    const QSizeF size = inCell ? rotated.size() : QSizeF(pixels);
+    frame.width = size.width() * scale;
+    frame.height = size.height() * scale;
     return frame;
 }
 
