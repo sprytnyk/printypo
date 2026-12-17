@@ -8034,6 +8034,11 @@ void MainWindow::markProjectDirty()
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
+    if (m_printInProgress && !m_printWatcher) {
+        event->ignore();
+        statusBar()->showMessage(QCoreApplication::translate("Printypo", "Waiting to print."));
+        return;
+    }
     finishPendingEdits();
     if (!m_dirty) {
         event->accept();

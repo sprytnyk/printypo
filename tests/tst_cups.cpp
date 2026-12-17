@@ -551,9 +551,11 @@ private slots:
         QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject",
                                           Q_ARG(pp::LoadedProject, project)));
         QCOMPARE(copies->value(), 2);
+        window.show();
         print->click();
         QVERIFY2(!print->isEnabled(), qPrintable(window.statusBar()->currentMessage()));
         QCOMPARE(window.statusBar()->currentMessage(), QStringLiteral("Waiting to print."));
+        QVERIFY(!window.close());
         copies->setValue(4);
         QVERIFY(QMetaObject::invokeMethod(&window, "printNow"));
         QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
