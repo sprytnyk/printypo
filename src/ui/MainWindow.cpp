@@ -2985,7 +2985,8 @@ void PageView::dropEvent(QDropEvent *event)
     event->acceptProposedAction();
 }
 
-MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
+MainWindow::MainWindow(QWidget *parent, std::shared_ptr<PrintBackend> backend)
+    : QMainWindow(parent), m_backend(std::move(backend))
 {
     const QStyle *currentStyle = QApplication::style();
     if (currentStyle && !dynamic_cast<const ButtonFocusStyle *>(currentStyle))
@@ -3014,7 +3015,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     jobConfig.workDir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
                             .filePath(QStringLiteral("jobs"));
     jobConfig.journalPath = JobJournal::defaultPath();
-    m_jobController = std::make_unique<JobController>(m_printStore, jobConfig, &m_cups);
+    m_jobController = std::make_unique<JobController>(m_printStore, jobConfig, m_backend.get());
 
     restoreSettings();
     m_checkpointTimer = new QTimer(this);
@@ -6550,7 +6551,7 @@ void MainWindow::managePrinterPresets()
         selection.fineQuality = quality == 0;
         selection.draftQuality = quality == 2;
         selection.color = !preset.value(QStringLiteral("grey")).toBool();
-        const auto ticket = PrinterAdapter::resolve(*printer, selection);
+        const auto ticket = m_backend->resolve(*printer, selection);
         if (!ticket) {
             showWarning(&dialog, dialog.windowTitle(), ticket.error().message);
             return;
@@ -6837,7 +6838,7 @@ void MainWindow::syncPrinterMargins()
                 hints << QCoreApplication::translate(
                     "Printypo", "This paper cannot be printed without a border.");
         }
-        const auto ticket = PrinterAdapter::resolve(*printer, selection);
+        const auto ticket = m_backend->resolve(*printer, selection);
         if (ticket && !ticket->geometry.borderless && ticket->geometry.imageableKnown) {
             const bool pageLandscape = document.pages.at(document.currentPage).landscape;
             printable = ticket->geometry.printableArea(pageLandscape);
@@ -6922,7 +6923,7 @@ void MainWindow::refreshPrinters(bool startup)
         }
         updatePrintButton();
     });
-    watcher->setFuture(QtConcurrent::run([] { return PrinterCatalog().refresh(); }));
+    watcher->setFuture(QtConcurrent::run([backend = m_backend] { return backend->refresh(); }));
 }
 
 void MainWindow::showNoPrinter(const QString &detail)
@@ -7237,8 +7238,8 @@ void MainWindow::showDiagnostics()
                     cursor.setPosition(connectionEnd, QTextCursor::KeepAnchor);
                     cursor.insertText(printerConnectionText(watcher->result()));
                 });
-        watcher->setFuture(
-            QtConcurrent::run([queue] { return PrinterCatalog::checkConnection(queue); }));
+        watcher->setFuture(QtConcurrent::run(
+            [backend = m_backend, queue] { return backend->checkConnection(queue); }));
     }
     dialog.exec();
 }
@@ -7448,7 +7449,7 @@ void MainWindow::printNow()
         return;
     }
     selection.copies = m_copiesSpin->value();
-    const auto ticket = PrinterAdapter::resolve(*capabilities, selection);
+    const auto ticket = m_backend->resolve(*capabilities, selection);
     if (!ticket) {
         reportFailure(ticket.error().message);
         return;
@@ -7496,7 +7497,8 @@ void MainWindow::printNow()
             }
             submitPrint(document, ticket, settings);
         });
-    check->setFuture(QtConcurrent::run(PrinterCatalog::readyPaperSizes, printer));
+    check->setFuture(QtConcurrent::run(
+        [backend = m_backend, printer] { return backend->readyPaperSizes(printer); }));
 }
 
 void MainWindow::submitPrint(const DocumentSnapshot &document, const PrintTicket &ticket,

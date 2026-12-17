@@ -165,7 +165,7 @@ QList<int> pagesOutsidePrintableArea(const DocumentSnapshot &document,
     return pages;
 }
 
-JobController::JobController(ImageStore &store, JobConfig config, CupsBackend *backend,
+JobController::JobController(ImageStore &store, JobConfig config, PrintBackend *backend,
                              std::unique_ptr<JobJournal> journal)
     : m_store(store), m_config(std::move(config)), m_backend(backend), m_renderer(store),
       m_journal(journal ? std::move(journal) : std::make_unique<JobJournal>(m_config.journalPath))

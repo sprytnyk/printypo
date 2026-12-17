@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CanvasController.h"
-#include "CupsBackend.h"
 #include "DesktopPortal.h"
 #include "Document.h"
 #include "ImageSource.h"
@@ -9,7 +8,7 @@
 #include "PageRenderer.h"
 #include "PagesPanel.h"
 #include "PaperCatalog.h"
-#include "PrinterCatalog.h"
+#include "PrintBackend.h"
 #include "ProjectStore.h"
 #include "RecoveryStore.h"
 
@@ -336,7 +335,8 @@ class MainWindow : public QMainWindow
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget *parent = nullptr);
+    explicit MainWindow(QWidget *parent = nullptr,
+                        std::shared_ptr<PrintBackend> backend = createPrintBackend());
     ~MainWindow() override;
 
     DocumentSnapshot document() const { return m_controller.document(); }
@@ -696,7 +696,7 @@ private:
     QString m_projectPath;
     RecoveryStore m_recovery;
     QTimer *m_checkpointTimer = nullptr;
-    RealCupsBackend m_cups;
+    std::shared_ptr<PrintBackend> m_backend;
     std::unique_ptr<JobController> m_jobController;
     QList<PrintAttempt> m_printAttempts;
     bool m_printInProgress = false;

@@ -1,3 +1,4 @@
+#include "CupsBackend.h"
 #include "Document.h"
 #include "FakeCupsBackend.h"
 #include "ImageSource.h"
@@ -491,12 +492,10 @@ void TestJobController::artifactsAreClearedTogether()
 }
 
 namespace {
-class JournalBreakingBackend : public CupsBackend
+class JournalBreakingBackend : public FakeCupsBackend
 {
 public:
     QString journalPath;
-    SubmitOutcome outcome;
-    int submits = 0;
 
     SubmitOutcome submit(const QString &, const ExportArtifact &, const PrintTicket &) override
     {
@@ -612,7 +611,7 @@ void TestJobController::realAdapterClassifiesUncertainWithoutRetry()
     call.result.jobId = 0;
     call.result.ippStatus = IPP_STATUS_ERROR_TIMEOUT;
     call.result.detail = QStringLiteral("timeout");
-    RealCupsBackend backend(&call);
+    CupsBackend backend(&call);
 
     PrintTicket ticket = ticketFor(a4());
     ExportArtifact artifact;
@@ -624,7 +623,7 @@ void TestJobController::realAdapterClassifiesUncertainWithoutRetry()
 
     StubCupsCall known;
     known.result.jobId = 9;
-    RealCupsBackend knownBackend(&known);
+    CupsBackend knownBackend(&known);
     ticket.queueName += QStringLiteral("/photo-premium-borderless");
     const SubmitOutcome knownOutcome = knownBackend.submit(ticket.queueName, artifact, ticket);
     QCOMPARE(known.calls, 1);
@@ -635,7 +634,7 @@ void TestJobController::realAdapterClassifiesUncertainWithoutRetry()
     StubCupsCall changed;
     changed.result.jobId = 10;
     changed.result.ippStatus = IPP_STATUS_OK_IGNORED_OR_SUBSTITUTED;
-    RealCupsBackend changedBackend(&changed);
+    CupsBackend changedBackend(&changed);
     const SubmitOutcome changedOutcome = changedBackend.submit(ticket.queueName, artifact, ticket);
     QCOMPARE(changed.calls, 1);
     QCOMPARE(changedOutcome.status, SubmitStatus::Uncertain);
@@ -657,7 +656,7 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
 {
     StubCupsCall call;
     call.result.jobId = 5;
-    RealCupsBackend backend(&call);
+    CupsBackend backend(&call);
 
     PrintTicket ticket = ticketFor(a4());
     ticket.duplexOption = QStringLiteral("DuplexNoTumble");
@@ -698,7 +697,7 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
 
     StubCupsCall plain;
     plain.result.jobId = 6;
-    RealCupsBackend plainBackend(&plain);
+    CupsBackend plainBackend(&plain);
     PrintTicket withoutDuplex = ticketFor(a4());
     withoutDuplex.driverIdentity = QStringLiteral("unknown");
     withoutDuplex.resolutionOption = QStringLiteral("Resolution");
@@ -795,7 +794,7 @@ void TestJobController::driverQualityKeepsTheIppQuality()
 {
     for (const auto &paper : {QStringLiteral("A4"), QStringLiteral("4x6")}) {
         StubCupsCall call;
-        RealCupsBackend backend(&call);
+        CupsBackend backend(&call);
         auto ticket = ticketFor(a4());
         ticket.driverIdentity = QStringLiteral("unknown");
         ticket.driverPageSizeOption = paper;

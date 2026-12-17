@@ -20,6 +20,7 @@ public:
 signals:
     void themeChanged();
 
+#if defined(Q_OS_LINUX)
 private slots:
     void settingChanged(const QString &group, const QString &key, const QDBusVariant &value);
 
@@ -27,6 +28,7 @@ private:
     void setScheme(uint scheme);
 
     std::optional<bool> m_prefersDark;
+#endif
 };
 
 }

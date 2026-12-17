@@ -55,7 +55,10 @@ Result<void> syncToDisk(QFile &file)
 {
     if (!file.flush())
         return writeError();
-#if defined(Q_OS_UNIX)
+#if defined(Q_OS_MACOS)
+    if (::fsync(file.handle()) != 0)
+        return writeError();
+#elif defined(Q_OS_UNIX)
     if (::fdatasync(file.handle()) != 0)
         return writeError();
 #elif defined(Q_OS_WIN)

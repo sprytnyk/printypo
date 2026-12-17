@@ -5,6 +5,7 @@
 #include "LayoutEngine.h"
 #include "MainWindow.h"
 #include "PageRenderer.h"
+#include "PrintBackend.h"
 #include "PrinterCatalog.h"
 #include "Translation.h"
 #include "Version.h"
@@ -14,6 +15,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileOpenEvent>
 #include <QIcon>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -24,6 +26,104 @@
 #include <cstdio>
 #include <exception>
 #include <string_view>
+#include <utility>
+
+#if defined(Q_OS_MACOS)
+#include <mach/mach.h>
+#include <sys/resource.h>
+#endif
+
+namespace {
+
+struct MemoryUsage {
+    double rssMiB = -1;
+    double peakMiB = -1;
+};
+
+MemoryUsage memoryUsage()
+{
+    MemoryUsage usage;
+#if defined(Q_OS_MACOS)
+    mach_task_basic_info_data_t info{};
+    mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+    if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info),
+                  &count) == KERN_SUCCESS)
+        usage.rssMiB = double(info.resident_size) / (1024 * 1024);
+    rusage resources{};
+    if (getrusage(RUSAGE_SELF, &resources) == 0)
+        usage.peakMiB = double(resources.ru_maxrss) / (1024 * 1024);
+#elif defined(Q_OS_LINUX)
+    QFile status(QStringLiteral("/proc/self/status"));
+    if (status.open(QIODevice::ReadOnly)) {
+        for (const QByteArray &line : status.readAll().split('\n')) {
+            if (line.startsWith("VmRSS:"))
+                usage.rssMiB = line.mid(6).trimmed().split(' ').first().toDouble() / 1024.0;
+            if (line.startsWith("VmHWM:"))
+                usage.peakMiB = line.mid(6).trimmed().split(' ').first().toDouble() / 1024.0;
+        }
+    }
+#endif
+    return usage;
+}
+
+void openFiles(const QStringList &paths, const std::shared_ptr<pp::PrintBackend> &backend)
+{
+    const auto openWindow = [&backend] {
+        auto *window = new pp::MainWindow(nullptr, backend);
+        window->setAttribute(Qt::WA_DeleteOnClose);
+        window->showMaximized();
+        return window;
+    };
+    QStringList photos;
+    for (const QString &path : paths) {
+        if (path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive))
+            openWindow()->openProject(path);
+        else
+            photos.append(path);
+    }
+    if (!photos.isEmpty())
+        openWindow()->addDroppedFiles(photos);
+    else if (paths.isEmpty())
+        openWindow();
+}
+
+class PrintypoApplication : public QApplication
+{
+public:
+    using QApplication::QApplication;
+
+    const std::shared_ptr<pp::PrintBackend> backend = pp::createPrintBackend();
+
+    void open(const QStringList &paths)
+    {
+        m_pending.append(paths);
+        if (m_scheduled)
+            return;
+        m_scheduled = true;
+        QTimer::singleShot(0, this, [this] {
+            m_scheduled = false;
+            openFiles(std::exchange(m_pending, {}), backend);
+        });
+    }
+
+protected:
+    bool event(QEvent *event) override
+    {
+        if (event->type() != QEvent::FileOpen)
+            return QApplication::event(event);
+        const QString path = static_cast<QFileOpenEvent *>(event)->file();
+        if (path.isEmpty())
+            return false;
+        open({path});
+        return true;
+    }
+
+private:
+    QStringList m_pending;
+    bool m_scheduled = false;
+};
+
+}
 
 int main(int argc, char *argv[])
 try {
@@ -32,7 +132,7 @@ try {
         return 0;
     }
 
-    QApplication app(argc, argv);
+    PrintypoApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("Printypo"));
     QApplication::setOrganizationName(QStringLiteral("Printypo"));
     QApplication::setDesktopFileName(QStringLiteral("printypo"));
@@ -47,25 +147,15 @@ try {
     const QStringList arguments = app.arguments();
 
     if (arguments.contains(QStringLiteral("--startup-probe"))) {
-        pp::MainWindow window;
+        pp::MainWindow window(nullptr, app.backend);
         window.showMaximized();
         QTimer::singleShot(350, &window, [&window] {
-            QFile status(QStringLiteral("/proc/self/status"));
-            double rssMiB = -1.0;
-            if (status.open(QIODevice::ReadOnly)) {
-                for (const QByteArray &line : status.readAll().split('\n')) {
-                    if (line.startsWith("VmRSS:")) {
-                        rssMiB = line.mid(6).trimmed().split(' ').first().toDouble() / 1024.0;
-                        break;
-                    }
-                }
-            }
             QJsonObject result;
             result.insert(QStringLiteral("ready"), true);
             result.insert(QStringLiteral("maximized"), window.isMaximized());
             result.insert(QStringLiteral("darkTheme"),
                           window.palette().color(QPalette::Window).lightness() < 128);
-            result.insert(QStringLiteral("rssMiB"), rssMiB);
+            result.insert(QStringLiteral("rssMiB"), memoryUsage().rssMiB);
             fprintf(stdout, "%s\n",
                     QJsonDocument(result).toJson(QJsonDocument::Compact).constData());
             fflush(stdout);
@@ -123,23 +213,12 @@ try {
             return 1;
         }
 
-        double rssMiB = -1.0;
-        double peakMiB = -1.0;
-        QFile status(QStringLiteral("/proc/self/status"));
-        if (status.open(QIODevice::ReadOnly)) {
-            for (const QByteArray &line : status.readAll().split('\n')) {
-                if (line.startsWith("VmRSS:"))
-                    rssMiB = line.mid(6).trimmed().split(' ').first().toDouble() / 1024.0;
-                if (line.startsWith("VmHWM:"))
-                    peakMiB = line.mid(6).trimmed().split(' ').first().toDouble() / 1024.0;
-            }
-        }
-
+        const auto memory = memoryUsage();
         QJsonObject result;
         result.insert(QStringLiteral("firstPreviewMs"), double(previewMs));
         result.insert(QStringLiteral("a4ExportMs"), double(exportMs));
-        result.insert(QStringLiteral("rssMiB"), rssMiB);
-        result.insert(QStringLiteral("peakMiB"), peakMiB);
+        result.insert(QStringLiteral("rssMiB"), memory.rssMiB);
+        result.insert(QStringLiteral("peakMiB"), memory.peakMiB);
         result.insert(QStringLiteral("sourcePixels"),
                       double(source.value().size().width() * source.value().size().height()));
         fprintf(stdout, "%s\n", QJsonDocument(result).toJson(QJsonDocument::Compact).constData());
@@ -148,8 +227,7 @@ try {
     }
 
     if (arguments.contains(QStringLiteral("--printers"))) {
-        pp::PrinterCatalog catalog;
-        const auto result = catalog.refresh();
+        const auto result = app.backend->refresh();
         if (!result) {
             qCritical().noquote() << result.error().message;
             return 1;
@@ -161,23 +239,7 @@ try {
         return 0;
     }
 
-    const auto openWindow = [] {
-        auto *window = new pp::MainWindow;
-        window->setAttribute(Qt::WA_DeleteOnClose);
-        window->showMaximized();
-        return window;
-    };
-    QStringList photos;
-    for (const QString &path : arguments.sliced(1)) {
-        if (path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive))
-            openWindow()->openProject(path);
-        else
-            photos.append(path);
-    }
-    if (!photos.isEmpty())
-        openWindow()->addDroppedFiles(photos);
-    else if (arguments.size() == 1)
-        openWindow();
+    app.open(arguments.sliced(1));
     return app.exec();
 } catch (const std::exception &failure) {
     fprintf(stderr, "%s\n", failure.what());

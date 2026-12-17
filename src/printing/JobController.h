@@ -1,9 +1,9 @@
 #pragma once
 
-#include "CupsBackend.h"
 #include "Document.h"
 #include "JobJournal.h"
 #include "PageRenderer.h"
+#include "PrintBackend.h"
 #include "PrintTicket.h"
 #include "Result.h"
 
@@ -43,7 +43,7 @@ QList<int> pagesOutsidePrintableArea(const DocumentSnapshot &document,
 class JobController
 {
 public:
-    JobController(ImageStore &store, JobConfig config, CupsBackend *backend,
+    JobController(ImageStore &store, JobConfig config, PrintBackend *backend,
                   std::unique_ptr<JobJournal> journal = {});
 
     Result<JobResult> start(const DocumentSnapshot &document, const PrintTicket &ticket,
@@ -60,7 +60,7 @@ private:
 
     ImageStore &m_store;
     JobConfig m_config;
-    CupsBackend *m_backend;
+    PrintBackend *m_backend;
     PageRenderer m_renderer;
     std::unique_ptr<JobJournal> m_journal;
     std::atomic<bool> m_busy{false};

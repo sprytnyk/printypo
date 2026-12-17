@@ -9,7 +9,10 @@ set(CMAKE_AUTORCC ON)
 
 option(BUILD_TESTING "Build the Printypo test suite" ON)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Gui Concurrent Network DBus)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Gui Concurrent Network)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  find_package(Qt6 6.4 REQUIRED COMPONENTS DBus)
+endif()
 find_package(ZLIB REQUIRED)
 
 find_program(LRELEASE_EXECUTABLE NAMES lrelease-qt6 lrelease-qt lrelease
@@ -75,8 +78,10 @@ target_include_directories(printypo_core PUBLIC
   src/app src/ui src/printing src/imaging src/document
   ${LCMS2_INCLUDE_DIR} ${CUPS_INCLUDE_DIR})
 target_link_libraries(printypo_core
-  PUBLIC Qt6::Widgets Qt6::Gui Qt6::Concurrent Qt6::Network ${LCMS2_LIBRARY} ${CUPS_LIBRARY} ZLIB::ZLIB
-  PRIVATE Qt6::DBus)
+  PUBLIC Qt6::Widgets Qt6::Gui Qt6::Concurrent Qt6::Network ${LCMS2_LIBRARY} ${CUPS_LIBRARY} ZLIB::ZLIB)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  target_link_libraries(printypo_core PRIVATE Qt6::DBus)
+endif()
 target_compile_options(printypo_core PRIVATE -Wall -Wextra -Wpedantic)
 
 set(qm_dir "${CMAKE_CURRENT_BINARY_DIR}/l10n")
@@ -111,6 +116,18 @@ add_custom_target(printypo_version
   BYPRODUCTS Version.h
   VERBATIM)
 add_executable(printypo src/app/main.cpp)
+if(APPLE)
+  string(REGEX MATCH "^[0-9]+[.][0-9]+[.][0-9]+" bundle_version "${PRINTYPO_VERSION}")
+  if(NOT bundle_version)
+    set(bundle_version "0.0.0")
+  endif()
+  set_target_properties(printypo PROPERTIES
+    OUTPUT_NAME Printypo
+    MACOSX_BUNDLE TRUE
+    MACOSX_BUNDLE_SHORT_VERSION_STRING "${bundle_version}"
+    MACOSX_BUNDLE_BUNDLE_VERSION "${bundle_version}"
+    MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/resources/macos/Info.plist.in")
+endif()
 add_dependencies(printypo printypo_version)
 target_include_directories(printypo PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(printypo PRIVATE printypo_core printypo_resources)
@@ -184,7 +201,7 @@ if(BUILD_TESTING)
   printypo_test(tst_paper_catalog)
   printypo_test(tst_daily_flow)
   find_program(DBUS_RUN_SESSION dbus-run-session)
-  if(DBUS_RUN_SESSION)
+  if(DBUS_RUN_SESSION AND TARGET Qt6::DBus)
     printypo_test(tst_desktop_portal "${DBUS_RUN_SESSION}" --)
     target_link_libraries(tst_desktop_portal PRIVATE Qt6::DBus)
     add_dependencies(tst_desktop_portal printypo)

@@ -277,7 +277,7 @@ private slots:
         queue.deviceUri = "ipp://127.0.0.1:" + QByteArray::number(printer.serverPort()) + "/photos";
         auto scheduler = queue.serve(server.socketDescriptor());
         auto worker = device.serve(printer.socketDescriptor());
-        const auto printers = PrinterCatalog().refresh();
+        const auto printers = CupsBackend().refresh();
         worker.request_stop();
         worker.join();
         QVERIFY(printers);
@@ -295,7 +295,7 @@ private slots:
         queue.borderless = true;
         queue.deviceUri = "implicitclass://Studio/";
         auto worker = queue.serve(server.socketDescriptor());
-        const auto printers = PrinterCatalog().refresh();
+        const auto printers = CupsBackend().refresh();
         QVERIFY(printers);
         QCOMPARE(printers->size(), 1);
         const auto &studio = printers->front();
@@ -417,7 +417,7 @@ private slots:
         SubmitOutcome result;
         {
             auto worker = queue.serve(server.socketDescriptor());
-            result = RealCupsBackend().submit(QStringLiteral("Studio"), artifact, ticket);
+            result = CupsBackend().submit(QStringLiteral("Studio"), artifact, ticket);
         }
         QCOMPARE(queue.mediaQueries, 1);
         QCOMPARE(result.status, expected);
@@ -492,7 +492,7 @@ private slots:
         queue.readyName = "iso_a4_210x297mm";
         queue.readySizes = {{21000, 29700}};
         auto worker = queue.serve(server.socketDescriptor());
-        QVERIFY(PrinterCatalog::readyPaperSizes(printer).isEmpty());
+        QVERIFY(CupsBackend().readyPaperSizes(printer).isEmpty());
     }
 
     void paperCheck_data()
@@ -540,7 +540,7 @@ private slots:
         MainWindow window;
         QVERIFY(waitForPrinters(window));
         if (usb) {
-            auto printers = PrinterCatalog().refresh();
+            auto printers = CupsBackend().refresh();
             QVERIFY(printers && printers->size() == 1);
             printers->first().localIppPort = printer.serverPort();
             QVERIFY(

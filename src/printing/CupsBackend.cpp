@@ -1,5 +1,6 @@
 #include "CupsBackend.h"
 
+#include "PageRenderer.h"
 #include "PaperCatalog.h"
 
 #include <cups/cups.h>
@@ -130,14 +131,20 @@ void restrictBorderlessMedia(PrinterCapabilities &printer, ipp_t *attributes)
     }
 }
 
-RealCupsBackend::RealCupsBackend() : m_owned(new RealCupsCall), m_call(m_owned.get()) {}
+std::shared_ptr<PrintBackend> createPrintBackend() { return std::make_shared<CupsBackend>(); }
 
-RealCupsBackend::RealCupsBackend(CupsCall *call) : m_call(call)
+CupsBackend::CupsBackend(CupsCall *call) : m_call(call)
 {
     if (!m_call) {
         m_owned = std::make_unique<RealCupsCall>();
         m_call = m_owned.get();
     }
+}
+
+Result<PrintTicket> CupsBackend::resolve(const PrinterCapabilities &printer,
+                                         const PrintSelection &selection) const
+{
+    return PrinterAdapter::resolve(printer, selection);
 }
 
 ipp_t *RealCupsCall::makePrintRequest(const QByteArray &printerUri, const QStringList &options,
@@ -247,8 +254,8 @@ CupsCallResult RealCupsCall::printFile(const QString &queue, const QFileInfo &pd
     return result;
 }
 
-SubmitOutcome RealCupsBackend::submit(const QString &queue, const ExportArtifact &artifact,
-                                      const PrintTicket &ticket)
+SubmitOutcome CupsBackend::submit(const QString &queue, const ExportArtifact &artifact,
+                                  const PrintTicket &ticket)
 {
     QStringList options;
     auto add = [&options](const QString &key, const QString &value) {

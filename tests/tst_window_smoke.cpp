@@ -22,6 +22,8 @@
 #include <QRegularExpression>
 #include <QScopeGuard>
 #include <QSettings>
+#include <QSpinBox>
+#include <QStatusBar>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QtTest>
@@ -55,6 +57,7 @@ private slots:
     void emptyStateUsesPlainLanguage();
     void landscapePhotoPaperChangesTheSheet();
     void printChoicesReachTheDocument();
+    void injectedBackendPrintsFromTheWindow();
     void rememberedChoicesComeBack();
     void batchPreviewAndPrinting_data();
     void batchPreviewAndPrinting();
@@ -181,6 +184,49 @@ void TestWindowSmoke::printChoicesReachTheDocument()
     const DocumentSnapshot document = window.document();
     QVERIFY(!document.fineQuality);
     QVERIFY(document.recipe.grayscale);
+}
+
+void TestWindowSmoke::injectedBackendPrintsFromTheWindow()
+{
+    QTemporaryDir data;
+    QVERIFY(data.isValid());
+    const QByteArray oldDataHome = qgetenv("XDG_DATA_HOME");
+    const auto restore = qScopeGuard([&] {
+        qputenv("XDG_DATA_HOME", oldDataHome);
+        qputenv("PRINTYPO_NO_CUPS", "1");
+    });
+    qputenv("XDG_DATA_HOME", QFile::encodeName(data.path()));
+    qunsetenv("PRINTYPO_NO_CUPS");
+
+    auto backend = std::make_shared<FakeCupsBackend>();
+    PrinterCapabilities printer;
+    printer.queueName = QStringLiteral("Studio");
+    printer.displayName = QStringLiteral("Photo printer");
+    printer.pageSizes.append({QStringLiteral("A4"), QStringLiteral("A4"), 210, 297});
+    printer.resolutionOptions = {QStringLiteral("150dpi")};
+    backend->printers.append(printer);
+    backend->outcome.status = SubmitStatus::KnownJob;
+    backend->outcome.jobId = 42;
+
+    MainWindow window(nullptr, backend);
+    auto *printers = window.findChild<QComboBox *>(QStringLiteral("printerCombo"));
+    auto *copies = window.findChild<QSpinBox *>(QStringLiteral("printCopies"));
+    auto *print = window.findChild<QPushButton *>(QStringLiteral("printButton"));
+    QVERIFY(printers && copies && print);
+    QTRY_COMPARE(printers->currentText(), printer.displayName);
+    window.addDroppedFiles({QStringLiteral(":/icons/printypo-32.png")});
+    QCOMPARE(window.document().pages.first().frames.size(), 1);
+    copies->setValue(2);
+    const auto before = window.document();
+    print->click();
+    QVERIFY(!print->isEnabled());
+    QTRY_VERIFY_WITH_TIMEOUT(print->isEnabled(), 10000);
+    QCOMPARE(window.statusBar()->currentMessage(), QStringLiteral("Sent to the printer."));
+    QCOMPARE(backend->checkedQueue, printer.queueName);
+    QCOMPARE(backend->queues, QStringList{printer.queueName});
+    QCOMPARE(backend->lastTicket.copies, 2);
+    QCOMPARE(backend->lastArtifact.pageCount, 1);
+    QCOMPARE(window.document(), before);
 }
 
 void TestWindowSmoke::rememberedChoicesComeBack()

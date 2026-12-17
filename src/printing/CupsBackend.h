@@ -1,7 +1,6 @@
 #pragma once
 
-#include "PageRenderer.h"
-#include "PrintTicket.h"
+#include "PrintBackend.h"
 
 #include <QString>
 
@@ -13,23 +12,6 @@ class QFileInfo;
 namespace pp {
 
 void restrictBorderlessMedia(PrinterCapabilities &printer, _ipp_s *attributes);
-
-enum class SubmitStatus { KnownJob, Rejected, Uncertain };
-
-struct SubmitOutcome {
-    SubmitStatus status = SubmitStatus::Uncertain;
-    qint64 jobId = -1;
-    QString detail;
-    QString message;
-};
-
-class CupsBackend
-{
-public:
-    virtual ~CupsBackend() = default;
-    virtual SubmitOutcome submit(const QString &queue, const ExportArtifact &artifact,
-                                 const PrintTicket &ticket) = 0;
-};
 
 struct CupsCallResult {
     int jobId = 0;
@@ -57,11 +39,15 @@ public:
                              const QStringList &options) override;
 };
 
-class RealCupsBackend : public CupsBackend
+class CupsBackend final : public PrintBackend
 {
 public:
-    RealCupsBackend();
-    explicit RealCupsBackend(CupsCall *call);
+    explicit CupsBackend(CupsCall *call = nullptr);
+    Result<QList<PrinterCapabilities>> refresh(const std::stop_token &token = {}) const override;
+    PrinterConnection checkConnection(const QString &queue) const override;
+    QList<QSizeF> readyPaperSizes(const PrinterCapabilities &printer) const override;
+    Result<PrintTicket> resolve(const PrinterCapabilities &printer,
+                                const PrintSelection &selection) const override;
     SubmitOutcome submit(const QString &queue, const ExportArtifact &artifact,
                          const PrintTicket &ticket) override;
 

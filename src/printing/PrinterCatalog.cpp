@@ -17,14 +17,18 @@
 
 #include <algorithm>
 #include <cups/cups.h>
+#if defined(Q_OS_LINUX)
 #include <cups/ppd.h>
+#endif
 #include <cups/pwg.h>
 #include <initializer_list>
 #include <memory>
 #include <utility>
 
+#if defined(Q_OS_LINUX)
 extern "C" __attribute__((weak)) void _cupsSetError(ipp_status_t status, const char *message,
                                                     int localize);
+#endif
 
 namespace pp {
 
@@ -345,6 +349,7 @@ PrinterCapabilities readQueue(cups_dest_t *dest, const QString &name)
     PrinterCapabilities capabilities;
     capabilities.driverIdentity = QStringLiteral("unknown");
 
+#if defined(Q_OS_LINUX)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
     const char *ppdPath = cupsGetPPD(dest->name);
@@ -357,6 +362,7 @@ PrinterCapabilities readQueue(cups_dest_t *dest, const QString &name)
         if (parsed)
             capabilities = parsed.value();
     }
+#endif
     const bool hasPpdPageSizes = !capabilities.pageSizes.isEmpty();
     readIppCapabilities(dest, capabilities);
     if (!hasPpdPageSizes && !capabilities.pageSizes.isEmpty())
@@ -382,11 +388,13 @@ PrinterCapabilities readQueue(cups_dest_t *dest, const QString &name)
 
 }
 
+#if defined(Q_OS_LINUX)
 void clearCupsError()
 {
     if (_cupsSetError)
         _cupsSetError(IPP_STATUS_OK, nullptr, 0);
 }
+#endif
 
 LookupAnswer classifyDestinationLookup(int count, int lastError)
 {
@@ -397,7 +405,7 @@ LookupAnswer classifyDestinationLookup(int count, int lastError)
     return LookupAnswer::NoPrinters;
 }
 
-QList<QSizeF> PrinterCatalog::readyPaperSizes(const PrinterCapabilities &printer)
+QList<QSizeF> CupsBackend::readyPaperSizes(const PrinterCapabilities &printer) const
 {
     if (!localScheduler())
         return {};
@@ -414,7 +422,7 @@ QList<QSizeF> PrinterCatalog::readyPaperSizes(const PrinterCapabilities &printer
     return response ? readySizes(response.get()) : QList<QSizeF>{};
 }
 
-PrinterConnection PrinterCatalog::checkConnection(const QString &queue)
+PrinterConnection CupsBackend::checkConnection(const QString &queue) const
 {
     if (!localScheduler())
         return PrinterConnection::Unknown;
@@ -430,10 +438,21 @@ PrinterConnection PrinterCatalog::checkConnection(const QString &queue)
     const auto freeDestination = qScopeGuard([destination] { cupsFreeDests(1, destination); });
 
     const QString deviceUri = optionValue(destination, "device-uri");
+#if defined(Q_OS_LINUX)
     const QStringList printerNames{optionValue(destination, "printer-make-and-model"),
                                    optionValue(destination, "printer-info"),
                                    QString::fromUtf8(queueName)};
-    return checkUsbConnection(deviceUri, printerNames, QStringLiteral("/sys/bus/usb/devices"));
+    return PrinterCatalog::checkUsbConnection(deviceUri, printerNames,
+                                              QStringLiteral("/sys/bus/usb/devices"));
+#else
+    PrinterCapabilities printer;
+    printer.deviceUri = deviceUri;
+    printer.displayName = optionValue(destination, "printer-info");
+    printer.cupsMakeAndModel = optionValue(destination, "printer-make-and-model");
+    return deviceMedia(destination, printer, {"printer-make-and-model"})
+               ? PrinterConnection::Connected
+               : PrinterConnection::Unknown;
+#endif
 }
 
 PrinterConnection PrinterCatalog::checkUsbConnection(const QString &deviceUri,
@@ -479,9 +498,11 @@ PrinterConnection PrinterCatalog::checkUsbConnection(const QString &deviceUri,
                                         : PrinterConnection::NotDetected;
 }
 
-Result<QList<PrinterCapabilities>> PrinterCatalog::refresh(const std::stop_token &token) const
+Result<QList<PrinterCapabilities>> CupsBackend::refresh(const std::stop_token &token) const
 {
+#if defined(Q_OS_LINUX)
     clearCupsError();
+#endif
     cups_dest_t *dests = nullptr;
     const int count = cupsGetDests(&dests);
     const int lastError = int(cupsLastError());

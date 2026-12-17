@@ -10,8 +10,10 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#if defined(Q_OS_LINUX)
 extern "C" __attribute__((weak)) void _cupsSetError(ipp_status_t status, const char *message,
                                                     int localize);
+#endif
 
 using namespace pp;
 
@@ -150,7 +152,9 @@ private slots:
     void wideCustomPaperUsesMatchingDriverOrientation();
     void toleranceMatchedNamedPageKeepsTheDeclaredSheet();
     void destinationLookupNeedsTheStatus();
+#if defined(Q_OS_LINUX)
     void stickyCupsErrorIsClearedBeforeTheLookup();
+#endif
     void usbConnectionTracksTheSelectedDevice();
 };
 
@@ -1122,6 +1126,7 @@ void TestPrinterOptions::destinationLookupNeedsTheStatus()
              int(LookupAnswer::Unavailable));
 }
 
+#if defined(Q_OS_LINUX)
 void TestPrinterOptions::stickyCupsErrorIsClearedBeforeTheLookup()
 {
     if (!_cupsSetError)
@@ -1141,6 +1146,8 @@ void TestPrinterOptions::stickyCupsErrorIsClearedBeforeTheLookup()
     QCOMPARE(int(classifyDestinationLookup(0, int(cupsLastError()))),
              int(LookupAnswer::NoPrinters));
 }
+
+#endif
 
 void TestPrinterOptions::usbConnectionTracksTheSelectedDevice()
 {

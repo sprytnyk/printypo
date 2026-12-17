@@ -1,10 +1,12 @@
 #include "DesktopPortal.h"
 
+#if defined(Q_OS_LINUX)
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusVariant>
+#endif
 #include <QDesktopServices>
 #include <QGuiApplication>
 #include <QPalette>
@@ -13,6 +15,7 @@
 
 namespace pp {
 
+#if defined(Q_OS_LINUX)
 namespace {
 
 const QString service = QStringLiteral("org.freedesktop.portal.Desktop");
@@ -21,9 +24,11 @@ const QString appearance = QStringLiteral("org.freedesktop.appearance");
 const QString colorScheme = QStringLiteral("color-scheme");
 
 }
+#endif
 
 void DesktopPortal::openLink(const QString &link)
 {
+#if defined(Q_OS_LINUX)
     auto request = QDBusMessage::createMethodCall(
         service, path, QStringLiteral("org.freedesktop.portal.OpenURI"), QStringLiteral("OpenURI"));
     request << QString() << link << QVariantMap{};
@@ -38,6 +43,9 @@ void DesktopPortal::openLink(const QString &link)
         if (watcher->isError())
             QDesktopServices::openUrl(QUrl(link));
     });
+#else
+    QDesktopServices::openUrl(QUrl(link));
+#endif
 }
 
 DesktopPortal::DesktopPortal()
@@ -49,6 +57,7 @@ DesktopPortal::DesktopPortal()
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this,
             &DesktopPortal::themeChanged);
 #endif
+#if defined(Q_OS_LINUX)
     auto bus = QDBusConnection::sessionBus();
     const QString settings = QStringLiteral("org.freedesktop.portal.Settings");
     bus.connect(service, path, settings, QStringLiteral("SettingChanged"), this,
@@ -68,8 +77,10 @@ DesktopPortal::DesktopPortal()
             scheme = scheme.value<QDBusVariant>().variant();
         setScheme(scheme.toUInt());
     });
+#endif
 }
 
+#if defined(Q_OS_LINUX)
 void DesktopPortal::settingChanged(const QString &group, const QString &key,
                                    const QDBusVariant &value)
 {
@@ -87,14 +98,17 @@ void DesktopPortal::setScheme(uint scheme)
     m_prefersDark = prefersDark;
     emit themeChanged();
 }
+#endif
 
 bool DesktopPortal::isDark() const
 {
     const QString override = qEnvironmentVariable("PRINTYPO_THEME");
     if (!override.isEmpty())
         return override == QLatin1String("dark");
+#if defined(Q_OS_LINUX)
     if (m_prefersDark)
         return *m_prefersDark;
+#endif
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
     return QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
 #else
