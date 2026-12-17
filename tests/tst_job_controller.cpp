@@ -146,6 +146,7 @@ private slots:
     void concurrentStartsSubmitOnce();
     void missingOrChangedSourceStopsBeforeSubmit();
     void cancelledStartNeverSubmits();
+    void invalidJobsNeverReachThePrinter();
     void failedJournalIntentLeavesNoSpoolOrManifest();
     void unwithdrawableIntentKeepsTheSpoolAsEvidence();
     void failedIntentDoesNotBlockTheRetry();
@@ -362,6 +363,31 @@ void TestJobController::cancelledStartNeverSubmits()
     const QDir workDir(config.workDir);
     QVERIFY2(workDir.entryList(QDir::Files).isEmpty(),
              qPrintable(workDir.entryList(QDir::Files).join(QLatin1Char(' '))));
+}
+
+void TestJobController::invalidJobsNeverReachThePrinter()
+{
+    FakeCupsBackend backend;
+    ImageStore store;
+    const JobConfig config{m_imagePath, m_dir.filePath(QStringLiteral("invalid-jobs.jsonl"))};
+    JobController controller(store, config, &backend);
+    const auto document = documentWith(m_source);
+    auto ticket = ticketFor(a4());
+    const auto empty = controller.start({}, ticket);
+    QVERIFY(!empty);
+    QCOMPARE(empty.error().code, QStringLiteral("job-empty"));
+
+    ticket.queueName.clear();
+    const auto noPrinter = controller.start(document, ticket);
+    QVERIFY(!noPrinter);
+    QCOMPARE(noPrinter.error().code, QStringLiteral("job-ticket"));
+
+    const auto blocked = controller.start(document, ticketFor(a4()));
+    QVERIFY(!blocked);
+    QCOMPARE(blocked.error().code, QStringLiteral("job-dir"));
+    QCOMPARE(backend.submits, 0);
+    QVERIFY(!controller.busy());
+    QVERIFY(!QFile::exists(config.journalPath));
 }
 
 void TestJobController::failedJournalIntentLeavesNoSpoolOrManifest()
@@ -637,6 +663,8 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
     ticket.duplexOption = QStringLiteral("DuplexNoTumble");
     ticket.scaleToFit = true;
     ticket.ippPrintQuality = 3;
+    ticket.firstPage = 2;
+    ticket.lastPage = 4;
     ExportArtifact artifact;
     artifact.path = m_imagePath;
     const SubmitOutcome outcome = backend.submit(ticket.queueName, artifact, ticket);
@@ -653,6 +681,11 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
                                        call.options, "printypo-test"),
         ippDelete);
     QCOMPARE(ippGetOperation(request.get()), IPP_OP_PRINT_JOB);
+    auto *pages = ippFindAttribute(request.get(), "page-ranges", IPP_TAG_RANGE);
+    QVERIFY(pages);
+    int lastPage = 0;
+    QCOMPARE(ippGetRange(pages, 0, &lastPage), 2);
+    QCOMPARE(lastPage, 4);
     auto *fidelity = ippFindAttribute(request.get(), "ipp-attribute-fidelity", IPP_TAG_BOOLEAN);
     QVERIFY(fidelity);
     QCOMPARE(ippGetGroupTag(fidelity), IPP_TAG_OPERATION);
@@ -668,6 +701,8 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
     RealCupsBackend plainBackend(&plain);
     PrintTicket withoutDuplex = ticketFor(a4());
     withoutDuplex.driverIdentity = QStringLiteral("unknown");
+    withoutDuplex.resolutionOption = QStringLiteral("Resolution");
+    withoutDuplex.resolutionValue = QStringLiteral("600dpi");
     withoutDuplex.duplexOption.clear();
     withoutDuplex.scaleToFit = false;
     QCOMPARE(plainBackend.submit(withoutDuplex.queueName, artifact, withoutDuplex).status,
@@ -677,6 +712,8 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
     QVERIFY(plain.options.contains(QStringLiteral("fit-to-page=false")));
     QVERIFY(plain.options.contains(QStringLiteral("print-scaling=none")));
     QVERIFY(plain.options.contains(QStringLiteral("sides=one-sided")));
+    QVERIFY(plain.options.contains(QStringLiteral("Resolution=600dpi")));
+    QVERIFY(plain.options.filter(QStringLiteral("page-ranges=")).isEmpty());
 }
 
 void TestJobController::mixedOrientationsUseOnePrintTicket()
@@ -743,6 +780,9 @@ void TestJobController::warnOnlyForPagesReachingPrinterMargins()
     QCOMPARE(pagesOutsidePrintableArea(document, geometry), QList<int>{2});
 
     document.pages.last().slotStyle.marginMm = 2;
+    QCOMPARE(pagesOutsidePrintableArea(document, geometry), QList<int>({2, 3}));
+    document.pages.last().slotStyle.marginMm = 10;
+    document.pages.last().cutGuides = CutGuides::Print;
     QCOMPARE(pagesOutsidePrintableArea(document, geometry), QList<int>({2, 3}));
     geometry.borderless = true;
     QVERIFY(pagesOutsidePrintableArea(document, geometry).isEmpty());

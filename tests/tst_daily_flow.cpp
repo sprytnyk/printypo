@@ -164,6 +164,8 @@ private slots:
     void pasteKeepsPhotoOnNarrowerPage();
     void immediateUndoRevertsWheelCrop();
     void mixedOrientationsCanPrintAndExport();
+    void inconsistentPrintSettingsBlockPrinting();
+    void editingPhotoPreservesPrintSettings();
     void projectRoundTripKeepsTheComposition();
     void noTechnicalVocabularyOnTheDailySurface();
     void smallWindowKeepsPrintVisible();
@@ -1009,6 +1011,73 @@ void TestDailyFlow::immediateUndoRevertsWheelCrop()
     QApplication::sendEvent(view, &wheel);
     view->flushWheelBurst();
     QVERIFY(window.document().pages.first().frames.first().zoom > edited.zoom);
+}
+
+void TestDailyFlow::inconsistentPrintSettingsBlockPrinting()
+{
+    MainWindow window;
+    LoadedProject project;
+    project.document = window.document();
+    auto &pages = project.document.pages;
+    pages.first().borderlessOverride = BorderlessOverride::Off;
+    Page second = pages.first();
+    second.id = makeId(QStringLiteral("page"));
+    second.paper.name = QStringLiteral("A5");
+    second.paper.sheetWidthMm = 148;
+    second.paper.sheetHeightMm = 210;
+    pages.append(second);
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject",
+                                      Q_ARG(pp::LoadedProject, project)));
+    QVERIFY(QMetaObject::invokeMethod(&window, "printNow"));
+    QCOMPARE(window.statusBar()->currentMessage(),
+             QStringLiteral("Choose the same paper size for all pages."));
+
+    pages.last().paper = pages.first().paper;
+    pages.last().borderlessOverride = BorderlessOverride::On;
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject",
+                                      Q_ARG(pp::LoadedProject, project)));
+    QVERIFY(QMetaObject::invokeMethod(&window, "printNow"));
+    QCOMPARE(window.statusBar()->currentMessage(),
+             QStringLiteral("The pages differ in borderless printing. Make them the same."));
+}
+
+void TestDailyFlow::editingPhotoPreservesPrintSettings()
+{
+    QTemporaryDir dir;
+    const auto photos = makePhotos(dir.path());
+    QVERIFY(!photos.isEmpty());
+    MainWindow window;
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{photos.first()})));
+    LoadedProject project;
+    project.document = window.document();
+    project.document.printOptions =
+        ProjectPrintOptions{QStringLiteral("Studio"), QStringLiteral("glossy"), 3, false};
+    project.document.draftQuality = true;
+    project.document.fineQuality = false;
+    project.document.recipe.grayscale = true;
+    project.document.pages.first().borderlessOverride = BorderlessOverride::Off;
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject",
+                                      Q_ARG(pp::LoadedProject, project)));
+    const auto before = window.document();
+    const auto &frame = before.pages.first().frames.first();
+    QVERIFY(QMetaObject::invokeMethod(&window, "selectFrame", Q_ARG(QString, frame.id),
+                                      Q_ARG(bool, false)));
+    QVERIFY(QMetaObject::invokeMethod(&window, "rotateImageBy", Q_ARG(double, 90.0)));
+    const auto edited = window.document();
+    QVERIFY(edited.pages.first().frames.first().imageRotationDeg != frame.imageRotationDeg);
+    auto expected = before;
+    expected.pages.first().frames = edited.pages.first().frames;
+    QCOMPARE(edited, expected);
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document(), before);
+    window.undoStackForTest()->redo();
+    QCOMPARE(window.document(), edited);
+    const QString path = dir.filePath(QStringLiteral("edited.ppj"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "saveProjectTo", Q_ARG(QString, path)));
+    const auto saved = ProjectStore().load(path);
+    QVERIFY(saved);
+    QCOMPARE(saved->document.printOptions, project.document.printOptions);
 }
 
 void TestDailyFlow::mixedOrientationsCanPrintAndExport()
