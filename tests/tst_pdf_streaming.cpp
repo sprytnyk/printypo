@@ -140,6 +140,7 @@ class TestPdfStreaming : public QObject
 private slots:
     void initTestCase();
     void hundredCopiesAtPrintResolutionStayBounded();
+    void interruptedExportKeepsPreviousPdf();
     void changedSourceMidJobUsesOneVerifiedSnapshot();
 };
 
@@ -222,6 +223,44 @@ void TestPdfStreaming::hundredCopiesAtPrintResolutionStayBounded()
     QVERIFY2(text.contains(QStringLiteral("Pages:          17")) ||
                  text.contains(QStringLiteral("Pages:           17")),
              qPrintable(text));
+}
+
+void TestPdfStreaming::interruptedExportKeepsPreviousPdf()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo =
+        makePhoto(dir.path(), QStringLiteral("photo.png"), Qt::blue, QSize(120, 180));
+    DocumentSnapshot document;
+    Page page;
+    page.id = makeId(QStringLiteral("page"));
+    page.paper = tenByFifteen();
+    page.frames = {frameAt(photo, fileSha256(photo), 50, 75, 35, 45)};
+    document.pages.append(page);
+    ImageStore store;
+    PageRenderer renderer(store);
+    RenderOptions options;
+    options.printPpi = 72;
+    const QString path = dir.filePath(QStringLiteral("proof.pdf"));
+    const auto original = renderer.writePdf(document, path, {}, options);
+    QVERIFY(original);
+
+    document.pages.first().frames.first().cx = 30;
+    page.id = makeId(QStringLiteral("page"));
+    document.pages.append(page);
+    std::stop_source stop;
+    renderer.setAfterPageHookForTest([&](int) { stop.request_stop(); });
+    const auto cancelled = renderer.writePdf(document, path, stop.get_token(), options);
+    QVERIFY(!cancelled);
+    QCOMPARE(cancelled.error().code, QStringLiteral("cancelled"));
+    QCOMPARE(fileSha256(path), original->sha256);
+
+    renderer.setAfterPageHookForTest({});
+    document.pages.last().paper.sheetWidthMm = 0;
+    const auto invalid = renderer.writePdf(document, path, {}, options);
+    QVERIFY(!invalid);
+    QCOMPARE(invalid.error().code, QStringLiteral("page-size"));
+    QCOMPARE(fileSha256(path), original->sha256);
 }
 
 void TestPdfStreaming::changedSourceMidJobUsesOneVerifiedSnapshot()

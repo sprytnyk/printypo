@@ -213,6 +213,7 @@ private slots:
     void portableBundleSymlinkIsRefused();
     void portableCopyKeepsSameNamedSourcesApart();
     void portableCopyRollsBackOnFailure();
+    void portableCopyRollsBackWhenProjectCannotBeWritten();
     void portableCopyReplacementRollsBack();
     void portableCopyReplacementLeavesNoBackup();
     void portableReplacementKeepsUnrelatedAndEditedFiles();
@@ -672,6 +673,19 @@ void TestProjectStore::portableCopyRollsBackOnFailure()
     QCOMPARE(saved.error().code, QStringLiteral("source-missing"));
     QVERIFY(!QFileInfo::exists(path));
     QVERIFY(!QDir(path + QStringLiteral(".files")).exists());
+}
+
+void TestProjectStore::portableCopyRollsBackWhenProjectCannotBeWritten()
+{
+    const QString path = m_dir.filePath(QStringLiteral("blocked.ppj"));
+    QVERIFY(QDir().mkdir(path));
+    const auto document = sampleDocument(m_red, m_blue);
+    const auto saved = ProjectStore().save(path, document, SaveMode::Portable);
+    QVERIFY(!saved);
+    QCOMPARE(saved.error().code, QStringLiteral("project-write"));
+    QVERIFY(!QFileInfo::exists(path + QStringLiteral(".files")));
+    QCOMPARE(fileSha256(m_red.path), m_redSha);
+    QCOMPARE(fileSha256(m_blue.path), m_blueSha);
 }
 
 void TestProjectStore::portableCopyReplacementRollsBack()

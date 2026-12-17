@@ -1,14 +1,20 @@
 #include "Document.h"
 #include "ImageSource.h"
+#include "MainWindow.h"
 #include "ProjectStore.h"
 #include "RecoveryStore.h"
 
+#include <QApplication>
 #include <QColor>
 #include <QDir>
 #include <QFile>
 #include <QImage>
 #include <QImageWriter>
+#include <QMessageBox>
+#include <QSpinBox>
+#include <QStatusBar>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QtTest>
 
 using namespace pp;
@@ -53,6 +59,9 @@ class TestRecovery : public QObject
 private slots:
     void initTestCase();
     void simultaneousSessionsRecoverIndependently();
+    void failedCheckpointKeepsPreviousWork();
+    void reopenUnsavedWorkAndSaveIt();
+    void failedSaveKeepsWindowOpen();
     void checkpointsReplaceEachOtherAtomically();
     void corruptNewestSlotFallsBackToTheOlderSnapshot();
     void restartDoesNotOverwriteTheNewestSlot();
@@ -70,11 +79,101 @@ private:
 void TestRecovery::initTestCase()
 {
     QVERIFY(m_dir.isValid());
+    QVERIFY(qputenv("XDG_DATA_HOME", QFile::encodeName(m_dir.path())));
+    QVERIFY(qunsetenv("PRINTYPO_NO_RECOVERY"));
     m_imagePath = m_dir.filePath(QStringLiteral("photo.png"));
     QImageWriter writer(m_imagePath, "png");
     QVERIFY(writer.write(solid(QColor(120, 60, 200))));
     m_sha = fileSha256(m_imagePath);
     QVERIFY(!m_sha.isEmpty());
+}
+
+void TestRecovery::failedCheckpointKeepsPreviousWork()
+{
+    ImageStore store;
+    const auto photo = store.load(m_imagePath, ImportPolicy{});
+    QVERIFY(photo);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    RecoveryStore recovery(dir.path());
+    QVERIFY(recovery.checkpoint(documentWith(photo.value(), 40)));
+    const QString blocked = dir.filePath(QStringLiteral("recovery-b.json"));
+    QVERIFY(QDir().mkdir(blocked));
+    const auto edited = documentWith(photo.value(), 120);
+    const auto failed = recovery.checkpoint(edited);
+    QVERIFY(!failed);
+    QCOMPARE(failed.error().code, QStringLiteral("project-write"));
+    const auto previous = recovery.loadLatest();
+    QVERIFY(previous);
+    QCOMPARE(previous->document.pages.first().frames.first().cx, 40);
+    QVERIFY(QDir().rmdir(blocked));
+    QVERIFY(recovery.checkpoint(edited));
+    const auto latest = recovery.loadLatest();
+    QVERIFY(latest);
+    QCOMPARE(latest->document.pages.first().frames.first().cx, 120);
+}
+
+void TestRecovery::reopenUnsavedWorkAndSaveIt()
+{
+    RecoveryStore recovery;
+    {
+        MainWindow window;
+        QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                          Q_ARG(QStringList, QStringList{m_imagePath})));
+        auto *copies = window.findChild<QSpinBox *>(QStringLiteral("printCopies"));
+        QVERIFY(copies);
+        copies->setValue(3);
+        QTRY_VERIFY_WITH_TIMEOUT(recovery.loadLatest().ok(), 5000);
+    }
+    QTimer::singleShot(0, [] {
+        if (auto *prompt = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+            prompt->done(QMessageBox::Yes);
+    });
+    MainWindow reopened;
+    QCOMPARE(reopened.windowTitle(), QStringLiteral("Untitled *"));
+    const auto document = reopened.document();
+    QCOMPARE(document.pages.first().frames.size(), 1);
+    QCOMPARE(document.pages.first().frames.first().sourceSha256, m_sha);
+    auto *copies = reopened.findChild<QSpinBox *>(QStringLiteral("printCopies"));
+    QVERIFY(copies);
+    QCOMPARE(copies->value(), 3);
+    const QString path = m_dir.filePath(QStringLiteral("rescued.ppj"));
+    QVERIFY(QMetaObject::invokeMethod(&reopened, "saveProjectTo", Q_ARG(QString, path)));
+    const auto saved = ProjectStore().load(path);
+    QVERIFY(saved);
+    QCOMPARE(saved->document, document);
+    const auto cleared = recovery.loadLatest();
+    QVERIFY(!cleared);
+    QCOMPARE(cleared.error().code, QStringLiteral("recovery-empty"));
+    QCOMPARE(reopened.windowTitle(), QStringLiteral("rescued"));
+}
+
+void TestRecovery::failedSaveKeepsWindowOpen()
+{
+    MainWindow window;
+    window.show();
+    const QString path = m_dir.filePath(QStringLiteral("draft.ppj"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "saveProjectTo", Q_ARG(QString, path)));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage"));
+    QCOMPARE(window.document().pages.size(), 2);
+    QVERIFY(QFile::remove(path));
+    QVERIFY(QDir().mkdir(path));
+    const auto chooseSave = [] {
+        if (auto *prompt = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+            prompt->done(QMessageBox::Save);
+    };
+    QTimer::singleShot(0, &window, chooseSave);
+    QVERIFY(!window.close());
+    QVERIFY(window.isVisible());
+    QCOMPARE(window.windowTitle(), QStringLiteral("draft *"));
+    QCOMPARE(window.statusBar()->currentMessage(),
+             QStringLiteral("The project could not be saved."));
+    QVERIFY(QDir().rmdir(path));
+    QTimer::singleShot(0, &window, chooseSave);
+    QVERIFY(window.close());
+    const auto saved = ProjectStore().load(path);
+    QVERIFY(saved);
+    QCOMPARE(saved->document.pages.size(), 2);
 }
 
 void TestRecovery::simultaneousSessionsRecoverIndependently()
@@ -286,5 +385,5 @@ void TestRecovery::clearRemovesBothSlots()
     QCOMPARE(latest.error().code, QStringLiteral("recovery-empty"));
 }
 
-QTEST_GUILESS_MAIN(TestRecovery)
+QTEST_MAIN(TestRecovery)
 #include "tst_recovery.moc"
