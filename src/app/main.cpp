@@ -57,6 +57,8 @@ try {
             QJsonObject result;
             result.insert(QStringLiteral("ready"), true);
             result.insert(QStringLiteral("maximized"), window.isMaximized());
+            result.insert(QStringLiteral("darkTheme"),
+                          window.palette().color(QPalette::Window).lightness() < 128);
             result.insert(QStringLiteral("rssMiB"), rssMiB);
             fprintf(stdout, "%s\n",
                     QJsonDocument(result).toJson(QJsonDocument::Compact).constData());

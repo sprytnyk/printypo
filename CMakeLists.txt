@@ -9,7 +9,7 @@ set(CMAKE_AUTORCC ON)
 
 option(BUILD_TESTING "Build the Printypo test suite" ON)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Gui Concurrent Network)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Gui Concurrent Network DBus)
 find_package(ZLIB REQUIRED)
 
 find_program(LRELEASE_EXECUTABLE NAMES lrelease-qt6 lrelease-qt lrelease
@@ -63,6 +63,7 @@ add_library(printypo_core STATIC
   src/document/TextGeometry.cpp
   src/ui/TextDialog.cpp
   src/ui/TemplateBrowserDialog.cpp
+  src/ui/DesktopPortal.cpp
   src/ui/MainWindow.cpp
   src/ui/ActionIcons.cpp
   src/ui/Translation.cpp
@@ -73,7 +74,9 @@ add_library(printypo_core STATIC
 target_include_directories(printypo_core PUBLIC
   src/app src/ui src/printing src/imaging src/document
   ${LCMS2_INCLUDE_DIR} ${CUPS_INCLUDE_DIR})
-target_link_libraries(printypo_core PUBLIC Qt6::Widgets Qt6::Gui Qt6::Concurrent Qt6::Network ${LCMS2_LIBRARY} ${CUPS_LIBRARY} ZLIB::ZLIB)
+target_link_libraries(printypo_core
+  PUBLIC Qt6::Widgets Qt6::Gui Qt6::Concurrent Qt6::Network ${LCMS2_LIBRARY} ${CUPS_LIBRARY} ZLIB::ZLIB
+  PRIVATE Qt6::DBus)
 target_compile_options(printypo_core PRIVATE -Wall -Wextra -Wpedantic)
 target_compile_definitions(printypo_core PUBLIC PRINTYPO_VERSION="${PROJECT_VERSION}")
 
@@ -134,7 +137,7 @@ if(BUILD_TESTING)
     target_compile_definitions(${name} PRIVATE
       PRINTYPO_EVIDENCE_DIR="${CMAKE_BINARY_DIR}/evidence"
       PRINTYPO_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-    add_test(NAME ${name} COMMAND ${name} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    add_test(NAME ${name} COMMAND ${ARGN} $<TARGET_FILE:${name}> WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
     set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;PRINTYPO_NO_CUPS=1;PRINTYPO_NO_SETTINGS=1;PRINTYPO_NO_RECOVERY=1;PRINTYPO_NO_UPDATE_CHECK=1")
   endfunction()
 
@@ -166,6 +169,14 @@ if(BUILD_TESTING)
   printypo_test(tst_job_recovery)
   printypo_test(tst_paper_catalog)
   printypo_test(tst_daily_flow)
+  find_program(DBUS_RUN_SESSION dbus-run-session)
+  if(DBUS_RUN_SESSION)
+    printypo_test(tst_desktop_portal "${DBUS_RUN_SESSION}" --)
+    target_link_libraries(tst_desktop_portal PRIVATE Qt6::DBus)
+    add_dependencies(tst_desktop_portal printypo)
+    target_compile_definitions(tst_desktop_portal PRIVATE PRINTYPO_BINARY="$<TARGET_FILE:printypo>")
+    set_property(TEST tst_desktop_portal APPEND PROPERTY ENVIRONMENT PRINTYPO_TEST_PORTAL=1)
+  endif()
   printypo_test(tst_collage_templates)
   printypo_test(tst_sheet_layout)
   printypo_test(tst_sheet_ui)

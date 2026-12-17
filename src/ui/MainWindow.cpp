@@ -45,7 +45,6 @@
 #include <QFormLayout>
 #include <QFutureWatcher>
 #include <QGridLayout>
-#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QImageReader>
@@ -78,7 +77,6 @@
 #include <QStandardItemModel>
 #include <QStandardPaths>
 #include <QStatusBar>
-#include <QStyleHints>
 #include <QStyledItemDelegate>
 #include <QSyntaxHighlighter>
 #include <QTabBar>
@@ -473,19 +471,10 @@ public:
     }
 };
 
-ThemeColors themeColors()
+ThemeColors themeColors(bool dark)
 {
     ThemeColors colors;
-    const QString override = qEnvironmentVariable("PRINTYPO_THEME");
-    colors.dark = override == QLatin1String("dark");
-    if (override.isEmpty()) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
-        colors.dark = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
-#else
-        colors.dark = QGuiApplication::palette().color(QPalette::Window).lightness() < 128;
-#endif
-    }
-
+    colors.dark = dark;
     if (colors.dark) {
         colors.window = QColor(0x0f, 0x17, 0x2a);
         colors.panel = QColor(0x1e, 0x29, 0x3b);
@@ -3010,13 +2999,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     connect(m_originalWatcher, &QFutureWatcher<OriginalResult>::finished, this,
             &MainWindow::handleOriginalPreviewFinished);
     applyTheme();
-#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
-    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this,
-            [this](Qt::ColorScheme) {
-                if (!qEnvironmentVariableIsSet("PRINTYPO_THEME"))
-                    applyTheme();
-            });
-#endif
+    connect(&m_desktop, &DesktopPortal::themeChanged, this, &MainWindow::applyTheme);
     buildMenus();
     statusBar()->setSizeGripEnabled(false);
     statusBar()->hide();
@@ -7218,7 +7201,7 @@ void MainWindow::showDiagnostics()
     edit->setReadOnly(true);
     edit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     edit->setPlainText(text);
-    new DiagnosticsHighlighter(edit->document(), themeColors());
+    new DiagnosticsHighlighter(edit->document(), themeColors(m_desktop.isDark()));
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
     auto *copy = buttons->addButton(QCoreApplication::translate("Printypo", "Copy"),
@@ -7716,7 +7699,7 @@ bool MainWindow::event(QEvent *event)
 
 void MainWindow::applyTheme()
 {
-    const ThemeColors colors = themeColors();
+    const ThemeColors colors = themeColors(m_desktop.isDark());
 #if QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
     if (qEnvironmentVariableIsEmpty("PRINTYPO_THEME"))
         setPalette(themePalette(colors));

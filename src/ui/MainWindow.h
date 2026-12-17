@@ -2,6 +2,7 @@
 
 #include "CanvasController.h"
 #include "CupsBackend.h"
+#include "DesktopPortal.h"
 #include "Document.h"
 #include "ImageSource.h"
 #include "JobController.h"
@@ -566,6 +567,7 @@ private:
         QDateTime started = QDateTime::currentDateTime();
     };
 
+    DesktopPortal m_desktop;
     CanvasController m_controller;
     ImageStore m_store;
     ImageStore m_printStore;
