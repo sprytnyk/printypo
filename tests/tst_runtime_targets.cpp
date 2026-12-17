@@ -4,6 +4,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QTemporaryDir>
 #include <QtTest>
 
 namespace {
@@ -17,28 +18,42 @@ QString evidenceDir()
 #endif
 }
 
-QJsonObject runJson(const QString &program, const QStringList &arguments, qint64 *elapsedMs,
-                    bool noCups)
-{
-    QProcess process;
-    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
-    if (noCups)
+struct AppRun {
+    QTemporaryDir dir;
+    QByteArray output;
+    QByteArray errors;
+    qint64 elapsedMs = 0;
+
+    void run(const QStringList &arguments, int expectedExitCode = 0)
+    {
+        QVERIFY(dir.isValid());
+        QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+        environment.insert(QStringLiteral("HOME"), dir.path());
+        environment.insert(QStringLiteral("TMPDIR"), dir.path());
+        environment.insert(QStringLiteral("XDG_CONFIG_HOME"), dir.path());
+        environment.insert(QStringLiteral("CUPS_SERVER"),
+                           dir.filePath(QStringLiteral("cups.sock")));
         environment.insert(QStringLiteral("PRINTYPO_NO_CUPS"), QStringLiteral("1"));
-    process.setProcessEnvironment(environment);
-    QElapsedTimer timer;
-    timer.start();
-    process.start(program, arguments);
-    if (!process.waitForFinished(60000))
-        return {};
-    *elapsedMs = timer.elapsed();
-    const QList<QByteArray> lines = process.readAllStandardOutput().split('\n');
-    for (qsizetype i = lines.size() - 1; i >= 0; --i) {
-        const QByteArray line = lines.at(i).trimmed();
-        if (line.startsWith('{'))
-            return QJsonDocument::fromJson(line).object();
+        environment.insert(QStringLiteral("PRINTYPO_NO_RECOVERY"), QStringLiteral("1"));
+        environment.insert(QStringLiteral("PRINTYPO_TEST_PHOTO"),
+                           QStringLiteral(":/icons/printypo-32.png"));
+        QProcess process;
+        process.setProcessEnvironment(environment);
+        QElapsedTimer timer;
+        timer.start();
+        process.start(QStringLiteral(PRINTYPO_BINARY), arguments);
+        QVERIFY2(process.waitForFinished(60000), qPrintable(process.errorString()));
+        elapsedMs = timer.elapsed();
+        output = process.readAllStandardOutput();
+        errors = process.readAllStandardError();
+        QCOMPARE(process.exitStatus(), QProcess::NormalExit);
+        QVERIFY2(process.exitCode() == expectedExitCode, errors.constData());
+        if (expectedExitCode != 0)
+            QVERIFY(output.isEmpty());
     }
-    return {};
-}
+
+    QJsonObject json() const { return QJsonDocument::fromJson(output).object(); }
+};
 
 }
 
@@ -48,32 +63,76 @@ class TestRuntimeTargets : public QObject
 
 private slots:
     void measuredTargets();
+    void startupProbe();
+    void benchmarkUsesPhotoFromEnvironment();
+    void benchmarkRejectsMissingPhoto();
+    void benchmarkReportsExportFailure();
+    void printersUnavailable();
 };
+
+void TestRuntimeTargets::startupProbe()
+{
+    AppRun app;
+    app.run({QStringLiteral("--startup-probe")});
+    const QJsonObject probe = app.json();
+    QVERIFY(probe.value(QStringLiteral("ready")).toBool());
+    QVERIFY(probe.value(QStringLiteral("maximized")).toBool());
+    QVERIFY(probe.value(QStringLiteral("rssMiB")).toDouble() > 0);
+}
+
+void TestRuntimeTargets::benchmarkUsesPhotoFromEnvironment()
+{
+    AppRun app;
+    app.run({QStringLiteral("--benchmark")});
+    const QJsonObject result = app.json();
+    QCOMPARE(result.value(QStringLiteral("sourcePixels")).toInt(), 32 * 32);
+    QVERIFY(result.value(QStringLiteral("firstPreviewMs")).toDouble(-1) >= 0);
+    QVERIFY(result.value(QStringLiteral("a4ExportMs")).toDouble(-1) >= 0);
+    const double rss = result.value(QStringLiteral("rssMiB")).toDouble();
+    QVERIFY(rss > 0);
+    QVERIFY(result.value(QStringLiteral("peakMiB")).toDouble() >= rss);
+    QVERIFY(!QFile::exists(app.dir.filePath(QStringLiteral("printypo-benchmark.pdf"))));
+}
+
+void TestRuntimeTargets::benchmarkRejectsMissingPhoto()
+{
+    AppRun app;
+    app.run({QStringLiteral("--benchmark"), app.dir.filePath(QStringLiteral("missing.png"))}, 1);
+    QVERIFY2(app.errors.contains("We cannot find this photo."), app.errors.constData());
+}
+
+void TestRuntimeTargets::benchmarkReportsExportFailure()
+{
+    AppRun app;
+    QVERIFY(app.dir.isValid());
+    QVERIFY(QDir(app.dir.path()).mkdir(QStringLiteral("printypo-benchmark.pdf")));
+    app.run({QStringLiteral("--benchmark")}, 1);
+    QVERIFY2(app.errors.contains("Saving the PDF did not work."), app.errors.constData());
+}
+
+void TestRuntimeTargets::printersUnavailable()
+{
+    AppRun app;
+    app.run({QStringLiteral("--printers")}, 1);
+    QVERIFY2(app.errors.contains("Printer unavailable."), app.errors.constData());
+}
 
 void TestRuntimeTargets::measuredTargets()
 {
     if (!qEnvironmentVariableIsSet("PRINTYPO_RUNTIME_TARGETS"))
         QSKIP("Set PRINTYPO_RUNTIME_TARGETS=1 to run the measured targets.");
-#ifdef PRINTYPO_BINARY
-    const QString binary = QStringLiteral(PRINTYPO_BINARY);
-#else
-    const QString binary = QStringLiteral("printypo");
-#endif
-    QVERIFY2(QFile::exists(binary), qPrintable(binary));
-
-    qint64 probeMs = 0;
-    const QJsonObject probe = runJson(binary, {QStringLiteral("--startup-probe")}, &probeMs, true);
+    AppRun startup;
+    startup.run({QStringLiteral("--startup-probe")});
+    const QJsonObject probe = startup.json();
     QVERIFY2(!probe.isEmpty(), "startup probe produced no JSON");
     QVERIFY(probe.value(QStringLiteral("maximized")).toBool());
-    const double coldStartMs = double(probeMs) - 350.0;
+    const double coldStartMs = double(startup.elapsedMs) - 350.0;
 
-    qint64 benchmarkMs = 0;
-    const QJsonObject benchmark =
-        runJson(binary,
-                {QStringLiteral("--benchmark"),
-                 qEnvironmentVariable("PRINTYPO_TEST_PHOTO",
-                                      QStringLiteral("/tmp/printypo-test-photo.jpg"))},
-                &benchmarkMs, true);
+    AppRun exportRun;
+    exportRun.run({QStringLiteral("--benchmark"),
+                   qEnvironmentVariable("PRINTYPO_TEST_PHOTO",
+                                        QStringLiteral("/tmp/printypo-test-photo.jpg"))});
+    const QJsonObject benchmark = exportRun.json();
     QVERIFY2(!benchmark.isEmpty(), "benchmark produced no JSON");
 
     const double rss = probe.value(QStringLiteral("rssMiB")).toDouble();
@@ -123,7 +182,6 @@ void TestRuntimeTargets::measuredTargets()
     QVERIFY2(previewMs <= 1000.0, qPrintable(QStringLiteral("preview %1 ms").arg(previewMs)));
     QVERIFY2(exportMs <= 3000.0, qPrintable(QStringLiteral("export %1 ms").arg(exportMs)));
     QVERIFY2(peak <= 768.0, qPrintable(QStringLiteral("peak %1 MiB").arg(peak)));
-    Q_UNUSED(benchmarkMs)
 }
 
 QTEST_GUILESS_MAIN(TestRuntimeTargets)
