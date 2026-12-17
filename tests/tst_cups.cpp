@@ -406,25 +406,26 @@ private slots:
         QCOMPARE(queue.jobs, 0);
     }
 
-    void usbQueueReportsReadyPaper()
+    void queueAloneCannotReportLoadedPaper_data()
     {
+        QTest::addColumn<QString>("uri");
+        QTest::newRow("USB") << QStringLiteral("usb://Studio/Photos");
+        QTest::newRow("DNS-SD") << QStringLiteral("dnssd://Studio._ipp._tcp.local/");
+        QTest::newRow("implicit class") << QStringLiteral("implicitclass://Studio/");
+    }
+
+    void queueAloneCannotReportLoadedPaper()
+    {
+        QFETCH(QString, uri);
         PrinterCapabilities printer;
         printer.queueName = QStringLiteral("Studio/Photo");
-        printer.deviceUri = QStringLiteral("usb://Studio/Photos");
+        printer.deviceUri = uri;
         FakeQueue queue;
-        queue.deviceUri = printer.deviceUri.toUtf8();
+        queue.deviceUri = uri.toUtf8();
         queue.readyName = "iso_a4_210x297mm";
-        {
-            auto worker = queue.serve(server.socketDescriptor());
-            QCOMPARE(PrinterCatalog::readyPaperSizes(printer), QList<QSizeF>{QSizeF(210, 297)});
-        }
-        QCOMPARE(queue.mediaPath, QByteArray("/printers/Studio"));
-        queue.readyName.clear();
-        {
-            auto worker = queue.serve(server.socketDescriptor());
-            QVERIFY(PrinterCatalog::readyPaperSizes(printer).isEmpty());
-        }
-        QCOMPARE(queue.readyQueries, 2);
+        queue.readySizes = {{21000, 29700}};
+        auto worker = queue.serve(server.socketDescriptor());
+        QVERIFY(PrinterCatalog::readyPaperSizes(printer).isEmpty());
     }
 
     void paperCheck_data()
@@ -435,6 +436,8 @@ private slots:
         QTest::addColumn<bool>("warn");
         QTest::addColumn<bool>("accept");
         const QList<QSize> a4{{21000, 29700}};
+        QTest::newRow("A4 default only")
+            << false << QList<QSize>() << QByteArray() << false << false;
         QTest::newRow("wifi discovered through implicit class")
             << false << a4 << QByteArray() << true << false;
         QTest::newRow("wifi print anyway") << false << a4 << QByteArray() << true << true;
@@ -459,6 +462,7 @@ private slots:
         device.readyName = name;
         FakeQueue queue;
         queue.paper = QSize(14800, 21000);
+        queue.readyName = "iso_a4_210x297mm";
         queue.deviceUri =
             usb ? QByteArray("implicitclass://Studio/")
                 : "ipp://127.0.0.1:" + QByteArray::number(printer.serverPort()) + "/photos";

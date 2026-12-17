@@ -97,19 +97,6 @@ auto suppressPasswordPrompt()
 
 using IppMessage = std::unique_ptr<ipp_t, decltype(&ippDelete)>;
 
-IppMessage queryMedia(http_t *connection, const QByteArray &uri, const char *resource,
-                      std::initializer_list<const char *> fields)
-{
-    auto *query = ippNewRequest(IPP_OP_GET_PRINTER_ATTRIBUTES);
-    ippAddString(query, IPP_TAG_OPERATION, IPP_TAG_URI, "printer-uri", nullptr, uri.constData());
-    ippAddStrings(query, IPP_TAG_OPERATION, IPP_TAG_KEYWORD, "requested-attributes",
-                  int(fields.size()), nullptr, fields.begin());
-    IppMessage response(cupsDoRequest(connection, query, resource), ippDelete);
-    if (response && ippGetStatusCode(response.get()) != IPP_STATUS_OK)
-        response.reset();
-    return response;
-}
-
 IppMessage deviceMedia(cups_dest_t *dest, const PrinterCapabilities &printer,
                        std::initializer_list<const char *> fields)
 {
@@ -132,7 +119,13 @@ IppMessage deviceMedia(cups_dest_t *dest, const PrinterCapabilities &printer,
     if (!connection)
         return response;
     httpSetTimeout(connection.get(), 2.0, nullptr, nullptr);
-    response = queryMedia(connection.get(), uri, resource, fields);
+    auto *query = ippNewRequest(IPP_OP_GET_PRINTER_ATTRIBUTES);
+    ippAddString(query, IPP_TAG_OPERATION, IPP_TAG_URI, "printer-uri", nullptr, uri.constData());
+    ippAddStrings(query, IPP_TAG_OPERATION, IPP_TAG_KEYWORD, "requested-attributes",
+                  int(fields.size()), nullptr, fields.begin());
+    response.reset(cupsDoRequest(connection.get(), query, resource));
+    if (response && ippGetStatusCode(response.get()) != IPP_STATUS_OK)
+        response.reset();
     if (response) {
         auto *model = ippFindAttribute(response.get(), "printer-make-and-model", IPP_TAG_TEXT);
         const QString name =
@@ -410,29 +403,15 @@ QList<QSizeF> PrinterCatalog::readyPaperSizes(const PrinterCapabilities &printer
         return {};
     const auto restorePasswordCallback = suppressPasswordPrompt();
     const QString queue = printer.queueName.section(QLatin1Char('/'), 0, 0);
-    IppMessage response(nullptr, ippDelete);
-    const QString scheme = QUrl(printer.deviceUri).scheme();
-    if (scheme == QLatin1String("usb") || scheme == QLatin1String("dnssd") ||
-        (scheme == QLatin1String("implicitclass") && !printer.localIppPort)) {
-        const auto resource = "/printers/" + QUrl::toPercentEncoding(queue);
-        const auto uri = "ipp://localhost:" + QByteArray::number(ippPort()) + resource;
-        response = queryMedia(CUPS_HTTP_DEFAULT, uri, resource.constData(),
-                              {"media-col-ready", "media-ready"});
-    } else if (scheme == QLatin1String("ipp") || scheme == QLatin1String("ipps") ||
-               scheme == QLatin1String("implicitclass")) {
-        cups_dest_t *dest = nullptr;
-        if (cupsAddDest(queue.toUtf8().constData(), nullptr, 0, &dest) != 1)
-            return {};
-        const auto freeDest = qScopeGuard([dest] { cupsFreeDests(1, dest); });
-        dest->num_options = cupsAddOption("device-uri", printer.deviceUri.toUtf8().constData(),
-                                          dest->num_options, &dest->options);
-        response = deviceMedia(dest, printer,
-                               {"printer-make-and-model", "media-col-ready", "media-ready"});
-    }
-    if (!response)
+    cups_dest_t *dest = nullptr;
+    if (cupsAddDest(queue.toUtf8().constData(), nullptr, 0, &dest) != 1)
         return {};
-
-    return readySizes(response.get());
+    const auto freeDest = qScopeGuard([dest] { cupsFreeDests(1, dest); });
+    dest->num_options = cupsAddOption("device-uri", printer.deviceUri.toUtf8().constData(),
+                                      dest->num_options, &dest->options);
+    const auto response =
+        deviceMedia(dest, printer, {"printer-make-and-model", "media-col-ready", "media-ready"});
+    return response ? readySizes(response.get()) : QList<QSizeF>{};
 }
 
 PrinterConnection PrinterCatalog::checkConnection(const QString &queue)
