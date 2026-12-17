@@ -6284,6 +6284,7 @@ void MainWindow::deleteSelected()
 
 void MainWindow::deleteCanvasSelection()
 {
+    finishPendingEdits();
     if (!m_pageView->selectedCells().isEmpty()) {
         removeSlotFromPage();
         return;

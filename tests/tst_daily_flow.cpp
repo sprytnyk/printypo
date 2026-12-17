@@ -163,6 +163,7 @@ private slots:
     void replacingPortableCopyPreservesUndo();
     void pasteKeepsPhotoOnNarrowerPage();
     void immediateUndoRevertsWheelCrop();
+    void undoDeleteRestoresPendingCrop();
     void mixedOrientationsCanPrintAndExport();
     void inconsistentPrintSettingsBlockPrinting();
     void editingPhotoPreservesPrintSettings();
@@ -1011,6 +1012,34 @@ void TestDailyFlow::immediateUndoRevertsWheelCrop()
     QApplication::sendEvent(view, &wheel);
     view->flushWheelBurst();
     QVERIFY(window.document().pages.first().frames.first().zoom > edited.zoom);
+}
+
+void TestDailyFlow::undoDeleteRestoresPendingCrop()
+{
+    QTemporaryDir dir;
+    const auto photos = makePhotos(dir.path());
+    QVERIFY(!photos.isEmpty());
+    MainWindow window;
+    window.show();
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
+                                      Q_ARG(QStringList, QStringList{photos.first()})));
+    QVERIFY(window.waitForPreview());
+    auto *view = window.findChild<PageView *>();
+    auto *crop = window.findChild<QPushButton *>(QStringLiteral("cropButton"));
+    QVERIFY(view && crop);
+    crop->click();
+    const auto before = window.document();
+    const QPointF centre = view->pageRect().center();
+    QWheelEvent wheel(centre, view->mapToGlobal(centre), {}, QPoint(0, 120), Qt::NoButton,
+                      Qt::NoModifier, Qt::NoScrollPhase, false);
+    QApplication::sendEvent(view, &wheel);
+    QTest::keyClick(view, Qt::Key_Delete);
+    QVERIFY(window.document().pages.first().frames.isEmpty());
+    QTest::keyClick(view, Qt::Key_Z, Qt::ControlModifier);
+    QCOMPARE(window.document().pages.first().frames.size(), 1);
+    QVERIFY(window.document().pages.first().frames.first().zoom > 1.0);
+    QTest::keyClick(view, Qt::Key_Z, Qt::ControlModifier);
+    QCOMPARE(window.document(), before);
 }
 
 void TestDailyFlow::inconsistentPrintSettingsBlockPrinting()
