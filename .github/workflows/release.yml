@@ -88,6 +88,8 @@ jobs:
           QT_QPA_PLATFORM=minimal PRINTYPO_NO_CUPS=1 \
               "$appimage" --appimage-extract-and-run --startup-probe
           grep -Fx "Exec=\"$appimage\" %F" "$XDG_DATA_HOME/applications/printypo.desktop"
+          grep -Fx 'MimeType=application/x-printypo-project;image/jpeg;image/png;' "$XDG_DATA_HOME/applications/printypo.desktop"
+          cmp resources/printypo.xml "$XDG_DATA_HOME/mime/packages/printypo.xml"
           test -f "$XDG_DATA_HOME/icons/hicolor/256x256/apps/printypo.png"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

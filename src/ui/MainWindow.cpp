@@ -4093,7 +4093,7 @@ void MainWindow::buildMenus()
     QAction *open = addAction(fileMenu, QCoreApplication::translate("Printypo", "Open project"),
                               "open_directory");
     open->setShortcut(QKeySequence::Open);
-    connect(open, &QAction::triggered, this, &MainWindow::openProject);
+    connect(open, &QAction::triggered, this, [this] { openProject(); });
 
     QAction *saveProjectAction =
         addAction(fileMenu, QCoreApplication::translate("Printypo", "Save project"), "save");
@@ -7883,14 +7883,15 @@ bool MainWindow::canReplaceProject(const QString &question)
     return answer == QMessageBox::Discard;
 }
 
-void MainWindow::openProject()
+void MainWindow::openProject(QString path)
 {
     if (!canReplaceProject(QCoreApplication::translate(
             "Printypo", "The current work is not saved. Open the other one?")))
         return;
-    const QString path = QFileDialog::getOpenFileName(
-        this, QCoreApplication::translate("Printypo", "Open project"), QString(),
-        QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
+    if (path.isEmpty())
+        path = QFileDialog::getOpenFileName(
+            this, QCoreApplication::translate("Printypo", "Open project"), QString(),
+            QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
     if (path.isEmpty())
         return;
     ProjectStore store;
@@ -7899,7 +7900,7 @@ void MainWindow::openProject()
         showProblem(loaded.error().message);
         return;
     }
-    m_projectPath = path;
+    m_projectPath = loaded->path;
     applyLoadedProject(loaded.value());
 }
 

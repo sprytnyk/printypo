@@ -137,6 +137,16 @@ void TestRecovery::reopenUnsavedWorkAndSaveIt()
     auto *copies = reopened.findChild<QSpinBox *>(QStringLiteral("printCopies"));
     QVERIFY(copies);
     QCOMPARE(copies->value(), 3);
+    const QString other = m_dir.filePath(QStringLiteral("Other project.PPJ"));
+    DocumentSnapshot blank;
+    blank.pages.append(Page{});
+    QVERIFY(ProjectStore().save(other, blank, SaveMode::Normal));
+    QTimer::singleShot(0, [] {
+        if (auto *prompt = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+            prompt->done(QMessageBox::Cancel);
+    });
+    reopened.openProject(other);
+    QCOMPARE(reopened.document(), document);
     const QString path = m_dir.filePath(QStringLiteral("rescued.ppj"));
     QVERIFY(QMetaObject::invokeMethod(&reopened, "saveProjectTo", Q_ARG(QString, path)));
     const auto saved = ProjectStore().load(path);
@@ -146,6 +156,9 @@ void TestRecovery::reopenUnsavedWorkAndSaveIt()
     QVERIFY(!cleared);
     QCOMPARE(cleared.error().code, QStringLiteral("recovery-empty"));
     QCOMPARE(reopened.windowTitle(), QStringLiteral("rescued"));
+    reopened.openProject(other);
+    QCOMPARE(reopened.windowTitle(), QStringLiteral("Other project"));
+    QVERIFY(reopened.document().pages.first().frames.isEmpty());
 }
 
 void TestRecovery::failedSaveKeepsWindowOpen()

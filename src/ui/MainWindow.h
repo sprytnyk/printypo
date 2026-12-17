@@ -362,6 +362,10 @@ public:
     void removeUnusedPhotoForTest(const QString &path);
     QMenu *photoListMenuForTest(const QString &path);
 
+public slots:
+    void openProject(QString path = {});
+    void addDroppedFiles(const QStringList &paths);
+
 protected:
     void closeEvent(QCloseEvent *event) override;
     bool event(QEvent *event) override;
@@ -375,7 +379,6 @@ private slots:
     void createPhotoBatch(QStringList paths);
     void addPhotosToSelectedSlot();
     void addFilesToSelectedSlot(const QStringList &paths);
-    void addDroppedFiles(const QStringList &paths);
     void paperChanged(int index);
     void orientationChanged(int index);
     void printerChanged(int index);
@@ -403,7 +406,6 @@ private slots:
     void saveProjectAs();
     void saveProjectTo(const QString &path);
     void savePortableCopy();
-    void openProject();
     void printNow();
     void toggleAutoTone(bool enabled);
     void brightnessChanged(int value);

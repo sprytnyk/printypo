@@ -153,8 +153,23 @@ try {
         return 0;
     }
 
-    pp::MainWindow window;
-    window.showMaximized();
+    const auto openWindow = [] {
+        auto *window = new pp::MainWindow;
+        window->setAttribute(Qt::WA_DeleteOnClose);
+        window->showMaximized();
+        return window;
+    };
+    QStringList photos;
+    for (const QString &path : arguments.sliced(1)) {
+        if (path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive))
+            openWindow()->openProject(path);
+        else
+            photos.append(path);
+    }
+    if (!photos.isEmpty())
+        openWindow()->addDroppedFiles(photos);
+    else if (arguments.size() == 1)
+        openWindow();
     return app.exec();
 } catch (const std::exception &failure) {
     fprintf(stderr, "%s\n", failure.what());

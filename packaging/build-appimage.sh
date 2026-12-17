@@ -174,6 +174,12 @@ configure_desktop() {
     data="${XDG_DATA_HOME:-$HOME/.local/share}"
     mkdir -p "$data/applications" "$data/icons/hicolor" || return 0
     cp -R "$here/usr/share/icons/hicolor/." "$data/icons/hicolor/" 2>/dev/null || true
+    mime="mime/packages/printypo.xml"
+    if ! cmp -s "$here/usr/share/$mime" "$data/$mime" \
+        && install -Dm644 "$here/usr/share/$mime" "$data/$mime"; then
+        command -v update-mime-database >/dev/null 2>&1 \
+            && update-mime-database "$data/mime" 2>/dev/null
+    fi
     entry="$data/applications/printypo.desktop"
     if [ -f "$here/usr/share/applications/printypo.desktop" ] \
         && [ ! -f /usr/share/applications/printypo.desktop ] \
@@ -225,6 +231,7 @@ done
 cp "$icons_dir/256x256/apps/printypo.png" "$appdir/printypo.png"
 ln -sf printypo.png "$appdir/.DirIcon"
 install -Dm644 "$root/LICENSE" "$appdir/usr/share/doc/printypo/copyright"
+install -Dm644 "$root/resources/printypo.xml" "$appdir/usr/share/mime/packages/printypo.xml"
 
 name="Printypo-$version-$ARCH"
 "$tools_dir/appimagetool-$ARCH.AppImage" "$appdir" "$out_dir/$name.AppImage"
