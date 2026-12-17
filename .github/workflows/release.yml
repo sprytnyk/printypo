@@ -73,7 +73,7 @@ jobs:
           cmake --preset release
           cmake --build --preset release
       - name: Package
-        run: packaging/build-appimage.sh
+        run: tools/packaging/build-appimage.sh
       - name: Check the extracted AppImage and desktop launcher
         run: |
           mkdir unpacked
@@ -81,7 +81,7 @@ jobs:
           appimage="$PWD/unpacked/$NAME.AppImage"
           test -x "$appimage"
           "$appimage" --appimage-extract
-          bash packaging/qt-dependencies.sh squashfs-root
+          bash tools/packaging/qt-dependencies.sh squashfs-root
           test -f squashfs-root/usr/plugins/platforms/libqwayland-generic.so
           test -f squashfs-root/usr/plugins/platforms/libqwayland-egl.so
           export XDG_DATA_HOME="$RUNNER_TEMP/desktop"

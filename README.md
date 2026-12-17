@@ -73,7 +73,7 @@ verifies the AppImage tools and writes the archive to `build/release/`.
 ```sh
 cmake --preset release
 cmake --build --preset release
-packaging/build-appimage.sh
+tools/packaging/build-appimage.sh
 ```
 
 ## License

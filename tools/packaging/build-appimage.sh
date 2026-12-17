@@ -25,7 +25,8 @@ case "$ARCH" in
         ;;
 esac
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+root="$(cd "$script_dir/../.." && pwd)"
 build_dir="${BUILD_DIR:-$root/build/release}"
 tools_dir="${APPIMAGE_TOOLS:-$root/build/appimage-tools}"
 out_dir="${OUT_DIR:-$root/build/release}"
@@ -145,7 +146,7 @@ for lib in libQt6Pdf libQt6Quick libQt6Qml libQt6QmlModels libQt6QmlMeta \
     rm -f "$appdir"/usr/lib/${lib}*.so*
 done
 
-bash "$root/packaging/qt-dependencies.sh" "$appdir" "$("$QMAKE" -query QT_INSTALL_LIBS)"
+bash "$script_dir/qt-dependencies.sh" "$appdir" "$("$QMAKE" -query QT_INSTALL_LIBS)"
 
 for _ in 1 2 3; do
     missing="$(find "$appdir" -name '*.so*' -type f -exec ldd {} \; 2>/dev/null \
