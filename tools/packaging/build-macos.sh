@@ -11,7 +11,17 @@ cp resources/printypo-256.png "$iconset/icon_256x256.png"
 iconutil -c icns -o "$resources/Printypo.icns" "$iconset"
 cp LICENSE "$resources/Printypo-LICENSE.txt"
 cp resources/menu-icons/LICENSE.txt "$resources/Phosphor-LICENSE.txt"
-cp "$RUNNER_TEMP/lcms2-2.17/COPYING" "$resources/LittleCMS-LICENSE.txt"
+lcms="$RUNNER_TEMP/lcms2-2.17"
+for notice in "$lcms"/LICENSE* "$lcms"/COPYING*; do
+    if [[ -s "$notice" && -f "$notice" ]]; then
+        cp "$notice" "$resources/LittleCMS-LICENSE.txt"
+        break
+    fi
+done
+if [[ ! -s "$resources/LittleCMS-LICENSE.txt" ]]; then
+    echo "Missing LittleCMS licence in $lcms" >&2
+    exit 1
+fi
 macdeployqt "$app" -no-codesign
 
 while IFS= read -r -d '' binary; do
@@ -43,6 +53,7 @@ tar -xzf "$archive" -C "$extracted"
 app="$extracted/Printypo.app"
 binary="$app/Contents/MacOS/Printypo"
 plutil -lint "$app/Contents/Info.plist"
+test -s "$app/Contents/Resources/LittleCMS-LICENSE.txt"
 codesign --verify --deep --strict "$app"
 test -f "$app/Contents/PlugIns/platforms/libqcocoa.dylib"
 test -f "$app/Contents/PlugIns/imageformats/libqjpeg.dylib"
