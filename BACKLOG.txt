@@ -1,0 +1,127 @@
+Cross-platform printing
+=======================
+
+Branch: feature/cross-platform-printing
+
+Next
+----
+
+Start with the Intel Mac running macOS Sequoia 15.6. A push to this branch
+triggers "macOS Intel test build". Check that the run matches the commit.
+Resolve any build or packaging failure before moving to Apple silicon.
+
+Download the workflow artifact, unzip it and extract the .tar.gz. Copy
+Printypo.app to Applications. Launch it from Finder on a Mac without Qt.
+Check the printer list, print settings and a measured 10 x 15 cm photo.
+Record results under "Verification log" and update this section.
+
+Decisions
+---------
+
+Keep Printypo's controls and print directly. Match Linux features where the
+printer supports them. Never silently substitute a printer, paper size, paper
+type, quality or borderless mode. Editing photos must leave settings alone.
+If a saved queue or paper is unavailable, let the user choose a replacement.
+
+Select the backend at startup and inject it into the window and job controller.
+Share the document, geometry, renderer, presets, job journal and recovery.
+Keep driver options and device queries in the backend. Use a fake in tests.
+Keep PDF export available even when there are no printers.
+
+Target Linux x64 and ARM64, macOS ARM64 and Intel, and Windows 10 and 11 x64.
+Skip Windows ARM64 for now. Use separate downloads. Keep the existing Linux
+toolchain. Qt 6.12 supports Windows 10 from 1809 and macOS from 14.4. Confirm
+the Mac minimum before release. Earlier 14.x versions would need an older Qt.
+Qt 6.12 is the last line supporting Windows 10. macOS 26 is the last Intel OS.
+
+Work in order
+-------------
+
+[x] 1. Inject PrintBackend for discovery, connection checks, loaded paper,
+    ticket validation and submission. Test a print from the actual window
+    with a fake backend. Keep the existing Linux CUPS tests.
+[x] 2. Prepare a Mac bundle and Intel test workflow. Share the CUPS backend,
+    query IPP capabilities on Mac, and keep private _cupsSetError, legacy PPD
+    discovery, USB sysfs and D-Bus on Linux. Use fsync on Mac for the journal.
+[ ] 3. Verify the Intel build on GitHub and Sequoia 15.6. Try installed AirPrint
+    and driver queues. Check loaded paper where the device reports it. Check
+    local network prompts, Finder open events, translations, theme and links.
+    Investigate AppKit only if the CUPS path falls short on a real printer.
+[ ] 4. Add native ARM64 Mac builds and repeat the package and paper tests.
+    Keep release.yml unchanged during testing.
+[ ] 5. Before Windows, separate shared geometry and print choices from CUPS
+    options, IPP attributes, PPD fingerprints and Brother keys. The first
+    backend change still uses PrinterAdapter and PDF for Linux and Mac.
+    Split CUPS sources and tests in CMake. Check Windows paths and GUI startup.
+[ ] 6. Prototype Windows PrintCapabilities and PrintTicket validation. Compare
+    the driver's effective settings with the request, including DEVMODE after
+    conversion. Check printable offsets and loaded forms. Try GDI first.
+    Evaluate the Print Document Package API if the driver loses settings.
+    Do not assume the printer accepts raw PDF.
+[ ] 7. Share the preparation of sRGB pages. Verify every source before the
+    first submission, bound memory on long jobs and preserve evidence for
+    uncertain outcomes. Test lossless temporary pages if Windows needs them.
+    Record job IDs and distinguish rejected, accepted and uncertain results.
+    Never retry a job automatically when it may already have printed.
+[ ] 8. Collect feedback on the branch builds. Record OS, architecture, build,
+    printer model, driver, connection, settings and measured results below.
+    Omit identifiers, addresses and private files. Fix reproducible problems.
+[ ] 9. After paper tests, extend release.yml, README and the release skill.
+    Verify the exact five archives and sign SHA256SUMS locally as today.
+
+Builds
+------
+
+Keep the existing Ubuntu runners. The first workflow uses macos-15-intel,
+Xcode 26, Qt 6.12.0 and static LittleCMS 2.17 with system CUPS and zlib.
+Use macos-26 for Apple silicon and windows-2025 with MSVC 2022 for Windows.
+Test the minimum OS versions separately.
+
+Printypo-VERSION-x86_64.tar.gz          Linux AppImage
+Printypo-VERSION-aarch64.tar.gz         Linux AppImage
+Printypo-VERSION-macos-arm64.tar.gz     Printypo.app
+Printypo-VERSION-macos-x86_64.tar.gz    Printypo.app
+Printypo-VERSION-windows-x86_64.zip     Portable executable and dependencies
+
+Use macdeployqt and windeployqt. Check plugins, runtime libraries, licences
+and architecture of bundled dependencies. Preserve Mac symlinks. Use local
+ad hoc Mach-O signatures for Mac builds. No Developer ID,
+notarization or Windows publisher signature. Check first launch after download
+and explain Gatekeeper and SmartScreen prompts in the installation guide.
+
+Paper tests on each OS
+----------------------
+
+[ ] Compare 10 x 15 cm with the 101.6 x 152.4 mm driver page. Measure a known
+    length and check the edges for cropping or double enlargement.
+[ ] Check bordered and borderless photos, A4 margins and custom sizes.
+[ ] Check glossy and matte, draft, normal and fine, colour and grayscale.
+[ ] Check mixed orientations, multiple pages, copies and cut guides.
+[ ] Reopen a project and presets, edit a photo and refresh the printer list.
+    Test an absent printer, unsupported settings and a loaded paper mismatch.
+[ ] Check cancellation and failed jobs. Confirm a single click submits once.
+
+Verification log
+----------------
+
+2026-12-17, Linux x64, Qt 6.4.2, GCC 13.3. All 34 CTest tests passed.
+The injected printer received one job for two copies. The document stayed
+unchanged. The simulated CUPS printer and D-Bus tests need local sockets.
+The startup probe and PNG to PDF benchmark passed. Checked workflow YAML,
+shell syntax, ShellCheck, the configured plist and C++ formatting locally.
+Native build, packaging, Finder launch and real printer output still need
+verification. Check Qt distribution notices before a public release.
+
+Initial estimate for one developer is 27 to 50 working days including tests.
+Revisit after the first native builds and paper tests.
+
+References
+----------
+
+https://doc.qt.io/qt-6.12/supported-platforms.html
+https://doc.qt.io/qt-6/macos-deployment.html
+https://doc.qt.io/qt-6/windows-deployment.html
+https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+https://www.cups.org/doc/cupspm.html
+https://learn.microsoft.com/en-us/windows/win32/api/prntvpt/nf-prntvpt-ptmergeandvalidateprintticket
+https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-devicecapabilitiesw
