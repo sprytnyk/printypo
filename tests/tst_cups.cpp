@@ -9,7 +9,6 @@
 #include <sys/socket.h>
 
 #include <QComboBox>
-#include <QLocalServer>
 #include <QMessageBox>
 #include <QProcess>
 #include <QPushButton>
@@ -177,9 +176,11 @@ struct FakeQueue {
         ippWrite(http, response.get());
     }
 
-    std::jthread serve(qintptr descriptor)
+    std::jthread serve(QTcpServer &server)
     {
-        return std::jthread([this, listener = int(descriptor)](const std::stop_token &stop) {
+        server.pauseAccepting();
+        const int listener = int(server.socketDescriptor());
+        return std::jthread([this, listener](const std::stop_token &stop) {
             pollfd fd{listener, POLLIN, 0};
             while (!stop.stop_requested()) {
                 if (poll(&fd, 1, 50) <= 0)
@@ -202,7 +203,7 @@ class TestCups : public QObject
     Q_OBJECT
 
     QTemporaryDir dir;
-    QLocalServer server;
+    QTcpServer server;
 
     static bool waitForPrinters(MainWindow &window)
     {
@@ -219,22 +220,24 @@ private slots:
         QVERIFY(dir.isValid());
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, dir.path());
         QCoreApplication::setOrganizationName(QStringLiteral("PrintypoTest"));
-        QVERIFY2(server.listen(dir.filePath(QStringLiteral("cups.sock"))),
-                 qPrintable(server.errorString()));
-        const QByteArray socket = QFile::encodeName(server.fullServerName());
-        QVERIFY(qputenv("DBUS_SYSTEM_BUS_ADDRESS", "unix:path=" + socket + ".no-bus"));
-        QVERIFY(qputenv("CUPS_SERVER", socket));
+        QVERIFY2(server.listen(QHostAddress::LocalHost), qPrintable(server.errorString()));
+        const QByteArray host = server.serverAddress().toString().toLatin1();
+        const QByteArray endpoint = host + ":" + QByteArray::number(server.serverPort());
+        QVERIFY(qputenv("DBUS_SYSTEM_BUS_ADDRESS",
+                        "unix:path=" + QFile::encodeName(dir.filePath(QStringLiteral("no-bus")))));
+        QVERIFY(qputenv("CUPS_SERVER", endpoint));
         QVERIFY(qunsetenv("PRINTYPO_NO_CUPS"));
         QVERIFY(qputenv("XDG_DATA_HOME", QFile::encodeName(dir.path())));
-        cupsSetServer(socket.constData());
+        cupsSetServer(endpoint.constData());
         cupsSetUser("printypo-test");
-        QCOMPARE(QByteArray(cupsServer()), socket);
+        QCOMPARE(QByteArray(cupsServer()), host);
+        QCOMPARE(ippPort(), server.serverPort());
     }
 
     void printersCommand()
     {
         FakeQueue queue;
-        auto worker = queue.serve(server.socketDescriptor());
+        auto worker = queue.serve(server);
         QProcess process;
         auto environment = QProcessEnvironment::systemEnvironment();
         environment.insert(QStringLiteral("HOME"), dir.path());
@@ -279,8 +282,8 @@ private slots:
         FakeQueue queue;
         queue.borderless = true;
         queue.deviceUri = "ipp://127.0.0.1:" + QByteArray::number(printer.serverPort()) + "/photos";
-        auto scheduler = queue.serve(server.socketDescriptor());
-        auto worker = device.serve(printer.socketDescriptor());
+        auto scheduler = queue.serve(server);
+        auto worker = device.serve(printer);
         const auto printers = CupsBackend().refresh();
         worker.request_stop();
         worker.join();
@@ -298,7 +301,7 @@ private slots:
         FakeQueue queue;
         queue.borderless = true;
         queue.deviceUri = "implicitclass://Studio/";
-        auto worker = queue.serve(server.socketDescriptor());
+        auto worker = queue.serve(server);
         const auto printers = CupsBackend().refresh();
         QVERIFY(printers);
         QCOMPARE(printers->size(), 1);
@@ -316,8 +319,8 @@ private slots:
         FakeQueue queue;
         queue.borderless = true;
         queue.deviceUri = "ipp://127.0.0.1:" + QByteArray::number(printer.serverPort()) + "/photos";
-        auto scheduler = queue.serve(server.socketDescriptor());
-        auto worker = device.serve(printer.socketDescriptor());
+        auto scheduler = queue.serve(server);
+        auto worker = device.serve(printer);
         MainWindow window;
         auto *refresh = window.findChild<QPushButton *>(QStringLiteral("recheckPrinterButton"));
         auto *print = window.findChild<QPushButton *>(QStringLiteral("printButton"));
@@ -352,7 +355,7 @@ private slots:
         QVERIFY(qunsetenv("PRINTYPO_NO_SETTINGS"));
         const auto restore = qScopeGuard([] { qputenv("PRINTYPO_NO_SETTINGS", "1"); });
         FakeQueue queue;
-        auto worker = queue.serve(server.socketDescriptor());
+        auto worker = queue.serve(server);
         MainWindow window;
         QVERIFY(waitForPrinters(window));
         auto *combo = window.findChild<QComboBox *>(QStringLiteral("printerCombo"));
@@ -420,7 +423,7 @@ private slots:
         queue.unsupportedQuality = unsupportedQuality;
         SubmitOutcome result;
         {
-            auto worker = queue.serve(server.socketDescriptor());
+            auto worker = queue.serve(server);
             result = CupsBackend().submit(QStringLiteral("Studio"), artifact, ticket);
         }
         QCOMPARE(queue.mediaQueries, 1);
@@ -439,7 +442,7 @@ private slots:
     void decliningClippingWarningStopsPrint()
     {
         FakeQueue queue;
-        auto worker = queue.serve(server.socketDescriptor());
+        auto worker = queue.serve(server);
         MainWindow window;
         QVERIFY(waitForPrinters(window));
         LoadedProject project;
@@ -495,7 +498,7 @@ private slots:
         queue.deviceUri = uri.toUtf8();
         queue.readyName = "iso_a4_210x297mm";
         queue.readySizes = {{21000, 29700}};
-        auto worker = queue.serve(server.socketDescriptor());
+        auto worker = queue.serve(server);
         QVERIFY(CupsBackend().readyPaperSizes(printer).isEmpty());
     }
 
@@ -539,8 +542,8 @@ private slots:
                 : "ipp://127.0.0.1:" + QByteArray::number(printer.serverPort()) + "/photos";
         if (warn && !accept)
             queue.namedDeviceUri = usb ? "usb://Studio/Photos" : "implicitclass://Studio/";
-        auto scheduler = queue.serve(server.socketDescriptor());
-        auto worker = device.serve(printer.socketDescriptor());
+        auto scheduler = queue.serve(server);
+        auto worker = device.serve(printer);
         MainWindow window;
         QVERIFY(waitForPrinters(window));
         if (usb) {
@@ -604,7 +607,7 @@ private slots:
     void printButtonSubmitsOneSnapshot()
     {
         FakeQueue queue;
-        auto worker = queue.serve(server.socketDescriptor());
+        auto worker = queue.serve(server);
         MainWindow window;
         QVERIFY(waitForPrinters(window));
         auto *printer = window.findChild<QComboBox *>(QStringLiteral("printerCombo"));

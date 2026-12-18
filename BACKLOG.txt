@@ -143,6 +143,10 @@ project and paper geometry tests. The extracted app started and exported
 JPEG and PNG images to PDF. Download artifact 17221214492 for the first
 Windows desktop test. Intel Mac run 50288304922 also passed.
 
+2026-12-18, Linux x64, master merged into the cross-platform branch.
+All 34 CTest tests passed with CUPS and all 31 passed without it.
+Windows desktop and Intel Mac paper tests remain outstanding.
+
 Check Qt distribution notices before a public release.
 
 Initial estimate for one developer is 27 to 50 working days including tests.
