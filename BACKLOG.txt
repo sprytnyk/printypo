@@ -79,8 +79,8 @@ Builds
 
 Keep the existing Ubuntu runners. The first workflow uses macos-15-intel,
 Xcode 26, Qt 6.12.0 and static LittleCMS 2.17 with system CUPS and zlib.
-Use macos-26 for Apple silicon and windows-2025 with MSVC 2022 for Windows.
-Test the minimum OS versions separately.
+Use macos-26 for Apple silicon. The Windows preview uses windows-2022,
+MSVC 2022 and Qt 6.10.3. Test the minimum OS versions separately.
 
 Printypo-VERSION-x86_64.tar.gz          Linux AppImage
 Printypo-VERSION-aarch64.tar.gz         Linux AppImage
@@ -130,6 +130,11 @@ The preset test had stalled because it supplied a printer to the PDF-only
 backend. Tests that supply printers now use the fake backend. Checked startup,
 JPEG to PDF export and preservation of print settings after editing a photo.
 Windows launch and SmartScreen still need a check on a Windows machine.
+
+Windows run 50283263004 stopped because aqt 3.3.0 could not find the
+compiler-specific Qt 6.12 package index. Run 50283910277 installed Qt
+6.10.3 and built LittleCMS and zlib. CMake could not find Visual Studio
+2022 on windows-2025, so the preview now uses windows-2022.
 
 Check Qt distribution notices before a public release.
 
