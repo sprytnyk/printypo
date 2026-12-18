@@ -196,7 +196,7 @@ QHash<QString, QString> portableFileNames(const DocumentSnapshot &document,
             return;
         const QFileInfo file(source);
         const QString base = file.fileName();
-        if (file.absolutePath() == portableDir) {
+        if (file.dir().canonicalPath() == portableDir) {
             names.insert(source, base);
             used.insert(base.toLower());
             return;
@@ -1024,7 +1024,7 @@ Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &doc
         QSet<QString> retained;
         for (const QString &source : retainedPaths) {
             const QFileInfo file(source);
-            if (file.absolutePath() == bundleRoot)
+            if (file.dir().canonicalPath() == bundleRoot)
                 retained.insert(file.fileName().toLower());
         }
         names = portableFileNames(document, bundleRoot, retained);

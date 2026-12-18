@@ -169,6 +169,7 @@ private slots:
     void pasteOnBlankPageKeepsPosition();
     void offlinePhotoReturnsToLibrary_data();
     void offlinePhotoReturnsToLibrary();
+    void replacingPortableCopyPreservesUndo_data();
     void replacingPortableCopyPreservesUndo();
     void pasteKeepsPhotoOnNarrowerPage();
     void immediateUndoRevertsWheelCrop();
@@ -917,22 +918,38 @@ void TestDailyFlow::offlinePhotoReturnsToLibrary()
     QCOMPARE(library.first().sha256, hash);
 }
 
+void TestDailyFlow::replacingPortableCopyPreservesUndo_data()
+{
+    QTest::addColumn<bool>("linkedParent");
+    QTest::newRow("direct") << false;
+#ifdef Q_OS_UNIX
+    QTest::newRow("symlinked parent") << true;
+#endif
+}
+
 void TestDailyFlow::replacingPortableCopyPreservesUndo()
 {
+    QFETCH(bool, linkedParent);
     QTemporaryDir dir;
     const auto photos = makePhotos(dir.path());
     QCOMPARE(photos.size(), 3);
-    MainWindow window;
-    window.show();
-    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles",
-                                      Q_ARG(QStringList, QStringList{photos.first()})));
     const QString path = dir.filePath(QStringLiteral("trip.ppj"));
     ProjectStore store;
-    QVERIFY(store.save(path, window.document(), SaveMode::Portable));
-    const auto loaded = store.load(path);
-    QVERIFY(loaded && loaded->issues.isEmpty());
-    QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject",
-                                      Q_ARG(pp::LoadedProject, loaded.value())));
+    MainWindow original;
+    original.addDroppedFiles({photos.first()});
+    QVERIFY(store.save(path, original.document(), SaveMode::Portable));
+
+    QTemporaryDir links;
+    QString openPath = path;
+    if (linkedParent) {
+        const QString link = links.filePath(QStringLiteral("photos"));
+        QVERIFY(QFile::link(dir.path(), link));
+        openPath = QDir(link).filePath(QStringLiteral("trip.ppj"));
+    }
+    MainWindow window;
+    window.show();
+    window.openProject(openPath);
+    QCOMPARE(window.document().pages.first().frames.size(), 1);
     QVERIFY(window.waitForPreview());
     auto *list = window.findChild<PhotoListWidget *>();
     QVERIFY(list);
@@ -947,6 +964,13 @@ void TestDailyFlow::replacingPortableCopyPreservesUndo()
     const auto frames = window.document().pages.first().frames;
     QCOMPARE(frames.size(), 1);
     QCOMPARE(fileSha256(frames.first().sourcePath), fileSha256(photos.first()));
+
+    QVERIFY(saveWithAnswer(window, dir, QStringLiteral("trip"), true, QMessageBox::Yes));
+    const auto restored = store.load(path);
+    QVERIFY(restored && restored->issues.isEmpty());
+    const auto &savedFrames = restored->document.pages.first().frames;
+    QCOMPARE(savedFrames.size(), 1);
+    QCOMPARE(QFileInfo(savedFrames.first().sourcePath), QFileInfo(frames.first().sourcePath));
 }
 
 void TestDailyFlow::pasteKeepsPhotoOnNarrowerPage()
