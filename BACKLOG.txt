@@ -12,7 +12,8 @@ Linux x64 · fixes through 212a6ce
 [x] Give each project its own bundled photos on Save As.
 [x] Show PP-201 and GP-501 by name in settings and warnings.
 [ ] Repeat the 5 mm portrait print.
-[ ] Print the calibration grid both ways. Mark the leading edge.
+[ ] Print the grid in portrait and landscape. Mark the edge fed first.
+[ ] Check 5 mm landscape margins on Canon 4 × 6 in paper.
 [ ] Check borderless printing separately.
 
 Intel Mac · 622408c
@@ -28,7 +29,6 @@ Windows x64 · 7c0c241
 Waiting for paper
 -----------------
 
-[ ] Check true 4 × 6 in stock with the matching paper setting.
 [ ] Record the Canon's reported paper size with A4 loaded.
 
 See bugs.txt for measurements and unresolved Mac reports.
@@ -40,6 +40,10 @@ A push to this branch starts both test builds. Match the runs to the commit.
 
 Linux · USB Canon
 Use 10 × 15 cm paper for the portrait, grid and borderless checks.
+For the 4 × 6 in test, load a 101.6 × 152.4 mm sheet and set Printypo's
+paper size to 4 × 6 in. Use Landscape, Fill page, bordered mode and a
+5 mm margin. The frame should measure 142.4 × 91.6 mm. Measure all
+four margins with the photo upright.
 
 Intel Mac · Sequoia 15.6
 Use a new packaged build. For "macOS Intel test build", unzip the
