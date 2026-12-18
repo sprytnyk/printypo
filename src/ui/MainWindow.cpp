@@ -6945,6 +6945,7 @@ void MainWindow::syncPrinterMargins()
     QRectF printable;
     bool supported = true;
     if (printer && !document.pages.isEmpty()) {
+        const Page &page = document.pages.at(document.currentPage);
         auto selection = printSelection(document);
         supported = PrinterAdapter::supportsBorderless(
             *printer, selection.paper, selection.landscape, selection.mediaTypeOption);
@@ -6956,21 +6957,20 @@ void MainWindow::syncPrinterMargins()
             sizeWarning = QCoreApplication::translate(
                 "Printypo", "We cannot print on this paper. Choose another paper.");
             hints << sizeWarning;
-        } else if (!supported) {
+        } else if (!supported && page.borderlessOverride != BorderlessOverride::Off) {
             selection.borderless = false;
             if (printer->borderlessUnverified)
                 hints << QCoreApplication::translate(
                     "Printypo",
-                    "The printer could not confirm the selected paper size and margins.");
+                    "The printer could not confirm borderless printing for this paper.");
             else
                 hints << QCoreApplication::translate(
                     "Printypo", "This paper cannot be printed without a border.");
         }
         const auto ticket = m_backend->resolve(*printer, selection);
         if (ticket && !ticket->geometry.borderless && ticket->geometry.imageableKnown) {
-            const bool pageLandscape = document.pages.at(document.currentPage).landscape;
-            printable = ticket->geometry.printableArea(pageLandscape);
-            hints << printerMargins(ticket->geometry, pageLandscape);
+            printable = ticket->geometry.printableArea(page.landscape);
+            hints << printerMargins(ticket->geometry, page.landscape);
         }
     }
     auto *model = qobject_cast<QStandardItemModel *>(m_borderlessCombo->model());

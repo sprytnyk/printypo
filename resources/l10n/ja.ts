@@ -1149,6 +1149,10 @@
         <translation>プリンターで選択した用紙サイズと余白を確認できませんでした。</translation>
     </message>
     <message>
+        <source>The printer could not confirm borderless printing for this paper.</source>
+        <translation>この用紙でフチなし印刷ができるかどうかをプリンターで確認できませんでした。</translation>
+    </message>
+    <message>
         <source>This printer does not support the selected print quality.</source>
         <translation>このプリンターは、選択した印刷品質に対応していません。</translation>
     </message>

@@ -1157,6 +1157,10 @@
         <translation>L’imprimante n’a pas pu confirmer le format du papier et les marges sélectionnés.</translation>
     </message>
     <message>
+        <source>The printer could not confirm borderless printing for this paper.</source>
+        <translation>L’imprimante n’a pas pu confirmer que ce papier permet l’impression sans bordure.</translation>
+    </message>
+    <message>
         <source>This printer does not support the selected print quality.</source>
         <translation>Cette imprimante ne prend pas en charge la qualité d’impression sélectionnée.</translation>
     </message>

@@ -344,7 +344,7 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
             return error(QStringLiteral("borderless-unverified"),
                          QCoreApplication::translate(
                              "Printypo",
-                             "The printer could not confirm the selected paper size and margins."));
+                             "The printer could not confirm borderless printing for this paper."));
         PrintSelection opposite = selection;
         opposite.borderless = !selection.borderless;
         if (!choosePrintPage(capabilities, opposite).found) {

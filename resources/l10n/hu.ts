@@ -1149,6 +1149,10 @@
             <translation>A nyomtató nem tudta ellenőrizni a kiválasztott papírméretet és margókat.</translation>
         </message>
         <message>
+            <source>The printer could not confirm borderless printing for this paper.</source>
+            <translation>A nyomtató nem tudta megerősíteni, hogy erre a papírra lehet szegély nélkül nyomtatni.</translation>
+        </message>
+        <message>
             <source>This printer does not support the selected print quality.</source>
             <translation>A nyomtató nem támogatja a kiválasztott nyomtatási minőséget.</translation>
         </message>

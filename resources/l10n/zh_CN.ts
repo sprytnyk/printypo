@@ -1149,6 +1149,10 @@
         <translation>打印机无法确认所选的纸张尺寸和边距。</translation>
     </message>
     <message>
+        <source>The printer could not confirm borderless printing for this paper.</source>
+        <translation>打印机无法确认此纸张是否支持无边距打印。</translation>
+    </message>
+    <message>
         <source>This printer does not support the selected print quality.</source>
         <translation>此打印机不支持所选的打印质量。</translation>
     </message>

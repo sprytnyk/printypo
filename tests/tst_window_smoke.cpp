@@ -58,6 +58,7 @@ private slots:
     void landscapePhotoPaperChangesTheSheet();
     void printChoicesReachTheDocument();
     void injectedBackendPrintsFromTheWindow();
+    void missingBorderlessDataKeepsKnownMargins();
     void reopeningProjectKeepsOneEditor();
     void rememberedChoicesComeBack();
     void batchPreviewAndPrinting_data();
@@ -191,6 +192,39 @@ void TestWindowSmoke::printChoicesReachTheDocument()
     const DocumentSnapshot document = window.document();
     QVERIFY(!document.fineQuality);
     QVERIFY(document.recipe.grayscale);
+}
+
+void TestWindowSmoke::missingBorderlessDataKeepsKnownMargins()
+{
+    MainWindow window(nullptr, std::make_shared<FakeCupsBackend>());
+    PrinterCapabilities printer;
+    printer.queueName = printer.displayName = QStringLiteral("Studio");
+    printer.pageSizes.append(
+        {QStringLiteral("A4"), {}, 210, 297, false, QRectF(3.4, 5, 203.2, 287), true, true});
+    printer.borderlessUnverified = true;
+    QList<PrinterCapabilities> printers{printer};
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters",
+                                      Q_ARG(QList<pp::PrinterCapabilities>, printers)));
+    QLabel *hint = nullptr;
+    for (auto *label : window.findChildren<QLabel *>()) {
+        if (label->text().contains(QStringLiteral("Printer margins in mm")))
+            hint = label;
+    }
+    QVERIFY(hint);
+    QVERIFY2(hint->text().contains(QStringLiteral("confirm borderless printing")),
+             qPrintable(hint->text()));
+    auto *borderless = window.findChild<QComboBox *>(QStringLiteral("borderlessCombo"));
+    QVERIFY(borderless);
+    borderless->setCurrentIndex(borderless->findData(int(BorderlessOverride::Off)));
+    QVERIFY(!hint->text().contains(QStringLiteral("could not confirm")));
+    QVERIFY(hint->text().contains(QStringLiteral("Printer margins in mm")));
+    borderless->setCurrentIndex(borderless->findData(int(BorderlessOverride::Auto)));
+    QVERIFY(hint->text().contains(QStringLiteral("confirm borderless printing")));
+    printers.first().borderlessUnverified = false;
+    printers.first().pageSizes.append({QStringLiteral("A4.Full"), {}, 210, 297, true});
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters",
+                                      Q_ARG(QList<pp::PrinterCapabilities>, printers)));
+    QVERIFY(!hint->text().contains(QStringLiteral("could not confirm")));
 }
 
 void TestWindowSmoke::injectedBackendPrintsFromTheWindow()

@@ -1157,6 +1157,10 @@
         <translation>La stampante non ha potuto confermare il formato della carta e i margini selezionati.</translation>
     </message>
     <message>
+        <source>The printer could not confirm borderless printing for this paper.</source>
+        <translation>La stampante non ha potuto confermare la stampa senza bordi su questa carta.</translation>
+    </message>
+    <message>
         <source>This printer does not support the selected print quality.</source>
         <translation>Questa stampante non supporta la qualità di stampa selezionata.</translation>
     </message>

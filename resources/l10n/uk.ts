@@ -1165,6 +1165,10 @@
         <translation>Не вдалося підтвердити вибрані розмір паперу та поля для цього принтера.</translation>
     </message>
     <message>
+        <source>The printer could not confirm borderless printing for this paper.</source>
+        <translation>Принтер не зміг підтвердити можливість друку без полів на цьому папері.</translation>
+    </message>
+    <message>
         <source>This printer does not support the selected print quality.</source>
         <translation>Цей принтер не підтримує вибрану якість друку.</translation>
     </message>

@@ -1157,6 +1157,10 @@
         <translation>प्रिंटर चुने हुए कागज़ का आकार और हाशिये सत्यापित नहीं कर सका।</translation>
     </message>
     <message>
+        <source>The printer could not confirm borderless printing for this paper.</source>
+        <translation>प्रिंटर पुष्टि नहीं कर सका कि इस कागज़ पर बिना बॉर्डर के प्रिंट किया जा सकता है।</translation>
+    </message>
+    <message>
         <source>This printer does not support the selected print quality.</source>
         <translation>यह प्रिंटर चुनी हुई छपाई गुणवत्ता का समर्थन नहीं करता।</translation>
     </message>

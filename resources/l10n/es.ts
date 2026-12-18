@@ -1157,6 +1157,10 @@
         <translation>La impresora no pudo confirmar el tamaño de papel ni los márgenes seleccionados.</translation>
     </message>
     <message>
+        <source>The printer could not confirm borderless printing for this paper.</source>
+        <translation>La impresora no pudo confirmar si admite la impresión sin bordes en este papel.</translation>
+    </message>
+    <message>
         <source>This printer does not support the selected print quality.</source>
         <translation>Esta impresora no admite la calidad de impresión seleccionada.</translation>
     </message>

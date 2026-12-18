@@ -1157,6 +1157,10 @@
         <translation>Der Drucker konnte das gewählte Papierformat und die Ränder nicht bestätigen.</translation>
     </message>
     <message>
+        <source>The printer could not confirm borderless printing for this paper.</source>
+        <translation>Der Drucker konnte den randlosen Druck für dieses Papier nicht bestätigen.</translation>
+    </message>
+    <message>
         <source>This printer does not support the selected print quality.</source>
         <translation>Dieser Drucker unterstützt die gewählte Druckqualität nicht.</translation>
     </message>
