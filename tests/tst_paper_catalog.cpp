@@ -50,6 +50,7 @@ private slots:
     void aConcurrentWriterIsRefused();
     void paperSizeComparisonAllowsRounding();
     void photoPaperChecksTheTypeAtBothSizes();
+    void canonIppPaperLabels();
     void automaticAndLegacyMediaStillCheckTheSize();
 };
 
@@ -697,6 +698,21 @@ void TestPaperCatalog::photoPaperChecksTheTypeAtBothSizes()
         QVERIFY(warning.contains(QStringLiteral("Glossy")));
         QVERIFY(warning.contains(QStringLiteral("Matte")));
     }
+}
+
+void TestPaperCatalog::canonIppPaperLabels()
+{
+    PrintTicket ticket;
+    ticket.driverIdentity = QStringLiteral("ipp");
+    ticket.mediaTypeOption = QStringLiteral("com.canon-mtglossy");
+    ticket.geometry = PaperGeometry::forPaper(defaultPapers().at(4), false);
+    const QString plus = QStringLiteral("com.canon-mtgr");
+    const auto warning = paperMismatchWarning(ticket, {{QSizeF(101.6, 152.4), plus}});
+    QVERIFY(warning.contains(QStringLiteral("Glossy Photo Paper (GP-501)")));
+    QVERIFY(warning.contains(QStringLiteral("Photo Paper Plus Glossy II (PP-201)")));
+    QCOMPARE(printerMediaTypeLabel({plus, plus}),
+             QStringLiteral("Photo Paper Plus Glossy II (PP-201)"));
+    QCOMPARE(printerMediaTypeLabel({plus, QStringLiteral("Custom")}), QStringLiteral("Custom"));
 }
 
 void TestPaperCatalog::automaticAndLegacyMediaStillCheckTheSize()

@@ -250,7 +250,8 @@ QString printerMediaTypeLabel(const MediaTypeCapability &media)
         {"photographic", QT_TRANSLATE_NOOP("Printypo", "Generic photo paper")},
         {"auto", QT_TRANSLATE_NOOP("Printypo", "Automatic selection")},
     };
-    const QString key = option.toLower();
+    QString key = option.toLower();
+    key.replace(QLatin1String("com.canon-"), QLatin1String("com.canon"));
     for (const auto &type : fallbackLabels) {
         if (key == QLatin1String(type.option))
             return QCoreApplication::translate("Printypo", type.label);
