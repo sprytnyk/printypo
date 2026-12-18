@@ -43,6 +43,22 @@ QSizeF safePageMm(const QSizeF &pageMm)
     return QSizeF(100.0, 150.0);
 }
 
+class TemplateGrid : public QListWidget
+{
+public:
+    using QListWidget::QListWidget;
+
+protected:
+    void keyPressEvent(QKeyEvent *event) override
+    {
+        if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) && currentItem()) {
+            emit itemActivated(currentItem());
+            return;
+        }
+        QListWidget::keyPressEvent(event);
+    }
+};
+
 class CountChip : public QPushButton
 {
 public:
@@ -150,7 +166,7 @@ void TemplateBrowserDialog::buildUi()
     m_chipGroup->setExclusive(true);
     outer->addWidget(m_chipRow);
 
-    m_grid = new QListWidget(this);
+    m_grid = new TemplateGrid(this);
     m_grid->setObjectName(QStringLiteral("templateGrid"));
     m_grid->setAccessibleName(gridAccessibleName());
     m_grid->setViewMode(QListView::IconMode);
