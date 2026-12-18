@@ -42,9 +42,13 @@ its own window.
 Use one paper size per print job or PDF. You can export a PDF without a
 printer.
 
-Projects link to the original photos. To share a project, choose
-**File > Save portable copy** and send the `.ppj` file with its `.ppj.files`
-folder. Use a new name so the folder doesn't include photos you removed.
+Projects link to the original photos. If you open a portable copy and use
+**Save project as** to create `layout.ppj`, Printypo copies the bundled
+photos into `layout.ppj.files`. Keep that directory with the project.
+
+To share a project, choose **File > Save portable copy** and send the
+`.ppj` file with its `.ppj.files` directory. Use a new name so the
+directory doesn't include photos you removed.
 
 ## Build and test
 
