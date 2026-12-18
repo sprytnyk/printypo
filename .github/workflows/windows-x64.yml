@@ -1,0 +1,90 @@
+name: Windows x64 test build
+
+on:
+  push:
+    branches: [feature/cross-platform-printing]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-x64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      QT_VERSION: '6.12.0'
+      TRIPLET: x64-windows-static-md
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Identify this build
+        run: |
+          $version = git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --always --long
+          if ($version.StartsWith('v')) { $version = $version.Substring(1) }
+          else { $version = "dev-$version" }
+          "VERSION=$version" >> $env:GITHUB_ENV
+          "NAME=Printypo-$version-windows-x86_64" >> $env:GITHUB_ENV
+
+      - name: Install Qt for MSVC 2022
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $installer = "$env:RUNNER_TEMP\installer"
+          if (Get-Command uv -ErrorAction SilentlyContinue) {
+            uv venv $installer
+            uv pip install --python "$installer\Scripts\python.exe" aqtinstall==3.3.0
+          } else {
+            python -m venv $installer
+            & "$installer\Scripts\python.exe" -m pip install aqtinstall==3.3.0
+          }
+          & "$installer\Scripts\aqt.exe" install-qt windows desktop $env:QT_VERSION win64_msvc2022_64 -O "$env:RUNNER_TEMP\Qt"
+          $qt = "$env:RUNNER_TEMP\Qt\$env:QT_VERSION\msvc2022_64"
+          "$qt\bin" >> $env:GITHUB_PATH
+          "QT_PREFIX=$qt" >> $env:GITHUB_ENV
+
+      - name: Build static LittleCMS and zlib
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          vcpkg install lcms zlib --triplet $env:TRIPLET --x-install-root="$env:RUNNER_TEMP\deps"
+          "DEPS=$env:RUNNER_TEMP\deps\$env:TRIPLET" >> $env:GITHUB_ENV
+
+      - name: Build Printypo and tests
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake -S . -B build/windows -G "Visual Studio 17 2022" -A x64 `
+            "-DCMAKE_PREFIX_PATH=$env:QT_PREFIX;$env:DEPS" "-DPRINTYPO_VERSION=$env:VERSION"
+          cmake --build build/windows --config Release --parallel 3 `
+            --target printypo tst_window_smoke tst_project_store tst_paper_geometry
+
+      - name: Test the window, project files and paper geometry
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PRINTYPO_NO_SETTINGS: '1'
+          PRINTYPO_NO_RECOVERY: '1'
+          PRINTYPO_NO_UPDATE_CHECK: '1'
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          ctest --test-dir build/windows -C Release --output-on-failure --no-tests=error -R '^tst_version$'
+          ./build/windows/Release/tst_paper_geometry.exe physicalAndLogicalSizesStaySeparate `
+            orientationSwapsBothRectangles degenerateSizesAreNormalised logicalFallbackKeepsTheSheetWhole
+          $env:PRINTYPO_TEST_PHOTO = "$env:RUNNER_TEMP\Фото 1.jpg"
+          Copy-Item assets/screenshot.jpg $env:PRINTYPO_TEST_PHOTO
+          ./build/windows/Release/tst_window_smoke.exe windowShowsTheRealPhoto printChoicesReachTheDocument
+          ./build/windows/Release/tst_project_store.exe roundTripKeepsEveryTransform portableCopyDoesNotStoreAbsolutePaths
+
+      - name: Package and test the extracted app
+        run: ./tools/packaging/build-windows.ps1
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ env.NAME }}
+          path: build/windows/${{ env.NAME }}.zip
+          compression-level: 0
+          if-no-files-found: error
