@@ -155,7 +155,7 @@ private slots:
     void logicalFallbackKeepsTheSheetWhole();
     void portraitLogicalPdfHasExactMediaBox();
     void landscapeLogicalPdfHasExactMediaBox();
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
     void borderedPhotoUsesPortraitFeed_data();
     void borderedPhotoUsesPortraitFeed();
     void landscapeClippingFollowsPortraitFeed();
@@ -301,7 +301,7 @@ void TestPaperGeometry::landscapeLogicalPdfHasExactMediaBox()
              qPrintable(QStringLiteral("ruler %1 mm").arg((rightTick - leftTick) / pxPerMm)));
 }
 
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
 void TestPaperGeometry::borderedPhotoUsesPortraitFeed_data()
 {
     QTest::addColumn<bool>("landscape");
