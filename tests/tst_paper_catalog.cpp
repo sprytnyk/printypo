@@ -49,6 +49,8 @@ private slots:
     void settingsFailureIsNotSticky();
     void aConcurrentWriterIsRefused();
     void paperSizeComparisonAllowsRounding();
+    void photoPaperChecksTheTypeAtBothSizes();
+    void automaticAndLegacyMediaStillCheckTheSize();
 };
 
 void TestPaperCatalog::defaultPaperSizes()
@@ -679,6 +681,42 @@ void TestPaperCatalog::paperSizeComparisonAllowsRounding()
     const double inf = std::numeric_limits<double>::infinity();
     QVERIFY(!sameMillimetres(nan, nan));
     QVERIFY(!sameMillimetres(inf, inf));
+}
+
+void TestPaperCatalog::photoPaperChecksTheTypeAtBothSizes()
+{
+    PrintTicket ticket;
+    ticket.driverIdentity = QStringLiteral("ipp");
+    ticket.mediaTypeOption = QStringLiteral("photographic-glossy");
+    ticket.geometry = PaperGeometry::forPaper(defaultPapers().at(4), false);
+    for (const QSizeF size : {QSizeF(100, 150), QSizeF(152.4, 101.6)}) {
+        QVERIFY(paperMismatchWarning(ticket, {{size, {}}}).isEmpty());
+        QVERIFY(paperMismatchWarning(ticket, {{size, ticket.mediaTypeOption}}).isEmpty());
+        const auto warning =
+            paperMismatchWarning(ticket, {{size, QStringLiteral("photographic-matte")}});
+        QVERIFY(warning.contains(QStringLiteral("Glossy")));
+        QVERIFY(warning.contains(QStringLiteral("Matte")));
+    }
+}
+
+void TestPaperCatalog::automaticAndLegacyMediaStillCheckTheSize()
+{
+    PrintTicket ticket;
+    ticket.geometry = PaperGeometry::forPaper(defaultPapers().first(), false);
+    const QList<LoadedPaper> matte{{QSizeF(210, 297), QStringLiteral("photographic-matte")}};
+    const QList<LoadedPaper> smaller{{QSizeF(148, 210), QStringLiteral("photographic-matte")}};
+    ticket.driverIdentity = QStringLiteral("ipp");
+    ticket.mediaTypeOption = QStringLiteral("auto");
+    QVERIFY(paperMismatchWarning(ticket, matte).isEmpty());
+    QVERIFY(!paperMismatchWarning(ticket, smaller).isEmpty());
+
+    ticket.mediaTypeOption = QStringLiteral("photographic-glossy");
+    QVERIFY(paperMismatchWarning(ticket, {{QSizeF(210, 297), QStringLiteral("auto")}}).isEmpty());
+
+    ticket.driverIdentity = QStringLiteral("brother-native");
+    ticket.mediaTypeOption = QStringLiteral("Glossy");
+    QVERIFY(paperMismatchWarning(ticket, matte).isEmpty());
+    QVERIFY(!paperMismatchWarning(ticket, smaller).isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestPaperCatalog)

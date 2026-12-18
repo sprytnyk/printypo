@@ -1116,6 +1116,7 @@ void TestPrinterOptions::destinationLookupNeedsTheStatus()
     QCOMPARE(int(classifyDestinationLookup(2, int(IPP_STATUS_ERROR_INTERNAL))),
              int(LookupAnswer::Printers));
     QCOMPARE(int(classifyDestinationLookup(0, int(IPP_STATUS_OK))), int(LookupAnswer::NoPrinters));
+    QCOMPARE(classifyDestinationLookup(0, IPP_STATUS_ERROR_NOT_FOUND), LookupAnswer::NoPrinters);
     QCOMPARE(int(classifyDestinationLookup(0, int(IPP_STATUS_ERROR_INTERNAL))),
              int(LookupAnswer::Unavailable));
     QCOMPARE(int(classifyDestinationLookup(0, int(IPP_STATUS_ERROR_SERVICE_UNAVAILABLE))),

@@ -833,7 +833,9 @@ void TestJobController::mediaCheckRequiresOneMatchingSizeAndMarginCombination()
     const auto unsupportedMargins = mediaRequest(10160, 400, glossy);
     const auto otherType = mediaRequest(10160, 300, QStringLiteral("stationery"));
     Message printer(ippNew(), ippDelete);
-    QVERIFY(!RealCupsCall::mediaCollectionSupported(matching.get(), printer.get()));
+    using MediaCheck = RealCupsCall::MediaCheck;
+    QCOMPARE(RealCupsCall::checkMediaCollection(matching.get(), printer.get()),
+             MediaCheck::UnsupportedGeometry);
 
     const ipp_t *entries[] = {
         ippGetCollection(ippFindAttribute(matching.get(), "media-col", IPP_TAG_BEGIN_COLLECTION),
@@ -842,9 +844,12 @@ void TestJobController::mediaCheckRequiresOneMatchingSizeAndMarginCombination()
                          0),
     };
     ippAddCollections(printer.get(), IPP_TAG_PRINTER, "media-col-database", 2, entries);
-    QVERIFY(RealCupsCall::mediaCollectionSupported(matching.get(), printer.get()));
-    QVERIFY(!RealCupsCall::mediaCollectionSupported(unsupportedMargins.get(), printer.get()));
-    QVERIFY(!RealCupsCall::mediaCollectionSupported(otherType.get(), printer.get()));
+    QCOMPARE(RealCupsCall::checkMediaCollection(matching.get(), printer.get()),
+             MediaCheck::Supported);
+    QCOMPARE(RealCupsCall::checkMediaCollection(unsupportedMargins.get(), printer.get()),
+             MediaCheck::UnsupportedGeometry);
+    QCOMPARE(RealCupsCall::checkMediaCollection(otherType.get(), printer.get()),
+             MediaCheck::UnsupportedType);
 }
 
 void TestJobController::borderlessPlacementCoversThePage()

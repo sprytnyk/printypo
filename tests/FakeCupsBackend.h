@@ -28,7 +28,7 @@ public:
         return PrinterConnection::Unknown;
     }
 
-    QList<QSizeF> readyPaperSizes(const PrinterCapabilities &printer) const override
+    QList<LoadedPaper> loadedPaper(const PrinterCapabilities &printer) const override
     {
         checkedQueue = printer.queueName;
         return {};

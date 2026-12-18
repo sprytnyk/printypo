@@ -178,28 +178,31 @@ ipp_t *RealCupsCall::makePrintRequest(const QByteArray &printerUri, const QStrin
     return request;
 }
 
-bool RealCupsCall::mediaCollectionSupported(ipp_t *request, ipp_t *printerAttributes)
+RealCupsCall::MediaCheck RealCupsCall::checkMediaCollection(ipp_t *request,
+                                                            ipp_t *printerAttributes)
 {
     auto *collection = ippFindAttribute(request, "media-col", IPP_TAG_BEGIN_COLLECTION);
     auto *database =
         ippFindAttribute(printerAttributes, "media-col-database", IPP_TAG_BEGIN_COLLECTION);
     if (!collection || !database)
-        return false;
+        return MediaCheck::UnsupportedGeometry;
     auto *requested = ippGetCollection(collection, 0);
     const auto geometry = mediaGeometry(requested);
     if (!geometry)
-        return false;
+        return MediaCheck::UnsupportedGeometry;
     auto *type = ippFindAttribute(requested, "media-type", IPP_TAG_KEYWORD);
     const char *requestedType = type ? ippGetString(type, 0, nullptr) : nullptr;
+    auto mismatch = MediaCheck::UnsupportedGeometry;
     for (int i = 0; i < ippGetCount(database); ++i) {
         auto *entry = ippGetCollection(database, i);
         if (mediaGeometry(entry) != geometry)
             continue;
         auto *types = ippFindAttribute(entry, "media-type", IPP_TAG_KEYWORD);
         if (!requestedType || !types || ippContainsString(types, requestedType))
-            return true;
+            return MediaCheck::Supported;
+        mismatch = MediaCheck::UnsupportedType;
     }
-    return false;
+    return mismatch;
 }
 
 CupsCallResult RealCupsCall::printFile(const QString &queue, const QFileInfo &pdfFile,
@@ -222,8 +225,17 @@ CupsCallResult RealCupsCall::printFile(const QString &queue, const QFileInfo &pd
         const IppMessage printer(cupsDoRequest(CUPS_HTTP_DEFAULT, query, resource.constData()),
                                  ippDelete);
         const bool querySucceeded = printer && ippGetStatusCode(printer.get()) == IPP_STATUS_OK;
-        if (!querySucceeded || !mediaCollectionSupported(request.get(), printer.get())) {
+        const auto check = querySucceeded ? checkMediaCollection(request.get(), printer.get())
+                                          : MediaCheck::UnsupportedGeometry;
+        if (check != MediaCheck::Supported) {
             result.ippStatus = static_cast<int>(cupsLastError());
+            if (check == MediaCheck::UnsupportedType) {
+                result.detail =
+                    QStringLiteral("The queue did not advertise the requested media type.");
+                result.mediaCheckError = QCoreApplication::translate(
+                    "Printypo", "This printer does not support the selected paper type.");
+                return result;
+            }
             if (querySucceeded) {
                 result.detail =
                     QStringLiteral("The queue did not advertise the requested media geometry.");

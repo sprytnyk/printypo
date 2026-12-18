@@ -142,18 +142,19 @@ IppMessage deviceMedia(cups_dest_t *dest, const PrinterCapabilities &printer,
     return response;
 }
 
-QList<QSizeF> readySizes(ipp_t *response)
+QSizeF namedPaperSize(const char *keyword)
 {
-    QList<QSizeF> sizes;
-    const auto addNamedSize = [&](const char *keyword) {
-        if (!keyword)
-            return;
-        auto *media = pwgMediaForPWG(keyword);
-        if (!media)
-            media = pwgMediaForPPD(keyword);
-        if (media && media->width > 0 && media->length > 0)
-            sizes.append(QSizeF(media->width / 100.0, media->length / 100.0));
-    };
+    if (!keyword)
+        return {};
+    auto *media = pwgMediaForPWG(keyword);
+    if (!media)
+        media = pwgMediaForPPD(keyword);
+    return media ? QSizeF(media->width / 100.0, media->length / 100.0) : QSizeF{};
+}
+
+QList<LoadedPaper> readLoadedPaper(ipp_t *response)
+{
+    QList<LoadedPaper> papers;
     auto *ready = ippFindAttribute(response, "media-col-ready", IPP_TAG_BEGIN_COLLECTION);
     for (int i = 0; i < ippGetCount(ready); ++i) {
         auto *entry = ippGetCollection(ready, i);
@@ -161,16 +162,28 @@ QList<QSizeF> readySizes(ipp_t *response)
             ippGetCollection(ippFindAttribute(entry, "media-size", IPP_TAG_BEGIN_COLLECTION), 0);
         const int width = ippGetInteger(ippFindAttribute(size, "x-dimension", IPP_TAG_INTEGER), 0);
         const int height = ippGetInteger(ippFindAttribute(size, "y-dimension", IPP_TAG_INTEGER), 0);
-        if (width > 0 && height > 0)
-            sizes.append(QSizeF(width / 100.0, height / 100.0));
-        else
-            addNamedSize(
+        QSizeF dimensions(width / 100.0, height / 100.0);
+        if (dimensions.isEmpty())
+            dimensions = namedPaperSize(
                 ippGetString(ippFindAttribute(entry, "media-size-name", IPP_TAG_ZERO), 0, nullptr));
+        if (dimensions.isEmpty())
+            continue;
+        auto *type = ippFindAttribute(entry, "media-type", IPP_TAG_KEYWORD);
+        papers.append({dimensions, QString::fromUtf8(ippGetString(type, 0, nullptr))});
     }
     auto *names = ippFindAttribute(response, "media-ready", IPP_TAG_ZERO);
-    for (int i = 0; i < ippGetCount(names); ++i)
-        addNamedSize(ippGetString(names, i, nullptr));
-    return sizes;
+    for (int i = 0; i < ippGetCount(names); ++i) {
+        const QSizeF size = namedPaperSize(ippGetString(names, i, nullptr));
+        if (size.isEmpty())
+            continue;
+        const auto alreadyReported = [size](const LoadedPaper &paper) {
+            return samePaperSize(size.width(), size.height(), paper.sizeMm.width(),
+                                 paper.sizeMm.height());
+        };
+        if (std::none_of(papers.cbegin(), papers.cend(), alreadyReported))
+            papers.append({size, {}});
+    }
+    return papers;
 }
 
 PrinterConnection checkDiscoveredUsbPrinter(const QList<UsbPrinter> &printers,
@@ -356,12 +369,12 @@ LookupAnswer classifyDestinationLookup(int count, int lastError)
 {
     if (count > 0)
         return LookupAnswer::Printers;
-    if (count < 0 || lastError != IPP_STATUS_OK)
-        return LookupAnswer::Unavailable;
-    return LookupAnswer::NoPrinters;
+    if (count == 0 && (lastError == IPP_STATUS_OK || lastError == IPP_STATUS_ERROR_NOT_FOUND))
+        return LookupAnswer::NoPrinters;
+    return LookupAnswer::Unavailable;
 }
 
-QList<QSizeF> CupsBackend::readyPaperSizes(const PrinterCapabilities &printer) const
+QList<LoadedPaper> CupsBackend::loadedPaper(const PrinterCapabilities &printer) const
 {
     if (!localScheduler())
         return {};
@@ -375,7 +388,7 @@ QList<QSizeF> CupsBackend::readyPaperSizes(const PrinterCapabilities &printer) c
                                       dest->num_options, &dest->options);
     const auto response =
         deviceMedia(dest, printer, {"printer-make-and-model", "media-col-ready", "media-ready"});
-    return response ? readySizes(response.get()) : QList<QSizeF>{};
+    return response ? readLoadedPaper(response.get()) : QList<LoadedPaper>{};
 }
 
 PrinterConnection CupsBackend::checkConnection(const QString &queue) const

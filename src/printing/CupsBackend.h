@@ -34,7 +34,8 @@ class RealCupsCall : public CupsCall
 public:
     static _ipp_s *makePrintRequest(const QByteArray &printerUri, const QStringList &options,
                                     const char *user);
-    static bool mediaCollectionSupported(_ipp_s *request, _ipp_s *printerAttributes);
+    enum class MediaCheck { Supported, UnsupportedGeometry, UnsupportedType };
+    static MediaCheck checkMediaCollection(_ipp_s *request, _ipp_s *printerAttributes);
     CupsCallResult printFile(const QString &queue, const QFileInfo &pdfFile,
                              const QStringList &options) override;
 };
@@ -45,7 +46,7 @@ public:
     explicit CupsBackend(CupsCall *call = nullptr);
     Result<QList<PrinterCapabilities>> refresh(const std::stop_token &token = {}) const override;
     PrinterConnection checkConnection(const QString &queue) const override;
-    QList<QSizeF> readyPaperSizes(const PrinterCapabilities &printer) const override;
+    QList<LoadedPaper> loadedPaper(const PrinterCapabilities &printer) const override;
     Result<PrintTicket> resolve(const PrinterCapabilities &printer,
                                 const PrintSelection &selection) const override;
     SubmitOutcome submit(const QString &queue, const ExportArtifact &artifact,

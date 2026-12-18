@@ -27,7 +27,7 @@ public:
         return PrinterConnection::Unknown;
     }
 
-    QList<QSizeF> readyPaperSizes(const PrinterCapabilities &) const override { return {}; }
+    QList<LoadedPaper> loadedPaper(const PrinterCapabilities &) const override { return {}; }
 
     Result<PrintTicket> resolve(const PrinterCapabilities &, const PrintSelection &) const override
     {

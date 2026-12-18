@@ -7476,17 +7476,13 @@ void MainWindow::printNow()
     m_printInProgress = true;
     updatePrintButton();
     statusBar()->showMessage(QCoreApplication::translate("Printypo", "Waiting to print."));
-    auto *check = new QFutureWatcher<QList<QSizeF>>(this);
+    auto *check = new QFutureWatcher<QList<LoadedPaper>>(this);
     connect(
         check, &QFutureWatcherBase::finished, this,
         [this, check, document, ticket = ticket.value(), settings = printSettingsReport(document)] {
-            const auto labels = mismatchedPaperLabels(ticket.geometry, check->result());
+            const QString warning = paperMismatchWarning(ticket, check->result());
             check->deleteLater();
-            if (!labels.isEmpty()) {
-                const QString warning =
-                    QCoreApplication::translate(
-                        "Printypo", "You selected %1. The printer reports %2. Print anyway?")
-                        .arg(paperLabel(ticket.geometry.paper), labels.join(QStringLiteral(", ")));
+            if (!warning.isEmpty()) {
                 if (askQuestion(this, QCoreApplication::translate("Printypo", "Print"), warning,
                                 QMessageBox::Yes | QMessageBox::No,
                                 QMessageBox::No) != QMessageBox::Yes) {
@@ -7499,7 +7495,7 @@ void MainWindow::printNow()
             submitPrint(document, ticket, settings);
         });
     check->setFuture(QtConcurrent::run(
-        [backend = m_backend, printer] { return backend->readyPaperSizes(printer); }));
+        [backend = m_backend, printer] { return backend->loadedPaper(printer); }));
 }
 
 void MainWindow::submitPrint(const DocumentSnapshot &document, const PrintTicket &ticket,

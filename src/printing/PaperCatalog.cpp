@@ -168,15 +168,30 @@ QString sizeLabelCm(double widthMm, double heightMm)
     return QStringLiteral("%1 × %2 cm").arg(cm(widthMm), cm(heightMm));
 }
 
-QStringList mismatchedPaperLabels(const PaperGeometry &job, const QList<QSizeF> &ready)
+QString paperMismatchWarning(const PrintTicket &ticket, const QList<LoadedPaper> &ready)
 {
+    if (ready.isEmpty())
+        return {};
+    const auto &job = ticket.geometry;
+    const auto withType = [](const QString &label, const QString &type) {
+        if (type.isEmpty() || type == QLatin1String("auto"))
+            return label;
+        return QStringLiteral("%1 · %2").arg(label, printerMediaTypeLabel({type, {}}));
+    };
+    const QString requested =
+        ticket.driverIdentity == QLatin1String("ipp") ? ticket.mediaTypeOption : QString();
     QStringList labels;
     const auto papers = defaultPapers();
-    for (const QSizeF &size : ready) {
+    for (const LoadedPaper &loaded : ready) {
+        const QSizeF size = loaded.sizeMm;
         const auto matches = [&](const QSizeF &other) {
             return samePaperSize(size.width(), size.height(), other.width(), other.height());
         };
-        if (matches(job.sheetSizeMm()) || matches(job.driverPageSizeMm()))
+        const QString &type = loaded.mediaType;
+        const bool typeMatches = requested.isEmpty() || requested == QLatin1String("auto") ||
+                                 type.isEmpty() || type == QLatin1String("auto") ||
+                                 type == requested;
+        if (typeMatches && (matches(job.sheetSizeMm()) || matches(job.driverPageSizeMm())))
             return {};
         QString label = sizeLabelCm(size.width(), size.height());
         for (const auto &paper : papers) {
@@ -185,10 +200,13 @@ QStringList mismatchedPaperLabels(const PaperGeometry &job, const QList<QSizeF> 
                 break;
             }
         }
+        label = withType(label, type);
         if (!labels.contains(label))
             labels.append(label);
     }
-    return labels;
+    return QCoreApplication::translate("Printypo",
+                                       "You selected %1. The printer reports %2. Print anyway?")
+        .arg(withType(paperLabel(job.paper), requested), labels.join(QStringLiteral(", ")));
 }
 
 QString paperTypeLabel(PaperType type)
@@ -210,6 +228,11 @@ QString printerMediaTypeLabel(const MediaTypeCapability &media)
     QString driverText = media.displayName.trimmed();
     if (!driverText.isEmpty() && driverText.compare(option, Qt::CaseInsensitive) != 0)
         return driverText;
+
+    if (option == QLatin1String("photographic-glossy"))
+        return paperTypeLabel(PaperType::Glossy);
+    if (option == QLatin1String("photographic-matte"))
+        return paperTypeLabel(PaperType::Matte);
 
     static constexpr struct {
         const char *option;

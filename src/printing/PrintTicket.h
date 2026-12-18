@@ -33,6 +33,11 @@ struct MediaTypeCapability {
     bool photo = false;
 };
 
+struct LoadedPaper {
+    QSizeF sizeMm;
+    QString mediaType;
+};
+
 struct PrinterCapabilities {
     QString queueName;
     QString displayName;

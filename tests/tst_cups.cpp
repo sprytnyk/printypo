@@ -78,6 +78,7 @@ struct FakeQueue {
     QByteArray namedDeviceUri;
     QSize paper{21000, 29700};
     QList<QSize> readySizes;
+    QByteArrayList readyTypes;
     QByteArray readyName;
     int readyQueries = 0;
     bool borderless = false;
@@ -99,7 +100,8 @@ struct FakeQueue {
             ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_KEYWORD, "media-ready", nullptr,
                          readyName.constData());
         ipp_attribute_t *ready = nullptr;
-        for (const QSize &size : readySizes) {
+        for (qsizetype i = 0; i < readySizes.size(); ++i) {
+            const QSize size = readySizes.at(i);
             Message dimensions(ippNew(), ippDelete);
             ippAddInteger(dimensions.get(), IPP_TAG_ZERO, IPP_TAG_INTEGER, "x-dimension",
                           size.width());
@@ -107,6 +109,9 @@ struct FakeQueue {
                           size.height());
             Message media(ippNew(), ippDelete);
             ippAddCollection(media.get(), IPP_TAG_ZERO, "media-size", dimensions.get());
+            if (!readyTypes.value(i).isEmpty())
+                ippAddString(media.get(), IPP_TAG_ZERO, IPP_TAG_KEYWORD, "media-type", nullptr,
+                             readyTypes.at(i).constData());
             if (ready)
                 ippSetCollection(response, &ready, ippGetCount(ready), media.get());
             else
@@ -205,11 +210,18 @@ class TestCups : public QObject
     QTemporaryDir dir;
     QTcpServer server;
 
+    static bool finishBackgroundWork()
+    {
+        if (!QThreadPool::globalInstance()->waitForDone(15000))
+            return false;
+        QCoreApplication::sendPostedEvents();
+        return true;
+    }
+
     static bool waitForPrinters(MainWindow &window)
     {
-        if (!QThreadPool::globalInstance()->waitForDone(10000))
+        if (!finishBackgroundWork())
             return false;
-        QCoreApplication::processEvents();
         auto *refresh = window.findChild<QPushButton *>(QStringLiteral("recheckPrinterButton"));
         return refresh && refresh->isEnabled();
     }
@@ -276,6 +288,7 @@ private slots:
     {
         QTcpServer printer;
         QVERIFY(printer.listen(QHostAddress::LocalHost));
+        printer.pauseAccepting();
         FakeQueue device;
         device.borderless = true;
         device.glossyOnly = true;
@@ -314,6 +327,7 @@ private slots:
     {
         QTcpServer printer;
         QVERIFY(printer.listen(QHostAddress::LocalHost));
+        printer.pauseAccepting();
         FakeQueue device;
         device.borderless = true;
         FakeQueue queue;
@@ -439,6 +453,27 @@ private slots:
         }
     }
 
+    void paperTypeUnavailableAtSubmission()
+    {
+        FakeQueue queue;
+        queue.glossyOnly = true;
+        PrintTicket ticket;
+        ticket.driverIdentity = QStringLiteral("ipp");
+        ticket.mediaCollection =
+            QStringLiteral("{media-size={x-dimension=21000 y-dimension=29700} "
+                           "media-left-margin=300 media-top-margin=300 media-right-margin=300 "
+                           "media-bottom-margin=300 media-type=photographic-matte}");
+        SubmitOutcome result;
+        {
+            auto worker = queue.serve(server);
+            result = CupsBackend().submit(QStringLiteral("Studio"), {}, ticket);
+        }
+        QCOMPARE(result.status, SubmitStatus::Rejected);
+        QCOMPARE(result.message,
+                 QStringLiteral("This printer does not support the selected paper type."));
+        QCOMPARE(queue.jobs, 0);
+    }
+
     void decliningClippingWarningStopsPrint()
     {
         FakeQueue queue;
@@ -499,7 +534,7 @@ private slots:
         queue.readyName = "iso_a4_210x297mm";
         queue.readySizes = {{21000, 29700}};
         auto worker = queue.serve(server);
-        QVERIFY(CupsBackend().readyPaperSizes(printer).isEmpty());
+        QVERIFY(CupsBackend().loadedPaper(printer).isEmpty());
     }
 
     void paperCheck_data()
@@ -509,17 +544,30 @@ private slots:
         QTest::addColumn<QByteArray>("name");
         QTest::addColumn<bool>("warn");
         QTest::addColumn<bool>("accept");
+        QTest::addColumn<QByteArrayList>("types");
         const QList<QSize> a4{{21000, 29700}};
+        const QList<QSize> a5{{14800, 21000}};
+        const QByteArrayList matte{"photographic-matte"};
         QTest::newRow("A4 default only")
-            << false << QList<QSize>() << QByteArray() << false << false;
+            << false << QList<QSize>() << QByteArray() << false << false << QByteArrayList{};
         QTest::newRow("wifi discovered through implicit class")
-            << false << a4 << QByteArray() << true << false;
-        QTest::newRow("wifi print anyway") << false << a4 << QByteArray() << true << true;
-        QTest::newRow("usb cancel")
-            << true << QList<QSize>() << QByteArray("iso_a4_210x297mm") << true << false;
+            << false << a4 << QByteArray() << true << false << QByteArrayList{};
+        QTest::newRow("wifi print anyway")
+            << false << a4 << QByteArray() << true << true << QByteArrayList{};
+        QTest::newRow("usb cancel") << true << QList<QSize>() << QByteArray("iso_a4_210x297mm")
+                                    << true << false << QByteArrayList{};
         QTest::newRow("second tray rotated")
             << false << QList<QSize>{{21000, 29700}, {21000, 14800}} << QByteArray() << false
-            << false;
+            << false << QByteArrayList{};
+        QTest::newRow("matte instead of glossy")
+            << false << a5 << QByteArray("iso_a5_148x210mm") << true << false << matte;
+        QTest::newRow("matte print anyway") << false << a5 << QByteArray() << true << true << matte;
+        QTest::newRow("matching type in second tray")
+            << false << a5 + a5 << QByteArray() << false << false
+            << QByteArrayList{"photographic-matte", "photographic-glossy"};
+        QTest::newRow("glossy in wrong tray")
+            << false << a5 + a4 << QByteArray() << true << false
+            << QByteArrayList{"photographic-matte", "photographic-glossy"};
     }
 
     void paperCheck()
@@ -529,10 +577,13 @@ private slots:
         QFETCH(QByteArray, name);
         QFETCH(bool, warn);
         QFETCH(bool, accept);
+        QFETCH(QByteArrayList, types);
         QTcpServer printer;
         QVERIFY(printer.listen(QHostAddress::LocalHost));
+        printer.pauseAccepting();
         FakeQueue device;
         device.readySizes = sizes;
+        device.readyTypes = types;
         device.readyName = name;
         FakeQueue queue;
         queue.paper = QSize(14800, 21000);
@@ -584,14 +635,13 @@ private slots:
         });
         answer.start(5);
         print->click();
-        QVERIFY(QThreadPool::globalInstance()->waitForDone(10000));
-        QCoreApplication::processEvents();
-        QVERIFY(QThreadPool::globalInstance()->waitForDone(10000));
+        QVERIFY(finishBackgroundWork());
+        QVERIFY(finishBackgroundWork());
         worker.request_stop();
         worker.join();
         scheduler.request_stop();
         scheduler.join();
-        QTRY_VERIFY(print->isEnabled());
+        QVERIFY(print->isEnabled());
         QCOMPARE(window.document(), before);
         QCOMPARE(queue.jobs, warn && !accept ? 0 : 1);
         QCOMPARE(device.readyQueries, 1);
@@ -600,7 +650,12 @@ private slots:
         if (warn) {
             QVERIFY(defaultsToNo);
             QVERIFY(warning.contains(QStringLiteral("A5")));
-            QVERIFY(warning.contains(QStringLiteral("A4")));
+            if (types.isEmpty()) {
+                QVERIFY(warning.contains(QStringLiteral("A4")));
+            } else {
+                QVERIFY(warning.contains(QStringLiteral("glossy"), Qt::CaseInsensitive));
+                QVERIFY(warning.contains(QStringLiteral("matte"), Qt::CaseInsensitive));
+            }
         }
     }
 
@@ -636,12 +691,11 @@ private slots:
         QVERIFY(!window.close());
         copies->setValue(4);
         QVERIFY(QMetaObject::invokeMethod(&window, "printNow"));
-        QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
-        QCoreApplication::processEvents();
-        QVERIFY(QThreadPool::globalInstance()->waitForDone(15000));
+        QVERIFY(finishBackgroundWork());
+        QVERIFY(finishBackgroundWork());
         worker.request_stop();
         worker.join();
-        QTRY_VERIFY(print->isEnabled());
+        QVERIFY(print->isEnabled());
         QCOMPARE(window.statusBar()->currentMessage(), QStringLiteral("Sent to the printer."));
         QCOMPARE(queue.jobs, 1);
         QCOMPARE(queue.copies, 2);
