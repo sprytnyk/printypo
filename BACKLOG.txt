@@ -6,13 +6,46 @@ Branch: feature/cross-platform-printing
 Next
 ----
 
-On Windows 10 or 11 x64, download the "Windows x64 test build" artifact.
-Extract both ZIPs and open Printypo.exe inside the Printypo directory.
-Check first launch, open a photo, edit it, save and reopen a project, then
-export a PDF. Record any SmartScreen prompt. This build disables Print and
-Refresh printers until Windows has a native print backend.
+Linux x64 · fixes through 212a6ce
+[x] Centre 10 × 15 cm landscape prints. Fit and Fill passed on paper.
+[x] Match the preview and clipping warning to the printed orientation.
+[x] Give each project its own bundled photos on Save As.
+[x] Show PP-201 and GP-501 by name in settings and warnings.
+[ ] Repeat the 5 mm portrait print.
+[ ] Print the calibration grid both ways. Mark the leading edge.
+[ ] Check borderless printing separately.
 
-On the Intel Mac running macOS Sequoia 15.6, use a new packaged build.
+Intel Mac · 622408c
+[x] Bordered A4 and borderless prints passed on paper.
+[ ] Investigate the 7 mm and 3 mm margins on 10 × 15 cm paper.
+[ ] Retest portable copies and Canon paper names with the new fixes.
+[ ] Check Finder and the File menu in the next package.
+
+Windows x64 · 7c0c241
+[x] The automated build launched the app and exported PDFs.
+[ ] Check SmartScreen, project editing and PDF export on Windows.
+
+Waiting for paper
+-----------------
+
+[ ] Check true 4 × 6 in stock with the matching paper setting.
+[ ] Record the Canon's reported paper size with A4 loaded.
+
+See bugs.txt for measurements and unresolved Mac reports.
+
+Test instructions
+-----------------
+
+A push to this branch starts both test builds. Match the runs to the commit.
+
+Linux · USB Canon
+Use 10 × 15 cm paper for the portrait, grid and borderless checks.
+
+Intel Mac · Sequoia 15.6
+Use a new packaged build. For "macOS Intel test build", unzip the
+artifact and extract the .tar.gz. Copy Printypo.app to Applications
+and launch it from Finder.
+
 The installed 25a0d7d app can lose edits when a project opens twice.
 Use a test project. Reopen it in Finder with unsaved edits, save and
 check that both pages remain. In the native File menu, try Save project as
@@ -20,15 +53,22 @@ and Save portable copy. Neither should overwrite a project open in another
 window. Open a portable copy through a symlink to its parent directory,
 remove a photo, replace the copy and undo. Check that the photo returns.
 
-Check the printer list and settings.
+Check the offline printer list and repeat the A4 mismatch in bugs.txt.
+Retest the Canon paper labels and the portable copy replacement on Mac.
+Measure the 5 mm photo on both sheet sizes. The Mac shift was along the
+150 mm edge. The Linux shift was along the 100 mm edge.
+
 With matte paper loaded, choose glossy of the same size. If the printer
 reports the type, check the warning and cancel. Confirm no job appeared.
 Choose the matching type, print and measure a 10 x 15 cm photo. Record
 the results under "Verification log" before moving to Apple silicon.
 
-A push to this branch starts both test builds. Match the runs to the commit.
-For "macOS Intel test build", unzip the artifact and extract the .tar.gz.
-Copy Printypo.app to Applications and launch it from Finder.
+Windows x64 · PDF preview
+On Windows 10 or 11 x64, download the "Windows x64 test build" artifact.
+Extract both ZIPs and open Printypo.exe inside the Printypo directory.
+Check first launch, open a photo, edit it, save and reopen a project, then
+export a PDF. Record any SmartScreen prompt. This build disables Print and
+Refresh printers until Windows has a native print backend.
 
 Decisions
 ---------
@@ -49,16 +89,10 @@ toolchain. Qt 6.12 supports Windows 10 from 1809 and macOS from 14.4. Confirm
 the Mac minimum before release. Earlier 14.x versions would need an older Qt.
 Qt 6.12 is the last line supporting Windows 10. macOS 26 is the last Intel OS.
 
-Work in order
--------------
+Remaining steps
+---------------
 
-[x] 1. Inject PrintBackend for discovery, connection checks, loaded paper,
-    ticket validation and submission. Test a print from the actual window
-    with a fake backend. Keep the existing Linux CUPS tests.
-[x] 2. Prepare a Mac bundle and Intel test workflow. Share the CUPS backend,
-    query IPP capabilities on Mac, and keep private _cupsSetError, legacy PPD
-    discovery, USB sysfs and D-Bus on Linux. Use fsync on Mac for the journal.
-[ ] 3. Verify the Intel build on GitHub and Sequoia 15.6. Try installed AirPrint
+[ ] 3. Finish the Intel Mac checks on Sequoia 15.6. Try installed AirPrint
     and driver queues. Check loaded paper where the device reports it. Check
     local network prompts, Finder open events, translations, theme and links.
     Investigate AppKit only if the CUPS path falls short on a real printer.
@@ -82,7 +116,8 @@ Work in order
     printer model, driver, connection, settings and measured results below.
     Omit identifiers, addresses and private files. Fix reproducible problems.
 [ ] 9. After paper tests, extend release.yml, README and the release skill.
-    Verify the exact five archives and sign SHA256SUMS locally as today.
+    Check Qt distribution notices, verify all five archives and sign
+    SHA256SUMS locally.
 
 Builds
 ------
@@ -116,8 +151,88 @@ Paper tests on each OS
     Test an absent printer, unsupported settings and a loaded paper mismatch.
 [ ] Check cancellation and failed jobs. Confirm a single click submits once.
 
+References
+----------
+
+https://doc.qt.io/qt-6.12/supported-platforms.html
+https://doc.qt.io/qt-6/macos-deployment.html
+https://doc.qt.io/qt-6/windows-deployment.html
+https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+https://www.cups.org/doc/cupspm.html
+https://learn.microsoft.com/en-us/windows/win32/api/prntvpt/nf-prntvpt-ptmergeandvalidateprintticket
+https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-devicecapabilitiesw
+
+Completed platform work
+-----------------------
+
+[x] 1. Inject PrintBackend for discovery, connection checks, loaded paper,
+    ticket validation and submission. Test a print from the actual window
+    with a fake backend. Keep the existing Linux CUPS tests.
+[x] 2. Prepare a Mac bundle and Intel test workflow. Share the CUPS backend,
+    query IPP capabilities on Mac, and keep private _cupsSetError, legacy PPD
+    discovery, USB sysfs and D-Bus on Linux. Use fsync on Mac for the journal.
+
 Verification log
 ----------------
+
+Latest results first for each platform. Earlier entries describe the
+build tested at the time.
+
+Linux x64
+---------
+
+2026-12-18, Linux x64, tested before commits 28abfa0, 2f733dc and 212a6ce.
+After Save As, replacing the original portable copy left both pages of
+the new project printable. Reopening and exporting to PDF passed.
+With a simulated Canon, the landscape preview and warning agreed on
+the 1.8 mm top and 3.4 mm bottom limits. PP-201 and GP-501 displayed
+by name and the driver codes stayed unchanged.
+
+All 34 test targets passed with CUPS and all 31 without it. Both print
+PDFs still measured 5 mm on all sides. This run used no paper.
+
+2026-12-18, Linux, Printypo 2.1.1-25-g622408c-dirty via make run.
+Canon E3600 over USB, PP-201, Best, 10 × 15 cm landscape, 4x6 driver
+page. Fit to page kept the whole 3130 × 2075 photo in a centred
+135.759 × 90 mm frame. The print measured 7 mm left and right and
+5 mm top and bottom, as expected. The earlier upward shift was absent.
+
+A second landscape print with Fill page on 100 × 150 mm paper in
+4 × 6 in driver mode measured 5 mm on every side. This confirms the
+Linux margin fix on paper.
+
+2026-12-18, Linux x64, Qt 6.4.2, local changes on 622408c.
+Before the fix, the landscape PDF measured 432 × 288 points. Applying
+the reported clockwise rotation to that PDF gave 3.4 mm at the top
+and 6.6 mm at the bottom. The patched print PDFs measured 288 × 432
+points in both orientations. The 100 × 150 mm sheet starts at the same
+portrait origin. Both PDFs measured 5.0 mm on every side of that sheet.
+The 50 × 100 and 80 × 130 mm boxes were within 0.1 mm of actual size.
+
+With a simulated printer, checked the job records and PDFs for true
+4 × 6 in stock, borderless printing and a landscape driver page.
+Landscape PDF export stayed at 150 × 100 mm. All 34 CTest targets passed
+with CUPS and all 31 without it after rerunning the socket tests with
+local access. The installed CUPS filter and physical printer were not
+part of this retest.
+
+2026-12-18, Linux x64, Qt 6.4.2, local fixes on ce805df. Save project as
+and Save portable copy both overwrote a project open in another window.
+Both now warn and leave that project alone. The next Save writes to the
+original file. Opening through a symlink reproduced the missing photo.
+After the fix the photo matched the original after Undo, and saving again
+kept the same bundled file. Both direct and symlinked paths passed.
+All 34 CTest targets passed with CUPS and all 31 without it after rerunning
+the simulated printer and D-Bus tests with local socket access.
+
+2026-12-18, Linux x64. All 34 tests passed with CUPS and all 31 without
+it after merging master and again after integrating the Mac patches.
+
+2026-12-18, Linux x64, commit b87c7f3. All 34 tests passed with CUPS and
+all 31 passed without it after rerunning the socket tests with local access.
+The preset test had stalled because it supplied a printer to the PDF-only
+backend. Tests that supply printers now use the fake backend. Checked startup,
+JPEG to PDF export and preservation of print settings after editing a photo.
 
 2026-12-17, Linux x64, Qt 6.4.2, GCC 13.3. All 34 CTest tests passed.
 The injected printer received one job for two copies. The document stayed
@@ -125,92 +240,38 @@ unchanged. The simulated CUPS printer and D-Bus tests need local sockets.
 The startup probe and PNG to PDF benchmark passed. Checked workflow YAML,
 shell syntax, ShellCheck, the configured plist and C++ formatting locally.
 
-Intel Mac, commit 25a0d7d. GitHub Actions run 50156101627 passed the native
-tests and packaged the app after the LittleCMS licence fix. On Sequoia 15.6,
-Printypo opened without a prompt or a manual exception in Privacy & Security.
-Printing on paper is still untested.
+Intel Mac
+---------
 
-The Intel build at 25a0d7d defaults to Portrait. Select Automatic before
-adding a photo to a blank page. This branch now includes 1d737c0, which
-defaults to Automatic and keeps saved choices.
+2026-12-18, macOS, Printypo 2.1.1-25-g622408c, Canon E3600 series.
+Bordered A4 and borderless printing worked. With matching paper, the
+inner and outer grid measurements agreed with Linux 2.1.1, including
+the 10 mm margins. On a 100 × 150 mm sheet with a 4 × 6 in driver page,
+a centred frame with 5 mm margins printed with 7 and 3 mm along the
+long axis. The paper type warning worked. See bugs.txt for open cases.
 
-2026-12-18, Linux x64, commit b87c7f3. All 34 tests passed with CUPS and
-all 31 passed without it after rerunning the socket tests with local access.
-The preset test had stalled because it supplied a printer to the PDF-only
-backend. Tests that supply printers now use the fake backend. Checked startup,
-JPEG to PDF export and preservation of print settings after editing a photo.
-Windows launch and SmartScreen still need a check on a Windows machine.
+2026-12-18, Intel Mac, Sequoia 15.6.1, Qt 6.12.1 Release, 622408c.
+Seven selected CTest targets passed offscreen with Quartz for PDF checks.
+Save As and Save portable copy protected a minimised editor after I
+confirmed replacement. The next Save wrote to the original file. Undo
+restored the bundled photo through both direct and symlinked paths.
+Two windows kept separate print settings during edits and simulated jobs.
 
-Windows run 50283263004 stopped because aqt 3.3.0 could not find the
-compiler-specific Qt 6.12 package index. Run 50283910277 installed Qt
-6.10.3 and built LittleCMS and zlib. CMake could not find Visual Studio
-2022 on windows-2025, so the preview now uses windows-2022. CMake needed
-the path to the static zlib library. PowerShell returned an empty version
-until the packaging script waited for the GUI app and captured its output.
+On both ce805df and 622408c, replacing a portable copy deleted a bundled
+photo that another project still used. See bugs.txt for the reproduction.
 
-2026-12-18, commit 7c0c241. Windows x64 run 50288304880 passed the window,
-project and paper geometry tests. The extracted app started and exported
-JPEG and PNG images to PDF. Download artifact 17221214492 for the first
-Windows desktop test. Intel Mac run 50288304922 also passed.
+2026-12-18, Intel Mac, Sequoia 15.6.1, ce805df, Qt 6.12.1 Release.
+With a direct temporary path and Quartz for PDFs, 17 selected CTest
+targets passed with CUPS and four without it. All 26 simulated CUPS
+checks passed. Two windows kept their own print settings through edits,
+undo, redo, refresh, save and printing. Cancelling a paper mismatch sent
+no job. A double click sent one job.
 
-2026-12-18, Linux x64, master merged into the cross-platform branch.
-All 34 CTest tests passed with CUPS and all 31 passed without it.
-Windows desktop and Intel Mac paper tests remain outstanding.
-
-2026-12-18, Intel Mac, Sequoia 15.6.1, local changes on top of 1dad512.
-Built with MacPorts Qt 6.12.1 and LittleCMS, using system CUPS. The 15.5 SDK
-needed -fexperimental-library for std::stop_token. The startup and PNG to
-PDF checks passed. The simulated queue received one job with two copies.
-Photo edits, undo, redo and saving kept the print settings. Project and
-print recovery tests passed.
-
-Sending two Qt file-open events for the same project opened two editors.
-Saving a copy count change in the second erased a page saved in the first.
-After the fix, the native Mac window test kept both pages and three copies.
-Finder itself and printing on paper still need testing.
-
-The development build on the same Mac used MacPorts ninja, qt6-qtbase,
-qt6-qttools and lcms2. CMake found the tools and enabled the SDK flag
-automatically. Verified make run offscreen and the native startup probe.
-The version, job recovery, simulated print and project reopen checks passed.
-
-2026-12-18, Intel Mac, Sequoia 15.6.1. Tested the installed 25a0d7d app
-and the development app built from 1dad512 with local changes. Reopened
-a minimised project through Launch Services after duplicating a page.
-The installed app opened a second editor. Saving there lost the new page.
-The development app brought the first editor forward and saved both pages
-and three copies. Repeat in Finder with the next packaged build.
-
-Neither CUPS nor AppKit listed a printer. CUPS returned client-error-not-found
-and both apps said "Printer unavailable." The Print button asked me to
-choose a printer. No jobs went to the system queue or to hardware.
-
-Tested both apps through macOS CUPS with a simulated IPP printer. On A4
-neither app warned when I chose glossy and the printer reported matte or
-plain paper, or when I chose matte and it reported glossy. Each sent the
-requested type. With A5 loaded instead, both warned and cancelling sent
-no job. If the queue dropped support for the chosen type, both blocked
-printing. A change at submission gave a misleading size and margins error.
-For glossy 10 x 15 cm, both sent a job without warning when the printer
-reported matte 100 x 150 mm or 101.6 x 152.4 mm. A4 triggered a warning.
-Those builds checked only the dimensions.
-
-Rotation and printer refresh kept the print settings. Changing two copies
-to four during submission and clicking again sent one job for two copies.
-Checked the captured PDFs and job options for A4, two pages, greyscale,
-three quality levels and bordered and borderless 10 x 15 cm. After changing
-from A4, Fit to page corrected the crop flagged in the preview. AppKit's
-PDF print operation preserved the A4 and 288 x 432 point page sizes.
-AirPrint, driver queues and measurements on paper still need hardware.
-
-Ran all 34 test targets. Used Quartz for the PDF checks because Poppler
-was missing. Two tests passed after adapting temporary copies to read
-Mac memory use and settings paths. The D-Bus test could not start. The
-File menu and template keyboard tests failed. The native print shortcut
-test failed to focus the window. The CUPS tests passed offscreen. Under
-Cocoa the Wi-Fi discovery test stalled during refresh. It passed when
-a temporary copy processed only posted events. Both apps refreshed the
-simulated printer without hanging.
+Repeated Qt open events kept one editor, two pages and three copies.
+Save As over another open project left two editors. Saving a copy count
+change in the first window erased a page saved in the second. Replacing
+a portable copy through a symlinked parent deleted a photo needed by
+Undo. The same test passed through the direct path.
 
 2026-12-18, Intel Mac, Sequoia 15.6.1. Retested a local Release build
 after the fixes. The empty system queue list now shows "No printer".
@@ -237,47 +298,79 @@ The Cocoa stall came from Qt and the simulated printer both accepting
 connections on the same socket. After the test fix all 26 CUPS checks
 passed three times under Cocoa. The native print shortcut passed alone.
 Template activation, cancellation and reopening also passed under Cocoa.
-The File menu test uses a Qt menu on Mac. Check the native menu after
-launching the next package from Finder. No physical printer was available.
+The File menu test used a Qt menu. This run used a simulated printer.
 
-2026-12-18, Linux x64, Mac patches integrated after merging master.
-All 34 CTest tests passed with CUPS and all 31 passed without it.
-Finder, the native menu and physical printer tests remain open.
+2026-12-18, Intel Mac, Sequoia 15.6.1. Tested the installed 25a0d7d app
+and the development app built from 1dad512 with local changes. Reopened
+a minimised project through Launch Services after duplicating a page.
+The installed app opened a second editor. Saving there lost the new page.
+The development app brought the first editor forward and saved both pages
+and three copies.
 
-2026-12-18, Intel Mac, Sequoia 15.6.1, ce805df, Qt 6.12.1 Release.
-With a direct temporary path and Quartz for PDFs, 17 selected CTest
-targets passed with CUPS and four without it. All 26 simulated CUPS
-checks passed. Two windows kept their own print settings through edits,
-undo, redo, refresh, save and printing. Cancelling a paper mismatch sent
-no job. A double click sent one job.
+Neither CUPS nor AppKit listed a printer. CUPS returned client-error-not-found
+and both apps said "Printer unavailable." The Print button asked me to
+choose a printer. No jobs went to the system queue or to hardware.
 
-Repeated Qt open events kept one editor, two pages and three copies.
-Save As over another open project left two editors. Saving a copy count
-change in the first window erased a page saved in the second. Replacing
-a portable copy through a symlinked parent deleted a photo needed by
-Undo. The same test passed through the direct path.
+Tested both apps through macOS CUPS with a simulated IPP printer. On A4
+neither app warned when I chose glossy and the printer reported matte or
+plain paper, or when I chose matte and it reported glossy. Each sent the
+requested type. With A5 loaded instead, both warned and cancelling sent
+no job. If the queue dropped support for the chosen type, both blocked
+printing. A change at submission gave a misleading size and margins error.
+For glossy 10 x 15 cm, both sent a job without warning when the printer
+reported matte 100 x 150 mm or 101.6 x 152.4 mm. A4 triggered a warning.
+Those builds checked only the dimensions.
 
-2026-12-18, Linux x64, Qt 6.4.2, local fixes on ce805df. Save project as
-and Save portable copy both overwrote a project open in another window.
-Both now warn and leave that project alone. The next Save writes to the
-original file. Opening through a symlink reproduced the missing photo.
-After the fix the photo matched the original after Undo, and saving again
-kept the same bundled file. Both direct and symlinked paths passed.
-All 34 CTest targets passed with CUPS and all 31 without it after rerunning
-the simulated printer and D-Bus tests with local socket access.
+Rotation and printer refresh kept the print settings. Changing two copies
+to four during submission and clicking again sent one job for two copies.
+Checked the captured PDFs and job options for A4, two pages, greyscale,
+three quality levels and bordered and borderless 10 x 15 cm. After changing
+from A4, Fit to page corrected the crop flagged in the preview. AppKit's
+PDF print operation preserved the A4 and 288 x 432 point page sizes.
 
-Check Qt distribution notices before a public release.
+Ran all 34 test targets. Used Quartz for the PDF checks because Poppler
+was missing. Two tests passed after adapting temporary copies to read
+Mac memory use and settings paths. The D-Bus test could not start. The
+File menu and template keyboard tests failed. The native print shortcut
+test failed to focus the window. The CUPS tests passed offscreen. Under
+Cocoa the Wi-Fi discovery test stalled during refresh. It passed when
+a temporary copy processed only posted events. Both apps refreshed the
+simulated printer without hanging.
 
-Initial estimate for one developer is 27 to 50 working days including tests.
-Revisit after the first native builds and paper tests.
+2026-12-18, Intel Mac, Sequoia 15.6.1, local changes on top of 1dad512.
+Built with MacPorts Qt 6.12.1 and LittleCMS, using system CUPS. The 15.5 SDK
+needed -fexperimental-library for std::stop_token. The startup and PNG to
+PDF checks passed. The simulated queue received one job with two copies.
+Photo edits, undo, redo and saving kept the print settings. Project and
+print recovery tests passed.
 
-References
-----------
+Sending two Qt file-open events for the same project opened two editors.
+Saving a copy count change in the second erased a page saved in the first.
+After the fix, the native Mac window test kept both pages and three copies.
 
-https://doc.qt.io/qt-6.12/supported-platforms.html
-https://doc.qt.io/qt-6/macos-deployment.html
-https://doc.qt.io/qt-6/windows-deployment.html
-https://docs.github.com/en/actions/reference/runners/github-hosted-runners
-https://www.cups.org/doc/cupspm.html
-https://learn.microsoft.com/en-us/windows/win32/api/prntvpt/nf-prntvpt-ptmergeandvalidateprintticket
-https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-devicecapabilitiesw
+The development build on the same Mac used MacPorts ninja, qt6-qtbase,
+qt6-qttools and lcms2. CMake found the tools and enabled the SDK flag
+automatically. Verified make run offscreen and the native startup probe.
+The version, job recovery, simulated print and project reopen checks passed.
+
+2026-12-18, Intel Mac, commit 7c0c241. Run 50288304922 passed.
+
+Intel Mac, commit 25a0d7d. GitHub Actions run 50156101627 passed the native
+tests and packaged the app after the LittleCMS licence fix. On Sequoia 15.6,
+Printypo opened without a prompt or a manual exception in Privacy & Security.
+Commit 1d737c0 changed the default from Portrait to Automatic and kept
+saved choices.
+
+Windows x64 builds
+------------------
+
+2026-12-18, commit 7c0c241. Windows x64 run 50288304880 passed the window,
+project and paper geometry tests. The extracted app started and exported
+JPEG and PNG images to PDF. The run produced artifact 17221214492.
+
+Windows run 50283263004 stopped because aqt 3.3.0 could not find the
+compiler-specific Qt 6.12 package index. Run 50283910277 installed Qt
+6.10.3 and built LittleCMS and zlib. CMake could not find Visual Studio
+2022 on windows-2025, so the preview now uses windows-2022. CMake needed
+the path to the static zlib library. PowerShell returned an empty version
+until the packaging script waited for the GUI app and captured its output.
