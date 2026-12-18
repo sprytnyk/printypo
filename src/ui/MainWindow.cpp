@@ -117,18 +117,23 @@ bool automaticBorderless(const PrinterCapabilities *printer, const PaperSpec &pa
            PrinterAdapter::supportsBorderless(*printer, paper, landscape, mediaType);
 }
 
-QString printerMargins(const QRectF &area, const QSizeF &driverPage)
+QString printerMargins(const PaperGeometry &geometry, bool pageLandscape)
 {
+    const QRectF area = geometry.printableArea(pageLandscape);
+    QSizeF size =
+        geometry.rotateToPortraitFeed ? geometry.sheetSizeMm() : geometry.driverPageSizeMm();
+    if (pageLandscape != geometry.landscape)
+        size.transpose();
     const auto mm = [](double value) { return QLocale().toString(value, 'f', 1); };
     return QCoreApplication::translate(
                "Printypo", "Printer margins in mm (left, top, right, bottom)  %1 / %2 / %3 / %4")
-        .arg(mm(area.left()), mm(area.top()), mm(driverPage.width() - area.right()),
-             mm(driverPage.height() - area.bottom()));
+        .arg(mm(area.left()), mm(area.top()), mm(size.width() - area.right()),
+             mm(size.height() - area.bottom()));
 }
 
 QString printerMargins(const PaperGeometry &geometry)
 {
-    return printerMargins(geometry.imageableMm, geometry.driverPageSizeMm());
+    return printerMargins(geometry, geometry.landscape);
 }
 
 QThreadPool *previewThreadPool()
@@ -6842,10 +6847,7 @@ void MainWindow::syncPrinterMargins()
         if (ticket && !ticket->geometry.borderless && ticket->geometry.imageableKnown) {
             const bool pageLandscape = document.pages.at(document.currentPage).landscape;
             printable = ticket->geometry.printableArea(pageLandscape);
-            QSizeF driverPage = ticket->geometry.driverPageSizeMm();
-            if (pageLandscape != ticket->geometry.landscape)
-                driverPage.transpose();
-            hints << printerMargins(printable, driverPage);
+            hints << printerMargins(ticket->geometry, pageLandscape);
         }
     }
     auto *model = qobject_cast<QStandardItemModel *>(m_borderlessCombo->model());

@@ -27,6 +27,7 @@ struct RenderOptions {
     int sourceMaxDimension = 0;
     double printPpi = 300.0;
     std::optional<bool> printLandscape;
+    bool rotateLandscapeClockwise = false;
     QSizeF mediaSizeMm;
     QPointF contentOffsetMm;
     double contentScale = 1.0;

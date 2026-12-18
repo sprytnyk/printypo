@@ -115,7 +115,11 @@ RenderOptions printRenderOptions(const PrintTicket &ticket)
     options.printLandscape = ticket.geometry.landscape;
     options.mediaSizeMm = ticket.geometry.driverPageSizeMm();
     options.contentOffsetMm = ticket.geometry.sheetOriginInDriverPageMm;
-    if (ticket.geometry.borderless) {
+    if (ticket.geometry.rotateToPortraitFeed) {
+        options.printLandscape = false;
+        options.rotateLandscapeClockwise = true;
+        options.mediaSizeMm.transpose();
+    } else if (ticket.geometry.borderless) {
         const BorderlessPlacement placement = borderlessPlacement(
             ticket.geometry.sheetSizeMm(), options.mediaSizeMm, options.contentOffsetMm);
         options.contentScale = placement.scale;
@@ -236,8 +240,7 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
                      QCoreApplication::translate("Printypo", "The operation was cancelled."));
     }
 
-    const auto manifest =
-        writeManifest(manifestPath, id, artifact.value().sha256, ticket, document);
+    const auto manifest = writeManifest(manifestPath, id, artifact.value(), ticket, document);
     if (!manifest) {
         removeFile(pdfPath);
         return manifest.error();
@@ -314,7 +317,7 @@ Result<JobResult> JobController::start(const DocumentSnapshot &document, const P
 }
 
 Result<void> JobController::writeManifest(const QString &path, const QUuid &id,
-                                          const QByteArray &pdfSha, const PrintTicket &ticket,
+                                          const ExportArtifact &pdf, const PrintTicket &ticket,
                                           const DocumentSnapshot &document) const
 {
     QJsonObject manifest;
@@ -333,9 +336,9 @@ Result<void> JobController::writeManifest(const QString &path, const QUuid &id,
     manifest.insert(QStringLiteral("colorOption"), ticket.colorOption);
     manifest.insert(QStringLiteral("duplexOption"), ticket.duplexOption);
     manifest.insert(QStringLiteral("copies"), ticket.copies);
-    manifest.insert(QStringLiteral("logicalWidthMm"), ticket.geometry.driverPageSizeMm().width());
-    manifest.insert(QStringLiteral("logicalHeightMm"), ticket.geometry.driverPageSizeMm().height());
-    manifest.insert(QStringLiteral("pdfSha256"), QString::fromLatin1(pdfSha.toHex()));
+    manifest.insert(QStringLiteral("logicalWidthMm"), pdf.firstPageSizeMm.width());
+    manifest.insert(QStringLiteral("logicalHeightMm"), pdf.firstPageSizeMm.height());
+    manifest.insert(QStringLiteral("pdfSha256"), QString::fromLatin1(pdf.sha256.toHex()));
     manifest.insert(QStringLiteral("recipeDigest"),
                     QString::fromLatin1(document.recipe.digest().toHex()));
 

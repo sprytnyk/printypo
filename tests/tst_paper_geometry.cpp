@@ -1,4 +1,5 @@
 #include "Document.h"
+#include "JobController.h"
 #include "PageRenderer.h"
 #include "PaperGeometry.h"
 
@@ -81,7 +82,7 @@ struct PdfPage {
     QImage raster;
 };
 
-bool inspect(const QString &pdfPath, const QString &base, PdfPage *page)
+bool inspect(const QString &pdfPath, const QString &base, PdfPage *page, int pageNumber = 1)
 {
     int exitCode = -1;
     const QString info = runTool(QStringLiteral("pdfinfo"), {pdfPath}, &exitCode);
@@ -99,8 +100,9 @@ bool inspect(const QString &pdfPath, const QString &base, PdfPage *page)
 
     const QString rendered =
         runTool(QStringLiteral("pdftoppm"),
-                {QStringLiteral("-r"), QStringLiteral("300"), QStringLiteral("-png"),
-                 QStringLiteral("-singlefile"), pdfPath, base},
+                {QStringLiteral("-f"), QString::number(pageNumber), QStringLiteral("-r"),
+                 QStringLiteral("300"), QStringLiteral("-png"), QStringLiteral("-singlefile"),
+                 pdfPath, base},
                 &exitCode);
     Q_UNUSED(rendered)
     if (exitCode != 0)
@@ -153,6 +155,12 @@ private slots:
     void logicalFallbackKeepsTheSheetWhole();
     void portraitLogicalPdfHasExactMediaBox();
     void landscapeLogicalPdfHasExactMediaBox();
+#ifdef Q_OS_LINUX
+    void borderedPhotoUsesPortraitFeed_data();
+    void borderedPhotoUsesPortraitFeed();
+    void landscapeClippingFollowsPortraitFeed();
+#endif
+    void landscapePhotoKeepsOtherMediaModes();
     void physicalPdfKeepsTheSmallSheet();
     void marksSitAtPhysicalMillimetres();
     void explicitOffsetIsAppliedOnce();
@@ -291,6 +299,142 @@ void TestPaperGeometry::landscapeLogicalPdfHasExactMediaBox()
     QVERIFY(leftTick > 0.0 && rightTick > 0.0);
     QVERIFY2(std::abs((rightTick - leftTick) / pxPerMm - 50.0) < 0.1,
              qPrintable(QStringLiteral("ruler %1 mm").arg((rightTick - leftTick) / pxPerMm)));
+}
+
+#ifdef Q_OS_LINUX
+void TestPaperGeometry::borderedPhotoUsesPortraitFeed_data()
+{
+    QTest::addColumn<bool>("landscape");
+    QTest::addColumn<bool>("afterLandscape");
+    QTest::newRow("portrait") << false << false;
+    QTest::newRow("landscape") << true << false;
+    QTest::newRow("mixed") << false << true;
+}
+
+void TestPaperGeometry::borderedPhotoUsesPortraitFeed()
+{
+    QFETCH(bool, landscape);
+    QFETCH(bool, afterLandscape);
+    PrinterCapabilities printer;
+    printer.queueName = QStringLiteral("USB");
+    printer.pageSizes = {
+        {QStringLiteral("4x6"), {}, 101.6, 152.4, false, QRectF(3.4, 5, 94.8, 142.4), true, true}};
+    PrintSelection selection;
+    selection.paper = photoPaper();
+    selection.landscape = landscape || afterLandscape;
+    const auto ticket = PrinterAdapter::resolve(printer, selection);
+    QVERIFY(ticket);
+    QVERIFY(
+        ticket->mediaCollection.contains(QStringLiteral("x-dimension=10160 y-dimension=15240")));
+
+    QImage photo(landscape ? QSize(1400, 900) : QSize(900, 1400), QImage::Format_RGB32);
+    photo.setColorSpace(QColorSpace(QColorSpace::SRgb));
+    photo.fill(Qt::black);
+    {
+        QPainter painter(&photo);
+        painter.fillRect(photo.rect().adjusted(50, 50, -50, -50), Qt::white);
+        painter.fillRect(photo.rect().adjusted(200, 200, -200, -200), Qt::black);
+        painter.fillRect(0, 0, 40, 40, Qt::red);
+    }
+    const QString base = evidenceDir() + QStringLiteral("/bordered-") + QTest::currentDataTag();
+    Frame frame;
+    frame.sourcePath = base + QStringLiteral("-photo.png");
+    QVERIFY(photo.save(frame.sourcePath));
+    frame.sourceSha256 = fileSha256(frame.sourcePath);
+    frame.width = photo.width() / 10.0;
+    frame.height = photo.height() / 10.0;
+    frame.cx = frame.width / 2 + 5;
+    frame.cy = frame.height / 2 + 5;
+    frame.fit = FitMode::Fill;
+    auto document = documentFor(selection.paper, landscape);
+    document.pages.first().frames.append(frame);
+    if (afterLandscape) {
+        Page first;
+        first.id = QStringLiteral("landscape");
+        first.paper = selection.paper;
+        first.landscape = true;
+        document.pages.prepend(first);
+    }
+    ImageStore store;
+    PageRenderer renderer(store);
+    const auto pdf = renderer.writePdf(document, base + QStringLiteral(".pdf"), {},
+                                       printRenderOptions(ticket.value()));
+    QVERIFY(pdf);
+    PdfPage page;
+    QVERIFY(inspect(pdf->path, base, &page, document.pages.size()));
+    QCOMPARE(page.widthPt, 288.0);
+    QCOMPARE(page.heightPt, 432.0);
+    QCOMPARE(page.rotation, 0);
+
+    const auto pixel = [&](double x, double y) {
+        return page.raster.pixelColor(qRound(x * 300 / 25.4), qRound(y * 300 / 25.4));
+    };
+    QCOMPARE(pixel(landscape ? 93 : 7, 7), QColor(Qt::red));
+    const auto checkEdges = [&](double inset, Qt::GlobalColor colour) {
+        QCOMPARE(pixel(inset, 75), QColor(colour));
+        QCOMPARE(pixel(100 - inset, 75), QColor(colour));
+        QCOMPARE(pixel(50, inset), QColor(colour));
+        QCOMPARE(pixel(50, 150 - inset), QColor(colour));
+    };
+    checkEdges(4.8, Qt::white);
+    checkEdges(5.2, Qt::black);
+    checkEdges(9.8, Qt::black);
+    checkEdges(10.2, Qt::white);
+    checkEdges(24.8, Qt::white);
+    checkEdges(25.2, Qt::black);
+}
+
+void TestPaperGeometry::landscapeClippingFollowsPortraitFeed()
+{
+    PrinterCapabilities printer;
+    printer.queueName = QStringLiteral("USB");
+    printer.pageSizes = {
+        {QStringLiteral("4x6"), {}, 101.6, 152.4, false, QRectF(3.4, 5, 94.8, 142.4), true, true}};
+    PrintSelection selection;
+    selection.paper = photoPaper();
+    selection.landscape = true;
+    const auto ticket = PrinterAdapter::resolve(printer, selection);
+    QVERIFY(ticket);
+    auto document = documentFor(selection.paper, true);
+    Frame frame;
+    frame.cx = 75;
+    frame.cy = 7.5;
+    frame.width = 100;
+    frame.height = 10;
+    document.pages.first().frames.append(frame);
+    Page bottom = document.pages.first();
+    bottom.frames.first().cy = 92.5;
+    document.pages.append(bottom);
+    QCOMPARE(pagesOutsidePrintableArea(document, ticket->geometry), QList<int>{2});
+    QCOMPARE(ticket->geometry.printableArea(true), QRectF(5, 1.8, 142.4, 94.8));
+    QCOMPARE(ticket->geometry.printableArea(false), QRectF(3.4, 5, 94.8, 142.4));
+}
+#endif
+
+void TestPaperGeometry::landscapePhotoKeepsOtherMediaModes()
+{
+    PrinterCapabilities printer;
+    printer.queueName = QStringLiteral("USB");
+    printer.pageSizes = {{QStringLiteral("4x6"), {}, 101.6, 152.4},
+                         {QStringLiteral("4x6.Borderless"), {}, 101.6, 152.4, true}};
+    PrintSelection selection;
+    selection.paper = photoPaper();
+    selection.landscape = true;
+    selection.borderless = true;
+    const auto borderless = PrinterAdapter::resolve(printer, selection);
+    QVERIFY(borderless);
+    const auto bleed = printRenderOptions(borderless.value());
+    QCOMPARE(bleed.mediaSizeMm, QSizeF(152.4, 101.6));
+    QCOMPARE(bleed.contentScale, 1.016);
+
+    selection.borderless = false;
+    selection.paper.sheetWidthMm = 101.6;
+    selection.paper.sheetHeightMm = 152.4;
+    const auto matched = PrinterAdapter::resolve(printer, selection);
+    QVERIFY(matched);
+    const auto actualSize = printRenderOptions(matched.value());
+    QCOMPARE(actualSize.mediaSizeMm, QSizeF(152.4, 101.6));
+    QCOMPARE(actualSize.contentScale, 1.0);
 }
 
 void TestPaperGeometry::physicalPdfKeepsTheSmallSheet()

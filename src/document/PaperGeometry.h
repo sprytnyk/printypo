@@ -13,6 +13,7 @@ struct PaperGeometry {
     PaperSpec paper;
     bool landscape = false;
     bool borderless = false;
+    bool rotateToPortraitFeed = false;
     QString driverPageSizeOption;
 
     QRectF imageableMm;

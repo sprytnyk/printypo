@@ -33,7 +33,7 @@ QRectF PaperGeometry::printableArea(bool pageLandscape) const
     if (landscape == pageLandscape)
         return imageableMm;
     const QSizeF sheet = sheetSizeMm();
-    if (pageLandscape)
+    if (pageLandscape || rotateToPortraitFeed)
         return {sheet.height() - imageableMm.bottom(), imageableMm.left(), imageableMm.height(),
                 imageableMm.width()};
     return {imageableMm.top(), sheet.width() - imageableMm.right(), imageableMm.height(),

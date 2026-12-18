@@ -758,7 +758,7 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
         QPointF offset = options.contentOffsetMm;
         if (page.landscape != mediaLandscape) {
             if (options.printLandscape.has_value()) {
-                const int degrees = mediaLandscape ? 90 : -90;
+                const int degrees = mediaLandscape || options.rotateLandscapeClockwise ? 90 : -90;
                 rendered.value() = rendered->transformed(QTransform().rotate(degrees));
                 size.transpose();
             } else {

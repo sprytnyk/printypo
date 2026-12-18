@@ -54,7 +54,7 @@ public:
     QString lastPdfPath() const;
 
 private:
-    Result<void> writeManifest(const QString &path, const QUuid &id, const QByteArray &pdfSha,
+    Result<void> writeManifest(const QString &path, const QUuid &id, const ExportArtifact &pdf,
                                const PrintTicket &ticket, const DocumentSnapshot &document) const;
     void clearArtifacts();
 
