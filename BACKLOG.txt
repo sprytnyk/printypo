@@ -6,13 +6,19 @@ Branch: feature/cross-platform-printing
 Next
 ----
 
+On Windows 10 or 11 x64, download the "Windows x64 test build" artifact.
+Extract both ZIPs and open Printypo.exe inside the Printypo directory.
+Check first launch, open a photo, edit it, save and reopen a project, then
+export a PDF. Record any SmartScreen prompt. This build disables Print and
+Refresh printers until Windows has a native print backend.
+
 On the Intel Mac running macOS Sequoia 15.6, check the printer list and
 print settings, then print and measure a 10 x 15 cm photo. Record the
 results under "Verification log" before moving to Apple silicon.
 
-A push to this branch triggers "macOS Intel test build". For a new build,
-check that the run matches the commit, unzip the artifact and extract the
-.tar.gz. Copy Printypo.app to Applications and launch it from Finder.
+A push to this branch starts both test builds. Match the runs to the commit.
+For "macOS Intel test build", unzip the artifact and extract the .tar.gz.
+Copy Printypo.app to Applications and launch it from Finder.
 
 Decisions
 ---------
@@ -48,10 +54,10 @@ Work in order
     Investigate AppKit only if the CUPS path falls short on a real printer.
 [ ] 4. Add native ARM64 Mac builds and repeat the package and paper tests.
     Keep release.yml unchanged during testing.
-[ ] 5. Before Windows, separate shared geometry and print choices from CUPS
-    options, IPP attributes, PPD fingerprints and Brother keys. The first
-    backend change still uses PrinterAdapter and PDF for Linux and Mac.
-    Split CUPS sources and tests in CMake. Check Windows paths and GUI startup.
+[ ] 5. For Windows printing, separate shared geometry and print choices
+    from CUPS options, IPP attributes, PPD fingerprints and Brother keys.
+    Linux and Mac still use PrinterAdapter and PDF.
+    CMake now builds the app without CUPS for the Windows preview.
 [ ] 6. Prototype Windows PrintCapabilities and PrintTicket validation. Compare
     the driver's effective settings with the request, including DEVMODE after
     conversion. Check printable offsets and loaded forms. Try GDI first.
@@ -110,12 +116,20 @@ The startup probe and PNG to PDF benchmark passed. Checked workflow YAML,
 shell syntax, ShellCheck, the configured plist and C++ formatting locally.
 
 Intel Mac, commit 25a0d7d. GitHub Actions run 50156101627 passed the native
-tests and packaged the app after the LittleCMS licence fix. The app runs on
-Sequoia 15.6. Printing on paper is still untested.
+tests and packaged the app after the LittleCMS licence fix. On Sequoia 15.6,
+Printypo opened without a prompt or a manual exception in Privacy & Security.
+Printing on paper is still untested.
 
-The Intel build defaults to Portrait. Select Automatic before adding a photo
-to a blank page. Commit 1d737c0 on master changes the default to Automatic
-and keeps saved choices. It is separate from the Mac build.
+The Intel build at 25a0d7d defaults to Portrait. Select Automatic before
+adding a photo to a blank page. This branch now includes 1d737c0, which
+defaults to Automatic and keeps saved choices.
+
+2026-12-18, Linux x64, commit b87c7f3. All 34 tests passed with CUPS and
+all 31 passed without it after rerunning the socket tests with local access.
+The preset test had stalled because it supplied a printer to the PDF-only
+backend. Tests that supply printers now use the fake backend. Checked startup,
+JPEG to PDF export and preservation of print settings after editing a photo.
+Windows launch and SmartScreen still need a check on a Windows machine.
 
 Check Qt distribution notices before a public release.
 
