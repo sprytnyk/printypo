@@ -58,7 +58,14 @@ jobs:
       - name: Build Printypo and tests
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
+          $libraries = Get-ChildItem "$env:DEPS/lib" -Filter *.lib
+          $zlib = $libraries | Where-Object BaseName -Match '^(lib)?z'
+          $lcms = $libraries | Where-Object BaseName -Match 'lcms'
+          if ($zlib.Count -ne 1 -or $lcms.Count -ne 1) {
+            throw "Expected one zlib and one LittleCMS library, found $($libraries.Name)"
+          }
           cmake -S . -B build/windows -G "Visual Studio 17 2022" -A x64 `
+            "-DZLIB_LIBRARY:FILEPATH=$($zlib.FullName)" "-DLCMS2_LIBRARY:FILEPATH=$($lcms.FullName)" `
             "-DCMAKE_PREFIX_PATH=$env:QT_PREFIX;$env:DEPS" "-DPRINTYPO_VERSION=$env:VERSION"
           cmake --build build/windows --config Release --parallel 3 `
             --target printypo tst_window_smoke tst_project_store tst_paper_geometry
