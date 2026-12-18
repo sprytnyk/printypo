@@ -58,6 +58,7 @@ private slots:
     void landscapePhotoPaperChangesTheSheet();
     void printChoicesReachTheDocument();
     void injectedBackendPrintsFromTheWindow();
+    void refreshKeepsUnavailableQueueWithoutPrinting();
     void missingBorderlessDataKeepsKnownMargins();
     void reopeningProjectKeepsOneEditor();
     void rememberedChoicesComeBack();
@@ -192,6 +193,37 @@ void TestWindowSmoke::printChoicesReachTheDocument()
     const DocumentSnapshot document = window.document();
     QVERIFY(!document.fineQuality);
     QVERIFY(document.recipe.grayscale);
+}
+
+void TestWindowSmoke::refreshKeepsUnavailableQueueWithoutPrinting()
+{
+    qunsetenv("PRINTYPO_NO_CUPS");
+    const auto restore = qScopeGuard([] { qputenv("PRINTYPO_NO_CUPS", "1"); });
+    auto backend = std::make_shared<FakeCupsBackend>();
+    PrinterCapabilities printer;
+    printer.queueName = printer.displayName = QStringLiteral("Studio");
+    printer.pageSizes.append({QStringLiteral("A4"), {}, 210, 297});
+    backend->printers.append(printer);
+    MainWindow window(nullptr, backend);
+    auto *combo = window.findChild<QComboBox *>(QStringLiteral("printerCombo"));
+    auto *print = window.findChild<QPushButton *>(QStringLiteral("printButton"));
+    auto *refresh = window.findChild<QPushButton *>(QStringLiteral("recheckPrinterButton"));
+    QVERIFY(combo && print && refresh);
+    QTRY_VERIFY(refresh->isEnabled());
+    QVERIFY(print->isEnabled());
+    const auto before = window.document();
+    backend->printers.first().online = false;
+    refresh->click();
+    QTRY_VERIFY(refresh->isEnabled());
+    QCOMPARE(combo->currentData().toString(), printer.queueName);
+    QVERIFY(!print->isEnabled());
+    QVERIFY(QMetaObject::invokeMethod(&window, "printNow"));
+    QCOMPARE(window.statusBar()->currentMessage(), QStringLiteral("Printer unavailable."));
+    backend->printers.first().online = true;
+    refresh->click();
+    QTRY_VERIFY(print->isEnabled());
+    QCOMPARE(window.document(), before);
+    QCOMPARE(backend->submits, 0);
 }
 
 void TestWindowSmoke::missingBorderlessDataKeepsKnownMargins()

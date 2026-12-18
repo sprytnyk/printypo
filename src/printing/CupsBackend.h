@@ -45,7 +45,7 @@ class CupsBackend final : public PrintBackend
 public:
     explicit CupsBackend(CupsCall *call = nullptr);
     Result<QList<PrinterCapabilities>> refresh(const std::stop_token &token = {}) const override;
-    PrinterConnection checkConnection(const QString &queue) const override;
+    PrinterConnection checkConnection(const PrinterCapabilities &printer) const override;
     QList<LoadedPaper> loadedPaper(const PrinterCapabilities &printer) const override;
     Result<PrintTicket> resolve(const PrinterCapabilities &printer,
                                 const PrintSelection &selection) const override;

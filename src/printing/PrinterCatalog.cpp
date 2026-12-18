@@ -142,6 +142,22 @@ IppMessage deviceMedia(cups_dest_t *dest, const PrinterCapabilities &printer,
     return response;
 }
 
+IppMessage queryDevice(const PrinterCapabilities &printer,
+                       std::initializer_list<const char *> fields)
+{
+    if (!localScheduler())
+        return {nullptr, ippDelete};
+    const auto restorePasswordCallback = suppressPasswordPrompt();
+    const QString queue = printer.queueName.section(QLatin1Char('/'), 0, 0);
+    cups_dest_t *dest = nullptr;
+    if (queue.isEmpty() || cupsAddDest(queue.toUtf8().constData(), nullptr, 0, &dest) != 1)
+        return {nullptr, ippDelete};
+    const auto freeDest = qScopeGuard([dest] { cupsFreeDests(1, dest); });
+    dest->num_options = cupsAddOption("device-uri", printer.deviceUri.toUtf8().constData(),
+                                      dest->num_options, &dest->options);
+    return deviceMedia(dest, printer, fields);
+}
+
 QSizeF namedPaperSize(const char *keyword)
 {
     if (!keyword)
@@ -351,7 +367,12 @@ PrinterCapabilities readQueue(cups_dest_t *dest, const QString &name)
             deviceMedia(dest, capabilities, {"printer-make-and-model", "media-col-database"});
         restrictBorderlessMedia(capabilities, media.get());
     }
-    capabilities.online = optionValue(dest, "printer-is-accepting-jobs") != QLatin1String("false");
+#if defined(Q_OS_MACOS)
+    const auto reasons = optionValue(dest, "printer-state-reasons").split(QLatin1Char(','));
+    capabilities.offlineReported = reasons.contains(QStringLiteral("offline-report"));
+#endif
+    capabilities.online = !capabilities.offlineReported &&
+                          optionValue(dest, "printer-is-accepting-jobs") != QLatin1String("false");
     return capabilities;
 }
 
@@ -376,27 +397,18 @@ LookupAnswer classifyDestinationLookup(int count, int lastError)
 
 QList<LoadedPaper> CupsBackend::loadedPaper(const PrinterCapabilities &printer) const
 {
-    if (!localScheduler())
-        return {};
-    const auto restorePasswordCallback = suppressPasswordPrompt();
-    const QString queue = printer.queueName.section(QLatin1Char('/'), 0, 0);
-    cups_dest_t *dest = nullptr;
-    if (cupsAddDest(queue.toUtf8().constData(), nullptr, 0, &dest) != 1)
-        return {};
-    const auto freeDest = qScopeGuard([dest] { cupsFreeDests(1, dest); });
-    dest->num_options = cupsAddOption("device-uri", printer.deviceUri.toUtf8().constData(),
-                                      dest->num_options, &dest->options);
     const auto response =
-        deviceMedia(dest, printer, {"printer-make-and-model", "media-col-ready", "media-ready"});
+        queryDevice(printer, {"printer-make-and-model", "media-col-ready", "media-ready"});
     return response ? readLoadedPaper(response.get()) : QList<LoadedPaper>{};
 }
 
-PrinterConnection CupsBackend::checkConnection(const QString &queue) const
+PrinterConnection CupsBackend::checkConnection(const PrinterCapabilities &printer) const
 {
+#if defined(Q_OS_LINUX)
     if (!localScheduler())
         return PrinterConnection::Unknown;
 
-    const QByteArray queueName = queue.section(QLatin1Char('/'), 0, 0).toUtf8();
+    const QByteArray queueName = printer.queueName.section(QLatin1Char('/'), 0, 0).toUtf8();
     if (queueName.isEmpty())
         return PrinterConnection::Unknown;
 
@@ -407,20 +419,16 @@ PrinterConnection CupsBackend::checkConnection(const QString &queue) const
     const auto freeDestination = qScopeGuard([destination] { cupsFreeDests(1, destination); });
 
     const QString deviceUri = optionValue(destination, "device-uri");
-#if defined(Q_OS_LINUX)
     const QStringList printerNames{optionValue(destination, "printer-make-and-model"),
                                    optionValue(destination, "printer-info"),
                                    QString::fromUtf8(queueName)};
     return PrinterCatalog::checkUsbConnection(deviceUri, printerNames,
                                               QStringLiteral("/sys/bus/usb/devices"));
 #else
-    PrinterCapabilities printer;
-    printer.deviceUri = deviceUri;
-    printer.displayName = optionValue(destination, "printer-info");
-    printer.cupsMakeAndModel = optionValue(destination, "printer-make-and-model");
-    return deviceMedia(destination, printer, {"printer-make-and-model"})
-               ? PrinterConnection::Connected
-               : PrinterConnection::Unknown;
+    if (printer.offlineReported)
+        return PrinterConnection::NotDetected;
+    return queryDevice(printer, {"printer-make-and-model"}) ? PrinterConnection::Connected
+                                                            : PrinterConnection::Unknown;
 #endif
 }
 

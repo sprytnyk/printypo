@@ -7000,6 +7000,7 @@ void MainWindow::showPrinterAvailability(const QString &detail)
             : QString());
     m_printerCombo->setAccessibleDescription(detail);
     m_printerCombo->setToolTip(detail.isEmpty() ? m_printerCombo->currentText() : detail);
+    updatePrintButton();
 }
 
 void MainWindow::printerChanged(int index)
@@ -7046,7 +7047,6 @@ void MainWindow::refreshPrinters(bool startup)
         } else {
             showNoPrinter(discovered.error().message);
         }
-        updatePrintButton();
     });
     watcher->setFuture(QtConcurrent::run([backend = m_backend] { return backend->refresh(); }));
 }
@@ -7267,8 +7267,8 @@ void MainWindow::showDiagnostics()
     }
     text += QStringLiteral("Current print settings\n") + printSettingsReport(document);
     const QString queue = m_printerCombo->currentData().toString();
-    const bool canCheckConnection =
-        !queue.isEmpty() && !qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS");
+    const auto *printer = printerByQueue(queue);
+    const bool canCheckConnection = printer && !qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS");
     const QString checking = QStringLiteral("checking…");
     int connectionPosition = 0;
     if (!queue.isEmpty()) {
@@ -7363,8 +7363,9 @@ void MainWindow::showDiagnostics()
                     cursor.setPosition(connectionEnd, QTextCursor::KeepAnchor);
                     cursor.insertText(printerConnectionText(watcher->result()));
                 });
-        watcher->setFuture(QtConcurrent::run(
-            [backend = m_backend, queue] { return backend->checkConnection(queue); }));
+        watcher->setFuture(QtConcurrent::run([backend = m_backend, selected = *printer] {
+            return backend->checkConnection(selected);
+        }));
     }
     dialog.exec();
 }
@@ -7569,7 +7570,7 @@ void MainWindow::printNow()
         return;
     }
     const PrinterCapabilities *capabilities = printerByQueue(selection.queueName);
-    if (!capabilities) {
+    if (!capabilities || !capabilities->online) {
         reportFailure(QCoreApplication::translate("Printypo", "Printer unavailable."));
         return;
     }
@@ -7668,7 +7669,9 @@ void MainWindow::updatePrintButton()
 {
     if (!m_printButton)
         return;
-    m_printButton->setEnabled(m_backend->canPrint() && !m_printInProgress && !m_refreshingPrinters);
+    const auto *printer = printerByQueue(m_queue);
+    const bool busy = m_printInProgress || m_refreshingPrinters;
+    m_printButton->setEnabled(m_backend->canPrint() && !busy && (!printer || printer->online));
     const int pages = m_controller.pageCount();
     m_printButton->setText(
         pages > 1 ? QCoreApplication::translate("Printypo", "Print %n page", nullptr, pages)

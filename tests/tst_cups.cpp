@@ -29,13 +29,13 @@ namespace {
 
 using Message = std::unique_ptr<ipp_t, decltype(&ippDelete)>;
 
-void addPrinter(ipp_t *response, const QByteArray &deviceUri)
+void addPrinter(ipp_t *response, const QByteArray &deviceUri, bool acceptingJobs)
 {
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_NAME, "printer-name", nullptr, "Studio");
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_TEXT, "printer-info", nullptr, "Studio Photos");
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_URI, "printer-uri-supported", nullptr,
                  "ipp://localhost/printers/Studio");
-    ippAddBoolean(response, IPP_TAG_PRINTER, "printer-is-accepting-jobs", 0);
+    ippAddBoolean(response, IPP_TAG_PRINTER, "printer-is-accepting-jobs", acceptingJobs);
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_URI, "device-uri", nullptr,
                  deviceUri.constData());
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_TEXT, "printer-make-and-model", nullptr,
@@ -76,6 +76,8 @@ void addMedia(ipp_t *response, bool borderless, bool glossyOnly, QSize paper)
 struct FakeQueue {
     QByteArray deviceUri = "file:/dev/null";
     QByteArray namedDeviceUri;
+    bool acceptingJobs = true;
+    bool offline = false;
     QSize paper{21000, 29700};
     QList<QSize> readySizes;
     QByteArrayList readyTypes;
@@ -138,7 +140,12 @@ struct FakeQueue {
         Message response(ippNewResponse(request.get()), ippDelete);
         switch (ippGetOperation(request.get())) {
         case IPP_OP_CUPS_GET_PRINTERS:
-            addPrinter(response.get(), deviceUri);
+            addPrinter(response.get(), deviceUri, acceptingJobs);
+            if (offline) {
+                const char *reasons[] = {"marker-supply-low-warning", "offline-report"};
+                ippAddStrings(response.get(), IPP_TAG_PRINTER, IPP_TAG_KEYWORD,
+                              "printer-state-reasons", 2, nullptr, reasons);
+            }
             break;
         case IPP_OP_GET_PRINTER_ATTRIBUTES: {
             ++mediaQueries;
@@ -147,7 +154,8 @@ struct FakeQueue {
                 ippSetStatusCode(response.get(), IPP_STATUS_ERROR_SERVICE_UNAVAILABLE);
                 break;
             }
-            addPrinter(response.get(), namedDeviceUri.isEmpty() ? deviceUri : namedDeviceUri);
+            addPrinter(response.get(), namedDeviceUri.isEmpty() ? deviceUri : namedDeviceUri,
+                       acceptingJobs);
             addMedia(response.get(), borderless, glossyOnly, paper);
             auto *fields = ippFindAttribute(request.get(), "requested-attributes", IPP_TAG_KEYWORD);
             if (ippContainsString(fields, "media-col-ready") &&
@@ -249,6 +257,7 @@ private slots:
     void printersCommand()
     {
         FakeQueue queue;
+        queue.acceptingJobs = false;
         auto worker = queue.serve(server);
         QProcess process;
         auto environment = QProcessEnvironment::systemEnvironment();
@@ -283,6 +292,42 @@ private slots:
         QCOMPARE(printer.ippQualities, QList<int>({3, 4, 5}));
         QCOMPARE(printer.defaultIppQuality, 5);
     }
+
+#ifdef Q_OS_MACOS
+    void offlineQueueStillAcceptsJobs()
+    {
+        FakeQueue queue;
+        queue.offline = true;
+        queue.deviceUri = "ippusb://Studio._ipp._tcp.local./";
+        auto scheduler = queue.serve(server);
+        CupsBackend backend;
+        const auto printers = backend.refresh();
+        QVERIFY(printers && printers->size() == 1);
+        QVERIFY(!printers->first().online);
+        QCOMPARE(backend.checkConnection(printers->first()), PrinterConnection::NotDetected);
+    }
+
+    void connectionUsesDiscoveredDevice()
+    {
+        QTcpServer printer;
+        QVERIFY(printer.listen(QHostAddress::LocalHost));
+        printer.pauseAccepting();
+        FakeQueue device;
+        FakeQueue queue;
+        queue.deviceUri = "ipp://127.0.0.1:" + QByteArray::number(printer.serverPort()) + "/photos";
+        queue.namedDeviceUri = "ippusb://Studio._ipp._tcp.local./";
+        auto scheduler = queue.serve(server);
+        auto worker = device.serve(printer);
+        CupsBackend backend;
+        const auto printers = backend.refresh();
+        QVERIFY(printers && printers->size() == 1);
+        QCOMPARE(backend.checkConnection(printers->first()), PrinterConnection::Connected);
+        worker.request_stop();
+        worker.join();
+        QCOMPARE(device.mediaPath, QByteArray("/photos"));
+        QCOMPARE(device.jobs, 0);
+    }
+#endif
 
     void wifiBorderlessUsesDeviceMedia()
     {

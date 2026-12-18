@@ -51,6 +51,7 @@ struct PrinterCapabilities {
     QString cupsMakeAndModel;
     int localIppPort = 0;
     bool borderlessUnverified = false;
+    bool offlineReported = false;
     bool online = true;
 
     QList<PageSizeCapability> pageSizes;

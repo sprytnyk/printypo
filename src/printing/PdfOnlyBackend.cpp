@@ -22,7 +22,7 @@ public:
         return printerUnavailable();
     }
 
-    PrinterConnection checkConnection(const QString &) const override
+    PrinterConnection checkConnection(const PrinterCapabilities &) const override
     {
         return PrinterConnection::Unknown;
     }
