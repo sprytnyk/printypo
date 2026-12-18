@@ -8,8 +8,7 @@ help:
 		'Run make clean to remove build output and test logs.'
 
 run: build/dev/build.ninja
-	cmake --build --preset dev-app
-	./build/dev/printypo
+	cmake --build --preset dev --target run
 
 build/dev/build.ninja:
 	cmake --preset dev

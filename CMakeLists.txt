@@ -1,4 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
+if(CMAKE_HOST_APPLE)
+  list(APPEND CMAKE_PROGRAM_PATH /opt/local/bin /opt/local/libexec/qt6/bin)
+endif()
 project(Printypo LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -76,6 +79,17 @@ target_include_directories(printypo_core PUBLIC
 target_link_libraries(printypo_core
   PUBLIC Qt6::Widgets Qt6::Gui Qt6::Concurrent Qt6::Network ${LCMS2_LIBRARY} ZLIB::ZLIB)
 target_compile_definitions(printypo_core PUBLIC PRINTYPO_WITH_CUPS=$<BOOL:${PRINTYPO_WITH_CUPS}>)
+if(APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
+  include(CheckCXXSourceCompiles)
+  check_cxx_source_compiles("
+    #include <stop_token>
+    int main() { std::stop_source stop; return stop.stop_requested(); }
+  " PRINTYPO_HAS_STOP_TOKEN)
+  if(NOT PRINTYPO_HAS_STOP_TOKEN)
+    target_compile_options(printypo_core PUBLIC -fexperimental-library)
+    target_link_options(printypo_core PUBLIC -fexperimental-library)
+  endif()
+endif()
 if(PRINTYPO_WITH_CUPS)
   find_path(CUPS_INCLUDE_DIR NAMES cups/cups.h REQUIRED)
   find_library(CUPS_LIBRARY NAMES cups REQUIRED)
@@ -149,6 +163,7 @@ endif()
 add_dependencies(printypo printypo_version)
 target_include_directories(printypo PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(printypo PRIVATE printypo_core printypo_resources)
+add_custom_target(run COMMAND printypo WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" USES_TERMINAL)
 
 if(BUILD_TESTING)
   find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
@@ -224,7 +239,7 @@ if(BUILD_TESTING)
   printypo_test(tst_job_recovery)
   printypo_test(tst_paper_catalog)
   find_program(DBUS_RUN_SESSION dbus-run-session)
-  if(DBUS_RUN_SESSION AND TARGET Qt6::DBus)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND DBUS_RUN_SESSION AND TARGET Qt6::DBus)
     printypo_test(tst_desktop_portal "${DBUS_RUN_SESSION}" --)
     target_link_libraries(tst_desktop_portal PRIVATE Qt6::DBus)
     add_dependencies(tst_desktop_portal printypo)
