@@ -85,7 +85,8 @@ jobs:
             -R '^tst_(version|printer_options|job_recovery|cups)$'
           QT_QPA_PLATFORM=offscreen PRINTYPO_NO_CUPS=1 PRINTYPO_NO_SETTINGS=1 \
             PRINTYPO_NO_RECOVERY=1 PRINTYPO_NO_UPDATE_CHECK=1 \
-            build/mac/tst_window_smoke injectedBackendPrintsFromTheWindow
+            build/mac/tst_window_smoke injectedBackendPrintsFromTheWindow \
+              reopeningProjectKeepsOneEditor
 
       - name: Package and test the extracted app
         run: |

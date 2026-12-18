@@ -76,10 +76,12 @@ void openFiles(const QStringList &paths, const std::shared_ptr<pp::PrintBackend>
     };
     QStringList photos;
     for (const QString &path : paths) {
-        if (path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive))
-            openWindow()->openProject(path);
-        else
+        if (path.endsWith(QStringLiteral(".ppj"), Qt::CaseInsensitive)) {
+            if (!pp::MainWindow::activateOpenProject(path))
+                openWindow()->openProject(path);
+        } else {
             photos.append(path);
+        }
     }
     if (!photos.isEmpty())
         openWindow()->addDroppedFiles(photos);

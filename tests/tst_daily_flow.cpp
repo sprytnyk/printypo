@@ -2545,6 +2545,11 @@ void TestDailyFlow::projectNamesAndReopenedThumbnail()
     QVERIFY(QMetaObject::invokeMethod(&window, "addPage", Qt::DirectConnection));
     QCOMPARE(window.windowTitle(), QStringLiteral("demo *"));
     QCOMPARE(useFileDialog(window, "savePdfCurrent"), QStringLiteral("demo-page-2.pdf"));
+    QTimer::singleShot(0, &window, [] {
+        if (auto *prompt = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+            prompt->done(QMessageBox::Discard);
+    });
+    QVERIFY(window.close());
 
     MainWindow reopened;
     reopened.show();

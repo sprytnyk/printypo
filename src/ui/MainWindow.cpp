@@ -7903,16 +7903,34 @@ bool MainWindow::canReplaceProject(const QString &question)
     return answer == QMessageBox::Discard;
 }
 
+bool MainWindow::activateOpenProject(const QString &path, const MainWindow *except)
+{
+    const QFileInfo project(path);
+    for (QWidget *widget : QApplication::topLevelWidgets()) {
+        auto *window = qobject_cast<MainWindow *>(widget);
+        if (!window || window == except || !window->isVisible())
+            continue;
+        if (window->m_projectPath.isEmpty() || QFileInfo(window->m_projectPath) != project)
+            continue;
+        if (window->isMinimized())
+            window->setWindowState(window->windowState() & ~Qt::WindowMinimized);
+        window->raise();
+        window->activateWindow();
+        return true;
+    }
+    return false;
+}
+
 void MainWindow::openProject(QString path)
 {
-    if (!canReplaceProject(QCoreApplication::translate(
-            "Printypo", "The current work is not saved. Open the other one?")))
-        return;
     if (path.isEmpty())
         path = QFileDialog::getOpenFileName(
             this, QCoreApplication::translate("Printypo", "Open project"), QString(),
             QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
-    if (path.isEmpty())
+    if (path.isEmpty() || activateOpenProject(path, this))
+        return;
+    if (!canReplaceProject(QCoreApplication::translate(
+            "Printypo", "The current work is not saved. Open the other one?")))
         return;
     ProjectStore store;
     const auto loaded = store.load(path);

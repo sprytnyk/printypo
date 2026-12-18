@@ -339,6 +339,7 @@ public:
                         std::shared_ptr<PrintBackend> backend = createPrintBackend());
     ~MainWindow() override;
 
+    static bool activateOpenProject(const QString &path, const MainWindow *except = nullptr);
     DocumentSnapshot document() const { return m_controller.document(); }
     QString selectedSlot() const { return m_selectedSlotId; }
 

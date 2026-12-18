@@ -58,6 +58,7 @@ private slots:
     void landscapePhotoPaperChangesTheSheet();
     void printChoicesReachTheDocument();
     void injectedBackendPrintsFromTheWindow();
+    void reopeningProjectKeepsOneEditor();
     void rememberedChoicesComeBack();
     void batchPreviewAndPrinting_data();
     void batchPreviewAndPrinting();
@@ -233,6 +234,33 @@ void TestWindowSmoke::injectedBackendPrintsFromTheWindow()
     QCOMPARE(backend->lastTicket.copies, 2);
     QCOMPARE(backend->lastArtifact.pageCount, 1);
     QCOMPARE(window.document(), before);
+}
+
+void TestWindowSmoke::reopeningProjectKeepsOneEditor()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("photos.ppj"));
+    MainWindow first;
+    first.show();
+    QVERIFY(QMetaObject::invokeMethod(&first, "saveProjectTo", Q_ARG(QString, path)));
+    QVERIFY(QFile::exists(path));
+    QVERIFY(QMetaObject::invokeMethod(&first, "duplicatePage"));
+    QCOMPARE(first.document().pages.size(), 2);
+    first.showMinimized();
+
+    MainWindow second;
+    second.show();
+    const auto before = second.document();
+    second.openProject(path);
+    QCOMPARE(second.document(), before);
+    QTRY_VERIFY(!first.isMinimized());
+    QCOMPARE(first.document().pages.size(), 2);
+
+    const QString other = dir.filePath(QStringLiteral("other.ppj"));
+    QVERIFY(QFile::copy(path, other));
+    second.openProject(other);
+    QCOMPARE(second.windowTitle(), QStringLiteral("other"));
 }
 
 void TestWindowSmoke::rememberedChoicesComeBack()
