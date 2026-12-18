@@ -15,7 +15,12 @@ Refresh printers until Windows has a native print backend.
 On the Intel Mac running macOS Sequoia 15.6, use a new packaged build.
 The installed 25a0d7d app can lose edits when a project opens twice.
 Use a test project. Reopen it in Finder with unsaved edits, save and
-check that both pages remain. Check the printer list and settings.
+check that both pages remain. In the native File menu, try Save project as
+and Save portable copy. Neither should overwrite a project open in another
+window. Open a portable copy through a symlink to its parent directory,
+remove a photo, replace the copy and undo. Check that the photo returns.
+
+Check the printer list and settings.
 With matte paper loaded, choose glossy of the same size. If the printer
 reports the type, check the warning and cancel. Confirm no job appeared.
 Choose the matching type, print and measure a 10 x 15 cm photo. Record
@@ -238,6 +243,28 @@ launching the next package from Finder. No physical printer was available.
 2026-12-18, Linux x64, Mac patches integrated after merging master.
 All 34 CTest tests passed with CUPS and all 31 passed without it.
 Finder, the native menu and physical printer tests remain open.
+
+2026-12-18, Intel Mac, Sequoia 15.6.1, ce805df, Qt 6.12.1 Release.
+With a direct temporary path and Quartz for PDFs, 17 selected CTest
+targets passed with CUPS and four without it. All 26 simulated CUPS
+checks passed. Two windows kept their own print settings through edits,
+undo, redo, refresh, save and printing. Cancelling a paper mismatch sent
+no job. A double click sent one job.
+
+Repeated Qt open events kept one editor, two pages and three copies.
+Save As over another open project left two editors. Saving a copy count
+change in the first window erased a page saved in the second. Replacing
+a portable copy through a symlinked parent deleted a photo needed by
+Undo. The same test passed through the direct path.
+
+2026-12-18, Linux x64, Qt 6.4.2, local fixes on ce805df. Save project as
+and Save portable copy both overwrote a project open in another window.
+Both now warn and leave that project alone. The next Save writes to the
+original file. Opening through a symlink reproduced the missing photo.
+After the fix the photo matched the original after Undo, and saving again
+kept the same bundled file. Both direct and symlinked paths passed.
+All 34 CTest targets passed with CUPS and all 31 without it after rerunning
+the simulated printer and D-Bus tests with local socket access.
 
 Check Qt distribution notices before a public release.
 
