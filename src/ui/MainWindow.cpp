@@ -8018,7 +8018,11 @@ void MainWindow::savePortableCopy()
     if (path.isEmpty() || !canSaveProjectTo(path))
         return;
     ProjectStore store;
-    auto retainedPaths = m_controller.historyPhotoPaths();
+    QSet<QString> retainedPaths;
+    for (QWidget *widget : QApplication::topLevelWidgets()) {
+        if (auto *window = qobject_cast<MainWindow *>(widget))
+            retainedPaths.unite(window->m_controller.historyPhotoPaths());
+    }
     const auto *photo = dynamic_cast<const CopiedPhoto *>(QApplication::clipboard()->mimeData());
     if (photo)
         retainedPaths.insert(photo->frame.sourcePath);

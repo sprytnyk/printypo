@@ -186,6 +186,7 @@ private slots:
     void replacingPortableCopyPreservesUndo_data();
     void replacingPortableCopyPreservesUndo();
     void saveAsKeepsItsOwnBundledPhotos();
+    void saveAsKeepsRemovedPhotoForUndo();
     void pasteKeepsPhotoOnNarrowerPage();
     void immediateUndoRevertsWheelCrop();
     void undoDeleteRestoresPendingCrop();
@@ -1047,6 +1048,48 @@ void TestDailyFlow::saveAsKeepsItsOwnBundledPhotos()
     QCOMPARE(saved->document.printOptions, source.printOptions);
     QCOMPARE(bundle.entryList(QDir::Files).size(), 2);
     QVERIFY(renderer.writePdf(saved->document, dir.filePath(QStringLiteral("layout.pdf"))));
+}
+
+void TestDailyFlow::saveAsKeepsRemovedPhotoForUndo()
+{
+    QTemporaryDir dir;
+    const auto photos = makePhotos(dir.path());
+    QCOMPARE(photos.size(), 3);
+    const QString share = dir.filePath(QStringLiteral("share.ppj"));
+    const QString layout = dir.filePath(QStringLiteral("layout.ppj"));
+    ProjectStore store;
+    MainWindow original;
+    original.addDroppedFiles({photos.first()});
+    QVERIFY(store.save(share, original.document(), SaveMode::Portable));
+
+    MainWindow window;
+    window.show();
+    window.openProject(share);
+    QVERIFY(window.waitForPreview());
+    auto *list = window.findChild<PhotoListWidget *>();
+    QVERIFY(list);
+    list->setFocus();
+    list->selectAll();
+    QTest::keyClick(list, Qt::Key_Delete);
+    QVERIFY(window.document().pages.first().frames.isEmpty());
+    QVERIFY(QMetaObject::invokeMethod(&window, "saveProjectTo", Q_ARG(QString, layout)));
+    MainWindow replacement;
+    replacement.show();
+    replacement.addDroppedFiles({photos.last()});
+    QVERIFY(saveWithAnswer(replacement, dir, QStringLiteral("share"), true, QMessageBox::Yes));
+    const auto replaced = store.load(share);
+    QVERIFY(replaced && replaced->issues.isEmpty());
+    QCOMPARE(replaced->document.pages.first().frames.size(), 1);
+    QCOMPARE(replaced->document.pages.first().frames.first().sourceSha256,
+             fileSha256(photos.last()));
+
+    window.undoStackForTest()->undo();
+    const auto frames = window.document().pages.first().frames;
+    QCOMPARE(frames.size(), 1);
+    QCOMPARE(fileSha256(frames.first().sourcePath), fileSha256(photos.first()));
+    ImageStore images;
+    PageRenderer renderer(images);
+    QVERIFY(renderer.writePdf(window.document(), dir.filePath(QStringLiteral("undo.pdf"))));
 }
 
 void TestDailyFlow::pasteKeepsPhotoOnNarrowerPage()
