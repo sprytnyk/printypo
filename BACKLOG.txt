@@ -12,9 +12,14 @@ Check first launch, open a photo, edit it, save and reopen a project, then
 export a PDF. Record any SmartScreen prompt. This build disables Print and
 Refresh printers until Windows has a native print backend.
 
-On the Intel Mac running macOS Sequoia 15.6, check the printer list and
-print settings, then print and measure a 10 x 15 cm photo. Record the
-results under "Verification log" before moving to Apple silicon.
+On the Intel Mac running macOS Sequoia 15.6, use a new packaged build.
+The installed 25a0d7d app can lose edits when a project opens twice.
+Use a test project. Reopen it in Finder with unsaved edits, save and
+check that both pages remain. Check the printer list and settings.
+With matte paper loaded, choose glossy of the same size. If the printer
+reports the type, check the warning and cancel. Confirm no job appeared.
+Choose the matching type, print and measure a 10 x 15 cm photo. Record
+the results under "Verification log" before moving to Apple silicon.
 
 A push to this branch starts both test builds. Match the runs to the commit.
 For "macOS Intel test build", unzip the artifact and extract the .tar.gz.
@@ -146,6 +151,93 @@ Windows desktop test. Intel Mac run 50288304922 also passed.
 2026-12-18, Linux x64, master merged into the cross-platform branch.
 All 34 CTest tests passed with CUPS and all 31 passed without it.
 Windows desktop and Intel Mac paper tests remain outstanding.
+
+2026-12-18, Intel Mac, Sequoia 15.6.1, local changes on top of 1dad512.
+Built with MacPorts Qt 6.12.1 and LittleCMS, using system CUPS. The 15.5 SDK
+needed -fexperimental-library for std::stop_token. The startup and PNG to
+PDF checks passed. The simulated queue received one job with two copies.
+Photo edits, undo, redo and saving kept the print settings. Project and
+print recovery tests passed.
+
+Sending two Qt file-open events for the same project opened two editors.
+Saving a copy count change in the second erased a page saved in the first.
+After the fix, the native Mac window test kept both pages and three copies.
+Finder itself and printing on paper still need testing.
+
+The development build on the same Mac used MacPorts ninja, qt6-qtbase,
+qt6-qttools and lcms2. CMake found the tools and enabled the SDK flag
+automatically. Verified make run offscreen and the native startup probe.
+The version, job recovery, simulated print and project reopen checks passed.
+
+2026-12-18, Intel Mac, Sequoia 15.6.1. Tested the installed 25a0d7d app
+and the development app built from 1dad512 with local changes. Reopened
+a minimised project through Launch Services after duplicating a page.
+The installed app opened a second editor. Saving there lost the new page.
+The development app brought the first editor forward and saved both pages
+and three copies. Repeat in Finder with the next packaged build.
+
+Neither CUPS nor AppKit listed a printer. CUPS returned client-error-not-found
+and both apps said "Printer unavailable." The Print button asked me to
+choose a printer. No jobs went to the system queue or to hardware.
+
+Tested both apps through macOS CUPS with a simulated IPP printer. On A4
+neither app warned when I chose glossy and the printer reported matte or
+plain paper, or when I chose matte and it reported glossy. Each sent the
+requested type. With A5 loaded instead, both warned and cancelling sent
+no job. If the queue dropped support for the chosen type, both blocked
+printing. A change at submission gave a misleading size and margins error.
+For glossy 10 x 15 cm, both sent a job without warning when the printer
+reported matte 100 x 150 mm or 101.6 x 152.4 mm. A4 triggered a warning.
+Those builds checked only the dimensions.
+
+Rotation and printer refresh kept the print settings. Changing two copies
+to four during submission and clicking again sent one job for two copies.
+Checked the captured PDFs and job options for A4, two pages, greyscale,
+three quality levels and bordered and borderless 10 x 15 cm. After changing
+from A4, Fit to page corrected the crop flagged in the preview. AppKit's
+PDF print operation preserved the A4 and 288 x 432 point page sizes.
+AirPrint, driver queues and measurements on paper still need hardware.
+
+Ran all 34 test targets. Used Quartz for the PDF checks because Poppler
+was missing. Two tests passed after adapting temporary copies to read
+Mac memory use and settings paths. The D-Bus test could not start. The
+File menu and template keyboard tests failed. The native print shortcut
+test failed to focus the window. The CUPS tests passed offscreen. Under
+Cocoa the Wi-Fi discovery test stalled during refresh. It passed when
+a temporary copy processed only posted events. Both apps refreshed the
+simulated printer without hanging.
+
+2026-12-18, Intel Mac, Sequoia 15.6.1. Retested a local Release build
+after the fixes. The empty system queue list now shows "No printer".
+Launch Services restored one editor with two pages and three copies.
+
+Used macOS CUPS with a private simulated IPP printer. The app warned
+in all seven mismatches below. Each dialog defaulted to No. Cancelling
+sent no jobs. Editing and refreshing kept the selected settings.
+
+    Selected              Loaded
+    A4 glossy             A4 matte, A4 plain or A5 glossy
+    A4 matte              A4 glossy
+    10 x 15 cm glossy     100 x 150 mm matte, 4 x 6 in matte or A4 matte
+
+Matching A4 glossy sent one job for the original two copies. When the
+queue dropped support for glossy or matte at submission, Printypo named
+the paper type in the error and sent no job. The tests also cover Print
+anyway, two trays and rotated paper. A size-only report still works.
+
+All 33 Mac test targets passed with CUPS. Used temporary Quartz tools for
+the PDF checks because Poppler was missing. The PDF-only build passed
+the version and window tests. The D-Bus portal test runs on Linux.
+The Cocoa stall came from Qt and the simulated printer both accepting
+connections on the same socket. After the test fix all 26 CUPS checks
+passed three times under Cocoa. The native print shortcut passed alone.
+Template activation, cancellation and reopening also passed under Cocoa.
+The File menu test uses a Qt menu on Mac. Check the native menu after
+launching the next package from Finder. No physical printer was available.
+
+2026-12-18, Linux x64, Mac patches integrated after merging master.
+All 34 CTest tests passed with CUPS and all 31 passed without it.
+Finder, the native menu and physical printer tests remain open.
 
 Check Qt distribution notices before a public release.
 
