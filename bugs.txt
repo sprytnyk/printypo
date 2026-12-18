@@ -52,8 +52,9 @@ These are the printer's limits. The photo margin comes from the frame.
 The cause of the Mac shift is still open. Repeat the 5 mm test on both
 sheet sizes with the matching grid and paper choice. Mark the leading
 edge before loading each sheet. Record all four margins by edge.
-Compare the inner rectangle with a 0 mm control print. It measures
-50 × 100 mm at full scale. Adding a photo margin resizes the grid too.
+Choose Crop without resizing for the grid. Compare the inner rectangle
+with a 0 mm control print. On the 100 × 150 mm grid it should measure
+50 × 100 mm on both prints.
 
 Mac printer list and paper checks
 ---------------------------------
@@ -87,15 +88,6 @@ Deferred improvements
 
 * Explain when the 10 × 15 cm choice uses a 4 × 6 in driver page. Show
   both dimensions so users can check their sheets before printing.
-* Offer an Exact margins checkbox. Keep the current fit behaviour as
-  the default. It preserves the whole image and may leave wider margins
-  on one pair of sides. Exact margins would crop to fill the inset area
-  without stretching the image. Show the crop in the preview.
-
-  For an A4 image on portrait A4 with 10 mm margins, fitting gives
-  10 mm left and right and about 14.14 mm top and bottom. Filling gives
-  10 mm on all sides and crops the left and right edges. The 5 mm photo
-  test already used Fill, so this option would not correct that shift.
 
 What worked
 -----------
@@ -156,10 +148,15 @@ centred on paper.
 Linux, reading the Fill page preview
 ------------------------------------
 
-The yellow "Part of the photo will be cut off" notice appears because
-the 3130 × 2075 photo is 92.81 mm tall at 140 mm wide. A centred crop
-removes 1.41 mm each from the top and bottom to fit the 90 mm frame.
-The printer margin warning is a separate dialog when printing.
+The yellow notice says which edges Fill page crops. The 3130 × 2075
+photo is 92.81 mm tall at 140 mm wide. A centred crop removes 1.41 mm
+each from the top and bottom to fit the 90 mm frame. The printer margin
+warning is a separate dialog when printing.
+
+On the 100 × 150 mm portrait grid, a 10 mm margin leaves 80 × 130 mm.
+Fill page scales the grid to 86.67 × 130 mm and crops 3.33 mm from
+each side. The 2 mm marks disappear on the left and right. A photo
+that matches the 80 × 130 mm frame fills it without a warning.
 
 The dashed line shows the driver's printable area. On 4 × 6 in stock
 the preview shades 5 mm on each side. On the smaller metric sheet

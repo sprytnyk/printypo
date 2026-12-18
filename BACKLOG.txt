@@ -12,7 +12,7 @@ Linux x64 · fixes through 212a6ce
 [x] Give each project its own bundled photos on Save As.
 [x] Show PP-201 and GP-501 by name in settings and warnings.
 [ ] Repeat the 5 mm portrait print.
-[ ] Print the grid in portrait and landscape. Mark the edge fed first.
+[ ] Print the grid in portrait and landscape with Crop without resizing.
 [ ] Check 5 mm landscape margins on Canon 4 × 6 in paper.
 [ ] Check borderless printing separately.
 
@@ -37,6 +37,12 @@ Test instructions
 -----------------
 
 A push to this branch starts both test builds. Match the runs to the commit.
+
+Grid checks on Linux and Mac
+Match the grid to the sheet size. Choose Crop without resizing and leave
+photo zoom at 100%. Mark the edge fed first. On 100 × 150 mm paper, check
+that a 10 mm margin cuts through the grid's 10 mm line on all four sides.
+The inner box should still measure 50 × 100 mm and the circle 40 mm across.
 
 Linux · USB Canon
 Use 10 × 15 cm paper for the portrait, grid and borderless checks.
@@ -184,6 +190,14 @@ build tested at the time.
 
 Linux x64
 ---------
+
+2026-12-18, Linux x64, Crop without resizing. On the 100 × 150 mm grid,
+the portrait PDF had 10 mm margins and the landscape PDF had 5 mm margins.
+In both PDFs the inner box measured 50 × 100 mm and the circle measured
+40 mm across. With Fill page and 10 mm margins, the preview identified
+the cropped edges in both orientations. No warning appeared at 0 mm or
+with a photo matching the inset. All 34 test targets passed. The paper
+checks on Linux and Mac are still open.
 
 2026-12-18, Linux x64, tested before commits 28abfa0, 2f733dc and 212a6ce.
 After Save As, replacing the original portable copy left both pages of
