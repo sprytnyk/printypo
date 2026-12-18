@@ -3355,6 +3355,10 @@ void MainWindow::buildUi()
     connect(templatesButton, &QPushButton::clicked, this, &MainWindow::openTemplateBrowser);
 
     m_photoList = new PhotoListWidget(library);
+    auto *backspace = new QShortcut(Qt::Key_Backspace, m_photoList);
+    backspace->setContext(Qt::WidgetShortcut);
+    backspace->setWhatsThis(QCoreApplication::translate("Printypo", "Delete"));
+    connect(backspace, &QShortcut::activated, this, &MainWindow::deleteSelected);
     m_thumbnailTimer = new QTimer(m_photoList);
     m_thumbnailTimer->setSingleShot(true);
     connect(m_thumbnailTimer, &QTimer::timeout, this, &MainWindow::loadUnusedThumbnails);

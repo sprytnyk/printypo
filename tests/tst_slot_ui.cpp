@@ -601,6 +601,7 @@ private slots:
     void removingFromCanvasKeepsTheLibraryEntry();
     void dragBackRemovesTheLibraryEntry();
     void removeFromLibraryIsOneUndo();
+    void deleteInLibraryRemovesTheFocusedTile_data();
     void deleteInLibraryRemovesTheFocusedTile();
     void canvasSelectAllDeletesPhotosAndText();
     void canvasSelectsAndDeletesCells();
@@ -3323,8 +3324,16 @@ void TestSlotUi::removeFromLibraryIsOneUndo()
     QVERIFY(window.document().pages.first().unusedPhotos.isEmpty());
 }
 
+void TestSlotUi::deleteInLibraryRemovesTheFocusedTile_data()
+{
+    QTest::addColumn<Qt::Key>("key");
+    QTest::newRow("delete") << Qt::Key_Delete;
+    QTest::newRow("backspace") << Qt::Key_Backspace;
+}
+
 void TestSlotUi::deleteInLibraryRemovesTheFocusedTile()
 {
+    QFETCH(Qt::Key, key);
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString used =
@@ -3350,7 +3359,7 @@ void TestSlotUi::deleteInLibraryRemovesTheFocusedTile()
     QVERIFY2(list->currentItem(), "the unused tile is not current");
     QCOMPARE(list->currentItem(), unusedItem);
     QVERIFY(!list->currentItem()->data(UnusedPathRole).toString().isEmpty());
-    QTest::keyClick(list, Qt::Key_Delete);
+    QTest::keyClick(list, key);
     QTest::qWait(60);
 
     QVERIFY(window.document().pages.first().unusedPhotos.isEmpty());
@@ -3375,7 +3384,7 @@ void TestSlotUi::deleteInLibraryRemovesTheFocusedTile()
                       list->visualItemRect(usedItem).center());
     QVERIFY(list->hasFocus());
     const DocumentSnapshot beforeUsedDelete = window.document();
-    QTest::keyClick(list, Qt::Key_Delete);
+    QTest::keyClick(list, key);
     QTRY_COMPARE(list->count(), beforeCount - 1);
     QVERIFY(window.document().pages.first().frames.isEmpty());
     QCOMPARE(window.document().pages.first().unusedPhotos,

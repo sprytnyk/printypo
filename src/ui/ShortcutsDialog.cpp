@@ -188,7 +188,7 @@ void showShortcutsDialog(QMainWindow &window, const QWidget &pages, const QWidge
         {{QCoreApplication::translate("Printypo", "Select all"), selectAll, {}},
          {QCoreApplication::translate("Printypo", "Add selected photos to the page"), enter, {}},
          {QCoreApplication::translate("Printypo", "Delete"),
-          standardKeys(QKeySequence::Delete),
+          keyText({Qt::Key_Delete, Qt::Key_Backspace}),
           {}}});
     addSection(*tree, QCoreApplication::translate("Printypo", "Templates"),
                {{QCoreApplication::translate("Printypo", "Change photo count"), arrows, {}}});
