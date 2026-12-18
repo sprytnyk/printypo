@@ -6,7 +6,7 @@ Branch: feature/cross-platform-printing
 Next
 ----
 
-Linux x64 · fixes through 212a6ce
+Linux x64 · local changes on 94c6e84
 [x] Centre 10 × 15 cm landscape prints. Fit and Fill passed on paper.
 [x] Match the preview and clipping warning to the printed orientation.
 [x] Give each project its own bundled photos on Save As.
@@ -16,20 +16,22 @@ Linux x64 · fixes through 212a6ce
 [ ] Check 5 mm landscape margins on Canon 4 × 6 in paper.
 [ ] Check borderless printing separately.
 
-Intel Mac · 622408c
+Intel Mac · local changes on 94c6e84
 [x] Bordered A4 and borderless prints passed on paper.
-[ ] Investigate the 7 mm and 3 mm margins on 10 × 15 cm paper.
-[ ] Retest portable copies and Canon paper names with the new fixes.
-[ ] Check Finder and the File menu in the next package.
+[x] Retest portable copies, Undo and Canon paper names.
+[x] Check Delete and Backspace in the library under Cocoa.
+[x] Check Diagnostics, queue refusal and the borderless warning.
+[x] Check the 10 × 15 cm size warning with the Canon set to A4.
+[x] Check the Linux landscape fix on Mac in the print PDF.
+[ ] Measure the patched landscape print on both sheet sizes.
+[x] Check a powered-off Canon while its queue accepts jobs.
+[x] Open a .ppj project from Finder in the packaged app.
+[ ] Reopen a project with unsaved edits from Finder.
+[ ] Check Save project as and Save portable copy in the native File menu.
 
 Windows x64 · 7c0c241
 [x] The automated build launched the app and exported PDFs.
 [ ] Check SmartScreen, project editing and PDF export on Windows.
-
-Waiting for paper
------------------
-
-[ ] Record the Canon's reported paper size with A4 loaded.
 
 See bugs.txt for measurements and unresolved Mac reports.
 
@@ -63,8 +65,6 @@ and Save portable copy. Neither should overwrite a project open in another
 window. Open a portable copy through a symlink to its parent directory,
 remove a photo, replace the copy and undo. Check that the photo returns.
 
-Check the offline printer list and repeat the A4 mismatch in bugs.txt.
-Retest the Canon paper labels and the portable copy replacement on Mac.
 Measure the 5 mm photo on both sheet sizes. The Mac shift was along the
 150 mm edge. The Linux shift was along the 100 mm edge.
 
@@ -104,7 +104,8 @@ Remaining steps
 
 [ ] 3. Finish the Intel Mac checks on Sequoia 15.6. Try installed AirPrint
     and driver queues. Check loaded paper where the device reports it. Check
-    local network prompts, Finder open events, translations, theme and links.
+    local network prompts, reopening projects with unsaved edits from Finder,
+    translations, theme and links.
     Investigate AppKit only if the CUPS path falls short on a real printer.
 [ ] 4. Add native ARM64 Mac builds and repeat the package and paper tests.
     Keep release.yml unchanged during testing.
@@ -191,6 +192,16 @@ build tested at the time.
 Linux x64
 ---------
 
+2026-12-18, Linux x64, Mac patch on 94c6e84. All 34 test targets passed.
+With the previous save logic, Undo lost a photo after another window
+replaced the portable copy. With the patch, Undo restored the photo and
+the page exported to PDF. The removed photo stayed in the copy's directory
+even after closing the other window and replacing the copy again.
+
+The simulated queue stopped accepting jobs and Print became unavailable.
+After Refresh, Print returned when the queue accepted jobs again. The
+print settings stayed the same. No paper was used.
+
 2026-12-18, Linux x64, Crop without resizing. On the 100 × 150 mm grid,
 the portrait PDF had 10 mm margins and the landscape PDF had 5 mm margins.
 In both PDFs the inner box measured 50 × 100 mm and the circle measured
@@ -260,6 +271,39 @@ shell syntax, ShellCheck, the configured plist and C++ formatting locally.
 
 Intel Mac
 ---------
+
+2026-12-18, macOS. Opening a .ppj file in Finder opened the project
+in the packaged Printypo.app.
+
+2026-12-18, Intel Mac, Sequoia 15.6.1, Qt 6.12.1 Release, local changes
+on 94c6e84. Diagnostics showed the connected Canon. Choosing GP-501
+with PP-201 reported showed both names. With the Canon set to A4,
+Printypo read 210 × 297 mm. Choosing 10 × 15 cm with the same paper
+type triggered a size warning before and after Refresh. Both dialogs
+defaulted to No. Cancelling sent no job.
+
+With the Canon off, the queue accepted jobs and reported offline-report.
+Printypo kept the selection, disabled Print and showed "not detected"
+in Diagnostics. After power-up, Print became available and Diagnostics
+showed "connected". Checked both states at startup and after Refresh.
+Print settings showed the known margins when the printer could not
+confirm borderless support.
+
+After Save As, replacing the original copy in another window left
+both pages printable. Undo also restored a photo removed before Save As.
+Delete and Backspace passed in the library under Cocoa.
+
+Rotating the old landscape PDF in opposite directions reproduced both
+shifts in Quartz. The Linux fix now runs on Mac for bordered 10 × 15 cm
+landscape jobs on a portrait 4 × 6 in driver page. The metric sheet area
+had 5 mm margins on all sides. See bugs.txt for measurements. The
+physical print still needs checking.
+
+All 33 Mac test targets passed. The CUPS tests ran separately with
+only loopback access because Bonjour added the Canon to the simulated
+queue list. Used the generated P3 photo, a direct temporary path, a
+private home directory and Quartz for PDF checks. The PDF-only build
+passed the version, window and paper geometry tests.
 
 2026-12-18, macOS, Printypo 2.1.1-25-g622408c, Canon E3600 series.
 Bordered A4 and borderless printing worked. With matching paper, the
