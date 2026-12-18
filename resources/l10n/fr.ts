@@ -1563,6 +1563,14 @@
         <translation>Remplir la page</translation>
     </message>
     <message>
+        <source>Crop without resizing</source>
+        <translation>Rogner sans redimensionner</translation>
+    </message>
+    <message>
+        <source>Fit the photo to the whole sheet. Margins hide the edges without changing the scale.</source>
+        <translation>Ajuster la photo à la feuille entière. Les marges masquent les bords sans changer l’échelle.</translation>
+    </message>
+    <message>
         <source>Page margin</source>
         <translation>Marge de la page</translation>
     </message>

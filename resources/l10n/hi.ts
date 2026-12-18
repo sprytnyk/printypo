@@ -1563,6 +1563,14 @@
         <translation>पन्ना भरें</translation>
     </message>
     <message>
+        <source>Crop without resizing</source>
+        <translation>आकार बदले बिना काटें</translation>
+    </message>
+    <message>
+        <source>Fit the photo to the whole sheet. Margins hide the edges without changing the scale.</source>
+        <translation>फ़ोटो को पूरी शीट पर फ़िट करें। मार्जिन फ़ोटो का आकार बदले बिना उसके किनारे छिपाते हैं।</translation>
+    </message>
+    <message>
         <source>Page margin</source>
         <translation>पन्ने का हाशिया</translation>
     </message>

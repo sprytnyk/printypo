@@ -1577,6 +1577,14 @@
         <translation>Заповнити сторінку</translation>
     </message>
     <message>
+        <source>Crop without resizing</source>
+        <translation>Обрізати без зміни розміру</translation>
+    </message>
+    <message>
+        <source>Fit the photo to the whole sheet. Margins hide the edges without changing the scale.</source>
+        <translation>Припасувати фото до всього аркуша. Поля приховують краї, зберігаючи масштаб.</translation>
+    </message>
+    <message>
         <source>Page margin</source>
         <translation>Поле сторінки</translation>
     </message>

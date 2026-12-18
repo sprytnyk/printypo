@@ -3651,10 +3651,23 @@ void MainWindow::buildUi()
     fitRow->addWidget(m_fitButton);
     fitRow->addWidget(m_fillButton);
     photoLayout->addLayout(fitRow);
-    connect(m_fitButton, &QPushButton::clicked, this,
-            [this] { placePhoto(m_selectedId, FitMode::Full); });
-    connect(m_fillButton, &QPushButton::clicked, this,
-            [this] { placePhoto(m_selectedId, FitMode::Fill); });
+    m_cropWithoutResizingButton =
+        new QPushButton(QCoreApplication::translate("Printypo", "Crop without resizing"), photoTab);
+    m_cropWithoutResizingButton->setObjectName(QStringLiteral("cropWithoutResizingButton"));
+    m_cropWithoutResizingButton->setToolTip(QCoreApplication::translate(
+        "Printypo",
+        "Fit the photo to the whole sheet. Margins hide the edges without changing the scale."));
+    photoLayout->addWidget(m_cropWithoutResizingButton);
+    const auto connectPlacement = [this](QPushButton *button, FitMode mode) {
+        button->setCheckable(true);
+        connect(button, &QPushButton::clicked, this, [this, mode] {
+            placePhoto(m_selectedId, mode);
+            syncFrameControls();
+        });
+    };
+    connectPlacement(m_fitButton, FitMode::Full);
+    connectPlacement(m_fillButton, FitMode::Fill);
+    connectPlacement(m_cropWithoutResizingButton, FitMode::Crop);
 
     auto *pageMarginRow = new QHBoxLayout;
     m_photoPageMarginLabel =
@@ -5692,6 +5705,12 @@ void MainWindow::syncFrameControls()
         syncCropZoom(frame->zoom);
     m_fitButton->setEnabled(canPlace && !cropping);
     m_fillButton->setEnabled(canPlace && !cropping);
+    m_cropWithoutResizingButton->setVisible(canPlace && !inCell);
+    m_cropWithoutResizingButton->setEnabled(canPlace && !cropping);
+    const bool placed = canPlace && (inCell || frame->pageMarginMm.has_value());
+    m_fitButton->setChecked(placed && frame->fit == FitMode::Full);
+    m_fillButton->setChecked(placed && frame->fit == FitMode::Fill);
+    m_cropWithoutResizingButton->setChecked(placed && frame->fit == FitMode::Crop);
     const bool singlePhoto =
         currentPage && frame && !currentPage->hasLayout() && currentPage->frames.size() == 1;
     const QSizeF sheet = currentPage ? sheetSizeMm(*currentPage) : QSizeF();
@@ -6182,17 +6201,21 @@ void MainWindow::placePhoto(const QString &frameId, FitMode mode,
     if (mode == FitMode::Full) {
         fitted = PhotoItem::fitInside(*frame, pixels, target);
     } else {
-        fitted.fit = FitMode::Fill;
-        fitted.zoom = 1.0;
+        fitted.fit = mode;
         fitted.cx = target.center().x();
         fitted.cy = target.center().y();
-        fitted.cropCenter = QPointF(0.5, 0.5);
+        if (mode != FitMode::Crop || !requestedMargin) {
+            fitted.zoom = 1.0;
+            fitted.cropCenter = QPointF(0.5, 0.5);
+        }
         fitted.autoPlaced = false;
         fitted.angleDeg = 0.0;
         fitted.imageRotationDeg =
             normalizedImageRotationDeg(frame->angleDeg + frame->imageRotationDeg);
         fitted.width = target.width();
         fitted.height = target.height();
+    }
+    if (mode == FitMode::Fill) {
         const QRectF crop = QTransform()
                                 .rotate(-fitted.imageRotationDeg)
                                 .mapRect(QRectF(0.0, 0.0, fitted.width, fitted.height));
@@ -6234,7 +6257,7 @@ bool MainWindow::pageCutsOffPhoto(const Page &page) const
     if (page.hasLayout() || page.frames.size() != 1)
         return false;
     const Frame &frame = page.frames.first();
-    if (frame.fit != FitMode::Fill || frame.sourcePath.isEmpty())
+    if (frame.fit == FitMode::Full || frame.sourcePath.isEmpty())
         return false;
     const auto source = m_store.cached(frame.sourcePath);
     const QSize pixels = source ? source->size() : m_previewImages.value(frame.id).size();
@@ -7164,10 +7187,9 @@ void MainWindow::showDiagnostics()
                     .arg(frame->width, 0, 'f', 3)
                     .arg(frame->height, 0, 'f', 3);
         text += QStringLiteral("  angle   %1 deg\n").arg(frame->angleDeg, 0, 'f', 2);
-        text +=
-            QStringLiteral("  fit     %1  zoom %2\n")
-                .arg(frame->fit == FitMode::Full ? QStringLiteral("full") : QStringLiteral("fill"))
-                .arg(frame->zoom, 0, 'f', 3);
+        text += QStringLiteral("  fit     %1  zoom %2\n")
+                    .arg(fitModeName(frame->fit))
+                    .arg(frame->zoom, 0, 'f', 3);
         text += QStringLiteral("  crop    %1 / %2\n")
                     .arg(frame->cropCenter.x(), 0, 'f', 4)
                     .arg(frame->cropCenter.y(), 0, 'f', 4);

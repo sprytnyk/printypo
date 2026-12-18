@@ -15,7 +15,16 @@
 
 namespace pp {
 
-enum class FitMode { Full, Fill };
+enum class FitMode { Full, Fill, Crop };
+
+inline QString fitModeName(FitMode mode)
+{
+    if (mode == FitMode::Fill)
+        return QStringLiteral("fill");
+    if (mode == FitMode::Crop)
+        return QStringLiteral("crop");
+    return QStringLiteral("full");
+}
 
 struct PhotoTone {
     double exposureEv = 0.0;

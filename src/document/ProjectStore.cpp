@@ -427,8 +427,7 @@ QJsonObject frameToJson(const Frame &frame, const QDir &projectDir, bool portabl
     object.insert(QStringLiteral("zoom"), frame.zoom);
     object.insert(QStringLiteral("cropCenter"),
                   QJsonArray{frame.cropCenter.x(), frame.cropCenter.y()});
-    object.insert(QStringLiteral("fit"),
-                  frame.fit == FitMode::Fill ? QStringLiteral("fill") : QStringLiteral("full"));
+    object.insert(QStringLiteral("fit"), fitModeName(frame.fit));
     if (frame.pageMarginMm)
         object.insert(QStringLiteral("pageMarginMm"), *frame.pageMarginMm);
     object.insert(QStringLiteral("autoPlaced"), frame.autoPlaced);
@@ -468,9 +467,11 @@ Frame frameFromJson(const QJsonObject &object)
     const QJsonArray crop = object.value(QStringLiteral("cropCenter")).toArray();
     if (crop.size() == 2)
         frame.cropCenter = QPointF(crop.at(0).toDouble(), crop.at(1).toDouble());
-    frame.fit = object.value(QStringLiteral("fit")).toString() == QLatin1String("fill")
-                    ? FitMode::Fill
-                    : FitMode::Full;
+    const QString fit = object.value(QStringLiteral("fit")).toString();
+    if (fit == QLatin1String("fill"))
+        frame.fit = FitMode::Fill;
+    else if (fit == QLatin1String("crop"))
+        frame.fit = FitMode::Crop;
     const double pageMarginMm = object.value(QStringLiteral("pageMarginMm")).toDouble(-1.0);
     if (std::isfinite(pageMarginMm) && pageMarginMm >= 0.0)
         frame.pageMarginMm = pageMarginMm;

@@ -1563,6 +1563,14 @@
         <translation>Seite füllen</translation>
     </message>
     <message>
+        <source>Crop without resizing</source>
+        <translation>Ohne Skalierung zuschneiden</translation>
+    </message>
+    <message>
+        <source>Fit the photo to the whole sheet. Margins hide the edges without changing the scale.</source>
+        <translation>Das Foto an das ganze Blatt anpassen. Die Ränder verdecken die Kanten, ohne den Maßstab zu ändern.</translation>
+    </message>
+    <message>
         <source>Page margin</source>
         <translation>Seitenrand</translation>
     </message>

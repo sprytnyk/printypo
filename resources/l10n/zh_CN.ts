@@ -1549,6 +1549,14 @@
         <translation>填满页面</translation>
     </message>
     <message>
+        <source>Crop without resizing</source>
+        <translation>裁剪但不缩放</translation>
+    </message>
+    <message>
+        <source>Fit the photo to the whole sheet. Margins hide the edges without changing the scale.</source>
+        <translation>将照片适配到整张纸。页边距会遮住照片边缘，缩放比例保持不变。</translation>
+    </message>
+    <message>
         <source>Page margin</source>
         <translation>页边距</translation>
     </message>

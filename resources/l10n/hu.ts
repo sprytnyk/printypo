@@ -1549,6 +1549,14 @@
             <translation>Lap kitöltése</translation>
         </message>
         <message>
+            <source>Crop without resizing</source>
+            <translation>Vágás átméretezés nélkül</translation>
+        </message>
+        <message>
+            <source>Fit the photo to the whole sheet. Margins hide the edges without changing the scale.</source>
+            <translation>A fotó a teljes laphoz igazodik. A margók eltakarják a széleket, a méretarány változatlan marad.</translation>
+        </message>
+        <message>
             <source>Page margin</source>
             <translation>Lapmargó</translation>
         </message>

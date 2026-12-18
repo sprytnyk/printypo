@@ -3,6 +3,7 @@
 #include "ImageSource.h"
 #include "LayoutEngine.h"
 #include "MainWindow.h"
+#include "PhotoItem.h"
 #include "PrintTicket.h"
 #include "ProjectStore.h"
 #include "Translation.h"
@@ -79,6 +80,19 @@ QStringList makePhotos(const QString &directory)
         paths.append(path);
     }
     return paths;
+}
+
+void openOnPhotoPaper(MainWindow &window, const QString &photo)
+{
+    window.show();
+    for (auto *combo : window.findChildren<QComboBox *>()) {
+        const int paper = combo->findData(QStringLiteral("10 × 15 cm"));
+        if (paper >= 0)
+            combo->setCurrentIndex(paper);
+    }
+    QVERIFY(QMetaObject::invokeMethod(&window, "addDroppedFiles", Qt::DirectConnection,
+                                      Q_ARG(QStringList, QStringList{photo})));
+    QVERIFY(window.waitForPreview(10000));
 }
 
 void selectNormalQuality(MainWindow &window)
@@ -200,6 +214,7 @@ private slots:
     void olderQtFollowsApplicationPalette();
     void placePhotoOnPage_data();
     void placePhotoOnPage();
+    void cropWithoutResizingKeepsGridScale();
     void overflowFitMatchesSidebarAfterPaperChange_data();
     void overflowFitMatchesSidebarAfterPaperChange();
     void fillMatchingPaperKeepsTheWholePhotoVisible();
@@ -2060,6 +2075,56 @@ void TestDailyFlow::placePhotoOnPage()
         window.undoStackForTest()->undo();
     }
     QCOMPARE(window.document().pages.first().frames.first(), before);
+}
+
+void TestDailyFlow::cropWithoutResizingKeepsGridScale()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString photo = makePhotos(directory.path()).value(1);
+    QVERIFY(!photo.isEmpty());
+    MainWindow window;
+    openOnPhotoPaper(window, photo);
+    const auto original = window.document();
+    QCOMPARE(sheetSizeMm(original.pages.first()), QSizeF(100, 150));
+    auto *margin = window.findChild<QDoubleSpinBox *>(QStringLiteral("photoPageMargin"));
+    auto *fill = window.findChild<QPushButton *>(QStringLiteral("fillButton"));
+    auto *fit = window.findChild<QPushButton *>(QStringLiteral("fitButton"));
+    auto *crop = window.findChild<QPushButton *>(QStringLiteral("cropWithoutResizingButton"));
+    QVERIFY(margin && fill && fit);
+    QVERIFY(crop && crop->isVisible() && crop->isEnabled());
+    margin->setValue(10.0);
+    fill->click();
+    const auto filled = window.document();
+    crop->click();
+    QVERIFY(crop->isChecked());
+    const QSize pixels(400, 600);
+    for (double inset : {10.0, 5.0, 0.0, 10.0}) {
+        margin->setValue(inset);
+        const Frame frame = window.document().pages.first().frames.first();
+        QCOMPARE(PhotoItem::frameQuadMm(frame).boundingRect(),
+                 QRectF(inset, inset, 100 - 2 * inset, 150 - 2 * inset));
+        const auto image = LayoutEngine::imageToPage(frame, pixels);
+        QCOMPARE(image.mapRect(QRectF(40, 40, 320, 520)), QRectF(10, 10, 80, 130));
+        QCOMPARE(image.mapRect(QRectF(100, 100, 200, 400)), QRectF(25, 25, 50, 100));
+    }
+    const auto cropped = window.document();
+    QCOMPARE(cropped.printOptions, original.printOptions);
+    QCOMPARE(cropped.pages.first().paper, original.pages.first().paper);
+    QCOMPARE(cropped.pages.first().borderlessOverride, original.pages.first().borderlessOverride);
+    const auto saved = ProjectStore::serialize(cropped, QDir(directory.path()));
+    const auto restored = ProjectStore::deserialize(saved);
+    QVERIFY(restored);
+    const Frame reopened = restored->pages.first().frames.first();
+    QCOMPARE(reopened.fit, FitMode::Crop);
+    QCOMPARE(LayoutEngine::imageSizeMm(reopened, pixels), QSizeF(100, 150));
+    fit->click();
+    QVERIFY(!crop->isChecked());
+    QCOMPARE(window.document().pages.first().frames.first().height, 120.0);
+    window.undoStackForTest()->undo();
+    QVERIFY(crop->isChecked());
+    fill->click();
+    QCOMPARE(window.document(), filled);
 }
 
 void TestDailyFlow::overflowFitMatchesSidebarAfterPaperChange_data()

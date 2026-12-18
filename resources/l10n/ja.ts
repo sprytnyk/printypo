@@ -1549,6 +1549,14 @@
         <translation>ページ全体に広げる</translation>
     </message>
     <message>
+        <source>Crop without resizing</source>
+        <translation>サイズを変えずに切り抜く</translation>
+    </message>
+    <message>
+        <source>Fit the photo to the whole sheet. Margins hide the edges without changing the scale.</source>
+        <translation>写真を用紙全体に合わせます。倍率を変えずに、余白と重なる部分を隠します。</translation>
+    </message>
+    <message>
         <source>Page margin</source>
         <translation>ページの余白</translation>
     </message>
