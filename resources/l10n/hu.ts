@@ -583,6 +583,10 @@
             <translation>A fotó másolata nem egyezik az eredetivel.</translation>
         </message>
         <message>
+            <source>This project is open in another window. Choose a different name.</source>
+            <translation>Ez a projekt egy másik ablakban van megnyitva. Válasszon másik nevet.</translation>
+        </message>
+        <message>
             <source>The project could not be saved.</source>
             <translation>A projektet nem sikerült menteni.</translation>
         </message>

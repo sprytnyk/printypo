@@ -583,6 +583,10 @@
         <translation>照片副本与原文件不一致。</translation>
     </message>
     <message>
+        <source>This project is open in another window. Choose a different name.</source>
+        <translation>此项目已在另一个窗口中打开。请选择其他名称。</translation>
+    </message>
+    <message>
         <source>The project could not be saved.</source>
         <translation>项目保存失败。</translation>
     </message>

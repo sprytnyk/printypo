@@ -495,6 +495,8 @@ private:
     void setInspectorTab(int index);
     void syncImageRotationControls(const Frame &frame);
     void prepareForPageChange();
+    static MainWindow *findOpenProject(const QString &path, const MainWindow *except);
+    bool canSaveProjectTo(const QString &path);
     bool canReplaceProject(const QString &question);
     void syncPageTools();
     QString layoutDisplayName(const Page &page) const;

@@ -586,6 +586,10 @@
         <translation>फ़ोटो की प्रतिलिपि मूल से मेल नहीं खाती।</translation>
     </message>
     <message>
+        <source>This project is open in another window. Choose a different name.</source>
+        <translation>यह प्रोजेक्ट दूसरी विंडो में खुला है। कोई और नाम चुनें।</translation>
+    </message>
+    <message>
         <source>The project could not be saved.</source>
         <translation>प्रोजेक्ट सहेजा नहीं जा सका।</translation>
     </message>

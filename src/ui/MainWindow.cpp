@@ -7809,8 +7809,19 @@ void MainWindow::saveProject()
         saveProjectTo(m_projectPath);
 }
 
+bool MainWindow::canSaveProjectTo(const QString &path)
+{
+    if (!findOpenProject(path, this))
+        return true;
+    showProblem(QCoreApplication::translate(
+        "Printypo", "This project is open in another window. Choose a different name."));
+    return false;
+}
+
 void MainWindow::saveProjectTo(const QString &path)
 {
+    if (!canSaveProjectTo(path))
+        return;
     finishPendingEdits();
     syncProjectPrintOptions();
     ProjectStore store;
@@ -7869,7 +7880,7 @@ void MainWindow::savePortableCopy()
                        suggestedFileBaseName(m_controller.document()) + QStringLiteral("-portable"),
                        QStringLiteral(".ppj"),
                        QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
-    if (path.isEmpty())
+    if (path.isEmpty() || !canSaveProjectTo(path))
         return;
     ProjectStore store;
     auto retainedPaths = m_controller.historyPhotoPaths();
@@ -7899,22 +7910,29 @@ bool MainWindow::canReplaceProject(const QString &question)
     return answer == QMessageBox::Discard;
 }
 
-bool MainWindow::activateOpenProject(const QString &path, const MainWindow *except)
+MainWindow *MainWindow::findOpenProject(const QString &path, const MainWindow *except)
 {
     const QFileInfo project(path);
     for (QWidget *widget : QApplication::topLevelWidgets()) {
         auto *window = qobject_cast<MainWindow *>(widget);
         if (!window || window == except || !window->isVisible())
             continue;
-        if (window->m_projectPath.isEmpty() || QFileInfo(window->m_projectPath) != project)
-            continue;
-        if (window->isMinimized())
-            window->setWindowState(window->windowState() & ~Qt::WindowMinimized);
-        window->raise();
-        window->activateWindow();
-        return true;
+        if (!window->m_projectPath.isEmpty() && QFileInfo(window->m_projectPath) == project)
+            return window;
     }
-    return false;
+    return nullptr;
+}
+
+bool MainWindow::activateOpenProject(const QString &path, const MainWindow *except)
+{
+    auto *window = findOpenProject(path, except);
+    if (!window)
+        return false;
+    if (window->isMinimized())
+        window->setWindowState(window->windowState() & ~Qt::WindowMinimized);
+    window->raise();
+    window->activateWindow();
+    return true;
 }
 
 void MainWindow::openProject(QString path)

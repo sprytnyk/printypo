@@ -586,6 +586,10 @@
         <translation>Die Fotokopie stimmt nicht mit dem Original überein.</translation>
     </message>
     <message>
+        <source>This project is open in another window. Choose a different name.</source>
+        <translation>Dieses Projekt ist in einem anderen Fenster geöffnet. Wählen Sie einen anderen Namen.</translation>
+    </message>
+    <message>
         <source>The project could not be saved.</source>
         <translation>Das Projekt konnte nicht gespeichert werden.</translation>
     </message>

@@ -215,6 +215,8 @@ private slots:
     void projectNamesAndReopenedThumbnail();
     void saveAsConfirmsReplacementAfterAddingExtension_data();
     void saveAsConfirmsReplacementAfterAddingExtension();
+    void savingCannotReplaceAnotherOpenProject_data();
+    void savingCannotReplaceAnotherOpenProject();
     void ctrlPTriggersPrint();
     void pdfUsesProjectDimensionsWithPhotoPrinter();
     void exportPdfFromPrintBarWithoutPrinter();
@@ -2640,6 +2642,41 @@ void TestDailyFlow::saveAsConfirmsReplacementAfterAddingExtension()
     QVERIFY(replaced);
     QCOMPARE(replaced.value().document.pages.size(), 2);
     QCOMPARE(window.windowTitle(), portable ? QStringLiteral("Untitled *") : typedName);
+}
+
+void TestDailyFlow::savingCannotReplaceAnotherOpenProject_data()
+{
+    QTest::addColumn<bool>("portable");
+    QTest::newRow("save as") << false;
+    QTest::newRow("portable copy") << true;
+}
+
+void TestDailyFlow::savingCannotReplaceAnotherOpenProject()
+{
+    QFETCH(bool, portable);
+    QTemporaryDir dir;
+    const QString firstPath = dir.filePath(QStringLiteral("first.ppj"));
+    const QString secondPath = dir.filePath(QStringLiteral("second.ppj"));
+    MainWindow first;
+    first.show();
+    QVERIFY(QMetaObject::invokeMethod(&first, "saveProjectTo", Q_ARG(QString, firstPath)));
+    MainWindow second;
+    second.show();
+    QVERIFY(QMetaObject::invokeMethod(&second, "saveProjectTo", Q_ARG(QString, secondPath)));
+    QVERIFY(QMetaObject::invokeMethod(&second, "addPage"));
+    QVERIFY(saveWithAnswer(second, dir, QStringLiteral("first"), portable, QMessageBox::Yes));
+
+    ProjectStore store;
+    const auto firstSaved = store.load(firstPath);
+    QVERIFY(firstSaved);
+    QCOMPARE(firstSaved->document.pages.size(), 1);
+    QCOMPARE(second.statusBar()->currentMessage(),
+             QStringLiteral("This project is open in another window. Choose a different name."));
+    QCOMPARE(second.windowTitle(), QStringLiteral("second *"));
+    QVERIFY(QMetaObject::invokeMethod(&second, "saveProject"));
+    const auto secondSaved = store.load(secondPath);
+    QVERIFY(secondSaved);
+    QCOMPARE(secondSaved->document.pages.size(), 2);
 }
 
 void TestDailyFlow::ctrlPTriggersPrint()

@@ -589,6 +589,10 @@
         <translation>Копія фотографії відрізняється від оригіналу.</translation>
     </message>
     <message>
+        <source>This project is open in another window. Choose a different name.</source>
+        <translation>Цей проєкт відкрито в іншому вікні. Виберіть іншу назву.</translation>
+    </message>
+    <message>
         <source>The project could not be saved.</source>
         <translation>Не вдалося зберегти проєкт.</translation>
     </message>

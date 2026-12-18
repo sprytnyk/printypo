@@ -586,6 +586,10 @@
         <translation>La copie de la photo ne correspond pas à l&apos;original.</translation>
     </message>
     <message>
+        <source>This project is open in another window. Choose a different name.</source>
+        <translation>Ce projet est ouvert dans une autre fenêtre. Choisissez un autre nom.</translation>
+    </message>
+    <message>
         <source>The project could not be saved.</source>
         <translation>Le projet n&apos;a pas pu être enregistré.</translation>
     </message>
