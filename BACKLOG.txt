@@ -134,7 +134,14 @@ Windows launch and SmartScreen still need a check on a Windows machine.
 Windows run 50283263004 stopped because aqt 3.3.0 could not find the
 compiler-specific Qt 6.12 package index. Run 50283910277 installed Qt
 6.10.3 and built LittleCMS and zlib. CMake could not find Visual Studio
-2022 on windows-2025, so the preview now uses windows-2022.
+2022 on windows-2025, so the preview now uses windows-2022. CMake needed
+the path to the static zlib library. PowerShell returned an empty version
+until the packaging script waited for the GUI app and captured its output.
+
+2026-12-18, commit 7c0c241. Windows x64 run 50288304880 passed the window,
+project and paper geometry tests. The extracted app started and exported
+JPEG and PNG images to PDF. Download artifact 17221214492 for the first
+Windows desktop test. Intel Mac run 50288304922 also passed.
 
 Check Qt distribution notices before a public release.
 
