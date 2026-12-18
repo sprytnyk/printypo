@@ -35,12 +35,20 @@ $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
 $env:PRINTYPO_NO_SETTINGS = '1'
 $env:PRINTYPO_NO_RECOVERY = '1'
 $env:PRINTYPO_NO_UPDATE_CHECK = '1'
-$exe = "$app/Printypo.exe"
-$version = & $exe --version
+
+function Invoke-PrintypoProbe {
+    $output = "$destination/probe.txt"
+    $process = Start-Process -FilePath "$app/Printypo.exe" -ArgumentList $args `
+        -WorkingDirectory $PWD -RedirectStandardOutput $output -Wait -PassThru
+    if ($process.ExitCode -ne 0) { throw "Printypo $args exited with $($process.ExitCode)" }
+    Get-Content -LiteralPath $output
+}
+
+$version = Invoke-PrintypoProbe --version
 if ($version -ne "printypo $env:VERSION") { throw "Unexpected version: $version" }
-$startup = & $exe --startup-probe | ConvertFrom-Json
+$startup = Invoke-PrintypoProbe --startup-probe | ConvertFrom-Json
 if (!$startup.ready) { throw 'The extracted app failed to start' }
-$benchmark = & $exe --benchmark resources/printypo-256.png | ConvertFrom-Json
+$benchmark = Invoke-PrintypoProbe --benchmark resources/printypo-256.png | ConvertFrom-Json
 if ($benchmark.sourcePixels -ne 65536) { throw 'PNG import or PDF export failed' }
-$photo = & $exe --benchmark assets/screenshot.jpg | ConvertFrom-Json
+$photo = Invoke-PrintypoProbe --benchmark assets/screenshot.jpg | ConvertFrom-Json
 if ($photo.sourcePixels -le 0) { throw 'JPEG import or PDF export failed' }
