@@ -17,7 +17,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 45
     env:
-      QT_VERSION: '6.12.0'
+      QT_VERSION: '6.10.3'
       TRIPLET: x64-windows-static-md
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
