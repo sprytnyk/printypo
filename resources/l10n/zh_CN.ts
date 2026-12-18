@@ -165,6 +165,14 @@
         <translation>刷新打印机列表</translation>
     </message>
     <message>
+        <source>Photo cropped on the left and right.</source>
+        <translation>照片左右两侧已裁剪。</translation>
+    </message>
+    <message>
+        <source>Photo cropped at the top and bottom.</source>
+        <translation>照片上下两侧已裁剪。</translation>
+    </message>
+    <message>
         <source>Part of the photo will be cut off.</source>
         <translation>照片的一部分会被裁掉。</translation>
     </message>

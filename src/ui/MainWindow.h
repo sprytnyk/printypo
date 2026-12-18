@@ -528,7 +528,7 @@ private:
     QList<QImage> templatePhotoThumbnails(const Page &page);
     TemplateBrowserDialog *activeTemplateDialog() const;
     void syncTemplateDialog(const Page &page);
-    bool pageCutsOffPhoto(const Page &page) const;
+    QString photoCutOffWarning(const Page &page) const;
     PrintSelection printSelection(const DocumentSnapshot &document) const;
     bool projectPaperConsistent(const DocumentSnapshot &document) const;
     bool projectBorderlessConsistent(const DocumentSnapshot &document) const;

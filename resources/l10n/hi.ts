@@ -165,6 +165,14 @@
         <translation>प्रिंटर ताज़ा करें</translation>
     </message>
     <message>
+        <source>Photo cropped on the left and right.</source>
+        <translation>फ़ोटो बाएँ और दाएँ से कटी है।</translation>
+    </message>
+    <message>
+        <source>Photo cropped at the top and bottom.</source>
+        <translation>फ़ोटो ऊपर और नीचे से कटी है।</translation>
+    </message>
+    <message>
         <source>Part of the photo will be cut off.</source>
         <translation>तस्वीर का कुछ हिस्सा कट जाएगा।</translation>
     </message>

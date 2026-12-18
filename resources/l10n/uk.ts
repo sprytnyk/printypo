@@ -165,6 +165,14 @@
         <translation>Оновити список принтерів</translation>
     </message>
     <message>
+        <source>Photo cropped on the left and right.</source>
+        <translation>Фото обрізано ліворуч і праворуч.</translation>
+    </message>
+    <message>
+        <source>Photo cropped at the top and bottom.</source>
+        <translation>Фото обрізано зверху й знизу.</translation>
+    </message>
+    <message>
         <source>Part of the photo will be cut off.</source>
         <translation>Частину фотографії буде обрізано.</translation>
     </message>

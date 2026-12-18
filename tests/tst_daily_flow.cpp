@@ -215,6 +215,8 @@ private slots:
     void placePhotoOnPage_data();
     void placePhotoOnPage();
     void cropWithoutResizingKeepsGridScale();
+    void fillWarningMatchesTheInset_data();
+    void fillWarningMatchesTheInset();
     void overflowFitMatchesSidebarAfterPaperChange_data();
     void overflowFitMatchesSidebarAfterPaperChange();
     void fillMatchingPaperKeepsTheWholePhotoVisible();
@@ -2125,6 +2127,44 @@ void TestDailyFlow::cropWithoutResizingKeepsGridScale()
     QVERIFY(crop->isChecked());
     fill->click();
     QCOMPARE(window.document(), filled);
+}
+
+void TestDailyFlow::fillWarningMatchesTheInset_data()
+{
+    QTest::addColumn<QSize>("pixels");
+    QTest::addColumn<QString>("warning");
+    QTest::newRow("portrait-grid")
+        << QSize(2000, 3000) << QStringLiteral("Photo cropped on the left and right.");
+    QTest::newRow("landscape-grid")
+        << QSize(3000, 2000) << QStringLiteral("Photo cropped at the top and bottom.");
+    QTest::newRow("matches-inset") << QSize(800, 1300) << QString();
+}
+
+void TestDailyFlow::fillWarningMatchesTheInset()
+{
+    QFETCH(QSize, pixels);
+    QFETCH(QString, warning);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString photo = directory.filePath(QStringLiteral("grid.png"));
+    QVERIFY(colourImage(Qt::darkBlue, pixels.width(), pixels.height()).save(photo));
+    MainWindow window;
+    openOnPhotoPaper(window, photo);
+    auto *margin = window.findChild<QDoubleSpinBox *>(QStringLiteral("photoPageMargin"));
+    auto *fill = window.findChild<QPushButton *>(QStringLiteral("fillButton"));
+    auto *label = window.findChild<QLabel *>(QStringLiteral("overflowLabel"));
+    auto *restore = window.findChild<QPushButton *>(QStringLiteral("fitPageButton"));
+    QVERIFY(margin && fill && label && restore);
+    margin->setValue(10.0);
+    fill->click();
+    QVERIFY(window.waitForPreview(10000));
+    QCOMPARE(label->isVisible(), !warning.isEmpty());
+    QCOMPARE(restore->isVisible(), !warning.isEmpty());
+    if (!warning.isEmpty()) {
+        QCOMPARE(label->text(), warning);
+        margin->setValue(0.0);
+        QVERIFY(!label->isVisible() && !restore->isVisible());
+    }
 }
 
 void TestDailyFlow::overflowFitMatchesSidebarAfterPaperChange_data()

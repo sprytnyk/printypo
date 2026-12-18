@@ -165,6 +165,14 @@
         <translation>プリンターを更新</translation>
     </message>
     <message>
+        <source>Photo cropped on the left and right.</source>
+        <translation>写真の左右が切り取られます。</translation>
+    </message>
+    <message>
+        <source>Photo cropped at the top and bottom.</source>
+        <translation>写真の上下が切り取られます。</translation>
+    </message>
+    <message>
         <source>Part of the photo will be cut off.</source>
         <translation>写真の一部が切れます。</translation>
     </message>

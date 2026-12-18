@@ -165,6 +165,14 @@
         <translation>Aggiorna stampanti</translation>
     </message>
     <message>
+        <source>Photo cropped on the left and right.</source>
+        <translation>Foto ritagliata a sinistra e a destra.</translation>
+    </message>
+    <message>
+        <source>Photo cropped at the top and bottom.</source>
+        <translation>Foto ritagliata in alto e in basso.</translation>
+    </message>
+    <message>
         <source>Part of the photo will be cut off.</source>
         <translation>Parte della foto verrà tagliata.</translation>
     </message>

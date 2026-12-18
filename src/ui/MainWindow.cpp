@@ -3998,8 +3998,6 @@ void MainWindow::buildUi()
     overflowLabel->setObjectName(QStringLiteral("overflowLabel"));
     overflowLabel->setAlignment(Qt::AlignTrailing | Qt::AlignVCenter);
     overflowLabel->setProperty("warning", true);
-    overflowLabel->setNoticeText(
-        QCoreApplication::translate("Printypo", "Part of the photo will be cut off."));
     noticeLayout->addWidget(overflowLabel);
     m_fitPageButton =
         new QPushButton(QCoreApplication::translate("Printypo", "Fit to page"), notices);
@@ -6241,28 +6239,30 @@ void MainWindow::placePhoto(const QString &frameId, FitMode mode,
     }
 }
 
-bool MainWindow::pageCutsOffPhoto(const Page &page) const
+QString MainWindow::photoCutOffWarning(const Page &page) const
 {
     const QRectF sheet(QPointF(), sheetSizeMm(page));
     if (sheet.isEmpty())
-        return false;
+        return {};
+    const QString warning =
+        QCoreApplication::translate("Printypo", "Part of the photo will be cut off.");
     const QRectF sheetWithTolerance = sheet.adjusted(-0.05, -0.05, 0.05, 0.05);
     for (const Frame &frame : page.frames) {
         if (!frame.slotId.isEmpty() || !LayoutEngine::validFrame(frame))
             continue;
         if (!sheetWithTolerance.contains(PhotoItem::frameQuadMm(frame).boundingRect()))
-            return true;
+            return warning;
     }
 
     if (page.hasLayout() || page.frames.size() != 1)
-        return false;
+        return {};
     const Frame &frame = page.frames.first();
     if (frame.fit == FitMode::Full || frame.sourcePath.isEmpty())
-        return false;
+        return {};
     const auto source = m_store.cached(frame.sourcePath);
     const QSize pixels = source ? source->size() : m_previewImages.value(frame.id).size();
     if (pixels.isEmpty())
-        return false;
+        return {};
 
     QTransform frameToPage;
     frameToPage.translate(frame.cx, frame.cy);
@@ -6270,11 +6270,24 @@ bool MainWindow::pageCutsOffPhoto(const Page &page) const
     const QTransform imageToFrame =
         LayoutEngine::imageToPage(frame, pixels) * frameToPage.inverted();
     if (!imageToFrame.isInvertible())
-        return false;
+        return {};
     const QRectF photo = imageToFrame.mapRect(QRectF(QPointF(), QSizeF(pixels)));
     const QRectF crop(-frame.width / 2.0, -frame.height / 2.0, frame.width, frame.height);
     constexpr double toleranceMm = 1e-6;
-    return !crop.adjusted(-toleranceMm, -toleranceMm, toleranceMm, toleranceMm).contains(photo);
+    const QRectF bounds = crop.adjusted(-toleranceMm, -toleranceMm, toleranceMm, toleranceMm);
+    if (bounds.contains(photo))
+        return {};
+    if (frame.angleDeg != 0.0)
+        return warning;
+    const bool left = photo.left() < bounds.left();
+    const bool right = photo.right() > bounds.right();
+    const bool top = photo.top() < bounds.top();
+    const bool bottom = photo.bottom() > bounds.bottom();
+    if (left && right && !top && !bottom)
+        return QCoreApplication::translate("Printypo", "Photo cropped on the left and right.");
+    if (top && bottom && !left && !right)
+        return QCoreApplication::translate("Printypo", "Photo cropped at the top and bottom.");
+    return warning;
 }
 
 void MainWindow::deleteSelected()
@@ -7735,8 +7748,11 @@ void MainWindow::updateCutOffWarning()
             return !bounds.isEmpty() && !sheet.adjusted(-0.05, -0.05, 0.05, 0.05).contains(bounds);
         });
     m_textOverflowLabel->setVisible(textCutOff);
-    const bool cutOff = page && pageCutsOffPhoto(*page);
+    const QString warning = page ? photoCutOffWarning(*page) : QString();
+    const bool cutOff = !warning.isEmpty();
     const bool canFit = page && !page->hasLayout();
+    m_overflowLabel->setText(warning);
+    m_overflowLabel->setToolTip(warning);
     m_overflowLabel->setVisible(cutOff);
     m_fitPageButton->setVisible(cutOff && canFit);
     m_fitPageButton->setEnabled(canFit && !m_pageView->cropMode());

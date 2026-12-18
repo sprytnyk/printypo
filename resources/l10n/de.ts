@@ -165,6 +165,14 @@
         <translation>Drucker aktualisieren</translation>
     </message>
     <message>
+        <source>Photo cropped on the left and right.</source>
+        <translation>Foto links und rechts beschnitten.</translation>
+    </message>
+    <message>
+        <source>Photo cropped at the top and bottom.</source>
+        <translation>Foto oben und unten beschnitten.</translation>
+    </message>
+    <message>
         <source>Part of the photo will be cut off.</source>
         <translation>Ein Teil des Fotos wird abgeschnitten.</translation>
     </message>

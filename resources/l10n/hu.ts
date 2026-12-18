@@ -165,6 +165,14 @@
             <translation>Nyomtatók frissítése</translation>
         </message>
         <message>
+            <source>Photo cropped on the left and right.</source>
+            <translation>A fotó bal és jobb széle lemarad.</translation>
+        </message>
+        <message>
+            <source>Photo cropped at the top and bottom.</source>
+            <translation>A fotó felső és alsó széle lemarad.</translation>
+        </message>
+        <message>
             <source>Part of the photo will be cut off.</source>
             <translation>A kép egy része lemarad.</translation>
         </message>
