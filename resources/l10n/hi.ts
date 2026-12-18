@@ -1567,6 +1567,46 @@
         <translation>अपने-आप चुनी गई सेटिंग प्रिंटर और कागज़ पर निर्भर करती है। बंद होने पर सफ़ेद हाशिये रह सकते हैं। चालू होने पर पन्ना थोड़ा बड़ा होकर किनारों से कट सकता है।</translation>
     </message>
     <message>
+        <source>On the page</source>
+        <translation>पेज पर</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>फ़िट करें</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>भरें</translation>
+    </message>
+    <message>
+        <source>Crop</source>
+        <translation>काटें</translation>
+    </message>
+    <message>
+        <source>Show the whole photo inside the margins.</source>
+        <translation>पूरी फ़ोटो को मार्जिन के अंदर दिखाएँ।</translation>
+    </message>
+    <message>
+        <source>Fill to the margins and trim any excess.</source>
+        <translation>मार्जिन के अंदर की जगह भरें और अतिरिक्त हिस्सा काट दें।</translation>
+    </message>
+    <message>
+        <source>Margins hide the edges without resizing the photo.</source>
+        <translation>मार्जिन फ़ोटो का आकार बदले बिना उसके किनारे छिपाते हैं।</translation>
+    </message>
+    <message>
+        <source>Photo adjustments</source>
+        <translation>फ़ोटो में बदलाव</translation>
+    </message>
+    <message>
+        <source>Reset edits</source>
+        <translation>बदलाव रीसेट करें</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>फ़्रेम</translation>
+    </message>
+    <message>
         <source>Fill page</source>
         <translation>पन्ना भरें</translation>
     </message>

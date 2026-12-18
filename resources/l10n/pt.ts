@@ -1567,6 +1567,46 @@
         <translation>O modo automático segue a impressora e o papel. Desativado, pode deixar bordas brancas. Ativado, pode ampliar um pouco a página e cortar as bordas.</translation>
     </message>
     <message>
+        <source>On the page</source>
+        <translation>Na página</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Ajustar</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Preencher</translation>
+    </message>
+    <message>
+        <source>Crop</source>
+        <translation>Recortar</translation>
+    </message>
+    <message>
+        <source>Show the whole photo inside the margins.</source>
+        <translation>Mostrar a foto inteira dentro das margens.</translation>
+    </message>
+    <message>
+        <source>Fill to the margins and trim any excess.</source>
+        <translation>Preencher a área entre as margens e cortar o excesso.</translation>
+    </message>
+    <message>
+        <source>Margins hide the edges without resizing the photo.</source>
+        <translation>As margens ocultam as bordas sem redimensionar a foto.</translation>
+    </message>
+    <message>
+        <source>Photo adjustments</source>
+        <translation>Ajustes da foto</translation>
+    </message>
+    <message>
+        <source>Reset edits</source>
+        <translation>Redefinir</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>Moldura</translation>
+    </message>
+    <message>
         <source>Fill page</source>
         <translation>Preencher página</translation>
     </message>

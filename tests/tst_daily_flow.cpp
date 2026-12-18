@@ -215,6 +215,7 @@ private slots:
     void placePhotoOnPage_data();
     void placePhotoOnPage();
     void cropWithoutResizingKeepsGridScale();
+    void photoLayerControlsFollowTheSelection();
     void fillWarningMatchesTheInset_data();
     void fillWarningMatchesTheInset();
     void overflowFitMatchesSidebarAfterPaperChange_data();
@@ -2093,13 +2094,21 @@ void TestDailyFlow::cropWithoutResizingKeepsGridScale()
     auto *fill = window.findChild<QPushButton *>(QStringLiteral("fillButton"));
     auto *fit = window.findChild<QPushButton *>(QStringLiteral("fitButton"));
     auto *crop = window.findChild<QPushButton *>(QStringLiteral("cropWithoutResizingButton"));
+    auto *hint = window.findChild<QLabel *>(QStringLiteral("photoFitHint"));
     QVERIFY(margin && fill && fit);
     QVERIFY(crop && crop->isVisible() && crop->isEnabled());
+    for (const auto *button : {fit, fill, crop})
+        QVERIFY2(!button->icon().isNull(), qPrintable(button->objectName()));
+    QVERIFY(hint);
     margin->setValue(10.0);
     fill->click();
     const auto filled = window.document();
+    QVERIFY(hint->isVisible());
+    const QString fillHint = hint->text();
     crop->click();
     QVERIFY(crop->isChecked());
+    const QString cropHint = hint->text();
+    QVERIFY(!cropHint.isEmpty() && cropHint != fillHint);
     const QSize pixels(400, 600);
     for (double inset : {10.0, 5.0, 0.0, 10.0}) {
         margin->setValue(inset);
@@ -2122,11 +2131,42 @@ void TestDailyFlow::cropWithoutResizingKeepsGridScale()
     QCOMPARE(LayoutEngine::imageSizeMm(reopened, pixels), QSizeF(100, 150));
     fit->click();
     QVERIFY(!crop->isChecked());
+    QVERIFY(hint->text() != cropHint && hint->text() != fillHint);
     QCOMPARE(window.document().pages.first().frames.first().height, 120.0);
     window.undoStackForTest()->undo();
     QVERIFY(crop->isChecked());
+    QCOMPARE(hint->text(), cropHint);
     fill->click();
     QCOMPARE(window.document(), filled);
+}
+
+void TestDailyFlow::photoLayerControlsFollowTheSelection()
+{
+    QTemporaryDir directory;
+    const auto photos = makePhotos(directory.path());
+    QCOMPARE(photos.size(), 3);
+    MainWindow window;
+    openOnPhotoPaper(window, photos.first());
+    auto *forward = window.findChild<QPushButton *>(QStringLiteral("forwardButton"));
+    auto *backward = window.findChild<QPushButton *>(QStringLiteral("backwardButton"));
+    auto *crop = window.findChild<QPushButton *>(QStringLiteral("cropButton"));
+    QVERIFY(forward && backward && crop);
+    QVERIFY(forward->isHidden() && backward->isHidden());
+
+    window.addDroppedFiles({photos.last()});
+    QVERIFY(window.waitForPreview());
+    const auto before = window.document();
+    QCOMPARE(before.pages.first().frames.size(), 2);
+    QVERIFY(forward->isVisible() && backward->isVisible());
+    QVERIFY(!forward->isEnabled() && backward->isEnabled());
+    crop->click();
+    QVERIFY(!forward->isEnabled() && !backward->isEnabled());
+    crop->click();
+    backward->click();
+    QVERIFY(forward->isEnabled() && !backward->isEnabled());
+    QCOMPARE(window.document().pages.first().frames.first(), before.pages.first().frames.last());
+    forward->click();
+    QCOMPARE(window.document(), before);
 }
 
 void TestDailyFlow::fillWarningMatchesTheInset_data()

@@ -1581,6 +1581,46 @@
         <translation>Автоматичний режим залежить від принтера й паперу. Якщо друк без полів вимкнено, можуть лишитися білі поля. Якщо його увімкнено, принтер може трохи збільшити сторінку й обрізати краї.</translation>
     </message>
     <message>
+        <source>On the page</source>
+        <translation>На сторінці</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Умістити</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Заповнити</translation>
+    </message>
+    <message>
+        <source>Crop</source>
+        <translation>Обрізати</translation>
+    </message>
+    <message>
+        <source>Show the whole photo inside the margins.</source>
+        <translation>Умістити все фото в межах полів.</translation>
+    </message>
+    <message>
+        <source>Fill to the margins and trim any excess.</source>
+        <translation>Заповнити простір між полями й обрізати зайве.</translation>
+    </message>
+    <message>
+        <source>Margins hide the edges without resizing the photo.</source>
+        <translation>Поля приховують краї фото без зміни масштабу.</translation>
+    </message>
+    <message>
+        <source>Photo adjustments</source>
+        <translation>Налаштування фото</translation>
+    </message>
+    <message>
+        <source>Reset edits</source>
+        <translation>Скинути зміни</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>Рамка</translation>
+    </message>
+    <message>
         <source>Fill page</source>
         <translation>Заповнити сторінку</translation>
     </message>

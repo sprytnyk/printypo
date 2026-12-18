@@ -77,6 +77,7 @@
 #include <QStandardItemModel>
 #include <QStandardPaths>
 #include <QStatusBar>
+#include <QStylePainter>
 #include <QStyledItemDelegate>
 #include <QSyntaxHighlighter>
 #include <QTabBar>
@@ -611,7 +612,14 @@ QDialogButtonBox QPushButton:default:focus { border-color: #93c5fd; }
 QPushButton#addButton:disabled, QPushButton#templatesButton:disabled, QPushButton#printButton:disabled,
 QPushButton#batchPhotosCreate:disabled,
 QDialogButtonBox QPushButton:default:disabled { background: @hover; color: @secondary; border-color: @border; }
-QLabel#sectionHeader, QLabel#brightnessValue, QLabel#cropZoomValue, QLabel#imageRotationValue { color: @secondary; font-size: 11px; font-weight: 600; margin-top: 10px; }
+QWidget#photoPanel QLabel[heading="true"] { font-weight: 600; }
+QWidget#photoPanel QFrame[separator="true"] { background: @border; margin: 5px 0; }
+QWidget#photoPanel QPushButton[placement="true"] { padding: 30px 4px 3px; }
+QWidget#photoPanel QDoubleSpinBox { padding-left: 4px; padding-right: 17px; }
+QPushButton#imageRotationReset { background: transparent; color: @accent; padding: 0 3px; }
+QPushButton#imageRotationReset:!focus:!hover { border-color: transparent; }
+QPushButton#deleteButton:enabled { color: @remove; }
+QLabel#brightnessValue, QLabel#cropZoomValue, QLabel#imageRotationValue { color: @secondary; }
 QListWidget { border: none; background: transparent; outline: none; color: @text; }
 QListWidget::item { border-radius: 9px; padding: 4px; color: @text; }
 QWidget#library QListWidget::item { border-radius: 4px; padding: 2px; }
@@ -668,6 +676,7 @@ QLabel[warning="true"] { color: @warning; }
     replace("@primary", c.primary);
     replace("@selected", c.selected);
     replace("@warning", c.warning);
+    replace("@remove", c.dark ? QColor(0xff, 0xb1, 0xb1) : QColor(0xb9, 0x1c, 0x1c));
     qss.replace(QLatin1String("@scheme"),
                 c.dark ? QStringLiteral("dark") : QStringLiteral("light"));
     return qss;
@@ -879,6 +888,28 @@ QPixmap libraryThumbnail(const QImage &image, bool dimmed = false)
 }
 
 }
+
+class PlacementButton final : public QPushButton
+{
+public:
+    PlacementButton(const QString &iconName, QWidget *parent) : QPushButton(parent)
+    {
+        setCheckable(true);
+        setProperty("placement", true);
+        setButtonIcon(this, iconName);
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QStyleOptionButton option;
+        initStyleOption(&option);
+        option.icon = {};
+        QStylePainter painter(this);
+        painter.drawControl(QStyle::CE_PushButton, option);
+        icon().paint(&painter, QRect((width() - 24) / 2, 5, 24, 24));
+    }
+};
 
 class ToggleSwitch : public QAbstractButton
 {
@@ -3303,19 +3334,6 @@ void MainWindow::buildUi()
     side->setMinimumWidth(240);
     auto *sideLayout = new QVBoxLayout(side);
     sideLayout->setContentsMargins(12, 12, 12, 12);
-    const auto addSectionHeading = [](QVBoxLayout &column, const QString &text,
-                                      QLabel *value = nullptr) {
-        auto *label = new QLabel(text, column.parentWidget());
-        label->setObjectName(QStringLiteral("sectionHeader"));
-        if (!value) {
-            column.addWidget(label);
-            return;
-        }
-        auto *row = new QHBoxLayout;
-        row->addWidget(label, 1);
-        row->addWidget(value, 0, Qt::AlignRight);
-        column.addLayout(row);
-    };
 
     auto *library = new QWidget(central);
     library->setObjectName(QStringLiteral("library"));
@@ -3643,31 +3661,59 @@ void MainWindow::buildUi()
     connect(m_slotRemoveButton, &QPushButton::clicked, this, &MainWindow::removeSlotFromPage);
     slotLayout->addStretch(1);
 
+    const auto addSeparator = [photoLayout, photoTab] {
+        auto *line = new QFrame(photoTab);
+        line->setProperty("separator", true);
+        line->setFixedHeight(11);
+        photoLayout->addWidget(line);
+    };
+    const auto heading = [photoTab](const QString &text) {
+        auto *label = new QLabel(text, photoTab);
+        label->setProperty("heading", true);
+        return label;
+    };
+    const auto addSlider = [](QVBoxLayout &column, QSlider *slider, QLabel *value) {
+        auto *label = new QLabel(slider->accessibleName(), column.parentWidget());
+        label->setBuddy(slider);
+        auto *row = new QHBoxLayout;
+        row->addWidget(label, 1);
+        row->addWidget(value);
+        column.addLayout(row);
+        column.addWidget(slider);
+    };
+
+    m_fitHeading = heading(QCoreApplication::translate("Printypo", "On the page"));
+    photoLayout->addWidget(m_fitHeading);
     auto *fitRow = new QHBoxLayout;
-    m_fitButton = new QPushButton(photoTab);
-    m_fitButton->setObjectName(QStringLiteral("fitButton"));
-    m_fillButton = new QPushButton(photoTab);
-    m_fillButton->setObjectName(QStringLiteral("fillButton"));
-    fitRow->addWidget(m_fitButton);
-    fitRow->addWidget(m_fillButton);
-    photoLayout->addLayout(fitRow);
-    m_cropWithoutResizingButton =
-        new QPushButton(QCoreApplication::translate("Printypo", "Crop without resizing"), photoTab);
-    m_cropWithoutResizingButton->setObjectName(QStringLiteral("cropWithoutResizingButton"));
-    m_cropWithoutResizingButton->setToolTip(QCoreApplication::translate(
-        "Printypo",
-        "Fit the photo to the whole sheet. Margins hide the edges without changing the scale."));
-    photoLayout->addWidget(m_cropWithoutResizingButton);
-    const auto connectPlacement = [this](QPushButton *button, FitMode mode) {
-        button->setCheckable(true);
+    const auto addPlacement = [this, photoTab, fitRow](FitMode mode, const QString &name,
+                                                       const QString &icon) {
+        auto *button = new PlacementButton(icon, photoTab);
+        button->setObjectName(name);
+        fitRow->addWidget(button, 1);
         connect(button, &QPushButton::clicked, this, [this, mode] {
             placePhoto(m_selectedId, mode);
             syncFrameControls();
         });
+        return button;
     };
-    connectPlacement(m_fitButton, FitMode::Full);
-    connectPlacement(m_fillButton, FitMode::Fill);
-    connectPlacement(m_cropWithoutResizingButton, FitMode::Crop);
+    m_fitButton =
+        addPlacement(FitMode::Full, QStringLiteral("fitButton"), QStringLiteral("arrows-in"));
+    m_fillButton =
+        addPlacement(FitMode::Fill, QStringLiteral("fillButton"), QStringLiteral("arrows-out"));
+    m_cropWithoutResizingButton = addPlacement(
+        FitMode::Crop, QStringLiteral("cropWithoutResizingButton"), QStringLiteral("crop"));
+    m_cropWithoutResizingButton->setText(QCoreApplication::translate("Printypo", "Crop"));
+    m_cropWithoutResizingButton->setAccessibleName(
+        QCoreApplication::translate("Printypo", "Crop without resizing"));
+    m_cropWithoutResizingButton->setToolTip(QCoreApplication::translate(
+        "Printypo",
+        "Fit the photo to the whole sheet. Margins hide the edges without changing the scale."));
+    photoLayout->addLayout(fitRow);
+    m_fitHint = new QLabel(photoTab);
+    m_fitHint->setObjectName(QStringLiteral("photoFitHint"));
+    m_fitHint->setWordWrap(true);
+    markSecondaryText(m_fitHint);
+    photoLayout->addWidget(m_fitHint);
 
     auto *pageMarginRow = new QHBoxLayout;
     m_photoPageMarginLabel =
@@ -3691,7 +3737,8 @@ void MainWindow::buildUi()
     m_centreButton =
         new QPushButton(QCoreApplication::translate("Printypo", "Centre on page"), photoTab);
     m_centreButton->setObjectName(QStringLiteral("centreOnPageButton"));
-    photoLayout->addWidget(m_centreButton);
+    auto *actionRow = new QHBoxLayout;
+    actionRow->addWidget(m_centreButton, 1);
     connect(m_centreButton, &QPushButton::clicked, this, [this] {
         m_pageView->flushWheelBurst();
         auto frame = selectedFrame();
@@ -3704,19 +3751,14 @@ void MainWindow::buildUi()
         m_controller.apply(FrameChange{frame->id, *frame});
     });
 
-    auto *actionRow = new QHBoxLayout;
     m_cropButton =
         new QPushButton(QCoreApplication::translate("Printypo", "Adjust crop"), photoTab);
     m_cropButton->setObjectName(QStringLiteral("cropButton"));
     m_cropButton->setToolTip(QCoreApplication::translate(
         "Printypo", "Drag to reposition the photo inside the crop. Scroll to zoom the photo."));
     m_cropButton->setCheckable(true);
-    m_deleteButton = new QPushButton(QCoreApplication::translate("Printypo", "Remove"), photoTab);
-    m_deleteButton->setObjectName(QStringLiteral("deleteButton"));
-    actionRow->addWidget(m_cropButton);
-    actionRow->addWidget(m_deleteButton);
+    actionRow->addWidget(m_cropButton, 1);
     photoLayout->addLayout(actionRow);
-    connect(m_deleteButton, &QPushButton::clicked, this, &MainWindow::deleteSelected);
 
     m_cropZoomPanel = new QWidget(photoTab);
     auto *cropLayout = new QVBoxLayout(m_cropZoomPanel);
@@ -3728,22 +3770,22 @@ void MainWindow::buildUi()
     m_cropZoomSlider->setRange(qRound(kMinFrameZoom * 100), qRound(kMaxFrameZoom * 100));
     m_cropZoomValue = new QLabel(m_cropZoomPanel);
     m_cropZoomValue->setObjectName(QStringLiteral("cropZoomValue"));
-    addSectionHeading(*cropLayout, m_cropZoomSlider->accessibleName(), m_cropZoomValue);
-    cropLayout->addWidget(m_cropZoomSlider);
+    addSlider(*cropLayout, m_cropZoomSlider, m_cropZoomValue);
     photoLayout->addWidget(m_cropZoomPanel);
 
-    auto *layerRow = new QHBoxLayout;
-    m_forwardButton =
-        new QPushButton(QCoreApplication::translate("Printypo", "Bring forward"), photoTab);
-    m_forwardButton->setObjectName(QStringLiteral("forwardButton"));
-    m_backwardButton =
-        new QPushButton(QCoreApplication::translate("Printypo", "Send backward"), photoTab);
-    m_backwardButton->setObjectName(QStringLiteral("backwardButton"));
-    layerRow->addWidget(m_forwardButton);
-    layerRow->addWidget(m_backwardButton);
-    photoLayout->addLayout(layerRow);
-    connect(m_forwardButton, &QPushButton::clicked, this, [this] { reorderFrame(1); });
-    connect(m_backwardButton, &QPushButton::clicked, this, [this] { reorderFrame(-1); });
+    addSeparator();
+    auto *adjustments = new QHBoxLayout;
+    adjustments->addWidget(heading(QCoreApplication::translate("Printypo", "Photo adjustments")),
+                           1);
+    m_imageResetButton =
+        new QPushButton(QCoreApplication::translate("Printypo", "Reset edits"), photoTab);
+    m_imageResetButton->setObjectName(QStringLiteral("imageRotationReset"));
+    m_imageResetButton->setToolTip(QCoreApplication::translate(
+        "Printypo", "Resets the photo's brightness, zoom, position and rotation."));
+    setButtonIcon(m_imageResetButton, QStringLiteral("refresh"));
+    adjustments->addWidget(m_imageResetButton);
+    photoLayout->addLayout(adjustments);
+    connect(m_imageResetButton, &QPushButton::clicked, this, &MainWindow::resetImageInsideFrame);
 
     auto *toneRow = new QHBoxLayout;
     m_autoCheck = new ToggleSwitch(photoTab);
@@ -3753,9 +3795,7 @@ void MainWindow::buildUi()
         "Printypo", "Brightens dark photos, darkens overly bright ones, and softens highlights."));
     auto *toneText = new QVBoxLayout;
     auto *toneTitle = new QLabel(m_autoCheck->accessibleName(), photoTab);
-    QFont toneFont = toneTitle->font();
-    toneFont.setWeight(QFont::DemiBold);
-    toneTitle->setFont(toneFont);
+    toneTitle->setBuddy(m_autoCheck);
     m_autoHint = new QLabel(photoTab);
     m_autoHint->setObjectName(QStringLiteral("autoExposureStatus"));
     markSecondaryText(m_autoHint);
@@ -3767,10 +3807,9 @@ void MainWindow::buildUi()
     m_originalButton->setObjectName(QStringLiteral("originalButton"));
     m_originalButton->setToolTip(
         QCoreApplication::translate("Printypo", "Hold to see the original."));
-    toneRow->addWidget(m_autoCheck);
-    toneRow->addLayout(toneText);
-    toneRow->addStretch(1);
+    toneRow->addLayout(toneText, 1);
     toneRow->addWidget(m_originalButton);
+    toneRow->addWidget(m_autoCheck);
     photoLayout->addLayout(toneRow);
     connect(m_autoCheck, &QAbstractButton::toggled, this, &MainWindow::toggleAutoTone);
     connect(m_originalButton, &QPushButton::pressed, this, [this] { showOriginalPressed(true); });
@@ -3784,8 +3823,7 @@ void MainWindow::buildUi()
     m_brightnessSlider->setTracking(false);
     auto *brightnessValue = new QLabel(QStringLiteral("0"), photoTab);
     brightnessValue->setObjectName(QStringLiteral("brightnessValue"));
-    addSectionHeading(*photoLayout, m_brightnessSlider->accessibleName(), brightnessValue);
-    photoLayout->addWidget(m_brightnessSlider);
+    addSlider(*photoLayout, m_brightnessSlider, brightnessValue);
     const auto showBrightness = [brightnessValue](int position) {
         const int offset = position - kBrightnessSliderNeutral;
         brightnessValue->setText(offset > 0 ? QStringLiteral("+%1").arg(offset)
@@ -3805,8 +3843,7 @@ void MainWindow::buildUi()
     m_imageRotationSlider->setTracking(false);
     m_imageRotationValue = new QLabel(QStringLiteral("0°"), photoTab);
     m_imageRotationValue->setObjectName(QStringLiteral("imageRotationValue"));
-    addSectionHeading(*photoLayout, m_imageRotationSlider->accessibleName(), m_imageRotationValue);
-    photoLayout->addWidget(m_imageRotationSlider);
+    addSlider(*photoLayout, m_imageRotationSlider, m_imageRotationValue);
     connect(m_imageRotationSlider, &QSlider::sliderMoved, m_imageRotationValue,
             [label = m_imageRotationValue](int degrees) {
                 label->setText(QStringLiteral("%1°").arg(degrees));
@@ -3820,20 +3857,16 @@ void MainWindow::buildUi()
     m_imageRotateRightButton =
         new QPushButton(QCoreApplication::translate("Printypo", "90° right"), photoTab);
     m_imageRotateRightButton->setObjectName(QStringLiteral("imageRotateRight"));
-    m_imageResetButton =
-        new QPushButton(QCoreApplication::translate("Printypo", "Reset"), photoTab);
-    m_imageResetButton->setObjectName(QStringLiteral("imageRotationReset"));
-    m_imageResetButton->setToolTip(QCoreApplication::translate(
-        "Printypo", "Resets the photo's brightness, zoom, position and rotation."));
+    setButtonIcon(m_imageRotateLeftButton, QStringLiteral("undo"));
+    setButtonIcon(m_imageRotateRightButton, QStringLiteral("redo"));
     imageTurnRow->addWidget(m_imageRotateLeftButton);
     imageTurnRow->addWidget(m_imageRotateRightButton);
-    imageTurnRow->addWidget(m_imageResetButton);
     photoLayout->addLayout(imageTurnRow);
     connect(m_imageRotateLeftButton, &QPushButton::clicked, this, [this] { rotateImageBy(-90.0); });
     connect(m_imageRotateRightButton, &QPushButton::clicked, this, [this] { rotateImageBy(90.0); });
-    connect(m_imageResetButton, &QPushButton::clicked, this, &MainWindow::resetImageInsideFrame);
 
-    addSectionHeading(*photoLayout, QCoreApplication::translate("Printypo", "Size"));
+    addSeparator();
+    photoLayout->addWidget(heading(QCoreApplication::translate("Printypo", "Frame")));
     auto *grid = new QGridLayout;
     grid->setContentsMargins(0, 0, 0, 0);
     m_widthSpin = new QDoubleSpinBox(photoTab);
@@ -3851,15 +3884,34 @@ void MainWindow::buildUi()
     m_angleSpin->setRange(-180.0, 180.0);
     m_angleSpin->setDecimals(1);
     m_angleSpin->setSuffix(QStringLiteral("°"));
-    grid->addWidget(new QLabel(QCoreApplication::translate("Printypo", "Width"), photoTab), 0, 0);
-    grid->addWidget(m_widthSpin, 0, 1);
-    grid->addWidget(new QLabel(QCoreApplication::translate("Printypo", "Height"), photoTab), 1, 0);
-    grid->addWidget(m_heightSpin, 1, 1);
-    grid->addWidget(new QLabel(QCoreApplication::translate("Printypo", "Angle"), photoTab), 2, 0);
-    grid->addWidget(m_angleSpin, 2, 1);
-    photoLayout->addLayout(grid);
-    for (QDoubleSpinBox *spin : {m_widthSpin, m_heightSpin, m_angleSpin})
+    const auto addField = [this, grid, photoTab](int column, const QString &name,
+                                                 QDoubleSpinBox *spin) {
+        auto *label = new QLabel(name, photoTab);
+        markSecondaryText(label);
+        label->setBuddy(spin);
+        spin->setAccessibleName(name);
+        grid->addWidget(label, 0, column);
+        grid->addWidget(spin, 1, column);
+        grid->setColumnStretch(column, 1);
         connect(spin, &QDoubleSpinBox::editingFinished, this, &MainWindow::applySizeFromControls);
+    };
+    addField(0, QCoreApplication::translate("Printypo", "Width"), m_widthSpin);
+    addField(1, QCoreApplication::translate("Printypo", "Height"), m_heightSpin);
+    addField(2, QCoreApplication::translate("Printypo", "Angle"), m_angleSpin);
+    photoLayout->addLayout(grid);
+
+    auto *layerRow = new QHBoxLayout;
+    m_forwardButton =
+        new QPushButton(QCoreApplication::translate("Printypo", "Bring forward"), photoTab);
+    m_forwardButton->setObjectName(QStringLiteral("forwardButton"));
+    m_backwardButton =
+        new QPushButton(QCoreApplication::translate("Printypo", "Send backward"), photoTab);
+    m_backwardButton->setObjectName(QStringLiteral("backwardButton"));
+    layerRow->addWidget(m_forwardButton);
+    layerRow->addWidget(m_backwardButton);
+    photoLayout->addLayout(layerRow);
+    connect(m_forwardButton, &QPushButton::clicked, this, [this] { reorderFrame(1); });
+    connect(m_backwardButton, &QPushButton::clicked, this, [this] { reorderFrame(-1); });
 
     m_replaceInSlotButton =
         new QPushButton(QCoreApplication::translate("Printypo", "Put the photo back"), photoTab);
@@ -3883,12 +3935,21 @@ void MainWindow::buildUi()
     m_resolutionHint->setProperty("warning", true);
     photoLayout->addWidget(m_resolutionHint);
 
+    addSeparator();
     m_batchButton =
         new QPushButton(QCoreApplication::translate("Printypo", "Duplicate…"), photoTab);
     m_batchButton->setObjectName(QStringLiteral("batchCopiesButton"));
     m_batchButton->setToolTip(
         QCoreApplication::translate("Printypo", "The same photo many times, in a straight grid."));
-    photoLayout->addWidget(m_batchButton);
+    setButtonIcon(m_batchButton, QStringLiteral("copy"));
+    m_deleteButton = new QPushButton(QCoreApplication::translate("Printypo", "Remove"), photoTab);
+    m_deleteButton->setObjectName(QStringLiteral("deleteButton"));
+    setButtonIcon(m_deleteButton, QStringLiteral("trash"));
+    auto *photoActions = new QHBoxLayout;
+    photoActions->addWidget(m_batchButton, 1);
+    photoActions->addWidget(m_deleteButton, 1);
+    photoLayout->addLayout(photoActions);
+    connect(m_deleteButton, &QPushButton::clicked, this, &MainWindow::deleteSelected);
     connect(m_batchButton, &QPushButton::clicked, this, &MainWindow::openBatchCopies);
     photoLayout->addStretch(1);
 
@@ -5689,10 +5750,15 @@ void MainWindow::syncFrameControls()
     }
     const bool inCell = frame && !frame->slotId.isEmpty();
     const bool canPlace = currentPage && frame && !frame->sourcePath.isEmpty();
+    m_fitHeading->setVisible(!inCell);
     m_fitButton->setText(inCell ? QCoreApplication::translate("Printypo", "Fit in cell")
-                                : QCoreApplication::translate("Printypo", "Fit to page"));
+                                : QCoreApplication::translate("Printypo", "Fit"));
     m_fillButton->setText(inCell ? QCoreApplication::translate("Printypo", "Fill cell")
-                                 : QCoreApplication::translate("Printypo", "Fill page"));
+                                 : QCoreApplication::translate("Printypo", "Fill"));
+    m_fitButton->setToolTip(inCell ? m_fitButton->text()
+                                   : QCoreApplication::translate("Printypo", "Fit to page"));
+    m_fillButton->setToolTip(inCell ? m_fillButton->text()
+                                    : QCoreApplication::translate("Printypo", "Fill page"));
     const bool cropping = m_pageView->cropMode();
     const bool canArrange = hasSelection && !cropping;
     m_cropButton->setChecked(cropping);
@@ -5709,6 +5775,23 @@ void MainWindow::syncFrameControls()
     m_fitButton->setChecked(placed && frame->fit == FitMode::Full);
     m_fillButton->setChecked(placed && frame->fit == FitMode::Fill);
     m_cropWithoutResizingButton->setChecked(placed && frame->fit == FitMode::Crop);
+    m_fitHint->setVisible(placed && !inCell);
+    if (placed && !inCell) {
+        switch (frame->fit) {
+        case FitMode::Full:
+            m_fitHint->setText(QCoreApplication::translate(
+                "Printypo", "Show the whole photo inside the margins."));
+            break;
+        case FitMode::Fill:
+            m_fitHint->setText(QCoreApplication::translate(
+                "Printypo", "Fill to the margins and trim any excess."));
+            break;
+        case FitMode::Crop:
+            m_fitHint->setText(QCoreApplication::translate(
+                "Printypo", "Margins hide the edges without resizing the photo."));
+            break;
+        }
+    }
     const bool singlePhoto =
         currentPage && frame && !currentPage->hasLayout() && currentPage->frames.size() == 1;
     const QSizeF sheet = currentPage ? sheetSizeMm(*currentPage) : QSizeF();
@@ -5727,8 +5810,13 @@ void MainWindow::syncFrameControls()
     }
     m_cropButton->setEnabled(hasSelection);
     m_deleteButton->setEnabled(hasSelection);
-    m_forwardButton->setEnabled(canArrange);
-    m_backwardButton->setEnabled(canArrange);
+    const bool hasLayers = currentPage && frame && currentPage->frames.size() > 1;
+    m_forwardButton->setVisible(hasLayers);
+    m_backwardButton->setVisible(hasLayers);
+    m_forwardButton->setEnabled(hasLayers && canArrange &&
+                                currentPage->frames.last().id != frame->id);
+    m_backwardButton->setEnabled(hasLayers && canArrange &&
+                                 currentPage->frames.first().id != frame->id);
     m_autoCheck->setEnabled(hasSelection);
     m_brightnessSlider->setEnabled(hasSelection);
     const PhotoTone autoAdjustment =
@@ -5771,9 +5859,8 @@ void MainWindow::syncFrameControls()
         }
         m_autoCheck->setChecked(frame->autoTone);
         if (m_autoHint) {
-            if (!frame->autoTone)
-                m_autoHint->setText(QCoreApplication::translate("Printypo", "Off"));
-            else if (!hasAutoAdjustment)
+            m_autoHint->setVisible(frame->autoTone);
+            if (!hasAutoAdjustment)
                 m_autoHint->setText(QCoreApplication::translate("Printypo", "No change"));
             else if (autoAdjustment.exposureEv == 0.0 && autoAdjustment.shadowLift == 0.0)
                 m_autoHint->setText(QCoreApplication::translate("Printypo", "Highlights softened"));

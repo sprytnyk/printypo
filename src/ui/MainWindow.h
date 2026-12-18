@@ -591,6 +591,8 @@ private:
     QComboBox *m_colorCombo = nullptr;
     QPushButton *m_customPaperButton = nullptr;
     QPushButton *m_addButton = nullptr;
+    QLabel *m_fitHeading = nullptr;
+    QLabel *m_fitHint = nullptr;
     QPushButton *m_fitButton = nullptr;
     QPushButton *m_fillButton = nullptr;
     QPushButton *m_cropWithoutResizingButton = nullptr;

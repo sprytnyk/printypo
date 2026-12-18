@@ -1567,6 +1567,46 @@
         <translation>Die Automatik richtet sich nach Drucker und Papier. Aus kann weiße Ränder lassen. Ein kann die Seite etwas vergrößern und ihre Ränder abschneiden.</translation>
     </message>
     <message>
+        <source>On the page</source>
+        <translation>Auf der Seite</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Einpassen</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Füllen</translation>
+    </message>
+    <message>
+        <source>Crop</source>
+        <translation>Zuschneiden</translation>
+    </message>
+    <message>
+        <source>Show the whole photo inside the margins.</source>
+        <translation>Das ganze Foto innerhalb der Ränder anzeigen.</translation>
+    </message>
+    <message>
+        <source>Fill to the margins and trim any excess.</source>
+        <translation>Den Bereich bis zu den Rändern füllen und Überstand abschneiden.</translation>
+    </message>
+    <message>
+        <source>Margins hide the edges without resizing the photo.</source>
+        <translation>Die Ränder verdecken die Bildkanten. Die Fotogröße bleibt gleich.</translation>
+    </message>
+    <message>
+        <source>Photo adjustments</source>
+        <translation>Foto anpassen</translation>
+    </message>
+    <message>
+        <source>Reset edits</source>
+        <translation>Zurücksetzen</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>Rahmen</translation>
+    </message>
+    <message>
         <source>Fill page</source>
         <translation>Seite füllen</translation>
     </message>

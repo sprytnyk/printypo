@@ -1553,6 +1553,46 @@
         <translation>自动设置取决于打印机和纸张。关闭时可能留下白边。开启时页面可能稍微放大，边缘可能被裁掉。</translation>
     </message>
     <message>
+        <source>On the page</source>
+        <translation>页面布局</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>适应</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>填满</translation>
+    </message>
+    <message>
+        <source>Crop</source>
+        <translation>裁剪</translation>
+    </message>
+    <message>
+        <source>Show the whole photo inside the margins.</source>
+        <translation>在页边距内显示整张照片。</translation>
+    </message>
+    <message>
+        <source>Fill to the margins and trim any excess.</source>
+        <translation>填满页边距内的区域，裁掉超出部分。</translation>
+    </message>
+    <message>
+        <source>Margins hide the edges without resizing the photo.</source>
+        <translation>页边距会遮住照片边缘，照片大小不变。</translation>
+    </message>
+    <message>
+        <source>Photo adjustments</source>
+        <translation>照片调整</translation>
+    </message>
+    <message>
+        <source>Reset edits</source>
+        <translation>重置调整</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>相框</translation>
+    </message>
+    <message>
         <source>Fill page</source>
         <translation>填满页面</translation>
     </message>

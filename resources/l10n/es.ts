@@ -1567,6 +1567,46 @@
         <translation>El modo automático depende de la impresora y el papel. Al desactivarlo, pueden quedar bordes blancos. Al activarlo, la página puede ampliarse un poco y recortarse por los bordes.</translation>
     </message>
     <message>
+        <source>On the page</source>
+        <translation>En la página</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Ajustar</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Rellenar</translation>
+    </message>
+    <message>
+        <source>Crop</source>
+        <translation>Recortar</translation>
+    </message>
+    <message>
+        <source>Show the whole photo inside the margins.</source>
+        <translation>Mostrar la foto entera dentro de los márgenes.</translation>
+    </message>
+    <message>
+        <source>Fill to the margins and trim any excess.</source>
+        <translation>Rellenar el área entre los márgenes y recortar lo que sobra.</translation>
+    </message>
+    <message>
+        <source>Margins hide the edges without resizing the photo.</source>
+        <translation>Los márgenes ocultan los bordes sin cambiar el tamaño de la foto.</translation>
+    </message>
+    <message>
+        <source>Photo adjustments</source>
+        <translation>Ajustes de la foto</translation>
+    </message>
+    <message>
+        <source>Reset edits</source>
+        <translation>Restablecer</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>Marco</translation>
+    </message>
+    <message>
         <source>Fill page</source>
         <translation>Llenar página</translation>
     </message>

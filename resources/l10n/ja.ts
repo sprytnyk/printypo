@@ -1553,6 +1553,46 @@
         <translation>自動ではプリンターと用紙に合わせます。オフでは白い余白が残ることがあります。オンではページが少し拡大され、端が切れることがあります。</translation>
     </message>
     <message>
+        <source>On the page</source>
+        <translation>ページ上の配置</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>収める</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>埋める</translation>
+    </message>
+    <message>
+        <source>Crop</source>
+        <translation>切り抜く</translation>
+    </message>
+    <message>
+        <source>Show the whole photo inside the margins.</source>
+        <translation>余白の内側に写真全体を収めます。</translation>
+    </message>
+    <message>
+        <source>Fill to the margins and trim any excess.</source>
+        <translation>余白の内側を写真で埋め、はみ出た部分を切り取ります。</translation>
+    </message>
+    <message>
+        <source>Margins hide the edges without resizing the photo.</source>
+        <translation>写真のサイズを変えずに、余白で写真の端を隠します。</translation>
+    </message>
+    <message>
+        <source>Photo adjustments</source>
+        <translation>写真の調整</translation>
+    </message>
+    <message>
+        <source>Reset edits</source>
+        <translation>調整をリセット</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>フレーム</translation>
+    </message>
+    <message>
         <source>Fill page</source>
         <translation>ページ全体に広げる</translation>
     </message>

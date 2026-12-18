@@ -1553,6 +1553,46 @@
             <translation>Az automatikus beállítás a nyomtatótól és a papírtól függ. Kikapcsolva fehér szél maradhat. Bekapcsolva a nyomtató kissé nagyíthat, és a lap széléből levághat.</translation>
         </message>
         <message>
+            <source>On the page</source>
+            <translation>Az oldalon</translation>
+        </message>
+        <message>
+            <source>Fit</source>
+            <translation>Illesztés</translation>
+        </message>
+        <message>
+            <source>Fill</source>
+            <translation>Kitöltés</translation>
+        </message>
+        <message>
+            <source>Crop</source>
+            <translation>Vágás</translation>
+        </message>
+        <message>
+            <source>Show the whole photo inside the margins.</source>
+            <translation>A teljes fotó elfér a margókon belül.</translation>
+        </message>
+        <message>
+            <source>Fill to the margins and trim any excess.</source>
+            <translation>A fotó kitölti a margók közötti területet. A túlnyúló részek lemaradnak.</translation>
+        </message>
+        <message>
+            <source>Margins hide the edges without resizing the photo.</source>
+            <translation>A margók eltakarják a széleket a fotó átméretezése nélkül.</translation>
+        </message>
+        <message>
+            <source>Photo adjustments</source>
+            <translation>Fotóbeállítások</translation>
+        </message>
+        <message>
+            <source>Reset edits</source>
+            <translation>Visszaállítás</translation>
+        </message>
+        <message>
+            <source>Frame</source>
+            <translation>Keret</translation>
+        </message>
+        <message>
             <source>Fill page</source>
             <translation>Lap kitöltése</translation>
         </message>

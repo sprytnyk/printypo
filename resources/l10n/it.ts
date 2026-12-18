@@ -1567,6 +1567,46 @@
         <translation>La modalità automatica segue la stampante e la carta. Se disattivata, può lasciare bordi bianchi. Se attivata, può ingrandire leggermente la pagina e tagliarne i bordi.</translation>
     </message>
     <message>
+        <source>On the page</source>
+        <translation>Sulla pagina</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Adatta</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Riempi</translation>
+    </message>
+    <message>
+        <source>Crop</source>
+        <translation>Ritaglia</translation>
+    </message>
+    <message>
+        <source>Show the whole photo inside the margins.</source>
+        <translation>Mostra la foto intera entro i margini.</translation>
+    </message>
+    <message>
+        <source>Fill to the margins and trim any excess.</source>
+        <translation>Riempi lo spazio tra i margini e ritaglia la parte in eccesso.</translation>
+    </message>
+    <message>
+        <source>Margins hide the edges without resizing the photo.</source>
+        <translation>I margini nascondono i bordi senza ridimensionare la foto.</translation>
+    </message>
+    <message>
+        <source>Photo adjustments</source>
+        <translation>Regolazioni foto</translation>
+    </message>
+    <message>
+        <source>Reset edits</source>
+        <translation>Ripristina</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>Cornice</translation>
+    </message>
+    <message>
         <source>Fill page</source>
         <translation>Riempi pagina</translation>
     </message>

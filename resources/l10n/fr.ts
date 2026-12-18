@@ -1567,6 +1567,46 @@
         <translation>Le mode automatique dépend de l’imprimante et du papier. Désactivé, il peut laisser des marges blanches. Activé, il peut agrandir un peu la page et rogner les bords.</translation>
     </message>
     <message>
+        <source>On the page</source>
+        <translation>Sur la page</translation>
+    </message>
+    <message>
+        <source>Fit</source>
+        <translation>Ajuster</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Remplir</translation>
+    </message>
+    <message>
+        <source>Crop</source>
+        <translation>Rogner</translation>
+    </message>
+    <message>
+        <source>Show the whole photo inside the margins.</source>
+        <translation>Afficher la photo entière entre les marges.</translation>
+    </message>
+    <message>
+        <source>Fill to the margins and trim any excess.</source>
+        <translation>Remplir la zone entre les marges et rogner ce qui dépasse.</translation>
+    </message>
+    <message>
+        <source>Margins hide the edges without resizing the photo.</source>
+        <translation>Les marges masquent les bords sans redimensionner la photo.</translation>
+    </message>
+    <message>
+        <source>Photo adjustments</source>
+        <translation>Réglages photo</translation>
+    </message>
+    <message>
+        <source>Reset edits</source>
+        <translation>Réinitialiser</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>Cadre</translation>
+    </message>
+    <message>
         <source>Fill page</source>
         <translation>Remplir la page</translation>
     </message>
