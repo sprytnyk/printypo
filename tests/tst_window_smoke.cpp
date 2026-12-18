@@ -278,6 +278,10 @@ void TestWindowSmoke::rememberedChoicesComeBack()
     QCoreApplication::setApplicationName(QStringLiteral("Printypo"));
 
     configureSettings();
+#if defined(Q_OS_MACOS)
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope,
+                       profile.filePath(QStringLiteral("sprytnyk.dev")));
+#endif
     const QDir config(profile.filePath(QStringLiteral("sprytnyk.dev/Printypo")));
     const QString legacyPath = config.filePath(QStringLiteral("Printypo.ini"));
     QSettings legacy(legacyPath, QSettings::IniFormat);

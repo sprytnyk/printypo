@@ -2728,7 +2728,13 @@ void TestDailyFlow::keyboardOpensFileMenuAndExportsPdf()
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     auto *fileMenu = window.findChild<QMenu *>(QStringLiteral("fileMenu"));
     QVERIFY(fileMenu);
+#if defined(Q_OS_MACOS)
+    window.menuBar()->setNativeMenuBar(false);
+    window.menuBar()->setActiveAction(fileMenu->menuAction());
+    QTest::keyClick(window.menuBar(), Qt::Key_Down);
+#else
     QTest::keyClick(&window, Qt::Key_F, Qt::AltModifier);
+#endif
     QTRY_VERIFY(fileMenu->isVisible());
     QTest::keyClick(fileMenu, Qt::Key_Escape);
     QVERIFY(!fileMenu->isVisible());

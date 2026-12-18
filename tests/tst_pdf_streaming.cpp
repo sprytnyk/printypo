@@ -20,6 +20,10 @@
 #include <algorithm>
 #include <cmath>
 
+#if defined(Q_OS_MACOS)
+#include <sys/resource.h>
+#endif
+
 using namespace pp;
 
 namespace {
@@ -92,6 +96,10 @@ Frame frameAt(const QString &path, const QByteArray &sha, double cx, double cy, 
 
 qint64 peakRssKiB()
 {
+#if defined(Q_OS_MACOS)
+    rusage usage{};
+    return getrusage(RUSAGE_SELF, &usage) == 0 ? usage.ru_maxrss / 1024 : -1;
+#else
     QFile status(QStringLiteral("/proc/self/status"));
     if (!status.open(QIODevice::ReadOnly))
         return -1;
@@ -103,6 +111,7 @@ qint64 peakRssKiB()
     const QByteArray line = all.mid(start, end < 0 ? -1 : end - start);
     const QList<QByteArray> parts = line.simplified().split(' ');
     return parts.size() >= 2 ? parts.at(1).toLongLong() : -1;
+#endif
 }
 
 template <typename T> QString why(const Result<T> &result)
