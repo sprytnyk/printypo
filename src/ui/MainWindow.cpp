@@ -7833,6 +7833,7 @@ void MainWindow::saveProjectTo(const QString &path)
         return;
     }
     m_projectPath = path;
+    m_controller.remapPhotoPaths(saved.value());
     m_dirty = false;
     if (const auto cleared = clearRecovery(); !cleared) {
         showProblem(cleared.error().message);

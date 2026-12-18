@@ -220,6 +220,7 @@ private slots:
     void portableGeneratedNamesNeverShadowPlainNames();
     void portableAnonymousNamesAvoidPlainNames();
     void portableBundleCanBeResaved();
+    void normalSaveOnlyCopiesPhotosFromOtherBundles();
     void portableReplacementKeepsOpenSources();
     void craftedBrightnessCannotReachTheRenderer();
     void craftedPaperToneIsClamped();
@@ -557,6 +558,14 @@ void TestProjectStore::portableCopyDoesNotStoreAbsolutePaths()
     QVERIFY(!text.contains(m_dir.path()));
     QVERIFY(!text.contains(m_redPath));
     QVERIFY(!text.contains(QStringLiteral("\"original\"")));
+
+    auto offline = sampleDocument(m_red, m_blue);
+    auto &frame = offline.pages.first().frames.first();
+    frame.unresolvedOriginal = frame.sourcePath;
+    frame.sourcePath.clear();
+    const auto json =
+        ProjectStore::serialize(offline, QDir(projectDir), path + QStringLiteral(".files"));
+    QVERIFY(!json.contains(m_redPath.toUtf8()));
 
     const QJsonObject root = readJson(path);
     for (const QJsonValue pageValue : root.value(QStringLiteral("pages")).toArray()) {
@@ -1010,6 +1019,33 @@ void TestProjectStore::portableBundleCanBeResaved()
     QVERIFY(third.value().issues.isEmpty());
     QCOMPARE(fileSha256(third.value().document.pages.at(0).frames.at(0).sourcePath),
              replacement.value().sha256);
+}
+
+void TestProjectStore::normalSaveOnlyCopiesPhotosFromOtherBundles()
+{
+    QTemporaryDir dir;
+    ProjectStore store;
+    const QString share = dir.filePath(QStringLiteral("share.ppj"));
+    const QString layout = dir.filePath(QStringLiteral("layout.ppj"));
+    QVERIFY(
+        store.save(share, singleFrameDocument(m_red, QStringLiteral("red")), SaveMode::Portable));
+    auto opened = store.load(share);
+    QVERIFY(opened && opened->issues.isEmpty());
+    auto &document = opened->document;
+    document.pages.first().frames.append(sampleFrame(m_blue, QStringLiteral("blue")));
+    const QDir bundle(layout + QStringLiteral(".files"));
+    QVERIFY(QDir().mkpath(bundle.path()));
+    const QString occupied = bundle.filePath(QStringLiteral("red.png"));
+    QVERIFY(QFile::copy(m_bluePath, occupied));
+    QVERIFY(store.save(layout, document, SaveMode::Normal));
+    const auto saved = store.load(layout);
+    QVERIFY(saved && saved->issues.isEmpty());
+    const auto &frames = saved->document.pages.first().frames;
+    QCOMPARE(QFileInfo(frames.first().sourcePath).dir(), bundle);
+    QCOMPARE(fileSha256(frames.first().sourcePath), m_redSha);
+    QCOMPARE(fileSha256(occupied), m_blue.sha256);
+    QCOMPARE(frames.last().sourcePath, m_bluePath);
+    QCOMPARE(bundle.entryList(QDir::Files).size(), 2);
 }
 
 void TestProjectStore::portableReplacementKeepsOpenSources()

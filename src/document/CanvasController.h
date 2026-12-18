@@ -3,6 +3,7 @@
 #include "Document.h"
 #include "Result.h"
 
+#include <QHash>
 #include <QObject>
 #include <QSet>
 #include <QUndoStack>
@@ -149,6 +150,7 @@ public:
 
     QUndoStack *undoStack() const { return m_undo; }
     QSet<QString> historyPhotoPaths() const;
+    void remapPhotoPaths(const QHash<QString, QString> &paths);
     bool canUndo() const { return m_undo->canUndo(); }
     bool canRedo() const { return m_undo->canRedo(); }
 
@@ -159,8 +161,9 @@ signals:
 
 private:
     friend class SnapshotCommand;
-    using PrintChange = std::function<void(DocumentSnapshot &)>;
-    Result<void> applyPrintChange(const PrintChange &change);
+    using SnapshotChange = std::function<void(DocumentSnapshot &)>;
+    void updateHistory(const SnapshotChange &change);
+    Result<void> applyPrintChange(const SnapshotChange &change);
     void pushPageEdit(DocumentSnapshot after);
     void replaceSnapshot(const DocumentSnapshot &snapshot, bool keepSelection = false);
     void finishEdit();

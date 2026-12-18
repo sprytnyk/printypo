@@ -108,7 +108,7 @@ Result<void> RecoveryStore::checkpoint(const DocumentSnapshot &document)
     const int index = m_nextSlot;
     const QString slot = slotName(index);
     ProjectStore store;
-    const auto saved = store.save(QDir(m_directory).filePath(slot), document, SaveMode::Normal);
+    const auto saved = store.save(QDir(m_directory).filePath(slot), document, SaveMode::Recovery);
     if (!saved)
         return saved.error();
 

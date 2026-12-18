@@ -3,6 +3,7 @@
 #include "Document.h"
 #include "Result.h"
 
+#include <QHash>
 #include <QList>
 #include <QSet>
 #include <QString>
@@ -11,7 +12,7 @@ class QDir;
 
 namespace pp {
 
-enum class SaveMode { Normal, Portable };
+enum class SaveMode { Normal, Portable, Recovery };
 
 struct SourceIssue {
     QString frameId;
@@ -34,8 +35,8 @@ class ProjectStore
 public:
     static constexpr int kFormatVersion = 2;
 
-    Result<void> save(const QString &path, const DocumentSnapshot &document, SaveMode mode,
-                      const QSet<QString> &retainedPaths = {});
+    Result<QHash<QString, QString>> save(const QString &path, const DocumentSnapshot &document,
+                                         SaveMode mode, const QSet<QString> &retainedPaths = {});
     Result<LoadedProject> load(const QString &path);
 
     static QByteArray serialize(const DocumentSnapshot &document, const QDir &projectDir,

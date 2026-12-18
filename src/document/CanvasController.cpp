@@ -288,7 +288,7 @@ public:
         }
     }
 
-    void updatePrintSettings(const CanvasController::PrintChange &change) const
+    void updateSnapshots(const CanvasController::SnapshotChange &change) const
     {
         change(m_before);
         change(m_after);
@@ -323,15 +323,37 @@ QSet<QString> CanvasController::historyPhotoPaths() const
     return paths;
 }
 
-Result<void> CanvasController::applyPrintChange(const PrintChange &change)
+void CanvasController::updateHistory(const SnapshotChange &change)
+{
+    for (int i = 0; i < m_undo->count(); ++i)
+        static_cast<const SnapshotCommand *>(m_undo->command(i))->updateSnapshots(change);
+}
+
+void CanvasController::remapPhotoPaths(const QHash<QString, QString> &paths)
+{
+    if (paths.isEmpty())
+        return;
+    const auto remap = [&](DocumentSnapshot &document) {
+        for (Page &page : document.pages) {
+            for (Frame &frame : page.frames)
+                frame.sourcePath = paths.value(frame.sourcePath, frame.sourcePath);
+            for (PhotoSource &photo : page.unusedPhotos)
+                photo.path = paths.value(photo.path, photo.path);
+        }
+    };
+    remap(m_document);
+    updateHistory(remap);
+    emit documentChanged(m_document, Change::Edit);
+}
+
+Result<void> CanvasController::applyPrintChange(const SnapshotChange &change)
 {
     DocumentSnapshot after = m_document;
     change(after);
     auto repaired = SlotLayoutEngine::repair(std::move(after));
     if (!repaired)
         return repaired.error();
-    for (int i = 0; i < m_undo->count(); ++i)
-        static_cast<const SnapshotCommand *>(m_undo->command(i))->updatePrintSettings(change);
+    updateHistory(change);
     if (repaired.value() == m_document)
         return {};
     m_document = std::move(repaired.value());

@@ -176,8 +176,39 @@ ResolvedSource resolveStoredSource(const QString &projectDir, const QJsonObject 
     return resolved;
 }
 
-QHash<QString, QString> portableFileNames(const DocumentSnapshot &document,
-                                          const QString &portableDir, QSet<QString> used)
+struct BundleSources {
+    QList<PhotoSource> placed;
+    QList<PhotoSource> unused;
+};
+
+BundleSources bundleSources(const DocumentSnapshot &document, SaveMode mode, const QString &target)
+{
+    BundleSources sources;
+    if (mode == SaveMode::Recovery)
+        return sources;
+    const auto needsCopy = [&](const QString &path) {
+        if (mode == SaveMode::Portable)
+            return true;
+        const QFileInfo file(path);
+        const QDir dir = file.dir();
+        return dir.dirName().endsWith(QLatin1String(".ppj.files"), Qt::CaseInsensitive) &&
+               dir != QDir(target) && file.isFile();
+    };
+    for (const Page &page : document.pages) {
+        for (const Frame &frame : page.frames) {
+            if (needsCopy(frame.sourcePath))
+                sources.placed.append({frame.sourcePath, frame.sourceSha256});
+        }
+        for (const PhotoSource &photo : page.unusedPhotos) {
+            if (needsCopy(photo.path))
+                sources.unused.append(photo);
+        }
+    }
+    return sources;
+}
+
+QHash<QString, QString> portableFileNames(const BundleSources &sources, const QString &portableDir,
+                                          QSet<QString> used)
 {
     QHash<QString, QString> names;
     if (portableDir.isEmpty())
@@ -208,12 +239,10 @@ QHash<QString, QString> portableFileNames(const DocumentSnapshot &document,
         hashesByBase[base].insert(hash);
     };
 
-    for (const Page &page : document.pages) {
-        for (const Frame &frame : page.frames)
-            addSource(frame.sourcePath, frame.sourceSha256);
-        for (const PhotoSource &source : page.unusedPhotos)
-            addSource(source.path, source.sha256);
-    }
+    for (const PhotoSource &photo : sources.placed)
+        addSource(photo.path, photo.sha256);
+    for (const PhotoSource &photo : sources.unused)
+        addSource(photo.path, photo.sha256);
 
     QSet<QString> pending;
 
@@ -355,19 +384,23 @@ ParsedLayout layoutFromJson(const QJsonValue &value, const QSizeF &sheetMm)
     return parsed;
 }
 
-QJsonObject photoSourceToJson(const PhotoSource &source, const QDir &projectDir,
-                              const QString &portableDir,
-                              const QHash<QString, QString> &portableNames)
+QHash<QString, QString> bundlePaths(const QString &directory, QHash<QString, QString> names)
+{
+    const QDir bundle(directory);
+    for (QString &name : names)
+        name = bundle.filePath(name);
+    return names;
+}
+
+QJsonObject photoSourceToJson(const PhotoSource &source, const QDir &projectDir, bool portable,
+                              const QHash<QString, QString> &copies)
 {
     QJsonObject object;
-    if (!portableDir.isEmpty()) {
-        const QString name = portableNames.value(lexicalPath(source.path));
-        if (name.isEmpty()) {
-            object.insert(QStringLiteral("source"), QString());
-        } else {
-            const QString target = QDir(portableDir).filePath(name);
-            object.insert(QStringLiteral("source"), projectDir.relativeFilePath(target));
-        }
+    const QString target = copies.value(lexicalPath(source.path));
+    if (!target.isEmpty()) {
+        object.insert(QStringLiteral("source"), projectDir.relativeFilePath(target));
+    } else if (portable || source.path.isEmpty()) {
+        object.insert(QStringLiteral("source"), QString());
     } else {
         const QString relative = projectDir.relativeFilePath(source.path);
         object.insert(QStringLiteral("source"), relative.isEmpty() ? source.path : relative);
@@ -377,12 +410,12 @@ QJsonObject photoSourceToJson(const PhotoSource &source, const QDir &projectDir,
     return object;
 }
 
-QJsonObject frameToJson(const Frame &frame, const QDir &projectDir, const QString &portableDir,
-                        const QHash<QString, QString> &portableNames)
+QJsonObject frameToJson(const Frame &frame, const QDir &projectDir, bool portable,
+                        const QHash<QString, QString> &copies)
 {
-    QJsonObject object = photoSourceToJson({frame.sourcePath, frame.sourceSha256}, projectDir,
-                                           portableDir, portableNames);
-    if (portableDir.isEmpty() && frame.sourcePath.isEmpty() && !frame.unresolvedOriginal.isEmpty())
+    QJsonObject object =
+        photoSourceToJson({frame.sourcePath, frame.sourceSha256}, projectDir, portable, copies);
+    if (!portable && frame.sourcePath.isEmpty() && !frame.unresolvedOriginal.isEmpty())
         object.insert(QStringLiteral("original"), frame.unresolvedOriginal);
     object.insert(QStringLiteral("id"), frame.id);
     object.insert(QStringLiteral("cx"), frame.cx);
@@ -742,9 +775,9 @@ QHash<QString, QByteArray> previousPortablePhotos(const QFileInfo &projectFile)
     return photos;
 }
 
-Result<void> copyPortableSources(const DocumentSnapshot &document, const QString &portableDir,
+Result<void> copyPortableSources(const BundleSources &sources, const QString &portableDir,
                                  const QFileInfo &projectFile, const QHash<QString, QString> &names,
-                                 const QSet<QString> &retained, PortableChanges *changes)
+                                 PortableChanges *changes)
 {
     const QString projectPath = lexicalPath(projectFile.absoluteFilePath());
     const auto hashMismatch = [] {
@@ -754,15 +787,13 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
     };
 
     QHash<QString, QByteArray> requiredHashes;
-    for (const Page &page : document.pages) {
-        for (const Frame &frame : page.frames) {
-            if (frame.sourceSha256.isEmpty())
-                continue;
-            auto &expected = requiredHashes[lexicalPath(frame.sourcePath)];
-            if (!expected.isEmpty() && expected != frame.sourceSha256)
-                return hashMismatch();
-            expected = frame.sourceSha256;
-        }
+    for (const PhotoSource &photo : sources.placed) {
+        if (photo.sha256.isEmpty())
+            continue;
+        auto &expected = requiredHashes[lexicalPath(photo.path)];
+        if (!expected.isEmpty() && expected != photo.sha256)
+            return hashMismatch();
+        expected = photo.sha256;
     }
 
     QSet<QString> handled;
@@ -822,21 +853,24 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
         return Result<void>();
     };
 
-    for (const Page &page : document.pages) {
-        for (const Frame &frame : page.frames) {
-            const auto copied = copySource(frame.sourcePath, {}, true);
-            if (!copied)
-                return copied;
-        }
+    for (const PhotoSource &photo : sources.placed) {
+        const auto copied = copySource(photo.path, {}, true);
+        if (!copied)
+            return copied;
     }
-    for (const Page &page : document.pages) {
-        for (const PhotoSource &source : page.unusedPhotos) {
-            const auto copied = copySource(source.path, source.sha256, false);
-            if (!copied)
-                return copied;
-        }
+    for (const PhotoSource &photo : sources.unused) {
+        const auto copied = copySource(photo.path, photo.sha256, false);
+        if (!copied)
+            return copied;
     }
 
+    return {};
+}
+
+Result<void> removeObsoletePhotos(const QString &portableDir, const QFileInfo &projectFile,
+                                  const QHash<QString, QString> &names,
+                                  const QSet<QString> &retained, PortableChanges *changes)
+{
     auto obsolete = previousPortablePhotos(projectFile);
     for (const QString &name : names)
         obsolete.remove(name);
@@ -853,9 +887,8 @@ Result<void> copyPortableSources(const DocumentSnapshot &document, const QString
     return Result<void>();
 }
 
-QByteArray serializeProject(const DocumentSnapshot &document, const QDir &projectDir,
-                            const QString &portableDir,
-                            const QHash<QString, QString> &portableNames)
+QByteArray serializeProject(const DocumentSnapshot &document, const QDir &projectDir, bool portable,
+                            const QHash<QString, QString> &copies)
 {
     QJsonObject root;
     root.insert(QStringLiteral("format"), kProjectFormat);
@@ -914,15 +947,13 @@ QByteArray serializeProject(const DocumentSnapshot &document, const QDir &projec
         }
         if (!page.unusedPhotos.isEmpty()) {
             QJsonArray unusedArray;
-            for (const PhotoSource &source : page.unusedPhotos) {
-                unusedArray.append(
-                    photoSourceToJson(source, projectDir, portableDir, portableNames));
-            }
+            for (const PhotoSource &source : page.unusedPhotos)
+                unusedArray.append(photoSourceToJson(source, projectDir, portable, copies));
             pageObject.insert(QStringLiteral("unused"), unusedArray);
         }
         QJsonArray frames;
         for (const Frame &frame : page.frames)
-            frames.append(frameToJson(frame, projectDir, portableDir, portableNames));
+            frames.append(frameToJson(frame, projectDir, portable, copies));
         pageObject.insert(QStringLiteral("frames"), frames);
         pages.append(pageObject);
     }
@@ -935,8 +966,11 @@ QByteArray serializeProject(const DocumentSnapshot &document, const QDir &projec
 QByteArray ProjectStore::serialize(const DocumentSnapshot &document, const QDir &projectDir,
                                    const QString &portableDir)
 {
-    return serializeProject(document, projectDir, portableDir,
-                            portableFileNames(document, portableDir, {}));
+    if (portableDir.isEmpty())
+        return serializeProject(document, projectDir, false, {});
+    const auto sources = bundleSources(document, SaveMode::Portable, portableDir);
+    const auto copies = bundlePaths(portableDir, portableFileNames(sources, portableDir, {}));
+    return serializeProject(document, projectDir, true, copies);
 }
 
 Result<DocumentSnapshot> ProjectStore::deserialize(const QByteArray &json)
@@ -966,8 +1000,9 @@ Result<DocumentSnapshot> ProjectStore::deserialize(const QByteArray &json)
     return std::move(document.value().document);
 }
 
-Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &document,
-                                SaveMode mode, const QSet<QString> &retainedPaths)
+Result<QHash<QString, QString>> ProjectStore::save(const QString &path,
+                                                   const DocumentSnapshot &document, SaveMode mode,
+                                                   const QSet<QString> &retainedPaths)
 {
     if (document.pages.isEmpty()) {
         return error(QStringLiteral("project-empty"),
@@ -985,7 +1020,7 @@ Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &doc
                      QCoreApplication::translate("Printypo", "The directory cannot be created."));
     }
 
-    QString portableDir;
+    const QString portableDir = info.absoluteFilePath() + QStringLiteral(".files");
     QHash<QString, QString> names;
     bool createdPortableDir = false;
     PortableChanges changes;
@@ -1007,8 +1042,8 @@ Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &doc
             QFile::remove(entry.first);
     };
 
-    if (mode == SaveMode::Portable) {
-        portableDir = info.absoluteFilePath() + QStringLiteral(".files");
+    const auto sources = bundleSources(document, mode, portableDir);
+    if (mode == SaveMode::Portable || !sources.placed.isEmpty() || !sources.unused.isEmpty()) {
         createdPortableDir = !QDir(portableDir).exists();
         if (!QDir().mkpath(portableDir)) {
             return error(QStringLiteral("portable-dir"),
@@ -1027,16 +1062,26 @@ Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &doc
             if (file.dir().canonicalPath() == bundleRoot)
                 retained.insert(file.fileName().toLower());
         }
-        names = portableFileNames(document, bundleRoot, retained);
-        const auto copied =
-            copyPortableSources(document, bundleRoot, info, names, retained, &changes);
+        if (mode == SaveMode::Normal) {
+            const auto entries = QDir(bundleRoot)
+                                     .entryList(QDir::AllEntries | QDir::Hidden | QDir::System |
+                                                QDir::NoDotAndDotDot);
+            for (const QString &entry : entries)
+                retained.insert(entry.toLower());
+        }
+        names = portableFileNames(sources, bundleRoot, retained);
+        auto copied = copyPortableSources(sources, bundleRoot, info, names, &changes);
+        if (copied && mode == SaveMode::Portable)
+            copied = removeObsoletePhotos(bundleRoot, info, names, retained, &changes);
         if (!copied) {
             rollback();
             return copied.error();
         }
     }
 
-    const QByteArray json = serializeProject(document, projectDir, portableDir, names);
+    auto copies = bundlePaths(portableDir, std::move(names));
+    const QByteArray json =
+        serializeProject(document, projectDir, mode == SaveMode::Portable, copies);
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly)) {
         rollback();
@@ -1055,7 +1100,9 @@ Result<void> ProjectStore::save(const QString &path, const DocumentSnapshot &doc
                      QCoreApplication::translate("Printypo", "The project could not be saved."));
     }
     discardBackups();
-    return Result<void>();
+    if (mode != SaveMode::Normal)
+        return QHash<QString, QString>{};
+    return copies;
 }
 
 Result<LoadedProject> ProjectStore::load(const QString &path)

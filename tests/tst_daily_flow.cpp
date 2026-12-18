@@ -171,6 +171,7 @@ private slots:
     void offlinePhotoReturnsToLibrary();
     void replacingPortableCopyPreservesUndo_data();
     void replacingPortableCopyPreservesUndo();
+    void saveAsKeepsItsOwnBundledPhotos();
     void pasteKeepsPhotoOnNarrowerPage();
     void immediateUndoRevertsWheelCrop();
     void undoDeleteRestoresPendingCrop();
@@ -973,6 +974,61 @@ void TestDailyFlow::replacingPortableCopyPreservesUndo()
     const auto &savedFrames = restored->document.pages.first().frames;
     QCOMPARE(savedFrames.size(), 1);
     QCOMPARE(QFileInfo(savedFrames.first().sourcePath), QFileInfo(frames.first().sourcePath));
+}
+
+void TestDailyFlow::saveAsKeepsItsOwnBundledPhotos()
+{
+    QTemporaryDir dir;
+    const auto photos = makePhotos(dir.path());
+    QCOMPARE(photos.size(), 3);
+    const QString share = dir.filePath(QStringLiteral("share.ppj"));
+    const QString layout = dir.filePath(QStringLiteral("layout.ppj"));
+    ProjectStore store;
+    MainWindow original;
+    original.addDroppedFiles({photos.first()});
+    auto source = original.document();
+    source.printOptions =
+        ProjectPrintOptions{QStringLiteral("Studio"), QStringLiteral("glossy"), 3, false};
+    source.pages.first().unusedPhotos.append({photos[1], fileSha256(photos[1])});
+    QVERIFY(store.save(share, source, SaveMode::Portable));
+
+    MainWindow window;
+    window.show();
+    window.openProject(share);
+    QVERIFY(QMetaObject::invokeMethod(&window, "duplicatePage"));
+    QCOMPARE(window.document().printOptions, source.printOptions);
+    QVERIFY(QMetaObject::invokeMethod(&window, "saveProjectTo", Q_ARG(QString, layout)));
+    MainWindow replacement;
+    replacement.addDroppedFiles({photos.last()});
+    QVERIFY(store.save(share, replacement.document(), SaveMode::Portable));
+
+    const auto reopened = store.load(layout);
+    QVERIFY(reopened && reopened->issues.isEmpty());
+    const QDir bundle(layout + QStringLiteral(".files"));
+    const QString photo = bundle.filePath(QStringLiteral("photo-1.png"));
+    QCOMPARE(fileSha256(photo), fileSha256(photos.first()));
+    QCOMPARE(reopened->document.pages.size(), 2);
+    for (const Page &page : reopened->document.pages)
+        QCOMPARE(page.frames.first().sourcePath, photo);
+    const auto unused = reopened->document.pages.first().unusedPhotos;
+    QCOMPARE(unused.size(), 1);
+    QCOMPARE(unused.first().path, bundle.filePath(QStringLiteral("photo-2.png")));
+    QCOMPARE(fileSha256(unused.first().path), fileSha256(photos[1]));
+    QCOMPARE(window.document().pages.first().frames.first().sourcePath, photo);
+    window.undoStackForTest()->undo();
+    QCOMPARE(window.document().pages.size(), 1);
+    QCOMPARE(window.document().pages.first().frames.first().sourcePath, photo);
+    window.undoStackForTest()->redo();
+    QCOMPARE(window.document().pages.size(), 2);
+    QCOMPARE(window.document().printOptions, source.printOptions);
+    QVERIFY(QMetaObject::invokeMethod(&window, "saveProject"));
+    ImageStore images;
+    PageRenderer renderer(images);
+    const auto saved = store.load(layout);
+    QVERIFY(saved && saved->issues.isEmpty());
+    QCOMPARE(saved->document.printOptions, source.printOptions);
+    QCOMPARE(bundle.entryList(QDir::Files).size(), 2);
+    QVERIFY(renderer.writePdf(saved->document, dir.filePath(QStringLiteral("layout.pdf"))));
 }
 
 void TestDailyFlow::pasteKeepsPhotoOnNarrowerPage()
