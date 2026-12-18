@@ -293,19 +293,4 @@ Result<PrinterCapabilities> LegacyPpdReader::readFile(const QFileInfo &descripti
     return parse(file.readAll(), queueName);
 }
 
-bool PrinterCapabilities::borderlessSupported() const
-{
-    return std::any_of(pageSizes.begin(), pageSizes.end(),
-                       [](const PageSizeCapability &page) { return page.borderless; });
-}
-
-const PageSizeCapability *PrinterCapabilities::findPageSize(const QString &option) const
-{
-    for (const PageSizeCapability &page : pageSizes) {
-        if (page.option == option)
-            return &page;
-    }
-    return nullptr;
-}
-
 }

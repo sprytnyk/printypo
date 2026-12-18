@@ -24,6 +24,7 @@ class PrintBackend
 {
 public:
     virtual ~PrintBackend() = default;
+    virtual bool canPrint() const { return true; }
     virtual Result<QList<PrinterCapabilities>> refresh(const std::stop_token &token = {}) const = 0;
     virtual PrinterConnection checkConnection(const QString &queue) const = 0;
     virtual QList<QSizeF> readyPaperSizes(const PrinterCapabilities &printer) const = 0;

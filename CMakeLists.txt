@@ -8,6 +8,11 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
 option(BUILD_TESTING "Build the Printypo test suite" ON)
+option(PRINTYPO_WITH_CUPS "Enable printing through CUPS" ${UNIX})
+
+if(MSVC)
+  add_compile_options(/utf-8 /permissive- /Zc:__cplusplus /bigobj)
+endif()
 
 find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Gui Concurrent Network)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -23,15 +28,8 @@ endif()
 
 set(PRINTYPO_LOCALES en uk hu zh_CN hi es fr pt ja de it)
 
-
-find_path(CUPS_INCLUDE_DIR NAMES cups/cups.h)
-find_library(CUPS_LIBRARY NAMES cups)
-if(NOT CUPS_INCLUDE_DIR OR NOT CUPS_LIBRARY)
-  message(FATAL_ERROR "libcups development files are required.")
-endif()
-
 find_path(LCMS2_INCLUDE_DIR NAMES lcms2.h)
-find_library(LCMS2_LIBRARY NAMES lcms2)
+find_library(LCMS2_LIBRARY NAMES lcms2 liblcms2 lcms)
 if(NOT LCMS2_INCLUDE_DIR OR NOT LCMS2_LIBRARY)
   message(FATAL_ERROR "LittleCMS2 (lcms2) development files are required.")
 endif()
@@ -47,12 +45,10 @@ add_library(printypo_core STATIC
   src/document/RecoveryStore.cpp
   src/imaging/ToneEngine.cpp
   src/printing/JobJournal.cpp
-  src/printing/CupsBackend.cpp
   src/printing/JobController.cpp
   src/printing/PaperCatalog.cpp
   src/document/PaperGeometry.cpp
-  src/printing/LegacyPpdReader.cpp
-  src/printing/PrinterCatalog.cpp
+  src/printing/PrinterCapabilities.cpp
   src/printing/PrinterAdapter.cpp
   src/imaging/ImageSource.cpp
   src/imaging/ColorPipeline.cpp
@@ -76,13 +72,28 @@ add_library(printypo_core STATIC
 )
 target_include_directories(printypo_core PUBLIC
   src/app src/ui src/printing src/imaging src/document
-  ${LCMS2_INCLUDE_DIR} ${CUPS_INCLUDE_DIR})
+  ${LCMS2_INCLUDE_DIR})
 target_link_libraries(printypo_core
-  PUBLIC Qt6::Widgets Qt6::Gui Qt6::Concurrent Qt6::Network ${LCMS2_LIBRARY} ${CUPS_LIBRARY} ZLIB::ZLIB)
+  PUBLIC Qt6::Widgets Qt6::Gui Qt6::Concurrent Qt6::Network ${LCMS2_LIBRARY} ZLIB::ZLIB)
+target_compile_definitions(printypo_core PUBLIC PRINTYPO_WITH_CUPS=$<BOOL:${PRINTYPO_WITH_CUPS}>)
+if(PRINTYPO_WITH_CUPS)
+  find_path(CUPS_INCLUDE_DIR NAMES cups/cups.h REQUIRED)
+  find_library(CUPS_LIBRARY NAMES cups REQUIRED)
+  target_sources(printypo_core PRIVATE
+    src/printing/CupsBackend.cpp
+    src/printing/LegacyPpdReader.cpp
+    src/printing/PrinterCatalog.cpp)
+  target_include_directories(printypo_core PUBLIC ${CUPS_INCLUDE_DIR})
+  target_link_libraries(printypo_core PUBLIC ${CUPS_LIBRARY})
+else()
+  target_sources(printypo_core PRIVATE src/printing/PdfOnlyBackend.cpp)
+endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   target_link_libraries(printypo_core PRIVATE Qt6::DBus)
 endif()
-target_compile_options(printypo_core PRIVATE -Wall -Wextra -Wpedantic)
+if(NOT MSVC)
+  target_compile_options(printypo_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 
 set(qm_dir "${CMAKE_CURRENT_BINARY_DIR}/l10n")
 set(PRINTYPO_QM_FILES "")
@@ -115,8 +126,15 @@ add_custom_target(printypo_version
   COMMAND ${CMAKE_COMMAND} "-Dversion=${PRINTYPO_VERSION}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/version.cmake"
   BYPRODUCTS Version.h
   VERBATIM)
-add_executable(printypo src/app/main.cpp)
-if(APPLE)
+add_executable(printypo WIN32 src/app/main.cpp)
+if(WIN32)
+  set_target_properties(printypo PROPERTIES OUTPUT_NAME Printypo)
+  if(MSVC)
+    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ".")
+    include(InstallRequiredSystemLibraries)
+  endif()
+  install(TARGETS printypo RUNTIME DESTINATION ".")
+elseif(APPLE)
   string(REGEX MATCH "^[0-9]+[.][0-9]+[.][0-9]+" bundle_version "${PRINTYPO_VERSION}")
   if(NOT bundle_version)
     set(bundle_version "0.0.0")
@@ -174,7 +192,6 @@ if(BUILD_TESTING)
 
   printypo_test(tst_slot_ui)
   printypo_test(tst_pdf_streaming)
-  printypo_test(tst_job_controller)
 
   printypo_test(tst_import_color)
   printypo_test(tst_first_sheet_pdf)
@@ -186,11 +203,14 @@ if(BUILD_TESTING)
   add_test(NAME tst_canvas_cache_hidpi COMMAND tst_canvas_cache WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(tst_canvas_cache_hidpi PROPERTIES ENVIRONMENT
     "${ui_test_environment};QT_SCALE_FACTOR=2")
-  printypo_test(tst_printer_options)
-  printypo_test(tst_cups)
-  add_dependencies(tst_cups printypo)
-  target_compile_definitions(tst_cups PRIVATE PRINTYPO_BINARY="$<TARGET_FILE:printypo>")
-  set_tests_properties(tst_cups PROPERTIES TIMEOUT 30)
+  if(PRINTYPO_WITH_CUPS)
+    printypo_test(tst_job_controller)
+    printypo_test(tst_printer_options)
+    printypo_test(tst_cups)
+    add_dependencies(tst_cups printypo)
+    target_compile_definitions(tst_cups PRIVATE PRINTYPO_BINARY="$<TARGET_FILE:printypo>")
+    set_tests_properties(tst_cups PROPERTIES TIMEOUT 30)
+  endif()
   printypo_test(tst_paper_geometry)
   printypo_test(tst_composition)
   printypo_test(tst_multipage_pdf)

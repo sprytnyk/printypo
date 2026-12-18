@@ -80,6 +80,12 @@ void TestWindowSmoke::windowShowsTheRealPhoto()
     QVERIFY(list);
     QCOMPARE(list->count(), 1);
 
+    auto *print = window.findChild<QPushButton *>(QStringLiteral("printButton"));
+    auto *pdf = window.findChild<QPushButton *>(QStringLiteral("savePdfButton"));
+    QVERIFY(print && pdf);
+    QCOMPARE(print->isEnabled(), bool(PRINTYPO_WITH_CUPS));
+    QVERIFY(pdf->isEnabled());
+
     const QPixmap shot = window.grab();
     QVERIFY(!shot.isNull());
     QVERIFY(shot.save(evidenceDir() + QStringLiteral("/window-slice1.png")));

@@ -213,7 +213,7 @@ void TestAboutDialog::showsApplicationIdentity()
     const QString text = plainText(details->text());
     QVERIFY(text.startsWith(QStringLiteral("Printypo 2.3.4-13-gabcdef0-dirty")));
     QVERIFY(text.contains(QStringLiteral("© 2026 Sprytnyk")));
-    QVERIFY(text.contains(QStringLiteral("CUPS")));
+    QCOMPARE(text.contains(QStringLiteral("CUPS")), bool(PRINTYPO_WITH_CUPS));
     QVERIFY(text.contains(QStringLiteral("Phosphor Icons")));
     QVERIFY(text.contains(QStringLiteral("MIT License")));
     QVERIFY(details->text().contains(QStringLiteral("https://sprytnyk.dev/")));

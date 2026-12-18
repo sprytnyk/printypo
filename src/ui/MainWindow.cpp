@@ -6895,7 +6895,7 @@ void MainWindow::printerChanged(int index)
 void MainWindow::refreshPrinters(bool startup)
 {
     m_recheckButton->setEnabled(false);
-    if (qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS")) {
+    if (!m_backend->canPrint() || qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS")) {
         showNoPrinter();
         return;
     }
@@ -7548,7 +7548,7 @@ void MainWindow::updatePrintButton()
 {
     if (!m_printButton)
         return;
-    m_printButton->setEnabled(!m_printInProgress && !m_refreshingPrinters);
+    m_printButton->setEnabled(m_backend->canPrint() && !m_printInProgress && !m_refreshingPrinters);
     const int pages = m_controller.pageCount();
     m_printButton->setText(
         pages > 1 ? QCoreApplication::translate("Printypo", "Print %n page", nullptr, pages)

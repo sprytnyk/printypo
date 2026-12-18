@@ -1,4 +1,5 @@
 #include "Document.h"
+#include "FakeCupsBackend.h"
 #include "ImageSource.h"
 #include "LayoutEngine.h"
 #include "MainWindow.h"
@@ -283,7 +284,7 @@ void TestDailyFlow::photoPaperSizesAreSelectable()
 
 void TestDailyFlow::paperChoicesFollowSelectedPrinter()
 {
-    MainWindow window;
+    MainWindow window(nullptr, std::make_shared<FakeCupsBackend>());
     window.show();
     auto *printers = window.findChild<QComboBox *>(QStringLiteral("printerCombo"));
     QVERIFY(printers);
@@ -362,7 +363,7 @@ void TestDailyFlow::paperChoicesFollowSelectedPrinter()
 
 void TestDailyFlow::switchingToPlainPaperTurnsBorderlessOff()
 {
-    MainWindow window;
+    MainWindow window(nullptr, std::make_shared<FakeCupsBackend>());
     window.show();
     PrinterCapabilities printer;
     printer.queueName = QStringLiteral("Photo queue");
@@ -711,7 +712,7 @@ void TestDailyFlow::automaticOrientationOnWidePaper()
 
 void TestDailyFlow::automaticPresetKeepsMixedPages()
 {
-    MainWindow window;
+    MainWindow window(nullptr, std::make_shared<FakeCupsBackend>());
     window.show();
     PrinterCapabilities printer;
     printer.queueName = QStringLiteral("Office");
@@ -2605,7 +2606,7 @@ void TestDailyFlow::saveAsConfirmsReplacementAfterAddingExtension()
 
 void TestDailyFlow::ctrlPTriggersPrint()
 {
-    MainWindow window;
+    MainWindow window(nullptr, std::make_shared<FakeCupsBackend>());
     window.show();
     window.activateWindow();
     QTRY_VERIFY(window.isActiveWindow());
@@ -2621,7 +2622,7 @@ void TestDailyFlow::pdfUsesProjectDimensionsWithPhotoPrinter()
     QTemporaryDir dir;
     const auto photos = makePhotos(dir.path());
     QVERIFY(!photos.isEmpty());
-    MainWindow window;
+    MainWindow window(nullptr, std::make_shared<FakeCupsBackend>());
     window.show();
     PrinterCapabilities printer;
     printer.queueName = QStringLiteral("Photo");

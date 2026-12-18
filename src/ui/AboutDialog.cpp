@@ -78,10 +78,11 @@ QString aboutText()
     const QString version = QCoreApplication::applicationVersion();
     const QString description =
         QCoreApplication::translate("Printypo", "Arrange, crop and print photos on paper.");
+    const QString printing = PRINTYPO_WITH_CUPS ? QStringLiteral("CUPS") : QStringLiteral("PDF");
     return QStringLiteral("<h2>Printypo %1</h2><p>%2</p>"
-                          "<p>Qt 6 · LittleCMS2 · CUPS · Phosphor Icons<br>© 2026 Sprytnyk</p>"
+                          "<p>Qt 6 · LittleCMS2 · %3 · Phosphor Icons<br>© 2026 Sprytnyk</p>"
                           "<p><a href='https://sprytnyk.dev/'>sprytnyk.dev</a> · MIT License</p>")
-        .arg(version.toHtmlEscaped(), description.toHtmlEscaped());
+        .arg(version.toHtmlEscaped(), description.toHtmlEscaped(), printing);
 }
 
 }
