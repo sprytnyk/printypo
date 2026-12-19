@@ -7766,14 +7766,26 @@ void MainWindow::printNow()
     const QList<int> clipped = pagesOutsidePrintableArea(document, ticket->geometry);
     if (!clipped.isEmpty()) {
         QStringList numbers;
-        for (int page : clipped)
+        QList<bool> orientations;
+        for (int page : clipped) {
             numbers.append(QString::number(page));
+            const bool landscape = document.pages.at(page - 1).landscape;
+            if (!orientations.contains(landscape))
+                orientations.append(landscape);
+        }
+        QStringList margins;
+        for (bool landscape : std::as_const(orientations)) {
+            QString line = printerMargins(ticket->geometry, landscape);
+            if (orientations.size() > 1)
+                line.prepend(m_orientationCombo->itemText(int(landscape)) + QStringLiteral(" · "));
+            margins.append(line);
+        }
         const QString warning =
             QCoreApplication::translate(
                 "Printypo", "The printer may cut off content on these pages: %1. Print anyway?")
                 .arg(numbers.join(QStringLiteral(", ")));
         if (askQuestion(this, QCoreApplication::translate("Printypo", "Print"),
-                        printerMargins(ticket->geometry) + QStringLiteral("\n\n") + warning,
+                        margins.join(QLatin1Char('\n')) + QStringLiteral("\n\n") + warning,
                         QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
             return;
     }

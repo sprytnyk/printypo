@@ -118,7 +118,8 @@ RenderOptions printRenderOptions(const PrintTicket &ticket)
     if (ticket.geometry.rotateToPortraitFeed) {
         options.printLandscape = false;
         options.rotateLandscapeClockwise = true;
-        options.mediaSizeMm.transpose();
+        if (ticket.geometry.landscape)
+            options.mediaSizeMm.transpose();
     } else if (ticket.geometry.borderless) {
         const BorderlessPlacement placement = borderlessPlacement(
             ticket.geometry.sheetSizeMm(), options.mediaSizeMm, options.contentOffsetMm);

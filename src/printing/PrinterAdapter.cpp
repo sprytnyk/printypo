@@ -489,10 +489,10 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
     const QSizeF sheet = ticket.geometry.sheetSizeMm();
 #if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
     ticket.geometry.rotateToPortraitFeed =
-        selection.landscape && !chosen.page.borderless && sheet == QSizeF(150, 100) &&
+        !chosen.page.borderless && paper.sheetWidthMm == 100 && paper.sheetHeightMm == 150 &&
         sameMillimetres(chosen.page.widthMm, 101.6) && sameMillimetres(chosen.page.heightMm, 152.4);
 #endif
-    if (chosen.page.imageableKnown && ticket.geometry.rotateToPortraitFeed) {
+    if (chosen.page.imageableKnown && ticket.geometry.rotateToPortraitFeed && selection.landscape) {
         area = QRectF(area.top(), sheet.height() - area.right(), area.height(), area.width());
     } else if (chosen.page.imageableKnown && chosen.page.widthMm != chosen.page.heightMm &&
                wideMedia != (sheet.width() > sheet.height())) {

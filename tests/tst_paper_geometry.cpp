@@ -305,23 +305,24 @@ void TestPaperGeometry::landscapeLogicalPdfHasExactMediaBox()
 void TestPaperGeometry::borderedPhotoUsesPortraitFeed_data()
 {
     QTest::addColumn<bool>("landscape");
-    QTest::addColumn<bool>("afterLandscape");
+    QTest::addColumn<bool>("mixed");
     QTest::newRow("portrait") << false << false;
     QTest::newRow("landscape") << true << false;
-    QTest::newRow("mixed") << false << true;
+    QTest::newRow("portrait after landscape") << false << true;
+    QTest::newRow("landscape after portrait") << true << true;
 }
 
 void TestPaperGeometry::borderedPhotoUsesPortraitFeed()
 {
     QFETCH(bool, landscape);
-    QFETCH(bool, afterLandscape);
+    QFETCH(bool, mixed);
     PrinterCapabilities printer;
     printer.queueName = QStringLiteral("USB");
     printer.pageSizes = {
         {QStringLiteral("4x6"), {}, 101.6, 152.4, false, QRectF(3.4, 5, 94.8, 142.4), true, true}};
     PrintSelection selection;
     selection.paper = photoPaper();
-    selection.landscape = landscape || afterLandscape;
+    selection.landscape = mixed ? !landscape : landscape;
     const auto ticket = PrinterAdapter::resolve(printer, selection);
     QVERIFY(ticket);
     QVERIFY(
@@ -348,11 +349,11 @@ void TestPaperGeometry::borderedPhotoUsesPortraitFeed()
     frame.fit = FitMode::Fill;
     auto document = documentFor(selection.paper, landscape);
     document.pages.first().frames.append(frame);
-    if (afterLandscape) {
+    if (mixed) {
         Page first;
-        first.id = QStringLiteral("landscape");
+        first.id = QStringLiteral("first");
         first.paper = selection.paper;
-        first.landscape = true;
+        first.landscape = selection.landscape;
         document.pages.prepend(first);
     }
     ImageStore store;
@@ -392,9 +393,6 @@ void TestPaperGeometry::landscapeClippingFollowsPortraitFeed()
         {QStringLiteral("4x6"), {}, 101.6, 152.4, false, QRectF(3.4, 5, 94.8, 142.4), true, true}};
     PrintSelection selection;
     selection.paper = photoPaper();
-    selection.landscape = true;
-    const auto ticket = PrinterAdapter::resolve(printer, selection);
-    QVERIFY(ticket);
     auto document = documentFor(selection.paper, true);
     Frame frame;
     frame.cx = 75;
@@ -405,9 +403,14 @@ void TestPaperGeometry::landscapeClippingFollowsPortraitFeed()
     Page bottom = document.pages.first();
     bottom.frames.first().cy = 92.5;
     document.pages.append(bottom);
-    QCOMPARE(pagesOutsidePrintableArea(document, ticket->geometry), QList<int>{2});
-    QCOMPARE(ticket->geometry.printableArea(true), QRectF(5, 1.8, 142.4, 94.8));
-    QCOMPARE(ticket->geometry.printableArea(false), QRectF(3.4, 5, 94.8, 142.4));
+    for (bool landscapeFirst : {true, false}) {
+        selection.landscape = landscapeFirst;
+        const auto ticket = PrinterAdapter::resolve(printer, selection);
+        QVERIFY(ticket);
+        QCOMPARE(pagesOutsidePrintableArea(document, ticket->geometry), QList<int>{2});
+        QCOMPARE(ticket->geometry.printableArea(true), QRectF(5, 1.8, 142.4, 94.8));
+        QCOMPARE(ticket->geometry.printableArea(false), QRectF(3.4, 5, 94.8, 142.4));
+    }
 }
 #endif
 

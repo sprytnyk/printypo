@@ -194,6 +194,7 @@ private slots:
     void immediateUndoRevertsWheelCrop();
     void undoDeleteRestoresPendingCrop();
     void mixedOrientationsCanPrintAndExport();
+    void clippingWarningUsesTheClippedPageOrientation();
     void inconsistentPrintSettingsBlockPrinting();
     void editingPhotoPreservesPrintSettings();
     void projectRoundTripKeepsTheComposition();
@@ -1414,6 +1415,69 @@ void TestDailyFlow::mixedOrientationsCanPrintAndExport()
     QVERIFY(sizes.first().width() > sizes.first().height());
     QVERIFY(sizes.last().width() < sizes.last().height());
     QCOMPARE(window.document(), before);
+}
+
+void TestDailyFlow::clippingWarningUsesTheClippedPageOrientation()
+{
+    auto backend = std::make_shared<FakeCupsBackend>();
+    MainWindow window(nullptr, backend);
+    PrinterCapabilities printer;
+    printer.queueName = QStringLiteral("Studio");
+    printer.pageSizes = {
+        {QStringLiteral("4x6"), {}, 101.6, 152.4, false, QRectF(3.4, 5, 94.8, 142.4), true, true}};
+    const QList<PrinterCapabilities> printers{printer};
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters",
+                                      Q_ARG(QList<pp::PrinterCapabilities>, printers)));
+    auto *paper = window.findChild<QComboBox *>(QStringLiteral("paperSize"));
+    QVERIFY(paper);
+    paper->setCurrentText(QStringLiteral("10 × 15 cm"));
+    LoadedProject project;
+    project.document = window.document();
+    Page second = project.document.pages.first();
+    second.id = makeId(QStringLiteral("page"));
+    second.landscape = true;
+    Frame frame;
+    frame.id = makeId(QStringLiteral("frame"));
+    frame.cx = 75;
+    frame.cy = 95;
+    frame.width = 100;
+    frame.height = 10;
+    second.frames.append(frame);
+    project.document.pages.append(second);
+    project.document.currentPage = 1;
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject",
+                                      Q_ARG(pp::LoadedProject, project)));
+    auto *hint = window.findChild<QLabel *>(QStringLiteral("paperHint"));
+    QVERIFY(hint);
+    const QString margins = hint->text().section(QLatin1Char('\n'), -1);
+    QVERIFY(margins.contains(QStringLiteral("Printer margins in mm")));
+    QString warning;
+    const auto checkWarning = [&] {
+        warning.clear();
+        QTimer::singleShot(0, &window, [&] {
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                warning = box->text();
+                box->done(QMessageBox::No);
+            }
+        });
+        QVERIFY(QMetaObject::invokeMethod(&window, "printNow"));
+        QCOMPARE(backend->submits, 0);
+    };
+    checkWarning();
+    QVERIFY2(warning.contains(margins), qPrintable(warning));
+    QVERIFY(!warning.contains(QStringLiteral("Portrait")));
+
+    frame.id = makeId(QStringLiteral("frame"));
+    frame.cx = 50;
+    project.document.pages.first().frames.append(frame);
+    project.document.currentPage = 0;
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyLoadedProject",
+                                      Q_ARG(pp::LoadedProject, project)));
+    checkWarning();
+    QVERIFY(warning.contains(QStringLiteral("Portrait")));
+    QVERIFY(warning.contains(QStringLiteral("Landscape")));
+    QVERIFY(warning.contains(margins));
+    QVERIFY(warning.contains(hint->text().section(QLatin1Char('\n'), -1)));
 }
 
 void TestDailyFlow::keyboardNudgeAndUndoWork()
