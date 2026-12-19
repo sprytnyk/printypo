@@ -4,6 +4,42 @@
 <context>
     <name>Printypo</name>
     <message>
+        <source>Blank paper</source>
+        <translation>Papel em branco</translation>
+    </message>
+    <message>
+        <source>Printer can’t print here</source>
+        <translation>Área não imprimível</translation>
+    </message>
+    <message>
+        <source>Outside the sheet</source>
+        <translation>Fora da folha</translation>
+    </message>
+    <message>
+        <source>Why two sizes?</source>
+        <translation>Por que dois tamanhos?</translation>
+    </message>
+    <message>
+        <source>The printer driver uses a different page size for this paper. Orange shows the difference. Try a margin for bordered printing without changing your settings.</source>
+        <translation>O driver da impressora usa outro tamanho de página para este papel. A diferença aparece em laranja. Experimente uma margem para impressão com bordas sem alterar as configurações.</translation>
+    </message>
+    <message>
+        <source>Selected paper</source>
+        <translation>Papel selecionado</translation>
+    </message>
+    <message>
+        <source>Driver page</source>
+        <translation>Página do driver</translation>
+    </message>
+    <message>
+        <source>Left %1 mm · Top %2 mm</source>
+        <translation>Esquerda %1 mm · Acima %2 mm</translation>
+    </message>
+    <message>
+        <source>Right %1 mm · Bottom %2 mm</source>
+        <translation>Direita %1 mm · Abaixo %2 mm</translation>
+    </message>
+    <message>
         <source>Add as batch</source>
         <translation>Adicionar como lote</translation>
     </message>

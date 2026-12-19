@@ -4,6 +4,42 @@
 <context>
     <name>Printypo</name>
     <message>
+        <source>Blank paper</source>
+        <translation>纸张空白区域</translation>
+    </message>
+    <message>
+        <source>Printer can’t print here</source>
+        <translation>打印机无法在此处打印</translation>
+    </message>
+    <message>
+        <source>Outside the sheet</source>
+        <translation>纸张以外的区域</translation>
+    </message>
+    <message>
+        <source>Why two sizes?</source>
+        <translation>为什么有两种尺寸？</translation>
+    </message>
+    <message>
+        <source>The printer driver uses a different page size for this paper. Orange shows the difference. Try a margin for bordered printing without changing your settings.</source>
+        <translation>打印机驱动程序为这种纸张使用了不同的页面尺寸。橙色部分表示两者的差异。你可以在这里尝试有边距打印的不同边距，无需更改打印设置。</translation>
+    </message>
+    <message>
+        <source>Selected paper</source>
+        <translation>所选纸张</translation>
+    </message>
+    <message>
+        <source>Driver page</source>
+        <translation>驱动程序页面</translation>
+    </message>
+    <message>
+        <source>Left %1 mm · Top %2 mm</source>
+        <translation>左侧 %1 毫米 · 顶部 %2 毫米</translation>
+    </message>
+    <message>
+        <source>Right %1 mm · Bottom %2 mm</source>
+        <translation>右侧 %1 毫米 · 底部 %2 毫米</translation>
+    </message>
+    <message>
         <source>Add as batch</source>
         <translation>批量添加</translation>
     </message>

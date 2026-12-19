@@ -22,8 +22,10 @@
 #include <QRegularExpression>
 #include <QScopeGuard>
 #include <QSettings>
+#include <QSlider>
 #include <QSpinBox>
 #include <QStatusBar>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QtTest>
@@ -62,6 +64,8 @@ private slots:
     void refreshKeepsUnavailableQueueWithoutPrinting();
     void missingBorderlessDataKeepsKnownMargins();
     void printSettingsShowAutomaticBorders();
+    void paperSizeExampleLeavesSettingsAlone_data();
+    void paperSizeExampleLeavesSettingsAlone();
     void reopeningProjectKeepsOneEditor();
     void rememberedChoicesComeBack();
     void batchPreviewAndPrinting_data();
@@ -359,6 +363,175 @@ void TestWindowSmoke::printSettingsShowAutomaticBorders()
     borderless->setCurrentIndex(borderless->findData(int(BorderlessOverride::Off)));
     QVERIFY(!hint->text().contains(QStringLiteral("Automatic")));
     QVERIFY(hint->text().contains(QStringLiteral("white margins")));
+}
+
+void TestWindowSmoke::paperSizeExampleLeavesSettingsAlone_data()
+{
+    QTest::addColumn<bool>("landscape");
+    QTest::newRow("portrait") << false;
+    QTest::newRow("landscape") << true;
+}
+
+void TestWindowSmoke::paperSizeExampleLeavesSettingsAlone()
+{
+    QFETCH(bool, landscape);
+    auto backend = std::make_shared<FakeCupsBackend>();
+    PrinterCapabilities printer;
+    printer.queueName = printer.displayName = QStringLiteral("Studio");
+    printer.pageSizes = {
+        {QStringLiteral("A4"), {}, 210, 297},
+        {QStringLiteral("4x6"), {}, 101.6, 152.4, false, QRectF(3, 3, 94, 144), true},
+        {QStringLiteral("4x6.Borderless"), {}, 101.6, 152.4, true}};
+    MainWindow window(nullptr, backend);
+    QList<PrinterCapabilities> printers{printer};
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters",
+                                      Q_ARG(QList<pp::PrinterCapabilities>, printers)));
+    auto *queues = window.findChild<QComboBox *>(QStringLiteral("printerCombo"));
+    auto *paper = window.findChild<QComboBox *>(QStringLiteral("paperSize"));
+    auto *settings = window.findChild<QPushButton *>(QStringLiteral("printSettingsButton"));
+    auto *why = window.findChild<QPushButton *>(QStringLiteral("whyTwoSizes"));
+    auto *borders = window.findChild<QComboBox *>(QStringLiteral("borderlessCombo"));
+    QVERIFY(queues && paper && settings && why && borders);
+    QCOMPARE(queues->currentData().toString(), printer.queueName);
+    auto *orientation = window.findChild<QComboBox *>(QStringLiteral("pageOrientation"));
+    auto *view = window.findChild<PageView *>();
+    QVERIFY(orientation && view);
+    window.resize(1280, 800);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    orientation->setCurrentIndex(landscape ? 1 : 0);
+    settings->click();
+    auto *dialogSettings = window.findChild<QDialog *>(QStringLiteral("printSettingsDialog"));
+    QVERIFY(dialogSettings && dialogSettings->isVisible());
+    QVERIFY(!why->isVisible());
+    paper->setCurrentText(QStringLiteral("10 × 15 cm"));
+    borders->setCurrentIndex(borders->findData(int(BorderlessOverride::Off)));
+    QVERIFY(!why->isVisible());
+    borders->setCurrentIndex(borders->findData(int(BorderlessOverride::Auto)));
+    window.addDroppedFiles({kRealPhoto});
+    QVERIFY(window.waitForPreview());
+    auto *margin = window.findChild<QDoubleSpinBox *>(QStringLiteral("photoPageMargin"));
+    auto *fill = window.findChild<QPushButton *>(QStringLiteral("fillButton"));
+    QVERIFY(margin && fill);
+    fill->click();
+    margin->setValue(5);
+    const auto orangeEdges = [view] {
+        const QImage image = view->grab().toImage();
+        const QRectF sheet = view->pageRect();
+        const auto orange = [&](double x, double y) {
+            const QPoint point = (QPointF(x, y) * image.devicePixelRatio()).toPoint();
+            return image.pixelColor(point) == QColor(255, 194, 128);
+        };
+        Qt::Edges edges;
+        if (orange(sheet.right() + 3, sheet.center().y()))
+            edges |= Qt::RightEdge;
+        if (orange(sheet.left() + sheet.width() / 4, sheet.top() - 3))
+            edges |= Qt::TopEdge;
+        if (orange(sheet.center().x(), sheet.bottom() + 3))
+            edges |= Qt::BottomEdge;
+        return edges;
+    };
+    QVERIFY(!why->isVisible());
+    QCOMPARE(orangeEdges(), Qt::Edges());
+    const auto canvasSize = view->size();
+    borders->setCurrentIndex(borders->findData(int(BorderlessOverride::Off)));
+    QTRY_VERIFY(why->isVisible());
+    dialogSettings->close();
+    QVERIFY(why->isVisible());
+    auto *tabs = window.findChild<QTabWidget *>(QStringLiteral("inspectorTabs"));
+    auto *legend = window.findChild<QWidget *>(QStringLiteral("paperLegend"));
+    QVERIFY(legend && tabs && legend->isAncestorOf(why));
+    QCOMPARE(legend->parentWidget(), tabs->parentWidget());
+    QVERIFY(legend->geometry().top() > tabs->geometry().bottom());
+    const auto labels = legend->findChildren<QLabel *>();
+    for (const QString &text :
+         {QStringLiteral("Blank paper"), QStringLiteral("Printer can’t print here"),
+          QStringLiteral("Outside the sheet")}) {
+        QVERIFY(std::ranges::any_of(
+            labels, [&](QLabel *label) { return label->isVisible() && label->text() == text; }));
+    }
+    const auto position = legend->geometry();
+    for (int i = 0; i < tabs->count(); ++i) {
+        tabs->setCurrentIndex(i);
+        QVERIFY(why->isVisible());
+        QCOMPARE(legend->geometry(), position);
+        QCOMPARE(view->size(), canvasSize);
+    }
+    QVERIFY(!why->isDefault());
+    QVERIFY(window.waitForPreview());
+    QTRY_VERIFY(!view->compositionPending());
+    Qt::Edges expectedEdges = Qt::RightEdge | Qt::BottomEdge;
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
+    if (landscape)
+        expectedEdges = Qt::RightEdge | Qt::TopEdge;
+#endif
+    QCOMPARE(orangeEdges(), expectedEdges);
+    const auto prefix = evidenceDir() + (landscape ? QStringLiteral("/landscape-paper-sizes")
+                                                   : QStringLiteral("/paper-sizes"));
+    QVERIFY(view->grab().save(prefix + QStringLiteral("-editor.png")));
+    QVERIFY(window.grab().save(prefix + QStringLiteral("-sidebar.png")));
+    const auto before = window.document();
+    why->click();
+    auto *dialog = window.findChild<QDialog *>(QStringLiteral("paperSizeExample"));
+    QVERIFY(dialog && dialog->isVisible());
+    auto *slider = dialog->findChild<QSlider *>();
+    auto *zoom = dialog->findChild<QPushButton *>(QStringLiteral("paperSizeZoom"));
+    auto *photo = dialog->findChild<QLabel *>(QStringLiteral("examplePhotoSize"));
+    auto *gaps = dialog->findChild<QLabel *>(QStringLiteral("driverPageGaps"));
+    QVERIFY(slider && zoom && photo && gaps);
+    auto *help = dialog->findChild<QLabel *>(QStringLiteral("paperSizeHelp"));
+    QVERIFY(help && help->wordWrap());
+    QVERIFY(help->fontInfo().pixelSize() > zoom->fontInfo().pixelSize());
+    QCOMPARE(slider->value(), 5);
+    QVERIFY(photo->text().contains(landscape ? QStringLiteral("140 × 90 mm")
+                                             : QStringLiteral("90 × 140 mm")));
+    QVERIFY(gaps->text().contains(QLocale().toString(6.6)));
+    QVERIFY(gaps->text().contains(QLocale().toString(7.4)));
+    QVERIFY(dialog->grab().save(prefix + QStringLiteral(".png")));
+    zoom->click();
+    QVERIFY(zoom->isChecked());
+    QVERIFY(dialog->grab().save(prefix + QStringLiteral("-zoom.png")));
+    slider->setValue(10);
+    QVERIFY(photo->text().contains(landscape ? QStringLiteral("130 × 80 mm")
+                                             : QStringLiteral("80 × 130 mm")));
+    QVERIFY(gaps->text().contains(QLocale().toString(11.6)));
+    QVERIFY(gaps->text().contains(QLocale().toString(12.4)));
+    auto *preview = dialog->findChild<QAbstractButton *>(QStringLiteral("paperComparison"));
+    QVERIFY(preview);
+    QTest::mouseClick(preview, Qt::LeftButton);
+    QVERIFY(!zoom->isChecked());
+    dialog->close();
+    QCOMPARE(margin->value(), 5);
+    QCOMPARE(window.document(), before);
+    QCOMPARE(queues->currentData().toString(), printer.queueName);
+    QCOMPARE(paper->currentText(), QStringLiteral("10 × 15 cm"));
+    QCOMPARE(borders->currentData().toInt(), int(BorderlessOverride::Off));
+    QCOMPARE(backend->submits, 0);
+    borders->setCurrentIndex(borders->findData(int(BorderlessOverride::On)));
+    QVERIFY(!why->isVisible());
+    QVERIFY(!legend->isVisible());
+    QCOMPARE(orangeEdges(), Qt::Edges());
+    borders->setCurrentIndex(borders->findData(int(BorderlessOverride::Off)));
+    paper->setCurrentText(QStringLiteral("4 × 6 in"));
+    QCOMPARE(paper->currentText(), QStringLiteral("4 × 6 in"));
+    QVERIFY(!why->isVisible());
+    QCOMPARE(orangeEdges(), Qt::Edges());
+    paper->setCurrentText(QStringLiteral("10 × 15 cm"));
+    QVERIFY(why->isVisible());
+    printers.first().pageSizes[1].imageableKnown = false;
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters",
+                                      Q_ARG(QList<pp::PrinterCapabilities>, printers)));
+    QVERIFY(why->isVisible());
+    for (const auto *label : labels) {
+        if (label->text() == QStringLiteral("Printer can’t print here"))
+            QVERIFY(!label->isVisible());
+    }
+    printers.clear();
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters",
+                                      Q_ARG(QList<pp::PrinterCapabilities>, printers)));
+    QVERIFY(!why->isVisible());
+    QCOMPARE(orangeEdges(), Qt::Edges());
+    QCOMPARE(window.document(), before);
 }
 
 void TestWindowSmoke::injectedBackendPrintsFromTheWindow()

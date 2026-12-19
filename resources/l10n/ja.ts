@@ -4,6 +4,42 @@
 <context>
     <name>Printypo</name>
     <message>
+        <source>Blank paper</source>
+        <translation>用紙の余白</translation>
+    </message>
+    <message>
+        <source>Printer can’t print here</source>
+        <translation>印刷できない範囲</translation>
+    </message>
+    <message>
+        <source>Outside the sheet</source>
+        <translation>用紙の外側</translation>
+    </message>
+    <message>
+        <source>Why two sizes?</source>
+        <translation>サイズが 2 つある理由</translation>
+    </message>
+    <message>
+        <source>The printer driver uses a different page size for this paper. Orange shows the difference. Try a margin for bordered printing without changing your settings.</source>
+        <translation>この用紙では、プリンタードライバーが異なるページサイズを使用します。オレンジ色の部分がその差です。印刷設定を変えずに、フチあり印刷の余白を試せます。</translation>
+    </message>
+    <message>
+        <source>Selected paper</source>
+        <translation>選択した用紙</translation>
+    </message>
+    <message>
+        <source>Driver page</source>
+        <translation>ドライバーのページ</translation>
+    </message>
+    <message>
+        <source>Left %1 mm · Top %2 mm</source>
+        <translation>左 %1 mm · 上 %2 mm</translation>
+    </message>
+    <message>
+        <source>Right %1 mm · Bottom %2 mm</source>
+        <translation>右 %1 mm · 下 %2 mm</translation>
+    </message>
+    <message>
         <source>Add as batch</source>
         <translation>まとめて追加</translation>
     </message>

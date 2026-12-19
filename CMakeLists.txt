@@ -59,6 +59,7 @@ add_library(printypo_core STATIC
   src/document/CollageTemplates.cpp
   src/document/SheetLayout.cpp
   src/ui/SheetToolsDialog.cpp
+  src/ui/PaperLegend.cpp
   src/ui/ShortcutsDialog.cpp
   src/document/SlotGeometry.cpp
   src/document/SlotLayoutEngine.cpp

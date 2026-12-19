@@ -53,6 +53,7 @@ class QToolButton;
 
 namespace pp {
 
+class PaperLegend;
 class SheetToolsDialog;
 class TemplateBrowserDialog;
 
@@ -130,7 +131,7 @@ public:
     void setCropZoom(double zoom);
     bool cropMode() const { return m_cropMode; }
     void setEmptyHint(const QString &text);
-    void setPrintableArea(const QRectF &areaMm);
+    void setPrintPreview(const QRectF &printableMm, const QRectF &driverPageMm);
     void setThemeColors(const QColor &canvas, const QColor &border, const QColor &shadow);
     void setBusyOverlay(bool busy);
 
@@ -310,6 +311,7 @@ private:
     QColor m_pageShadowColor{0, 0, 0, 38};
     mutable QImage m_composed;
     QRectF m_printableAreaMm;
+    QRectF m_driverPageMm;
     mutable QSizeF m_composedPageMm;
     mutable bool m_contentDirty = true;
     mutable bool m_composeFailed = false;
@@ -656,6 +658,7 @@ private:
     QLabel *m_pageInfo = nullptr;
     QWidget *m_inspectorPanel = nullptr;
     QLabel *m_paperHint = nullptr;
+    PaperLegend *m_paperLegend = nullptr;
     QLabel *m_overflowLabel = nullptr;
     QLabel *m_textOverflowLabel = nullptr;
     QPushButton *m_fitPageButton = nullptr;

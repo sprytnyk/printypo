@@ -4,6 +4,42 @@
 <context>
     <name>Printypo</name>
     <message>
+        <source>Blank paper</source>
+        <translation>खाली कागज़</translation>
+    </message>
+    <message>
+        <source>Printer can’t print here</source>
+        <translation>प्रिंटर यहाँ प्रिंट नहीं कर सकता</translation>
+    </message>
+    <message>
+        <source>Outside the sheet</source>
+        <translation>कागज़ के बाहर</translation>
+    </message>
+    <message>
+        <source>Why two sizes?</source>
+        <translation>दो आकार क्यों?</translation>
+    </message>
+    <message>
+        <source>The printer driver uses a different page size for this paper. Orange shows the difference. Try a margin for bordered printing without changing your settings.</source>
+        <translation>प्रिंटर ड्राइवर इस कागज़ के लिए अलग आकार का पेज इस्तेमाल करता है। अंतर नारंगी रंग में दिखता है। सेटिंग बदले बिना बॉर्डर वाली प्रिंटिंग के लिए मार्जिन आज़माएँ।</translation>
+    </message>
+    <message>
+        <source>Selected paper</source>
+        <translation>चुना हुआ कागज़</translation>
+    </message>
+    <message>
+        <source>Driver page</source>
+        <translation>ड्राइवर का पेज</translation>
+    </message>
+    <message>
+        <source>Left %1 mm · Top %2 mm</source>
+        <translation>बाएँ %1 मिमी · ऊपर %2 मिमी</translation>
+    </message>
+    <message>
+        <source>Right %1 mm · Bottom %2 mm</source>
+        <translation>दाएँ %1 मिमी · नीचे %2 मिमी</translation>
+    </message>
+    <message>
         <source>Add as batch</source>
         <translation>बैच के रूप में जोड़ें</translation>
     </message>

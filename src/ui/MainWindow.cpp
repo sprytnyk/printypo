@@ -7,6 +7,7 @@
 #include "ColorPipeline.h"
 #include "JobJournal.h"
 #include "LayoutEngine.h"
+#include "PaperLegend.h"
 #include "PhotoItem.h"
 #include "SheetLayout.h"
 #include "SheetToolsDialog.h"
@@ -135,6 +136,26 @@ QString printerMargins(const PaperGeometry &geometry, bool pageLandscape)
 QString printerMargins(const PaperGeometry &geometry)
 {
     return printerMargins(geometry, geometry.landscape);
+}
+
+QRectF driverPageForPreview(const PrintTicket &ticket, const Page &page)
+{
+    if (page.borderlessOverride != BorderlessOverride::Off || ticket.geometry.borderless ||
+        std::none_of(page.frames.cbegin(), page.frames.cend(),
+                     [](const Frame &frame) { return !frame.sourcePath.isEmpty(); }))
+        return {};
+
+    const QSizeF sheet = sheetSizeMm(page);
+    const RenderOptions options = printRenderOptions(ticket);
+    const QRectF media(-options.contentOffsetMm, options.mediaSizeMm);
+    if (samePaperSize(sheet.width(), sheet.height(), media.width(), media.height()))
+        return {};
+    const bool mediaLandscape = options.printLandscape.value_or(page.landscape);
+    if (page.landscape == mediaLandscape)
+        return media;
+    if (mediaLandscape || options.rotateLandscapeClockwise)
+        return {media.top(), sheet.height() - media.right(), media.height(), media.width()};
+    return {sheet.width() - media.bottom(), media.left(), media.height(), media.width()};
 }
 
 QThreadPool *previewThreadPool()
@@ -552,6 +573,8 @@ QMainWindow { background: @window; }
 QWidget#printBar { background: @hover; border-top: 1px solid @border; }
 QWidget#library { background: @hover; border-right: 1px solid @border; }
 QWidget#inspector { background: @panel; border-left: 1px solid @border; }
+QWidget#paperLegend { border-top: 1px solid @border; }
+QPushButton#whyTwoSizes { color: @accent; }
 QTabWidget#inspectorTabs::pane { border: none; }
 QTabWidget#inspectorTabs QScrollArea, QWidget#photoPanel, QWidget#slotPanel, QWidget#pagePanel, QWidget#elemPanel { background: @panel; border: none; }
 QScrollArea#sheetToolsScroll, QWidget#sheetToolsPanel { background: @panel; border: none; }
@@ -561,7 +584,7 @@ QTabWidget#inspectorTabs QTabBar::tab:selected { color: @accent; border-bottom: 
 QTabWidget#inspectorTabs QTabBar::tab:hover:!selected { color: @text; }
 QTabWidget#inspectorTabs QTabBar::tab:disabled { color: @disabled; }
 QToolBar { background: @window; border: none; border-bottom: 1px solid @border; spacing: 7px; padding: 3px 10px; }
-QToolBar QLabel { color: @secondary; font-size: 11px; }
+QToolBar > QLabel { color: @secondary; font-size: 11px; }
 QMenuBar { background: @window; color: @text; padding: 2px 4px; }
 QMenuBar::item { background: transparent; padding: 4px 10px; margin: 1px; border-radius: 7px; }
 QMenuBar::item:selected { background: @hover; }
@@ -641,6 +664,10 @@ QSlider::handle:horizontal { width: 16px; height: 16px; margin: -6px 0; border-r
 QSlider::groove:horizontal:disabled { background: @border; }
 QSlider::sub-page:horizontal:disabled { background: @border; }
 QSlider::handle:horizontal:disabled { background: @hover; border-color: @border; }
+QDialog#paperSizeExample QSlider::groove:horizontal { height: 6px; border-radius: 3px; }
+QDialog#paperSizeExample QSlider::sub-page:horizontal { background: @accent; border-radius: 3px; }
+QDialog#paperSizeExample QSlider::handle:horizontal { width: 16px; margin: -7px 0; border: 2px solid @accent; border-radius: 10px; }
+QDialog#paperSizeExample QSlider::handle:horizontal:hover, QDialog#paperSizeExample QSlider::handle:horizontal:focus { background: @selected; border-color: @primaryHover; }
 QLabel:disabled { color: @secondary; }
 QPushButton:disabled, QToolButton:disabled { color: @secondary; background: @window; border-color: @border; }
 QCheckBox:disabled { color: @secondary; }
@@ -1835,11 +1862,12 @@ void PageView::setCropMode(bool enabled)
     update();
 }
 
-void PageView::setPrintableArea(const QRectF &areaMm)
+void PageView::setPrintPreview(const QRectF &printableMm, const QRectF &driverPageMm)
 {
-    if (m_printableAreaMm == areaMm)
+    if (m_printableAreaMm == printableMm && m_driverPageMm == driverPageMm)
         return;
-    m_printableAreaMm = areaMm;
+    m_printableAreaMm = printableMm;
+    m_driverPageMm = driverPageMm;
     update();
 }
 
@@ -2245,6 +2273,8 @@ void PageView::paintEvent(QPaintEvent *event)
 
     painter.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
     painter.fillRect(page.adjusted(2, 4, 2, 6), m_pageShadowColor);
+    if (m_driverPageMm.isValid())
+        painter.fillRect(pageToWidget().mapRect(m_driverPageMm), driverPageColor);
     painter.fillRect(page, Qt::white);
 
     ensureComposed();
@@ -4057,7 +4087,9 @@ void MainWindow::buildUi()
     connect(m_batchButton, &QPushButton::clicked, this, &MainWindow::openBatchCopies);
     photoLayout->addStretch(1);
 
-    sideLayout->addWidget(m_inspectorTabs);
+    sideLayout->addWidget(m_inspectorTabs, 1);
+    m_paperLegend = new PaperLegend(side);
+    sideLayout->addWidget(m_paperLegend);
 
     m_pageView = new PageView(central);
     m_pageView->setAccessibleName(QCoreApplication::translate("Printypo", "Page"));
@@ -7048,6 +7080,8 @@ void MainWindow::syncPrinterMargins()
         "Off may leave white margins. On may enlarge the page slightly and crop the edges.")};
     QString sizeWarning;
     QRectF printable;
+    QRectF driverPage;
+    QSizeF sheet;
     bool supported = true;
     std::optional<bool> borderless;
     if (printer && !document.pages.isEmpty()) {
@@ -7074,13 +7108,17 @@ void MainWindow::syncPrinterMargins()
                     "Printypo", "This paper cannot be printed without a border.");
         }
         const auto ticket = m_backend->resolve(*printer, selection);
-        if (ticket)
+        if (ticket) {
             borderless = ticket->geometry.borderless;
+            sheet = sheetSizeMm(page);
+            driverPage = driverPageForPreview(ticket.value(), page);
+        }
         if (ticket && !ticket->geometry.borderless && ticket->geometry.imageableKnown) {
             printable = ticket->geometry.printableArea(page.landscape);
             hints << printerMargins(ticket->geometry, page.landscape);
         }
     }
+    m_paperLegend->setPaper(sheet, driverPage, printable);
     if (!document.pages.isEmpty() &&
         document.pages.at(document.currentPage).borderlessOverride == BorderlessOverride::Auto) {
         if (!borderless.has_value())
@@ -7097,7 +7135,7 @@ void MainWindow::syncPrinterMargins()
     if (model)
         model->item(m_borderlessCombo->findData(int(BorderlessOverride::On)))
             ->setEnabled(supported);
-    m_pageView->setPrintableArea(printable);
+    m_pageView->setPrintPreview(printable, driverPage);
     QString paperTooltip = m_paperCombo->currentText();
     if (!sizeWarning.isEmpty())
         paperTooltip += QLatin1Char('\n') + sizeWarning;

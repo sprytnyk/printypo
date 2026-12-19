@@ -4,6 +4,42 @@
 <context>
     <name>Printypo</name>
     <message>
+        <source>Blank paper</source>
+        <translation>Freie Papierfläche</translation>
+    </message>
+    <message>
+        <source>Printer can’t print here</source>
+        <translation>Hier kann der Drucker nicht drucken</translation>
+    </message>
+    <message>
+        <source>Outside the sheet</source>
+        <translation>Außerhalb des Blatts</translation>
+    </message>
+    <message>
+        <source>Why two sizes?</source>
+        <translation>Warum zwei Größen?</translation>
+    </message>
+    <message>
+        <source>The printer driver uses a different page size for this paper. Orange shows the difference. Try a margin for bordered printing without changing your settings.</source>
+        <translation>Der Druckertreiber verwendet für dieses Papier ein anderes Seitenformat. Orange zeigt den Unterschied. Hier können Sie einen Rand ausprobieren, ohne Ihre Druckeinstellungen zu ändern.</translation>
+    </message>
+    <message>
+        <source>Selected paper</source>
+        <translation>Gewähltes Papier</translation>
+    </message>
+    <message>
+        <source>Driver page</source>
+        <translation>Seitenformat des Treibers</translation>
+    </message>
+    <message>
+        <source>Left %1 mm · Top %2 mm</source>
+        <translation>Links %1 mm · Oben %2 mm</translation>
+    </message>
+    <message>
+        <source>Right %1 mm · Bottom %2 mm</source>
+        <translation>Rechts %1 mm · Unten %2 mm</translation>
+    </message>
+    <message>
         <source>Add as batch</source>
         <translation>Als Stapel hinzufügen</translation>
     </message>

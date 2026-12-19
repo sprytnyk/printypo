@@ -3,6 +3,42 @@
 <TS version="2.1" language="hu" sourcelanguage="en">
     <context>
         <name>Printypo</name>
+    <message>
+        <source>Blank paper</source>
+        <translation>Üres papírfelület</translation>
+    </message>
+    <message>
+        <source>Printer can’t print here</source>
+        <translation>Ide nem tud nyomtatni a nyomtató</translation>
+    </message>
+    <message>
+        <source>Outside the sheet</source>
+        <translation>A lapon kívül</translation>
+    </message>
+    <message>
+        <source>Why two sizes?</source>
+        <translation>Miért két méret?</translation>
+    </message>
+    <message>
+        <source>The printer driver uses a different page size for this paper. Orange shows the difference. Try a margin for bordered printing without changing your settings.</source>
+        <translation>A nyomtató illesztőprogramja ehhez a papírhoz más oldalméretet használ. A különbséget narancssárga jelzi. Itt a nyomtatási beállítások módosítása nélkül próbálhatja ki a margókat.</translation>
+    </message>
+    <message>
+        <source>Selected paper</source>
+        <translation>Kiválasztott papír</translation>
+    </message>
+    <message>
+        <source>Driver page</source>
+        <translation>Az illesztőprogram oldala</translation>
+    </message>
+    <message>
+        <source>Left %1 mm · Top %2 mm</source>
+        <translation>Balra %1 mm · Fent %2 mm</translation>
+    </message>
+    <message>
+        <source>Right %1 mm · Bottom %2 mm</source>
+        <translation>Jobbra %1 mm · Lent %2 mm</translation>
+    </message>
         <message>
             <source>Add as batch</source>
             <translation>Hozzáadás kötegként</translation>

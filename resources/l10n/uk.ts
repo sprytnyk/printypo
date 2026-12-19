@@ -4,6 +4,42 @@
 <context>
     <name>Printypo</name>
     <message>
+        <source>Blank paper</source>
+        <translation>Чиста ділянка паперу</translation>
+    </message>
+    <message>
+        <source>Printer can’t print here</source>
+        <translation>Тут принтер не може друкувати</translation>
+    </message>
+    <message>
+        <source>Outside the sheet</source>
+        <translation>За межами аркуша</translation>
+    </message>
+    <message>
+        <source>Why two sizes?</source>
+        <translation>Чому два розміри?</translation>
+    </message>
+    <message>
+        <source>The printer driver uses a different page size for this paper. Orange shows the difference. Try a margin for bordered printing without changing your settings.</source>
+        <translation>Для цього паперу драйвер принтера використовує інший розмір сторінки. Різницю позначено помаранчевим. Тут можна спробувати різну ширину полів, не змінюючи налаштувань друку.</translation>
+    </message>
+    <message>
+        <source>Selected paper</source>
+        <translation>Вибраний папір</translation>
+    </message>
+    <message>
+        <source>Driver page</source>
+        <translation>Сторінка драйвера</translation>
+    </message>
+    <message>
+        <source>Left %1 mm · Top %2 mm</source>
+        <translation>Ліворуч %1 мм · Згори %2 мм</translation>
+    </message>
+    <message>
+        <source>Right %1 mm · Bottom %2 mm</source>
+        <translation>Праворуч %1 мм · Знизу %2 мм</translation>
+    </message>
+    <message>
         <source>Add as batch</source>
         <translation>Додати пакетом</translation>
     </message>
