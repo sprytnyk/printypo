@@ -155,6 +155,16 @@ in a separate process. The recovered photo still exported to PDF.
 After Save As, the project reopened without missing photos. I checked
 that unused photos in the library survived replacement too.
 
+On the Intel Mac I started two separate processes. The second could
+neither open the project nor replace it with a normal or portable save.
+After I closed the first window, the second opened the same project.
+
+I recovered a portable project on the Mac and replaced the original
+copy in another process. The exported PDF showed the original photo.
+After Save As, I reopened the project in a fresh process and checked
+that the photo on the page and the unused photo in the library both
+matched the originals.
+
 Finder reopened the existing project window without losing unsaved edits.
 I checked Save project, Save project as and Save portable copy in the Mac
 File menu. Both Delete and Backspace removed the selected photo from the
@@ -163,10 +173,41 @@ library. Undo restored it and the source file stayed intact.
 Mac app
 -------
 
+I checked Copies at 13 and 18 pt in light and dark mode. Both 1 and 99
+sat halfway between the left edge and the arrows. I clicked both arrows
+and typed 99. I also checked the page margin, width, height and angle
+after adding a photo.
+
+With two simulated Canon queues and a third printer, Escape kept the
+original queue but left the highlight on the second row. After reopening
+the menu, Down and Return picked the third printer. The menu now opens
+on the selected queue. Down and Return chose the second Canon queue.
+The menu kept its own 12 pt font, so I also tested it at 18 pt.
+Both queue names and the warning for the third printer fit.
+
 Printypo could reach the Canon over the local network. It remembered my
 language choice after a restart and switched between light and dark mode
 with macOS. The link in About opened in my default browser and the update
 check completed.
+
+Canon discovery on 19 December
+
+macOS listed one installed queue for the Canon E3600. I checked USB
+and Wi-Fi separately. Both used the same queue name.
+
+Connection       Printing method        Paper modes
+IPP over USB     AirPrint               13
+Wi-Fi            IPP through CUPS       13
+
+Earlier, CUPS returned no paper sizes for the network printer.
+With the Canon off, Bonjour could not find it. Once I turned it on,
+the Canon answered over Wi-Fi and reported that it was idle and
+accepting jobs. Printypo showed one network printer at startup and
+after Refresh. Refresh and Escape left the document unchanged.
+
+The Canon reported 4 × 6 in paper in the tray. It listed A4 and
+4 × 6 in, with no separate 100 × 150 mm size. Printypo could prepare
+A4, 10 × 15 cm and 4 × 6 in jobs. I sent no print job.
 
 Automated checks
 ----------------
@@ -176,10 +217,15 @@ All 34 test targets passed with CUPS and all 31 passed without it.
 Printypo started and exported both JPEG and PNG images to PDF.
 With a simulated printer, one job requested two copies and left the
 document unchanged.
+I checked Copies at 1 and 99 and reopened the printer menu after Escape
+at 100%, 125%, 150% and 200% display scaling. The digits had space on
+both sides and the menu highlighted the selected queue.
 
 Intel Mac, Sequoia 15.6.1, Qt 6.12.1
-All 33 test targets passed with CUPS. The PDF-only build passed the
-version, window and paper geometry tests. I used Quartz to check PDFs.
+The CUPS test found a second printer and timed out. After I limited
+the test to localhost, all 33 test targets passed.
+The PDF-only build passed the version, window and paper geometry tests.
+I used Quartz to check PDFs.
 Project recovery and print recovery passed. The native print shortcut
 worked, as did opening, cancelling and reopening a template.
 
@@ -199,3 +245,6 @@ Builds checked
 19 Dec   Linux      Local changes on 64d7ebc, print PDFs and borderless hint
 19 Dec   Linux      Local changes on b047db8, paper size comparison
 19 Dec   Linux      Local changes on 0e4d618, project locks and recovery
+19 Dec   Intel Mac  Local changes on 0e4d618, Canon discovery, menu and fields
+19 Dec   Intel Mac  Local changes on ae70b70, project locks, recovery and Wi-Fi
+19 Dec   Linux      Local changes on ae70b70, Copies and printer menu

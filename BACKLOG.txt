@@ -6,15 +6,16 @@ Branch: feature/cross-platform-printing
 Next
 ----
 
-Intel Mac · Sequoia 15.6
-[ ] Check the printer menu with USB and Wi-Fi queues for the same Canon.
-    Check the space around text and arrows with a larger font.
+Intel Mac · Sequoia 15.6.1
+[ ] Rerun copiesLeaveSpaceOnBothSides on the Mac. The test now uses
+    the width of the digits to check the space on each side.
+[ ] With separate USB and Wi-Fi queues installed for the Canon, check
+    that both appear together and are easy to tell apart. Check the
+    paper sizes on each.
 
 Windows x64
 [ ] Check SmartScreen, edit a project, save it and reopen it on Windows.
 [ ] Check input fields and selectors at 125% and 150% display scaling.
-
-Intel Mac and Windows x64
 [ ] Open the same project in two separate launches. Check that the second
     cannot replace it and that closing the first lets the second open it.
 [ ] Recover a portable project. Replace the original copy in another
@@ -48,10 +49,13 @@ Test instructions
 
 A push to this branch starts both test builds. Match the runs to the commit.
 
-Intel Mac · Sequoia 15.6
+Intel Mac · Sequoia 15.6.1
 Unzip the "macOS Intel test build" artifact and extract the .tar.gz.
-Copy Printypo.app to Applications and launch it from Finder. Check that
-you can tell the Canon's USB and Wi-Fi entries apart in the printer menu.
+Copy Printypo.app to Applications and launch it from Finder. With the
+Canon awake, compare the printer and paper sizes before and after Refresh.
+With both queues installed, move to the other queue and press Escape.
+Reopen the menu and check that the original queue is highlighted.
+Choose the other queue and check the paper sizes. No print is needed.
 
 Windows x64 · PDF preview
 On Windows 10 or 11 x64, download the "Windows x64 test build" artifact.
