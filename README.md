@@ -6,14 +6,18 @@
 
 <p align="center">
   <a href="https://github.com/sprytnyk/printypo/releases/latest"><img src="https://img.shields.io/github/v/release/sprytnyk/printypo?label=release" alt="Latest release"></a>
-  <a href="#install"><img src="https://img.shields.io/badge/platform-Linux_x64_%26_ARM64-blue" alt="Platform: Linux x64 and ARM64"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/platforms-Linux_%7C_macOS_%7C_Windows-blue" alt="Linux, macOS and Windows"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/made_in-Ukraine-ffd700.svg?labelColor=0057b7" alt="Made in Ukraine">
   <a href="https://codecov.io/gh/sprytnyk/printypo"><img src="https://codecov.io/gh/sprytnyk/printypo/branch/master/graph/badge.svg" alt="Linux test coverage"></a>
   <img src="https://img.shields.io/badge/AI-assisted-orange" alt="AI-assisted">
 </p>
 
-Arrange photos on a page, print them on Linux or save them as a PDF.
+Arrange photos on a page and save them as a PDF on Linux, macOS or Windows.
+Print directly on Linux and macOS. On Windows, print from your PDF reader.
+
+[What I tested](TESTING.txt) lists the systems, printers and paper sizes
+I tried. It separates measurements on paper from PDF checks.
 
 ![Printypo showing Kachanivka Palace on 10 × 15 cm paper with a 5 mm margin on all sides](assets/screenshot.jpg)
 
@@ -21,17 +25,41 @@ Photo by [Vladyslav Krylasov on Unsplash](https://unsplash.com/photos/kachanivka
 
 ## Install
 
-Download the [latest release](https://github.com/sprytnyk/printypo/releases/latest)
-for your processor (`x86_64` or `aarch64`). Extract the archive and open the
-AppImage. The first launch adds Printypo to your applications menu.
+Choose the file for your computer from the
+[latest release](https://github.com/sprytnyk/printypo/releases/latest).
+The version number replaces `X.Y.Z`.
 
-If FUSE is unavailable, run the AppImage with `--appimage-extract-and-run`.
+| System | Download |
+|---|---|
+| Linux x64 | `Printypo-X.Y.Z-x86_64.tar.gz` |
+| Linux ARM64 | `Printypo-X.Y.Z-aarch64.tar.gz` |
+| macOS, Intel | `Printypo-X.Y.Z-macos-x86_64.tar.gz` |
+| macOS, Apple silicon | `Printypo-X.Y.Z-macos-arm64.tar.gz` |
+| Windows 10 or 11 x64 | `Printypo-X.Y.Z-windows-x86_64.zip` |
+
+### Linux
+
+Extract the archive and open the AppImage. The first launch
+adds Printypo to your applications menu. If FUSE is unavailable, run the
+AppImage with `--appimage-extract-and-run`.
+
+### macOS
+
+Extract the archive and drag `Printypo.app` to Applications.
+The app has an ad hoc signature and Apple hasn't notarized it. Gatekeeper
+may block the first launch.
+
+### Windows
+
+Extract the whole ZIP and open `Printypo.exe` inside the
+`Printypo` directory. Keep the DLLs and plugins with it. SmartScreen may
+show a warning because the app has no publisher signature.
 
 ## Using Printypo
 
-Drag photos onto the page or use **Open With > Printypo** in your file
-manager. Selected JPEGs and PNGs share a page. Each `.ppj` project opens in
-its own window.
+Drag photos onto the page. On Linux and macOS, you can also use
+**Open With > Printypo** in your file manager. Selected JPEGs and PNGs
+share a page. Each `.ppj` project opens in its own window.
 
 | To print | Choose |
 |---|---|
