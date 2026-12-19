@@ -2,7 +2,7 @@
 set -euo pipefail
 
 app=build/mac/Printypo.app
-archive="build/mac/Printypo-${VERSION:?}-macos-x86_64.tar.gz"
+archive="build/mac/${NAME:?}.tar.gz"
 resources="$app/Contents/Resources"
 iconset=build/mac/Printypo.iconset
 mkdir -p "$resources" "$iconset"
@@ -28,10 +28,10 @@ while IFS= read -r -d '' binary; do
     if [[ "$(file -b "$binary")" != *Mach-O* ]]; then
         continue
     fi
-    if [[ "$(lipo -archs "$binary")" != x86_64 ]]; then
-        lipo "$binary" -thin x86_64 -output "$binary"
+    if [[ "$(lipo -archs "$binary")" != "$ARCH" ]]; then
+        lipo "$binary" -thin "$ARCH" -output "$binary"
     fi
-    test "$(lipo -archs "$binary")" = x86_64
+    test "$(lipo -archs "$binary")" = "$ARCH"
     otool -L "$binary" | awk '
         NR > 1 && $1 !~ /^(@|\/System\/Library\/|\/usr\/lib\/)/ {
             print "External dependency:", $1
@@ -53,6 +53,7 @@ tar -xzf "$archive" -C "$extracted"
 app="$extracted/Printypo.app"
 binary="$app/Contents/MacOS/Printypo"
 plutil -lint "$app/Contents/Info.plist"
+test "$(lipo -archs "$binary")" = "$ARCH"
 test -s "$app/Contents/Resources/LittleCMS-LICENSE.txt"
 codesign --verify --deep --strict "$app"
 test -f "$app/Contents/PlugIns/platforms/libqcocoa.dylib"

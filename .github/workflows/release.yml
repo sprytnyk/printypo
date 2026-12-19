@@ -1,4 +1,4 @@
-name: Release AppImages
+name: Release packages
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  checks:
+  version:
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -18,108 +18,63 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Install build and test dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends \
-              cmake ninja-build g++ python3 qt6-base-dev qt6-tools-dev-tools \
-              qt6-l10n-tools libxkbcommon-dev liblcms2-dev libcups2-dev \
-              zlib1g-dev poppler-utils fonts-dejavu-core
-      - name: Run tests
-        env:
-          PRINTYPO_TEST_PHOTO: ${{ runner.temp }}/printypo-test-photo.png
-        run: |
-          cmake --preset dev
-          cmake --build --preset dev
-          python3 tests/fixtures/make_print_sample.py "$PRINTYPO_TEST_PHOTO"
-          ctest --preset dev --no-tests=error
-      - name: Check the built version
+      - name: Identify the release version
         id: version
         run: |
-          version=$(build/dev/printypo --version)
-          version=${version#printypo }
+          version=$(git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --always)
+          if [[ "$version" != v* ]]; then version="dev-$version"; fi
+          version=${version#v}
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
               [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
               [[ "v$version" == "$GITHUB_REF_NAME" ]]
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-  appimage:
-    name: AppImage ${{ matrix.arch }}
-    needs: checks
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { arch: x86_64, runner: ubuntu-24.04 }
-          - { arch: aarch64, runner: ubuntu-24.04-arm }
-    runs-on: ${{ matrix.runner }}
-    container: debian:bookworm
-    env:
-      VERSION: ${{ needs.checks.outputs.version }}
-      NAME: Printypo-${{ needs.checks.outputs.version }}-${{ matrix.arch }}
-    steps:
-      - name: Install checkout and build dependencies
-        run: |
-          apt-get update -qq
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-              git ca-certificates cmake ninja-build g++ pkg-config \
-              qt6-base-dev qt6-tools-dev-tools qt6-l10n-tools qt6-wayland \
-              qt6-xdgdesktopportal-platformtheme \
-              libxkbcommon-dev liblcms2-dev libcups2-dev zlib1g-dev \
-              librsvg2-bin curl file
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Build the release binary
-        run: |
-          cmake --preset release -DPRINTYPO_VERSION="$VERSION"
-          cmake --build --preset release
-      - name: Package
-        run: tools/packaging/build-appimage.sh
-      - name: Check the extracted AppImage and desktop launcher
-        run: |
-          mkdir unpacked
-          tar -xzf "build/release/$NAME.tar.gz" -C unpacked
-          appimage="$PWD/unpacked/$NAME.AppImage"
-          test -x "$appimage"
-          "$appimage" --appimage-extract
-          test "$(squashfs-root/AppRun --version)" = "printypo $VERSION"
-          bash tools/packaging/qt-dependencies.sh squashfs-root
-          test -f squashfs-root/usr/plugins/platforms/libqwayland-generic.so
-          test -f squashfs-root/usr/plugins/platforms/libqwayland-egl.so
-          test -f squashfs-root/usr/plugins/platformthemes/libqxdgdesktopportal.so
-          export XDG_DATA_HOME="$RUNNER_TEMP/desktop"
-          QT_QPA_PLATFORM=minimal PRINTYPO_NO_CUPS=1 \
-              "$appimage" --appimage-extract-and-run --startup-probe
-          grep -Fx "Exec=\"$appimage\" %F" "$XDG_DATA_HOME/applications/printypo.desktop"
-          grep -Fx 'MimeType=application/x-printypo-project;image/jpeg;image/png;' "$XDG_DATA_HOME/applications/printypo.desktop"
-          cmp resources/printypo.xml "$XDG_DATA_HOME/mime/packages/printypo.xml"
-          test -f "$XDG_DATA_HOME/icons/hicolor/256x256/apps/printypo.png"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: appimage-${{ matrix.arch }}
-          path: build/release/${{ env.NAME }}.tar.gz
-          if-no-files-found: error
+  linux:
+    needs: version
+    uses: ./.github/workflows/linux.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  macos:
+    needs: version
+    uses: ./.github/workflows/macos.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  windows:
+    needs: version
+    uses: ./.github/workflows/windows.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
 
   collect:
     name: Collect archives for local signing
-    needs: [checks, appimage]
+    needs: [version, linux, macos, windows]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           path: dist
           merge-multiple: true
-      - name: Check both archives and write checksums
+      - name: Check all five archives and write checksums
         working-directory: dist
         env:
-          VERSION: ${{ needs.checks.outputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
+          archives=(
+              "Printypo-${VERSION}-x86_64.tar.gz"
+              "Printypo-${VERSION}-aarch64.tar.gz"
+              "Printypo-${VERSION}-macos-x86_64.tar.gz"
+              "Printypo-${VERSION}-macos-arm64.tar.gz"
+              "Printypo-${VERSION}-windows-x86_64.zip"
+          )
           files=(*)
-          test "${#files[@]}" -eq 2
-          sha256sum "Printypo-${VERSION}-x86_64.tar.gz" \
-              "Printypo-${VERSION}-aarch64.tar.gz" > SHA256SUMS
+          test "${#files[@]}" -eq "${#archives[@]}"
+          for archive in "${archives[@]}"; do
+              test -s "$archive"
+          done
+          sha256sum "${archives[@]}" > SHA256SUMS
           sha256sum --strict -c SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

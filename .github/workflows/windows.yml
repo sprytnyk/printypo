@@ -1,15 +1,20 @@
-name: Windows x64 test build
+name: Windows x64 build
 
 on:
   push:
     branches: [feature/cross-platform-printing]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: windows-x64-${{ github.ref }}
+  group: windows-x64-${{ inputs.version && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -17,6 +22,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 45
     env:
+      VERSION: ${{ inputs.version }}
       QT_VERSION: '6.10.3'
       TRIPLET: x64-windows-static-md
     steps:
@@ -27,11 +33,14 @@ jobs:
 
       - name: Identify this build
         run: |
-          $version = git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --always --long
-          if ($version.StartsWith('v')) { $version = $version.Substring(1) }
-          else { $version = "dev-$version" }
-          "VERSION=$version" >> $env:GITHUB_ENV
-          "NAME=Printypo-$version-windows-x86_64" >> $env:GITHUB_ENV
+          if (!$env:VERSION) {
+            $version = git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --always
+            if ($version.StartsWith('v')) { $version = $version.Substring(1) }
+            else { $version = "dev-$version" }
+            $env:VERSION = $version
+            "VERSION=$version" >> $env:GITHUB_ENV
+          }
+          "NAME=Printypo-$env:VERSION-windows-x86_64" >> $env:GITHUB_ENV
 
       - name: Install Qt for MSVC 2022
         run: |
@@ -64,7 +73,7 @@ jobs:
           if ($zlib.Count -ne 1 -or $lcms.Count -ne 1) {
             throw "Expected one zlib and one LittleCMS library, found $($libraries.Name)"
           }
-          cmake -S . -B build/windows -G "Visual Studio 17 2022" -A x64 `
+          cmake -S . -B build/windows -G "Visual Studio 17 2022" -A x64 -DPRINTYPO_WITH_CUPS=OFF `
             "-DZLIB_LIBRARY:FILEPATH=$($zlib.FullName)" "-DLCMS2_LIBRARY:FILEPATH=$($lcms.FullName)" `
             "-DCMAKE_PREFIX_PATH=$env:QT_PREFIX;$env:DEPS" "-DPRINTYPO_VERSION=$env:VERSION"
           cmake --build build/windows --config Release --parallel 3 `

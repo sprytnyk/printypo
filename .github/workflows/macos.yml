@@ -1,22 +1,36 @@
-name: macOS Intel test build
+name: macOS builds
 
 on:
   push:
     branches: [feature/cross-platform-printing]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: macos-intel-${{ github.ref }}
+  group: macos-${{ inputs.version && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    name: macOS ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: macos-15-intel }
+          - { arch: arm64, runner: macos-26 }
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env:
+      ARCH: ${{ matrix.arch }}
+      VERSION: ${{ inputs.version }}
       QT_VERSION: '6.12.0'
       MACOSX_DEPLOYMENT_TARGET: '14.4'
     steps:
@@ -27,7 +41,7 @@ jobs:
 
       - name: Select Xcode 26 and identify this build
         run: |
-          test "$(uname -m)" = x86_64
+          test "$(uname -m)" = "$ARCH"
           DEVELOPER_DIR=$(xcode-select -p)
           for developer in /Applications/Xcode_26*.app/Contents/Developer; do
             if test -d "$developer"; then
@@ -38,9 +52,13 @@ jobs:
           xcodebuild -version
           xcodebuild -version | grep -E '^Xcode 26([.]|$)'
           echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
-          version=$(git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --always --long)
-          if [[ "$version" != v* ]]; then version="dev-$version"; fi
-          echo "VERSION=${version#v}" >> "$GITHUB_ENV"
+          if [[ -z "$VERSION" ]]; then
+            version=$(git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --always)
+            if [[ "$version" != v* ]]; then version="dev-$version"; fi
+            VERSION=${version#v}
+            echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          fi
+          echo "NAME=Printypo-$VERSION-macos-$ARCH" >> "$GITHUB_ENV"
 
       - name: Install Qt for Mac
         run: |
@@ -71,7 +89,7 @@ jobs:
       - name: Build the app and printing tests
         run: |
           cmake -S . -B build/mac -DCMAKE_BUILD_TYPE=Release \
-            -DPRINTYPO_VERSION="$VERSION" -DCMAKE_OSX_ARCHITECTURES=x86_64 \
+            -DPRINTYPO_VERSION="$VERSION" -DCMAKE_OSX_ARCHITECTURES="$ARCH" \
             -DCMAKE_OSX_SYSROOT="$(xcrun --show-sdk-path)" \
             -DCMAKE_PREFIX_PATH="$QT_PREFIX" \
             -DLCMS2_INCLUDE_DIR="$RUNNER_TEMP/lcms/include" \
@@ -86,12 +104,11 @@ jobs:
           QT_QPA_PLATFORM=offscreen PRINTYPO_NO_CUPS=1 PRINTYPO_NO_SETTINGS=1 \
             PRINTYPO_NO_RECOVERY=1 PRINTYPO_NO_UPDATE_CHECK=1 \
             build/mac/tst_window_smoke injectedBackendPrintsFromTheWindow \
-              reopeningProjectKeepsOneEditor
+              reopeningProjectKeepsOneEditor copiesLeaveSpaceOnBothSides \
+              chooseBetweenQueuesForTheSamePrinter
 
       - name: Package and test the extracted app
-        run: |
-          bash tools/packaging/build-macos.sh
-          echo "NAME=Printypo-$VERSION-macos-x86_64" >> "$GITHUB_ENV"
+        run: bash tools/packaging/build-macos.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
