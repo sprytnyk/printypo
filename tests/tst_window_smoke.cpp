@@ -59,6 +59,7 @@ private slots:
     void emptyStateUsesPlainLanguage();
     void landscapePhotoPaperChangesTheSheet();
     void printChoicesReachTheDocument();
+    void copiesLeaveSpaceOnBothSides();
     void injectedBackendPrintsFromTheWindow();
     void chooseBetweenQueuesForTheSamePrinter();
     void refreshKeepsUnavailableQueueWithoutPrinting();
@@ -199,6 +200,28 @@ void TestWindowSmoke::printChoicesReachTheDocument()
     const DocumentSnapshot document = window.document();
     QVERIFY(!document.fineQuality);
     QVERIFY(document.recipe.grayscale);
+}
+
+void TestWindowSmoke::copiesLeaveSpaceOnBothSides()
+{
+    MainWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *copies = window.findChild<QSpinBox *>(QStringLiteral("printCopies"));
+    QVERIFY(copies);
+    auto *editor = copies->findChild<QLineEdit *>();
+    QVERIFY(editor);
+    for (int count : {1, 99}) {
+        copies->setValue(count);
+        editor->repaint();
+        const int textWidth = editor->fontMetrics().horizontalAdvance(editor->text());
+        const int margin = (editor->width() - textWidth) / 2;
+        QVERIFY(margin > 0);
+        const int y = editor->height() / 2;
+        QCOMPARE(editor->cursorPositionAt(QPoint(margin, y)), 0);
+        QCOMPARE(editor->cursorPositionAt(QPoint(editor->width() - margin, y)),
+                 editor->text().size());
+    }
 }
 
 void TestWindowSmoke::chooseBetweenQueuesForTheSamePrinter()

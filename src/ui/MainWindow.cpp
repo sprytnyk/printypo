@@ -606,6 +606,7 @@ QTreeWidget#keyboardShortcutsList QScrollBar::handle:focus { background: @accent
 QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox, QPushButton, QToolButton { background: @input; border: 1px solid @border; border-radius: 6px; padding: 3px 8px; min-height: 22px; color: @text; }
 QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox { padding: 5px 11px; selection-background-color: @selected; selection-color: @text; }
 QComboBox, QSpinBox, QDoubleSpinBox { padding-right: 6px; }
+QSpinBox, QDoubleSpinBox { qproperty-alignment: AlignCenter; }
 QComboBox QLineEdit, QSpinBox QLineEdit, QDoubleSpinBox QLineEdit { background: transparent; border: none; padding: 0; min-height: 0; }
 QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right; border: none; width: 25px; }
 QSpinBox::up-button, QDoubleSpinBox::up-button { subcontrol-origin: padding; subcontrol-position: top right; border: none; width: 25px; }
