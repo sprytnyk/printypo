@@ -567,6 +567,18 @@ void TestWindowSmoke::rememberedChoicesComeBack()
     QCOMPARE(legacy.value(QStringLiteral("paper/name")).toString(), QStringLiteral("A5"));
     QCOMPARE(legacy.value(QStringLiteral("customPapers/1/name")).toString(),
              QStringLiteral("Custom square"));
+    const auto checkMargin = [](double expected, double next) {
+        MainWindow window;
+        window.addDroppedFiles({QStringLiteral(":/icons/printypo-32.png")});
+        auto *margin = window.findChild<QDoubleSpinBox *>(QStringLiteral("photoPageMargin"));
+        QVERIFY(margin);
+        QCOMPARE(margin->value(), expected);
+        margin->setValue(next);
+        QCOMPARE(appSettings().value(QStringLiteral("photo/pageMarginMm")).toDouble(), next);
+    };
+    checkMargin(0, 5);
+    checkMargin(5, 0);
+    checkMargin(0, 0);
 }
 
 void TestWindowSmoke::batchPreviewAndPrinting_data()
