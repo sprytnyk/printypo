@@ -32,9 +32,10 @@ Intel Mac · local changes on 94c6e84
 [x] Reopen a project with unsaved edits from Finder.
 [x] Check Save project as and Save portable copy in the native File menu.
 
-Windows x64 · 7c0c241
-[x] The automated build launched the app and exported PDFs.
-[ ] Check SmartScreen, project editing and PDF export on Windows.
+Windows x64
+[x] The automated build at 7c0c241 launched the app and exported PDFs.
+[x] Launch Printypo and export a PDF on Windows 10.
+[ ] Check SmartScreen, edit a project, save it and reopen it on Windows.
 
 See bugs.txt for measurements and unresolved Mac reports.
 
@@ -438,6 +439,9 @@ saved choices.
 
 Windows x64 builds
 ------------------
+
+2026-12-19, Windows 10. Printypo launched and created a PDF in a
+manual smoke test.
 
 2026-12-18, commit 7c0c241. Windows x64 run 50288304880 passed the window,
 project and paper geometry tests. The extracted app started and exported
