@@ -579,25 +579,26 @@ QTreeWidget#keyboardShortcutsList::item { padding: 4px 0; }
 QTreeWidget#keyboardShortcutsList QHeaderView::section { background: @window; color: @text; padding: 7px 16px; border: none; border-bottom: 1px solid @border; }
 QTreeWidget#keyboardShortcutsList QScrollBar::handle:focus { background: @accent; }
 QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox, QPushButton, QToolButton { background: @input; border: 1px solid @border; border-radius: 6px; padding: 3px 8px; min-height: 22px; color: @text; }
-QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox { selection-background-color: @selected; selection-color: @text; }
-QComboBox, QSpinBox, QDoubleSpinBox { padding-right: 20px; }
+QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox { padding: 5px 11px; selection-background-color: @selected; selection-color: @text; }
+QComboBox, QSpinBox, QDoubleSpinBox { padding-right: 6px; }
 QComboBox QLineEdit, QSpinBox QLineEdit, QDoubleSpinBox QLineEdit { background: transparent; border: none; padding: 0; min-height: 0; }
-QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right; border: none; width: 19px; }
-QSpinBox::up-button, QDoubleSpinBox::up-button { subcontrol-origin: border; subcontrol-position: top right; border: none; width: 17px; }
-QSpinBox::down-button, QDoubleSpinBox::down-button { subcontrol-origin: border; subcontrol-position: bottom right; border: none; width: 17px; }
+QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right; border: none; width: 25px; }
+QSpinBox::up-button, QDoubleSpinBox::up-button { subcontrol-origin: padding; subcontrol-position: top right; border: none; width: 25px; }
+QSpinBox::down-button, QDoubleSpinBox::down-button { subcontrol-origin: padding; subcontrol-position: bottom right; border: none; width: 25px; }
 QSpinBox::up-arrow, QDoubleSpinBox::up-arrow { image: url(:/menu-icons/caret-up-@scheme.png); width: 10px; height: 10px; }
 QComboBox::down-arrow, QSpinBox::down-arrow, QDoubleSpinBox::down-arrow { image: url(:/menu-icons/caret-down-@scheme.png); width: 10px; height: 10px; }
 QComboBox QAbstractItemView { border: 1px solid @border; background: @panel; color: @text; selection-background-color: @selected; selection-color: @text; }
-QComboBox QAbstractItemView::item { color: @text; min-height: 24px; padding: 3px 8px; }
+QComboBox QAbstractItemView::item { color: @text; min-height: 24px; padding: 5px 11px; }
 QComboBox QAbstractItemView::item:selected { background: @selected; color: @text; }
 QPushButton, QToolButton { padding-left: 12px; padding-right: 12px; }
 QWidget#printBar QPushButton { padding-left: 8px; padding-right: 8px; }
-QToolBar QComboBox, QToolBar QPushButton { min-height: 24px; }
-QPushButton#recheckPrinterButton, QPushButton#customPaperButton { min-width: 22px; padding: 3px; }
+QToolBar QComboBox, QToolBar QPushButton { min-height: 24px; padding-top: 4px; padding-bottom: 4px; }
+QPushButton#recheckPrinterButton, QPushButton#customPaperButton { min-width: 22px; padding: 4px 3px; }
 QPushButton:hover, QToolButton:hover { background: @hover; border-color: @secondary; }
+QLineEdit:hover:enabled, QPlainTextEdit:hover:enabled, QComboBox:hover:enabled, QSpinBox:hover:enabled, QDoubleSpinBox:hover:enabled { border-color: @secondary; }
 QPushButton:pressed, QToolButton:pressed { background: @selected; border-color: @accent; }
 QPushButton:checked, QToolButton:checked { background: @selected; border-color: @accent; color: @text; }
-QPushButton:focus, QToolButton:focus, QComboBox:focus, QLineEdit:focus, QPlainTextEdit:focus { border-color: @accent; }
+QPushButton:focus, QToolButton:focus, QComboBox:focus:enabled, QSpinBox:focus:enabled, QDoubleSpinBox:focus:enabled, QLineEdit:focus:enabled, QPlainTextEdit:focus:enabled { border-color: @accent; }
 QPushButton#addButton, QPushButton#templatesButton, QPushButton#printButton, QPushButton#batchPhotosCreate,
 QDialogButtonBox QPushButton:default { background: @primary; color: #ffffff; border: 1px solid @primary; font-weight: 600; }
 QPushButton#addButton:hover, QPushButton#templatesButton:hover, QPushButton#printButton:hover,
@@ -615,7 +616,6 @@ QDialogButtonBox QPushButton:default:disabled { background: @hover; color: @seco
 QWidget#photoPanel QLabel[heading="true"] { font-weight: 600; }
 QWidget#photoPanel QFrame[separator="true"] { background: @border; margin: 5px 0; }
 QWidget#photoPanel QPushButton[placement="true"] { padding: 30px 4px 3px; }
-QWidget#photoPanel QDoubleSpinBox { padding-left: 4px; padding-right: 17px; }
 QPushButton#imageRotationReset { background: transparent; color: @accent; padding: 0 3px; }
 QPushButton#imageRotationReset:!focus:!hover { border-color: transparent; }
 QPushButton#deleteButton:enabled { color: @remove; }
