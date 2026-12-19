@@ -31,13 +31,15 @@ The version number replaces `X.Y.Z`.
 
 | System | Download |
 |---|---|
-| Linux x64 | `Printypo-X.Y.Z-x86_64.tar.gz` |
-| Linux ARM64 | `Printypo-X.Y.Z-aarch64.tar.gz` |
+| Linux x64 | `Printypo-X.Y.Z-linux-x86_64.tar.gz` |
+| Linux ARM64 | `Printypo-X.Y.Z-linux-aarch64.tar.gz` |
 | macOS, Intel | `Printypo-X.Y.Z-macos-x86_64.tar.gz` |
 | macOS, Apple silicon | `Printypo-X.Y.Z-macos-arm64.tar.gz` |
 | Windows 10 or 11 x64 | `Printypo-X.Y.Z-windows-x86_64.zip` |
 
 ### Linux
+
+In v2.2.0 and earlier, the Linux filenames omit `linux-`.
 
 Extract the archive and open the AppImage. The first launch
 adds Printypo to your applications menu. If FUSE is unavailable, run the

@@ -240,7 +240,7 @@ install -Dm644 "$root/LICENSE" "$appdir/usr/share/doc/printypo/copyright"
 install -m644 "$root"/resources/qt/*.txt "$appdir/usr/share/doc/printypo/"
 install -Dm644 "$root/resources/printypo.xml" "$appdir/usr/share/mime/packages/printypo.xml"
 
-name="Printypo-$version-$ARCH"
+name="Printypo-$version-linux-$ARCH"
 "$tools_dir/appimagetool-$ARCH.AppImage" "$appdir" "$out_dir/$name.AppImage"
 tar -czf "$out_dir/$name.tar.gz" -C "$out_dir" "$name.AppImage"
 

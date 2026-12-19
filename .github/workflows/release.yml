@@ -63,8 +63,8 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           archives=(
-              "Printypo-${VERSION}-x86_64.tar.gz"
-              "Printypo-${VERSION}-aarch64.tar.gz"
+              "Printypo-${VERSION}-linux-x86_64.tar.gz"
+              "Printypo-${VERSION}-linux-aarch64.tar.gz"
               "Printypo-${VERSION}-macos-x86_64.tar.gz"
               "Printypo-${VERSION}-macos-arm64.tar.gz"
               "Printypo-${VERSION}-windows-x86_64.zip"

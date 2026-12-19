@@ -59,8 +59,8 @@ with `tar -tvzf` and `unzip -l`.
 
 | Archive | Contents |
 |---|---|
-| `Printypo-X.Y.Z-x86_64.tar.gz` | One executable Linux x64 AppImage |
-| `Printypo-X.Y.Z-aarch64.tar.gz` | One executable Linux ARM64 AppImage |
+| `Printypo-X.Y.Z-linux-x86_64.tar.gz` | One executable Linux x64 AppImage |
+| `Printypo-X.Y.Z-linux-aarch64.tar.gz` | One executable Linux ARM64 AppImage |
 | `Printypo-X.Y.Z-macos-x86_64.tar.gz` | Intel Printypo.app with framework symlinks |
 | `Printypo-X.Y.Z-macos-arm64.tar.gz` | Apple silicon Printypo.app with framework symlinks |
 | `Printypo-X.Y.Z-windows-x86_64.zip` | Printypo/ with Printypo.exe, DLLs and plugins |
