@@ -6,82 +6,56 @@ Branch: feature/cross-platform-printing
 Next
 ----
 
-Linux x64
-[x] Centre 10 × 15 cm landscape prints. Fit and Fill passed on paper.
-[x] Match the preview and clipping warning to the printed orientation.
-[x] Give each project its own bundled photos on Save As.
-[x] Show PP-201 and GP-501 by name in settings and warnings.
-[x] Avoid the false GP-501 warning on the E3600 for 10 × 15 cm and 4 × 6 in.
-[x] Show whether Automatic will print with borders and fit the full hint.
-[x] Print on GP-501 and check the result on paper.
-[x] Repeat the 5 mm portrait print.
-[x] Print the grid in portrait and landscape with Crop without resizing.
-[x] Check 5 mm landscape margins on 4 × 6 in GP-501. See bugs.txt for
-    the 0.5 mm shift on paper.
-[x] Check borderless printing on 4 × 6 in GP-501.
-
-Intel Mac · local changes on 94c6e84
-[x] Print over Wi-Fi and USB.
-[x] Bordered A4 and borderless prints passed on paper.
-[x] Retest portable copies, Undo and Canon paper names.
-[x] Check Delete and Backspace in the library under Cocoa.
-[x] Check Diagnostics, queue refusal and the borderless warning.
-[x] Check the 10 × 15 cm size warning with the Canon set to A4.
-[x] Check the Linux landscape fix on Mac in the print PDF.
-[ ] Measure the patched landscape print on both sheet sizes.
-[x] Check a powered-off Canon while its queue accepts jobs.
-[x] Open a .ppj project from Finder in the packaged app.
-[x] Reopen a project with unsaved edits from Finder.
-[x] Check Save project as and Save portable copy in the native File menu.
+Intel Mac · Sequoia 15.6
+[ ] Check the printer menu with USB and Wi-Fi queues for the same Canon.
+    Check the space around text and arrows with a larger font.
 
 Windows x64
-[x] The automated build at 7c0c241 launched the app and exported PDFs.
-[x] Launch Printypo and export a PDF on Windows 10.
 [ ] Check SmartScreen, edit a project, save it and reopen it on Windows.
+[ ] Check input fields and selectors at 125% and 150% display scaling.
 
-See bugs.txt for measurements and unresolved Mac reports.
+Deferred
+--------
+
+When 4 × 6 in paper is available
+[ ] On Linux, repeat the landscape print on GP-501 over USB to see if
+    the photo still sits 0.5 mm too high.
+[ ] On the Intel Mac, print a landscape photo and measure the 5 mm margins.
+    So far, I checked this size only in the print PDF.
+
+Recording results
+-----------------
+
+Keep completed checks in TESTING.txt. Record the platform, build, printer,
+driver, connection, settings and measurements where known.
+Distinguish prints on paper from PDF checks and simulated jobs. Omit
+identifiers, addresses and private files.
+
+In the release notes, link to the results at the release tag. Replace
+vX.Y.Z with the tag for that release.
+
+[What I tested](https://github.com/sprytnyk/printypo/blob/vX.Y.Z/TESTING.txt)
 
 Test instructions
 -----------------
 
 A push to this branch starts both test builds. Match the runs to the commit.
 
-Grid checks on Linux and Mac
-Match the grid to the sheet size. Choose Crop without resizing and leave
-photo zoom at 100%. Mark the edge fed first. On 100 × 150 mm paper, check
-that a 10 mm margin cuts through the grid's 10 mm line on all four sides.
-The inner box should still measure 50 × 100 mm and the circle 40 mm across.
-
-Linux · USB Canon
-For a repeat check on 4 × 6 in GP-501, choose 4 × 6 in, Automatic
-orientation and a landscape photo. Use Fill page, turn borderless
-printing off and set a 5 mm margin. The frame should measure
-142.4 × 91.6 mm. Measure all four margins with the photo upright.
-For the borderless check, choose Automatic for borderless printing
-and set the margin to 0 mm.
-
 Intel Mac · Sequoia 15.6
-Use a new packaged build. For "macOS Intel test build", unzip the
-artifact and extract the .tar.gz. Copy Printypo.app to Applications
-and launch it from Finder.
-
-Open a portable copy through a symlink to its parent directory,
-remove a photo, replace the copy and undo. Check that the photo returns.
-
-Measure the 5 mm photo on both sheet sizes. The Mac shift was along the
-150 mm edge. The Linux shift was along the 100 mm edge.
-
-With matte paper loaded, choose glossy of the same size. If the printer
-reports the type, check the warning and cancel. Confirm no job appeared.
-Choose the matching type, print and measure a 10 x 15 cm photo. Record
-the results under "Verification log" before moving to Apple silicon.
+Unzip the "macOS Intel test build" artifact and extract the .tar.gz.
+Copy Printypo.app to Applications and launch it from Finder. Check that
+you can tell the Canon's USB and Wi-Fi entries apart in the printer menu.
 
 Windows x64 · PDF preview
 On Windows 10 or 11 x64, download the "Windows x64 test build" artifact.
 Extract both ZIPs and open Printypo.exe inside the Printypo directory.
-Check first launch, open a photo, edit it, save and reopen a project, then
-export a PDF. Record any SmartScreen prompt. This build disables Print and
-Refresh printers until Windows has a native print backend.
+Record any SmartScreen prompt. Edit a photo, save the project and reopen
+it. Check that the edits and print settings match what you saved.
+
+4 × 6 in landscape prints on Linux and Intel Mac
+Choose 4 × 6 in, Automatic orientation and a landscape photo. Choose
+Fill page, turn borderless printing off and set a 5 mm margin. The frame
+should measure 142.4 × 91.6 mm. Measure all four margins with the photo upright.
 
 Decisions
 ---------
@@ -91,54 +65,46 @@ printer supports them. Never silently substitute a printer, paper size, paper
 type, quality or borderless mode. Editing photos must leave settings alone.
 If a saved queue or paper is unavailable, let the user choose a replacement.
 
-Select the backend at startup and inject it into the window and job controller.
-Share the document, geometry, renderer, presets, job journal and recovery.
+Use CUPS on Linux and macOS. Select the backend at startup and pass it
+to the window and job controller. Share the document, geometry, renderer,
+presets, job journal and recovery.
 Keep driver options and device queries in the backend. Use a fake in tests.
 Keep PDF export available even when there are no printers.
 
 Target Linux x64 and ARM64, macOS ARM64 and Intel, and Windows 10 and 11 x64.
-Skip Windows ARM64 for now. Use separate downloads. Keep the existing Linux
-toolchain. Qt 6.12 supports Windows 10 from 1809 and macOS from 14.4. Confirm
-the Mac minimum before release. Earlier 14.x versions would need an older Qt.
-Qt 6.12 is the last line supporting Windows 10. macOS 26 is the last Intel OS.
+Skip Windows ARM64. Use separate downloads. Keep the existing Linux toolchain.
 
-Remaining steps
----------------
+Platform and release work
+-------------------------
 
-[ ] 3. Finish the Intel Mac checks on Sequoia 15.6. Try installed AirPrint
-    and driver queues. Check loaded paper where the device reports it. Check
-    local network prompts, translations, theme and links.
-    Investigate AppKit only if the CUPS path falls short on a real printer.
-[ ] 4. Add native ARM64 Mac builds and repeat the package and paper tests.
+[ ] Add native ARM64 Mac builds and repeat the package and paper tests.
     Keep release.yml unchanged during testing.
-[ ] 5. For Windows printing, separate shared geometry and print choices
+[ ] For Windows printing, separate shared geometry and print choices
     from CUPS options, IPP attributes, PPD fingerprints and Brother keys.
-    Linux and Mac still use PrinterAdapter and PDF.
-    CMake now builds the app without CUPS for the Windows preview.
-[ ] 6. Prototype Windows PrintCapabilities and PrintTicket validation. Compare
+[ ] Prototype Windows PrintCapabilities and PrintTicket validation. Compare
     the driver's effective settings with the request, including DEVMODE after
     conversion. Check printable offsets and loaded forms. Try GDI first.
     Evaluate the Print Document Package API if the driver loses settings.
     Do not assume the printer accepts raw PDF.
-[ ] 7. Share the preparation of sRGB pages. Verify every source before the
+[ ] Share the preparation of sRGB pages. Verify every source before the
     first submission, bound memory on long jobs and preserve evidence for
     uncertain outcomes. Test lossless temporary pages if Windows needs them.
     Record job IDs and distinguish rejected, accepted and uncertain results.
     Never retry a job automatically when it may already have printed.
-[ ] 8. Collect feedback on the branch builds. Record OS, architecture, build,
-    printer model, driver, connection, settings and measured results below.
-    Omit identifiers, addresses and private files. Fix reproducible problems.
-[ ] 9. After paper tests, extend release.yml, README and the release skill.
+[ ] Collect feedback on the branch builds. Fix reproducible problems.
+[ ] Test the minimum OS versions separately. Confirm the macOS 14.4
+    deployment target before release.
+[ ] After paper tests, extend release.yml, README and the release skill.
     Check Qt distribution notices, verify all five archives and sign
     SHA256SUMS locally.
 
 Builds
 ------
 
-Keep the existing Ubuntu runners. The first workflow uses macos-15-intel,
+Keep the existing Ubuntu runners. The Intel Mac build uses macos-15-intel,
 Xcode 26, Qt 6.12.0 and static LittleCMS 2.17 with system CUPS and zlib.
 Use macos-26 for Apple silicon. The Windows preview uses windows-2022,
-MSVC 2022 and Qt 6.10.3. Test the minimum OS versions separately.
+MSVC 2022 and Qt 6.10.3.
 
 Printypo-VERSION-x86_64.tar.gz          Linux AppImage
 Printypo-VERSION-aarch64.tar.gz         Linux AppImage
@@ -152,10 +118,15 @@ ad hoc Mach-O signatures for Mac builds. No Developer ID,
 notarization or Windows publisher signature. Check first launch after download
 and explain Gatekeeper and SmartScreen prompts in the installation guide.
 
-Paper tests on each OS
-----------------------
+Paper tests for new platforms
+-----------------------------
 
-[ ] Compare 10 x 15 cm with the 101.6 x 152.4 mm driver page. Measure a known
+Match the grid to the sheet size. Choose Crop without resizing and leave
+photo zoom at 100%. Mark the edge fed first. On 100 × 150 mm paper, check
+that a 10 mm margin cuts through the grid's 10 mm line on all four sides.
+The inner box should measure 50 × 100 mm and the circle 40 mm across.
+
+[ ] Compare 10 × 15 cm with the 101.6 × 152.4 mm driver page. Measure a known
     length and check the edges for cropping or double enlargement.
 [ ] Check bordered and borderless photos, A4 margins and custom sizes.
 [ ] Check glossy and matte, draft, normal and fine, colour and grayscale.
@@ -174,311 +145,3 @@ https://docs.github.com/en/actions/reference/runners/github-hosted-runners
 https://www.cups.org/doc/cupspm.html
 https://learn.microsoft.com/en-us/windows/win32/api/prntvpt/nf-prntvpt-ptmergeandvalidateprintticket
 https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-devicecapabilitiesw
-
-Completed platform work
------------------------
-
-[x] 1. Inject PrintBackend for discovery, connection checks, loaded paper,
-    ticket validation and submission. Test a print from the actual window
-    with a fake backend. Keep the existing Linux CUPS tests.
-[x] 2. Prepare a Mac bundle and Intel test workflow. Share the CUPS backend,
-    query IPP capabilities on Mac, and keep private _cupsSetError, legacy PPD
-    discovery, USB sysfs and D-Bus on Linux. Use fsync on Mac for the journal.
-
-Verification log
-----------------
-
-Latest results first for each platform. Earlier entries describe the
-build tested at the time.
-
-Linux x64
----------
-
-2026-12-19, Linux, paper tests. Fill page used Automatic orientation.
-Both 10 × 15 cm prints on PP-201 (com.canon-mtgr) measured 5 mm on
-all four sides, one portrait and one landscape.
-
-On 4 × 6 in GP-501, the landscape print measured 5 mm left and right,
-4.5 mm at the top and 5.5 mm at the bottom. With borderless printing
-set to Automatic and a 0 mm margin, the photo reached all four edges
-without excessive cropping.
-
-Crop without resizing, 10 × 15 cm PP-201, greyscale, Draft. Both
-Portrait and Landscape printed with 10 mm margins on all four sides.
-The landscape crop followed the 10 mm grid lines.
-
-2026-12-19, Linux x64, local changes on 64d7ebc. Captured both 4 × 6 in
-GP-501 print PDFs with a simulated printer. The bordered image had
-equal margins. The borderless image covered the page at 100% scale.
-See bugs.txt for measurements. All five selected test targets passed.
-
-2026-12-19, Linux x64, local changes on 64d7ebc. With a simulated
-printer that supports borderless A4 and photo paper, Automatic showed
-borders on A4 and no borders on 10 × 15 cm GP-501. Switching to plain
-paper showed borders and the printer margins. The dialog was too short
-when the warning and measurements appeared. It now fits the text at
-100%, 125%, 150% and 200% scaling in offscreen tests. Check the last
-line on the original desktop. No job was sent.
-
-2026-12-19, Linux x64, local changes on f2cf4f1. The Canon E3600 over
-USB reported 4 × 6 in with com.canon-mtgr. CUPS listed A4 and A5.
-Printypo reads the printer directly. Canon's E3600 manual says the LCD
-size sets the tray type to photo paper. It cannot distinguish GP-501
-from PP-201. IPP Validate-Job accepted both types with borders.
-
-Before the fix, a simulated E3600 triggered the GP-501 warning for both
-10 × 15 cm and 4 × 6 in. With the fix and the real printer's tray report,
-both sizes passed with and without borders. The prepared requests kept
-com.canon-mtglossy for GP-501 and com.canon-mtgr for PP-201. A4 and
-plain paper still triggered warnings. All 34 test targets passed.
-No job was sent.
-
-2026-12-18, Linux x64, Mac patch on 94c6e84. All 34 test targets passed.
-With the previous save logic, Undo lost a photo after another window
-replaced the portable copy. With the patch, Undo restored the photo and
-the page exported to PDF. The removed photo stayed in the copy's directory
-even after closing the other window and replacing the copy again.
-
-The simulated queue stopped accepting jobs and Print became unavailable.
-After Refresh, Print returned when the queue accepted jobs again. The
-print settings stayed the same. No paper was used.
-
-2026-12-18, Linux x64, Crop without resizing. On the 100 × 150 mm grid,
-the portrait PDF had 10 mm margins and the landscape PDF had 5 mm margins.
-In both PDFs the inner box measured 50 × 100 mm and the circle measured
-40 mm across. With Fill page and 10 mm margins, the preview identified
-the cropped edges in both orientations. No warning appeared at 0 mm or
-with a photo matching the inset. All 34 test targets passed. The paper
-checks on Linux and Mac are still open.
-
-2026-12-18, Linux x64, tested before commits 28abfa0, 2f733dc and 212a6ce.
-After Save As, replacing the original portable copy left both pages of
-the new project printable. Reopening and exporting to PDF passed.
-With a simulated Canon, the landscape preview and warning agreed on
-the 1.8 mm top and 3.4 mm bottom limits. PP-201 and GP-501 displayed
-by name and the driver codes stayed unchanged.
-
-All 34 test targets passed with CUPS and all 31 without it. Both print
-PDFs still measured 5 mm on all sides. This run used no paper.
-
-2026-12-18, Linux, Printypo 2.1.1-25-g622408c-dirty via make run.
-Canon E3600 over USB, PP-201, Best, 10 × 15 cm landscape, 4x6 driver
-page. Fit to page kept the whole 3130 × 2075 photo in a centred
-135.759 × 90 mm frame. The print measured 7 mm left and right and
-5 mm top and bottom, as expected. The earlier upward shift was absent.
-
-A second landscape print with Fill page on 100 × 150 mm paper in
-4 × 6 in driver mode measured 5 mm on every side. This confirms the
-Linux margin fix on paper.
-
-2026-12-18, Linux x64, Qt 6.4.2, local changes on 622408c.
-Before the fix, the landscape PDF measured 432 × 288 points. Applying
-the reported clockwise rotation to that PDF gave 3.4 mm at the top
-and 6.6 mm at the bottom. The patched print PDFs measured 288 × 432
-points in both orientations. The 100 × 150 mm sheet starts at the same
-portrait origin. Both PDFs measured 5.0 mm on every side of that sheet.
-The 50 × 100 and 80 × 130 mm boxes were within 0.1 mm of actual size.
-
-With a simulated printer, checked the job records and PDFs for true
-4 × 6 in stock, borderless printing and a landscape driver page.
-Landscape PDF export stayed at 150 × 100 mm. All 34 CTest targets passed
-with CUPS and all 31 without it after rerunning the socket tests with
-local access. The installed CUPS filter and physical printer were not
-part of this retest.
-
-2026-12-18, Linux x64, Qt 6.4.2, local fixes on ce805df. Save project as
-and Save portable copy both overwrote a project open in another window.
-Both now warn and leave that project alone. The next Save writes to the
-original file. Opening through a symlink reproduced the missing photo.
-After the fix the photo matched the original after Undo, and saving again
-kept the same bundled file. Both direct and symlinked paths passed.
-All 34 CTest targets passed with CUPS and all 31 without it after rerunning
-the simulated printer and D-Bus tests with local socket access.
-
-2026-12-18, Linux x64. All 34 tests passed with CUPS and all 31 without
-it after merging master and again after integrating the Mac patches.
-
-2026-12-18, Linux x64, commit b87c7f3. All 34 tests passed with CUPS and
-all 31 passed without it after rerunning the socket tests with local access.
-The preset test had stalled because it supplied a printer to the PDF-only
-backend. Tests that supply printers now use the fake backend. Checked startup,
-JPEG to PDF export and preservation of print settings after editing a photo.
-
-2026-12-17, Linux x64, Qt 6.4.2, GCC 13.3. All 34 CTest tests passed.
-The injected printer received one job for two copies. The document stayed
-unchanged. The simulated CUPS printer and D-Bus tests need local sockets.
-The startup probe and PNG to PDF benchmark passed. Checked workflow YAML,
-shell syntax, ShellCheck, the configured plist and C++ formatting locally.
-
-Intel Mac
----------
-
-2026-12-18, macOS. Printing worked over both Wi-Fi and USB.
-Finder opened a .ppj project in the packaged Printypo.app. Reopening
-the project from Finder preserved unsaved edits. Save project,
-Save project as and Save portable copy all worked from the File menu.
-
-2026-12-18, Intel Mac, Sequoia 15.6.1, Qt 6.12.1 Release, local changes
-on 94c6e84. Diagnostics showed the connected Canon. Choosing GP-501
-with PP-201 reported showed both names. With the Canon set to A4,
-Printypo read 210 × 297 mm. Choosing 10 × 15 cm with the same paper
-type triggered a size warning before and after Refresh. Both dialogs
-defaulted to No. Cancelling sent no job.
-
-With the Canon off, the queue accepted jobs and reported offline-report.
-Printypo kept the selection, disabled Print and showed "not detected"
-in Diagnostics. After power-up, Print became available and Diagnostics
-showed "connected". Checked both states at startup and after Refresh.
-Print settings showed the known margins when the printer could not
-confirm borderless support.
-
-After Save As, replacing the original copy in another window left
-both pages printable. Undo also restored a photo removed before Save As.
-Delete and Backspace passed in the library under Cocoa.
-
-Rotating the old landscape PDF in opposite directions reproduced both
-shifts in Quartz. The Linux fix now runs on Mac for bordered 10 × 15 cm
-landscape jobs on a portrait 4 × 6 in driver page. The metric sheet area
-had 5 mm margins on all sides. See bugs.txt for measurements. The
-physical print still needs checking.
-
-All 33 Mac test targets passed. The CUPS tests ran separately with
-only loopback access because Bonjour added the Canon to the simulated
-queue list. Used the generated P3 photo, a direct temporary path, a
-private home directory and Quartz for PDF checks. The PDF-only build
-passed the version, window and paper geometry tests.
-
-2026-12-18, macOS, Printypo 2.1.1-25-g622408c, Canon E3600 series.
-Bordered A4 and borderless printing worked. With matching paper, the
-inner and outer grid measurements agreed with Linux 2.1.1, including
-the 10 mm margins. On a 100 × 150 mm sheet with a 4 × 6 in driver page,
-a centred frame with 5 mm margins printed with 7 and 3 mm along the
-long axis. The paper type warning worked. See bugs.txt for open cases.
-
-2026-12-18, Intel Mac, Sequoia 15.6.1, Qt 6.12.1 Release, 622408c.
-Seven selected CTest targets passed offscreen with Quartz for PDF checks.
-Save As and Save portable copy protected a minimised editor after I
-confirmed replacement. The next Save wrote to the original file. Undo
-restored the bundled photo through both direct and symlinked paths.
-Two windows kept separate print settings during edits and simulated jobs.
-
-On both ce805df and 622408c, replacing a portable copy deleted a bundled
-photo that another project still used. See bugs.txt for the reproduction.
-
-2026-12-18, Intel Mac, Sequoia 15.6.1, ce805df, Qt 6.12.1 Release.
-With a direct temporary path and Quartz for PDFs, 17 selected CTest
-targets passed with CUPS and four without it. All 26 simulated CUPS
-checks passed. Two windows kept their own print settings through edits,
-undo, redo, refresh, save and printing. Cancelling a paper mismatch sent
-no job. A double click sent one job.
-
-Repeated Qt open events kept one editor, two pages and three copies.
-Save As over another open project left two editors. Saving a copy count
-change in the first window erased a page saved in the second. Replacing
-a portable copy through a symlinked parent deleted a photo needed by
-Undo. The same test passed through the direct path.
-
-2026-12-18, Intel Mac, Sequoia 15.6.1. Retested a local Release build
-after the fixes. The empty system queue list now shows "No printer".
-Launch Services restored one editor with two pages and three copies.
-
-Used macOS CUPS with a private simulated IPP printer. The app warned
-in all seven mismatches below. Each dialog defaulted to No. Cancelling
-sent no jobs. Editing and refreshing kept the selected settings.
-
-    Selected              Loaded
-    A4 glossy             A4 matte, A4 plain or A5 glossy
-    A4 matte              A4 glossy
-    10 x 15 cm glossy     100 x 150 mm matte, 4 x 6 in matte or A4 matte
-
-Matching A4 glossy sent one job for the original two copies. When the
-queue dropped support for glossy or matte at submission, Printypo named
-the paper type in the error and sent no job. The tests also cover Print
-anyway, two trays and rotated paper. A size-only report still works.
-
-All 33 Mac test targets passed with CUPS. Used temporary Quartz tools for
-the PDF checks because Poppler was missing. The PDF-only build passed
-the version and window tests. The D-Bus portal test runs on Linux.
-The Cocoa stall came from Qt and the simulated printer both accepting
-connections on the same socket. After the test fix all 26 CUPS checks
-passed three times under Cocoa. The native print shortcut passed alone.
-Template activation, cancellation and reopening also passed under Cocoa.
-The File menu test used a Qt menu. This run used a simulated printer.
-
-2026-12-18, Intel Mac, Sequoia 15.6.1. Tested the installed 25a0d7d app
-and the development app built from 1dad512 with local changes. Reopened
-a minimised project through Launch Services after duplicating a page.
-The installed app opened a second editor. Saving there lost the new page.
-The development app brought the first editor forward and saved both pages
-and three copies.
-
-Neither CUPS nor AppKit listed a printer. CUPS returned client-error-not-found
-and both apps said "Printer unavailable." The Print button asked me to
-choose a printer. No jobs went to the system queue or to hardware.
-
-Tested both apps through macOS CUPS with a simulated IPP printer. On A4
-neither app warned when I chose glossy and the printer reported matte or
-plain paper, or when I chose matte and it reported glossy. Each sent the
-requested type. With A5 loaded instead, both warned and cancelling sent
-no job. If the queue dropped support for the chosen type, both blocked
-printing. A change at submission gave a misleading size and margins error.
-For glossy 10 x 15 cm, both sent a job without warning when the printer
-reported matte 100 x 150 mm or 101.6 x 152.4 mm. A4 triggered a warning.
-Those builds checked only the dimensions.
-
-Rotation and printer refresh kept the print settings. Changing two copies
-to four during submission and clicking again sent one job for two copies.
-Checked the captured PDFs and job options for A4, two pages, greyscale,
-three quality levels and bordered and borderless 10 x 15 cm. After changing
-from A4, Fit to page corrected the crop flagged in the preview. AppKit's
-PDF print operation preserved the A4 and 288 x 432 point page sizes.
-
-Ran all 34 test targets. Used Quartz for the PDF checks because Poppler
-was missing. Two tests passed after adapting temporary copies to read
-Mac memory use and settings paths. The D-Bus test could not start. The
-File menu and template keyboard tests failed. The native print shortcut
-test failed to focus the window. The CUPS tests passed offscreen. Under
-Cocoa the Wi-Fi discovery test stalled during refresh. It passed when
-a temporary copy processed only posted events. Both apps refreshed the
-simulated printer without hanging.
-
-2026-12-18, Intel Mac, Sequoia 15.6.1, local changes on top of 1dad512.
-Built with MacPorts Qt 6.12.1 and LittleCMS, using system CUPS. The 15.5 SDK
-needed -fexperimental-library for std::stop_token. The startup and PNG to
-PDF checks passed. The simulated queue received one job with two copies.
-Photo edits, undo, redo and saving kept the print settings. Project and
-print recovery tests passed.
-
-Sending two Qt file-open events for the same project opened two editors.
-Saving a copy count change in the second erased a page saved in the first.
-After the fix, the native Mac window test kept both pages and three copies.
-
-The development build on the same Mac used MacPorts ninja, qt6-qtbase,
-qt6-qttools and lcms2. CMake found the tools and enabled the SDK flag
-automatically. Verified make run offscreen and the native startup probe.
-The version, job recovery, simulated print and project reopen checks passed.
-
-2026-12-18, Intel Mac, commit 7c0c241. Run 50288304922 passed.
-
-Intel Mac, commit 25a0d7d. GitHub Actions run 50156101627 passed the native
-tests and packaged the app after the LittleCMS licence fix. On Sequoia 15.6,
-Printypo opened without a prompt or a manual exception in Privacy & Security.
-Commit 1d737c0 changed the default from Portrait to Automatic and kept
-saved choices.
-
-Windows x64 builds
-------------------
-
-2026-12-19, Windows 10. Printypo launched and created a PDF in a
-manual smoke test.
-
-2026-12-18, commit 7c0c241. Windows x64 run 50288304880 passed the window,
-project and paper geometry tests. The extracted app started and exported
-JPEG and PNG images to PDF. The run produced artifact 17221214492.
-
-Windows run 50283263004 stopped because aqt 3.3.0 could not find the
-compiler-specific Qt 6.12 package index. Run 50283910277 installed Qt
-6.10.3 and built LittleCMS and zlib. CMake could not find Visual Studio
-2022 on windows-2025, so the preview now uses windows-2022. CMake needed
-the path to the static zlib library. PowerShell returned an empty version
-until the packaging script waited for the GUI app and captured its output.

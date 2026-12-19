@@ -1,0 +1,191 @@
+What I tested in Printypo
+=========================
+
+17 to 19 December 2026
+
+I tested development builds with a Canon E3600 series printer. On
+Windows 10 I opened Printypo and exported a PDF. The Windows preview
+has no printer support yet.
+
+Platform                  Printer connection       Tested on paper
+Linux x64                 USB                      10 × 15 cm, 4 × 6 in
+Intel Mac, Sequoia 15.6   Wi-Fi and USB            A4, 10 × 15 cm
+Windows 10 x64            PDF export only          No
+
+Prints on paper
+---------------
+
+Linux x64
+
+I measured the margins in millimetres with the photo upright. I used
+Photo Paper Plus Glossy II (PP-201) for 10 × 15 cm and Glossy Photo Paper
+(GP-501) for 4 × 6 in.
+
+Sheet        Orientation   Setting                 Left   Top   Right   Bottom
+10 × 15 cm   Portrait      Fill page                  5     5       5        5
+10 × 15 cm   Landscape     Fill page                  5     5       5        5
+10 × 15 cm   Landscape     Fit to page                7     5       7        5
+10 × 15 cm   Portrait      Crop without resizing     10    10      10       10
+10 × 15 cm   Landscape     Crop without resizing     10    10      10       10
+4 × 6 in     Landscape     Fill page                  5   4.5       5      5.5
+
+Fit to page kept the whole 3130 × 2075 photo centred. I printed the grid
+in both orientations with Crop without resizing, greyscale and Draft
+quality. The landscape print followed the 10 mm grid lines.
+
+The 4 × 6 in print sat 0.5 mm too high. I ran out of sheets before I could
+repeat it. The PDF from a simulated printer had equal margins. I don't
+know what caused the shift. With Automatic borderless printing and a
+0 mm margin, the photo reached all four edges.
+
+Intel Mac
+
+The 10 × 15 cm landscape print now has the correct margins. Before the
+fix, I set a 5 mm margin and measured 7 mm at one end of the long edge
+and 3 mm at the other. I had no 4 × 6 in paper for the Mac, so I checked
+that size only in the print PDF.
+
+Bordered A4 printed with 10 mm margins in greyscale at Draft quality.
+The A4 grid also measured correctly with the photo margin set to 0 mm.
+With matching paper and driver sizes, the grid measurements agreed with
+Linux. Borderless printing worked too.
+
+Paper sizes and the print preview
+---------------------------------
+
+The Canon uses a 4 × 6 in page (101.6 × 152.4 mm) for 100 × 150 mm paper.
+Rotating the whole page used to move the photo. On both Linux and Mac,
+Printypo now rotates the bordered landscape sheet before placing it on
+the portrait page. The 5 mm margins measured correctly in both print PDFs.
+On Linux, exporting the landscape photo to PDF kept the page at 150 × 100 mm.
+
+With Crop without resizing, the inner box in the 10 × 15 cm grid stayed
+50 × 100 mm in the Linux and Mac print PDFs. The circle measured 40 mm
+across on Linux. With Fill page, the preview showed which edges it would
+crop in portrait and landscape.
+
+I checked the clipping warning with a simulated Canon on Linux. The
+minimum margins were 1.8 mm at the top and 3.4 mm at the bottom.
+At 2.5 mm from the edge, only the bottom placement triggered a warning.
+The Mac warning also followed the new rotation.
+
+Printer settings and warnings
+-----------------------------
+
+On Linux and Mac, print settings and warnings showed PP-201 and GP-501
+by name. On Linux the E3600 reported PP-201 for photo paper even when
+I chose GP-501. I used that tray report to check both photo sizes with
+and without borders. Printypo kept the selected type without a false
+warning. A4 and plain paper still triggered warnings.
+
+On the Linux x64 desktop where the last line used to get cut off,
+the full Automatic borderless hint now fits.
+
+On Linux I opened a new window, added a photo and set the page margin
+to 5 mm. A fresh window showed 5 mm after I added a photo. I set it to
+0 mm and the next window showed 0 mm.
+
+On the Mac I set the Canon to A4 and chose 10 × 15 cm plain paper.
+Printypo warned before and after Refresh. Cancelling sent no job.
+When I turned the Canon off, its queue still accepted jobs. Printypo
+kept the printer selected and disabled Print. Diagnostics changed from
+"not detected" to "connected" when I turned it back on.
+
+Simulated printers
+------------------
+
+* On Linux I added a photo to 10 × 15 cm paper and turned borderless
+  printing off. The editor showed the extra area of the 4 × 6 in page
+  in orange on the right and bottom in portrait and on the right and
+  top in landscape. The orange area and "Why two sizes?" disappeared
+  with Automatic, On, matching paper sizes or no printer.
+* The colour key and "Why two sizes?" stayed at the bottom of the right
+  sidebar when I switched tabs. The canvas kept its size. When the printer
+  stopped reporting its margins, the grey entry disappeared.
+* I tried 5 and 10 mm margins and zoomed in on the example. The project
+  and print settings stayed the same. I checked the sidebar and example
+  in both orientations in light and dark mode at 100%, 125%, 150% and
+  200% display scaling.
+* On Linux, I checked two queues with the same printer name in light
+  and dark mode. Escape kept the original queue and print settings.
+  Enter chose the second queue. The menu marked a third printer
+  as unavailable.
+* On Linux and Mac, Print became available after the queue started
+  accepting jobs again and I refreshed the printer list.
+* On the Mac, all seven paper size or type warnings defaulted to No.
+  Cancelling sent no job. Matching A4 glossy sent one job for two copies.
+  A double click also sent only one job. When the queue stopped supporting
+  the chosen paper type during submission, Printypo named it and stopped.
+* When the Mac could not confirm borderless support, Printypo still
+  showed the known margins for bordered printing.
+* On Linux, Automatic showed borders for A4 and plain paper and no
+  borders for 10 × 15 cm GP-501. The full hint fit at 100%, 125%, 150%
+  and 200% display scaling in offscreen tests.
+
+Paper mismatches on the Mac
+
+Selected              Loaded
+A4 glossy             A4 matte, A4 plain or A5 glossy
+A4 matte              A4 glossy
+10 × 15 cm glossy     100 × 150 mm matte, 4 × 6 in matte or A4 matte
+
+Projects and photos
+-------------------
+
+On Linux and Mac, I opened a portable copy, duplicated a page and saved
+the project under a new name. After replacing the original portable copy,
+both pages still opened and exported to PDF. Undo also restored a photo
+removed before Save As, even after another window replaced the copy.
+I checked direct paths and directories opened through a symlink.
+
+Save As gives bundled photos their own copies in the new project's
+.ppj.files directory. Photos outside the bundle stay linked. If older
+projects share a bundle, save them before replacing the original copy.
+
+Both platforms warned when I tried to save over a project open in another
+window. Editing photos kept the print settings. On the Mac, two windows
+kept separate settings through Undo, Redo, Refresh, Save and printing.
+
+Finder reopened the existing project window without losing unsaved edits.
+I checked Save project, Save project as and Save portable copy in the Mac
+File menu. Both Delete and Backspace removed the selected photo from the
+library. Undo restored it and the source file stayed intact.
+
+Mac app
+-------
+
+Printypo could reach the Canon over the local network. It remembered my
+language choice after a restart and switched between light and dark mode
+with macOS. The link in About opened in my default browser and the update
+check completed.
+
+Automated checks
+----------------
+
+Linux x64, Qt 6.4.2
+All 34 test targets passed with CUPS and all 31 passed without it.
+Printypo started and exported both JPEG and PNG images to PDF.
+With a simulated printer, one job requested two copies and left the
+document unchanged.
+
+Intel Mac, Sequoia 15.6.1, Qt 6.12.1
+All 33 test targets passed with CUPS. The PDF-only build passed the
+version, window and paper geometry tests. I used Quartz to check PDFs.
+Project recovery and print recovery passed. The native print shortcut
+worked, as did opening, cancelling and reopening a template.
+
+Windows x64, build 7c0c241
+The window, project and paper geometry tests passed. The packaged app
+started after extraction and exported both JPEG and PNG images to PDF.
+
+Builds checked
+--------------
+
+17 Dec   Linux      Qt 6.4.2 and GCC 13.3, full test suite
+18 Dec   Linux      Local changes on 622408c, landscape printing
+18 Dec   Intel Mac  Packaged app at 25a0d7d, launch on Sequoia 15.6
+18 Dec   Intel Mac  Local changes on 94c6e84, print PDFs and project tests
+18 Dec   Windows    7c0c241, automated tests and packaged app
+19 Dec   Linux      Local changes on f2cf4f1, Canon paper warnings
+19 Dec   Linux      Local changes on 64d7ebc, print PDFs and borderless hint
+19 Dec   Linux      Local changes on b047db8, paper size comparison
