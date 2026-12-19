@@ -175,6 +175,8 @@ private slots:
     void autoExposureIsCalculatedOnDemand_data();
     void autoExposureIsCalculatedOnDemand();
     void automaticOrientationUsesTheFirstPhoto();
+    void batchKeepsManualOrientation_data();
+    void batchKeepsManualOrientation();
     void automaticOrientationOnWidePaper();
     void keyboardNudgeAndUndoWork();
     void automaticPresetKeepsMixedPages();
@@ -716,6 +718,54 @@ void TestDailyFlow::automaticOrientationUsesTheFirstPhoto()
     window.undoStackForTest()->redo();
     QCOMPARE(orientation->currentText(), QStringLiteral("Landscape"));
     QCOMPARE(window.document().pages.first().frames.size(), 1);
+}
+
+void TestDailyFlow::batchKeepsManualOrientation_data()
+{
+    QTest::addColumn<QString>("choice");
+    QTest::addColumn<bool>("landscape");
+    QTest::newRow("wide photo on portrait paper") << QStringLiteral("Portrait") << false;
+    QTest::newRow("tall photo on landscape paper") << QStringLiteral("Landscape") << true;
+}
+
+void TestDailyFlow::batchKeepsManualOrientation()
+{
+    QFETCH(QString, choice);
+    QFETCH(bool, landscape);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QStringList paths{dir.filePath(QStringLiteral("1.png")),
+                            dir.filePath(QStringLiteral("2.png"))};
+    const QSize first = landscape ? QSize(200, 300) : QSize(300, 200);
+    QVERIFY(colourImage(Qt::red, first.width(), first.height()).save(paths.first()));
+    QVERIFY(colourImage(Qt::blue, first.height(), first.width()).save(paths.last()));
+
+    MainWindow window;
+    auto *orientation = window.findChild<QComboBox *>(QStringLiteral("pageOrientation"));
+    QVERIFY(orientation);
+    orientation->setCurrentText(choice);
+    const QString path = dir.filePath(QStringLiteral("before.ppj"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "saveProjectTo", Q_ARG(QString, path)));
+    QTimer::singleShot(0, &window, [&] {
+        auto *dialog = window.findChild<QDialog *>(QStringLiteral("batchPhotosDialog"));
+        QVERIFY(dialog);
+        auto cancel = qScopeGuard([&] { dialog->reject(); });
+        auto *create = dialog->findChild<QPushButton *>(QStringLiteral("batchPhotosCreate"));
+        QVERIFY(create);
+        QTRY_VERIFY(create->isEnabled());
+        cancel.dismiss();
+        create->click();
+    });
+    QVERIFY(QMetaObject::invokeMethod(&window, "createPhotoBatch", Q_ARG(QStringList, paths)));
+    QCOMPARE(orientation->currentText(), choice);
+    const auto batch = window.document();
+    QCOMPARE(batch.pages.size(), 2);
+    for (const Page &page : batch.pages) {
+        QCOMPARE(page.landscape, landscape);
+        QCOMPARE(page.frames.size(), 1);
+    }
+    QCOMPARE(batch.pages.first().frames.first().angleDeg, 90.0);
+    QCOMPARE(batch.pages.last().frames.first().angleDeg, 0.0);
 }
 
 void TestDailyFlow::automaticOrientationOnWidePaper()

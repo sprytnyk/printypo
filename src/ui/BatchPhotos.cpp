@@ -204,7 +204,7 @@ void MainWindow::createPhotoBatch(QStringList paths)
     bool landscape = m_landscape;
     const auto updatePreview = [&] {
         const PaperSpec &paper = papers.at(paperChoice->currentIndex());
-        if (!photos.isEmpty())
+        if (m_autoOrientation && !photos.isEmpty())
             landscape = paper.landscapeForPhoto(photos.first().pixels, m_landscape);
         const auto *printer = printerByQueue(m_queue);
         const bool borderlessAvailable =
