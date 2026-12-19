@@ -6,17 +6,19 @@ Branch: feature/cross-platform-printing
 Next
 ----
 
-Linux x64 · local changes on 94c6e84
+Linux x64
 [x] Centre 10 × 15 cm landscape prints. Fit and Fill passed on paper.
 [x] Match the preview and clipping warning to the printed orientation.
 [x] Give each project its own bundled photos on Save As.
 [x] Show PP-201 and GP-501 by name in settings and warnings.
 [x] Avoid the false GP-501 warning on the E3600 for 10 × 15 cm and 4 × 6 in.
-[ ] Print on GP-501 and check the result on paper.
-[ ] Repeat the 5 mm portrait print.
-[ ] Print the grid in portrait and landscape with Crop without resizing.
-[ ] Check 5 mm landscape margins on Canon 4 × 6 in paper.
-[ ] Check borderless printing separately.
+[x] Show whether Automatic will print with borders and fit the full hint.
+[x] Print on GP-501 and check the result on paper.
+[x] Repeat the 5 mm portrait print.
+[x] Print the grid in portrait and landscape with Crop without resizing.
+[x] Check 5 mm landscape margins on 4 × 6 in GP-501. See bugs.txt for
+    the 0.5 mm shift on paper.
+[x] Check borderless printing on 4 × 6 in GP-501.
 
 Intel Mac · local changes on 94c6e84
 [x] Print over Wi-Fi and USB.
@@ -51,11 +53,12 @@ that a 10 mm margin cuts through the grid's 10 mm line on all four sides.
 The inner box should still measure 50 × 100 mm and the circle 40 mm across.
 
 Linux · USB Canon
-Use 10 × 15 cm paper for the portrait, grid and borderless checks.
-For the 4 × 6 in test, load a 101.6 × 152.4 mm sheet and set Printypo's
-paper size to 4 × 6 in. Use Landscape, Fill page, bordered mode and a
-5 mm margin. The frame should measure 142.4 × 91.6 mm. Measure all
-four margins with the photo upright.
+For a repeat check on 4 × 6 in GP-501, choose 4 × 6 in, Automatic
+orientation and a landscape photo. Use Fill page, turn borderless
+printing off and set a 5 mm margin. The frame should measure
+142.4 × 91.6 mm. Measure all four margins with the photo upright.
+For the borderless check, choose Automatic for borderless printing
+and set the margin to 0 mm.
 
 Intel Mac · Sequoia 15.6
 Use a new packaged build. For "macOS Intel test build", unzip the
@@ -190,6 +193,32 @@ build tested at the time.
 
 Linux x64
 ---------
+
+2026-12-19, Linux, paper tests. Fill page used Automatic orientation.
+Both 10 × 15 cm prints on PP-201 (com.canon-mtgr) measured 5 mm on
+all four sides, one portrait and one landscape.
+
+On 4 × 6 in GP-501, the landscape print measured 5 mm left and right,
+4.5 mm at the top and 5.5 mm at the bottom. With borderless printing
+set to Automatic and a 0 mm margin, the photo reached all four edges
+without excessive cropping.
+
+Crop without resizing, 10 × 15 cm PP-201, greyscale, Draft. Both
+Portrait and Landscape printed with 10 mm margins on all four sides.
+The landscape crop followed the 10 mm grid lines.
+
+2026-12-19, Linux x64, local changes on 64d7ebc. Captured both 4 × 6 in
+GP-501 print PDFs with a simulated printer. The bordered image had
+equal margins. The borderless image covered the page at 100% scale.
+See bugs.txt for measurements. All five selected test targets passed.
+
+2026-12-19, Linux x64, local changes on 64d7ebc. With a simulated
+printer that supports borderless A4 and photo paper, Automatic showed
+borders on A4 and no borders on 10 × 15 cm GP-501. Switching to plain
+paper showed borders and the printer margins. The dialog was too short
+when the warning and measurements appeared. It now fits the text at
+100%, 125%, 150% and 200% scaling in offscreen tests. Check the last
+line on the original desktop. No job was sent.
 
 2026-12-19, Linux x64, local changes on f2cf4f1. The Canon E3600 over
 USB reported 4 × 6 in with com.canon-mtgr. CUPS listed A4 and A5.

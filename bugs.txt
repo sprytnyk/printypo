@@ -187,6 +187,33 @@ On 18 December 2026 the patched Linux build printed a different
 bottom. The measured margins were 7, 5, 7 and 5 mm. The photo stayed
 centred on paper.
 
+Linux, 4 × 6 in GP-501
+----------------------
+
+19 December 2026. Fill page, Automatic orientation, landscape photo.
+In the simulated job, the sheet and driver page were both
+152.4 × 101.6 mm. The earlier 10 × 15 cm rotation fix did not apply.
+
+Margins in mm with the photo upright
+
+    Test                        Left     Top   Right   Bottom
+    GP-501 on paper                5     4.5       5      5.5
+    Simulated print PDF        4.995   4.995   4.995    4.995
+
+The paper result is consistent with a 0.5 mm upward shift. No sheets
+remained for a repeat. The cause is still unknown.
+
+With a simulated queue on Linux, Printypo centred a 142.4 × 91.6 mm
+frame and requested no scaling. The PDF placed the image at the page
+origin. At 600 dpi each margin was 118 pixels. Rendering the PDF with
+Poppler gave 117 pixels on the right and bottom and 118 on the other
+two sides. One pixel is about 0.04 mm.
+
+With Automatic borderless printing and a 0 mm margin, the print PDF
+had no white edges. Printypo used 100% scale for matching 4 × 6 in
+paper and driver page. It uses 101.6% for a borderless 10 × 15 cm
+sheet on a 4 × 6 in driver page.
+
 Linux, reading the Fill page preview
 ------------------------------------
 
