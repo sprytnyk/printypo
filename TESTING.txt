@@ -192,12 +192,24 @@ check completed.
 
 Canon discovery on 19 December
 
-macOS listed one installed queue for the Canon E3600. I checked USB
-and Wi-Fi separately. Both used the same queue name.
+With both connections active, macOS had one installed USB queue for
+the Canon E3600. CUPS listed a Wi-Fi printer under the same name.
+Looking up the queue by name returned the USB connection.
 
 Connection       Printing method        Paper modes
 IPP over USB     AirPrint               13
 Wi-Fi            IPP through CUPS       13
+
+I added a temporary Wi-Fi queue with a different name. Printypo showed
+both queue names in full under the same Canon model. Both menus offered
+the same 10 paper sizes. Refresh and Escape kept the document and the
+selected queue unchanged. I switched queues in both directions.
+
+For A4, 10 × 15 cm and 4 × 6 in, the original entry allowed Best,
+Normal and Draft. The temporary IPP Everywhere queue reported only
+Normal. Printypo rejected Best and Draft on that queue. I removed
+the temporary queue and checked that the original queue and default
+were unchanged.
 
 Earlier, CUPS returned no paper sizes for the network printer.
 With the Canon off, Bonjour could not find it. Once I turned it on,
@@ -222,6 +234,12 @@ at 100%, 125%, 150% and 200% display scaling. The digits had space on
 both sides and the menu highlighted the selected queue.
 
 Intel Mac, Sequoia 15.6.1, Qt 6.12.1
+I checked Copies at 1 and 99 in a native Mac window and offscreen at
+100%, 125%, 150% and 200% scaling. Both values had space on each side.
+At each scale, the printer menu reopened on the selected queue after
+Escape. Rotating a photo, undoing the change, redoing it and saving
+kept the print settings.
+
 The CUPS test found a second printer and timed out. After I limited
 the test to localhost, all 33 test targets passed.
 The PDF-only build passed the version, window and paper geometry tests.
@@ -248,3 +266,4 @@ Builds checked
 19 Dec   Intel Mac  Local changes on 0e4d618, Canon discovery, menu and fields
 19 Dec   Intel Mac  Local changes on ae70b70, project locks, recovery and Wi-Fi
 19 Dec   Linux      Local changes on ae70b70, Copies and printer menu
+19 Dec   Intel Mac  a8c08d9, Copies, Canon queues and full test suite

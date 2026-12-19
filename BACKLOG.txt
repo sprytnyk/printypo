@@ -6,13 +6,6 @@ Branch: feature/cross-platform-printing
 Next
 ----
 
-Intel Mac · Sequoia 15.6.1
-[ ] Rerun copiesLeaveSpaceOnBothSides on the Mac. The test now uses
-    the width of the digits to check the space on each side.
-[ ] With separate USB and Wi-Fi queues installed for the Canon, check
-    that both appear together and are easy to tell apart. Check the
-    paper sizes on each.
-
 Windows x64
 [ ] Check SmartScreen, edit a project, save it and reopen it on Windows.
 [ ] Check input fields and selectors at 125% and 150% display scaling.
