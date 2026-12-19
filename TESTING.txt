@@ -94,6 +94,14 @@ kept the printer selected and disabled Print. Diagnostics changed from
 Simulated printers
 ------------------
 
+* On Linux, Add as batch kept Portrait and Landscape even when the first
+  photo had the opposite orientation. Automatic used the first photo
+  in filename order for the whole batch.
+* I reopened a project with one portrait page and one landscape page
+  in both orders. With 10 × 15 cm paper, a 4 × 6 in driver page and
+  borders on, the landscape page turned clockwise in both print PDFs.
+  All four margins measured 5 mm. The clipping warning matched the
+  preview in both orders. The mixed job still needs a check on paper.
 * On Linux I added a photo to 10 × 15 cm paper and turned borderless
   printing off. The editor showed the extra area of the 4 × 6 in page
   in orange on the right and bottom in portrait and on the right and
@@ -268,3 +276,4 @@ Builds checked
 19 Dec   Linux      Local changes on ae70b70, Copies and printer menu
 19 Dec   Intel Mac  a8c08d9, Copies, Canon queues and full test suite
 19 Dec   Linux      93f284e, 34 tests with CUPS, 31 without, release startup
+19 Dec   Linux      Local changes on 05269ab, batches and mixed print PDFs

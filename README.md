@@ -69,6 +69,11 @@ share a page. Each `.ppj` project opens in its own window.
 | Multiple copies of one photo | **Photo > Duplicate…** |
 | One photo per page in a new project | **File > Add as batch** |
 
+For a batch, choose **Portrait** or **Landscape** in the main window.
+**Automatic** uses the first photo in filename order to orient the whole
+batch. Printypo rotates a photo 90° if its orientation differs from the
+page.
+
 Use one paper size per print job or PDF. You can export a PDF without a
 printer.
 
