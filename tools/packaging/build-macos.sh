@@ -11,6 +11,7 @@ cp resources/printypo-256.png "$iconset/icon_256x256.png"
 iconutil -c icns -o "$resources/Printypo.icns" "$iconset"
 cp LICENSE "$resources/Printypo-LICENSE.txt"
 cp resources/menu-icons/LICENSE.txt "$resources/Phosphor-LICENSE.txt"
+cp resources/qt/*.txt "$resources/"
 lcms="$RUNNER_TEMP/lcms2-2.17"
 for notice in "$lcms"/LICENSE* "$lcms"/COPYING*; do
     if [[ -s "$notice" && -f "$notice" ]]; then
@@ -55,6 +56,9 @@ binary="$app/Contents/MacOS/Printypo"
 plutil -lint "$app/Contents/Info.plist"
 test "$(lipo -archs "$binary")" = "$ARCH"
 test -s "$app/Contents/Resources/LittleCMS-LICENSE.txt"
+for file in Qt-NOTICE.txt LGPL-3.0.txt GPL-3.0.txt; do
+    cmp "resources/qt/$file" "$app/Contents/Resources/$file"
+done
 codesign --verify --deep --strict "$app"
 test -f "$app/Contents/PlugIns/platforms/libqcocoa.dylib"
 test -f "$app/Contents/PlugIns/imageformats/libqjpeg.dylib"

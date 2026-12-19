@@ -1,0 +1,29 @@
+Qt 6
+====
+
+Printypo uses shared Qt 6 libraries and plugins from The Qt Company
+and other contributors under the GNU Lesser General Public License,
+version 3 (LGPLv3). See LGPL-3.0.txt and GPL-3.0.txt in this directory.
+
+You may replace the Qt libraries with compatible modified versions.
+You may reverse engineer the application to debug those modifications.
+
+Qt source code
+--------------
+
+For macOS and Windows, open https://download.qt.io/archive/qt/
+and follow the path for your system. Download the qtbase and qtsvg
+source archives from the submodules directory.
+
+macOS     6.12/6.12.0/submodules/
+Windows   6.10/6.10.3/submodules/
+
+Linux AppImages use the Debian 12 packages. The package copyright
+files are in usr/share/doc inside the AppImage. The Debian source
+packages include the distribution patches.
+
+https://packages.debian.org/source/bookworm/qt6-base
+https://packages.debian.org/source/bookworm/qt6-wayland
+
+Qt third-party notices
+https://doc.qt.io/qt-6/licenses-used-in-qt.html

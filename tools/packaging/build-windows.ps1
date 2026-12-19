@@ -8,6 +8,7 @@ cmake --install $build --config Release --prefix $stage
 windeployqt --release --no-compiler-runtime "$stage/Printypo.exe"
 Copy-Item LICENSE "$stage/Printypo-LICENSE.txt"
 Copy-Item resources/menu-icons/LICENSE.txt "$stage/Phosphor-LICENSE.txt"
+Copy-Item resources/qt/*.txt $stage
 Copy-Item "$env:DEPS/share/lcms/copyright" "$stage/LittleCMS-LICENSE.txt"
 Copy-Item "$env:DEPS/share/zlib/copyright" "$stage/zlib-LICENSE.txt"
 Compress-Archive -Path $stage -DestinationPath $archive
@@ -16,7 +17,8 @@ $destination = "$env:RUNNER_TEMP/Printypo test"
 Expand-Archive -LiteralPath $archive -DestinationPath $destination
 $app = "$destination/Printypo"
 foreach ($file in 'Printypo.exe', 'platforms/qwindows.dll', 'imageformats/qjpeg.dll',
-                  'msvcp140.dll', 'vcruntime140.dll', 'LittleCMS-LICENSE.txt', 'zlib-LICENSE.txt') {
+                  'msvcp140.dll', 'vcruntime140.dll', 'LittleCMS-LICENSE.txt', 'zlib-LICENSE.txt',
+                  'Qt-NOTICE.txt', 'LGPL-3.0.txt', 'GPL-3.0.txt') {
     if (!(Get-Item "$app/$file").Length) { throw "Empty file in archive: $file" }
 }
 

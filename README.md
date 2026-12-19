@@ -110,4 +110,6 @@ Run `make appimage` to build the AppImage and its `.tar.gz` archive in
 
 ## License
 
-[MIT](LICENSE)
+Printypo uses the [MIT licence](LICENSE). The downloads include shared
+[Qt 6 libraries and plugins](resources/qt/Qt-NOTICE.txt) under the
+[GNU LGPL version 3](resources/qt/LGPL-3.0.txt).

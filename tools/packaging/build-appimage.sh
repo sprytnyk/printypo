@@ -237,6 +237,7 @@ done
 cp "$icons_dir/256x256/apps/printypo.png" "$appdir/printypo.png"
 ln -sf printypo.png "$appdir/.DirIcon"
 install -Dm644 "$root/LICENSE" "$appdir/usr/share/doc/printypo/copyright"
+install -m644 "$root"/resources/qt/*.txt "$appdir/usr/share/doc/printypo/"
 install -Dm644 "$root/resources/printypo.xml" "$appdir/usr/share/mime/packages/printypo.xml"
 
 name="Printypo-$version-$ARCH"
