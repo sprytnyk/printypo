@@ -660,7 +660,7 @@ private:
     QLabel *m_textOverflowLabel = nullptr;
     QPushButton *m_fitPageButton = nullptr;
     QDoubleSpinBox *m_photoPageMargin = nullptr;
-    QLabel *m_photoPageMarginLabel = nullptr;
+    QWidget *m_photoPageMarginRow = nullptr;
     QPushButton *m_recheckButton = nullptr;
     QLabel *m_resolutionHint = nullptr;
     QLabel *m_autoHint = nullptr;

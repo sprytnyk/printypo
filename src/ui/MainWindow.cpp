@@ -3719,20 +3719,22 @@ void MainWindow::buildUi()
     markSecondaryText(m_fitHint);
     photoLayout->addWidget(m_fitHint);
 
-    auto *pageMarginRow = new QHBoxLayout;
-    m_photoPageMarginLabel =
-        new QLabel(QCoreApplication::translate("Printypo", "Page margin"), photoTab);
-    m_photoPageMarginLabel->setWordWrap(true);
-    m_photoPageMargin = new QDoubleSpinBox(photoTab);
+    m_photoPageMarginRow = new QWidget(photoTab);
+    auto *pageMarginRow = new QHBoxLayout(m_photoPageMarginRow);
+    pageMarginRow->setContentsMargins(0, 0, 0, 0);
+    auto *pageMarginLabel =
+        new QLabel(QCoreApplication::translate("Printypo", "Page margin"), m_photoPageMarginRow);
+    pageMarginLabel->setWordWrap(true);
+    m_photoPageMargin = new QDoubleSpinBox(m_photoPageMarginRow);
     m_photoPageMargin->setObjectName(QStringLiteral("photoPageMargin"));
-    m_photoPageMargin->setAccessibleName(m_photoPageMarginLabel->text());
+    m_photoPageMargin->setAccessibleName(pageMarginLabel->text());
     m_photoPageMargin->setDecimals(1);
     m_photoPageMargin->setSingleStep(0.5);
     m_photoPageMargin->setSuffix(QStringLiteral(" mm"));
-    m_photoPageMarginLabel->setBuddy(m_photoPageMargin);
-    pageMarginRow->addWidget(m_photoPageMarginLabel, 1);
+    pageMarginLabel->setBuddy(m_photoPageMargin);
+    pageMarginRow->addWidget(pageMarginLabel, 1);
     pageMarginRow->addWidget(m_photoPageMargin);
-    photoLayout->addLayout(pageMarginRow);
+    photoLayout->addWidget(m_photoPageMarginRow);
     connect(m_photoPageMargin, &QDoubleSpinBox::valueChanged, this, [this](double value) {
         if (const auto frame = selectedFrame(); frame && frame->slotId.isEmpty())
             placePhoto(frame->id, frame->fit, value);
@@ -5804,8 +5806,7 @@ void MainWindow::syncFrameControls()
     m_centreButton->setEnabled(singlePhoto && !cropping && QPointF(frame->cx, frame->cy) != centre);
     m_photoPageMargin->setEnabled(canPlace && !cropping);
     m_replaceInSlotButton->setEnabled(canArrange && inCell);
-    m_photoPageMarginLabel->setVisible(canPlace && !inCell);
-    m_photoPageMargin->setVisible(canPlace && !inCell);
+    m_photoPageMarginRow->setVisible(canPlace && !inCell);
     if (currentPage) {
         const QSignalBlocker blocker(m_photoPageMargin);
         m_photoPageMargin->setMaximum(maxPhotoPageMargin(sheet));
