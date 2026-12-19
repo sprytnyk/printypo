@@ -58,6 +58,7 @@ private slots:
     void landscapePhotoPaperChangesTheSheet();
     void printChoicesReachTheDocument();
     void injectedBackendPrintsFromTheWindow();
+    void chooseBetweenQueuesForTheSamePrinter();
     void refreshKeepsUnavailableQueueWithoutPrinting();
     void missingBorderlessDataKeepsKnownMargins();
     void printSettingsShowAutomaticBorders();
@@ -194,6 +195,51 @@ void TestWindowSmoke::printChoicesReachTheDocument()
     const DocumentSnapshot document = window.document();
     QVERIFY(!document.fineQuality);
     QVERIFY(document.recipe.grayscale);
+}
+
+void TestWindowSmoke::chooseBetweenQueuesForTheSamePrinter()
+{
+    MainWindow window(nullptr, std::make_shared<FakeCupsBackend>());
+    PrinterCapabilities printer;
+    printer.displayName = QStringLiteral("Canon E3600 series");
+    printer.queueName = QStringLiteral("Studio_USB");
+    printer.pageSizes.append({QStringLiteral("A4"), {}, 210, 297});
+    QList<PrinterCapabilities> printers{printer};
+    printer.queueName = QStringLiteral("Studio_WiFi");
+    printers.append(printer);
+    printer.displayName = QStringLiteral("Epson ET-2850");
+    printer.queueName = QStringLiteral("Office");
+    printer.online = false;
+    printers.append(printer);
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters",
+                                      Q_ARG(QList<pp::PrinterCapabilities>, printers)));
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *combo = window.findChild<QComboBox *>(QStringLiteral("printerCombo"));
+    QVERIFY(combo);
+    const auto before = window.document();
+    combo->showPopup();
+    auto *list = combo->view();
+    QTRY_VERIFY(list->isVisible());
+    QVERIFY(list->window()->grab().save(evidenceDir() + QStringLiteral("/printer-menu.png")));
+    QVERIFY(combo->grab().save(evidenceDir() + QStringLiteral("/printer-field.png")));
+    QVERIFY(list->sizeHintForRow(0) >= 2 * list->fontMetrics().height());
+    QVERIFY(combo->itemData(2, Qt::AccessibleDescriptionRole)
+                .toString()
+                .contains(QStringLiteral("Printer unavailable.")));
+    QTest::keyClick(list, Qt::Key_Down);
+    QCOMPARE(list->currentIndex().row(), 1);
+    QTest::keyClick(list, Qt::Key_Escape);
+    QCOMPARE(combo->currentData(), printers.first().queueName);
+    QCOMPARE(window.document(), before);
+
+    combo->showPopup();
+    QTest::keyClick(list, Qt::Key_Down);
+    QTest::keyClick(list, Qt::Key_Return);
+    QCOMPARE(combo->currentData(), printers.at(1).queueName);
+    QVERIFY(combo->currentText().contains(printers.at(1).queueName));
+    QVERIFY(window.document().printOptions);
+    QCOMPARE(window.document().printOptions->queueName, printers.at(1).queueName);
 }
 
 void TestWindowSmoke::refreshKeepsUnavailableQueueWithoutPrinting()

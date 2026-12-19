@@ -870,6 +870,97 @@ public:
     }
 };
 
+class PrinterCombo final : public QComboBox
+{
+public:
+    using QComboBox::QComboBox;
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        if (currentIndex() < 0) {
+            QComboBox::paintEvent(event);
+            return;
+        }
+        QStyleOptionComboBox option;
+        initStyleOption(&option);
+        const QRect field = style()->subControlRect(QStyle::CC_ComboBox, &option,
+                                                    QStyle::SC_ComboBoxEditField, this);
+        const int iconWidth = option.currentIcon.isNull() ? 0 : option.iconSize.width() + 4;
+        option.currentText = fontMetrics().elidedText(option.currentText, Qt::ElideMiddle,
+                                                      field.width() - iconWidth);
+        QStylePainter painter(this);
+        painter.drawComplexControl(QStyle::CC_ComboBox, option);
+        painter.drawControl(QStyle::CE_ComboBoxLabel, option);
+    }
+};
+
+class PrinterRowDelegate final : public QStyledItemDelegate
+{
+public:
+    static constexpr int NameRole = Qt::UserRole + 1;
+
+    explicit PrinterRowDelegate(QComboBox &combo) : QStyledItemDelegate(&combo), m_combo(combo) {}
+
+    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        int lines = 1;
+        if (!queue(index).isEmpty())
+            ++lines;
+        if (!index.data(Qt::AccessibleDescriptionRole).toString().isEmpty())
+            ++lines;
+        return {300, lines * (option.fontMetrics.height() + 2) + 12};
+    }
+
+    void paint(QPainter *painter, const QStyleOptionViewItem &option,
+               const QModelIndex &index) const override
+    {
+        const auto colors = themeColors(option.palette.color(QPalette::Base).lightness() < 128);
+        const bool current = index.row() == m_combo.currentIndex();
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        if (option.state & QStyle::State_Selected) {
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(colors.selected);
+            painter->drawRoundedRect(option.rect.adjusted(3, 2, -3, -2), 5, 5);
+        }
+        if (current) {
+            const QPoint center(option.rect.right() - 20, option.rect.center().y());
+            painter->setPen(QPen(colors.accent, 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            painter->drawPolyline(
+                QPolygon{center + QPoint(-5, 0), center + QPoint(-2, 3), center + QPoint(5, -4)});
+        }
+        QRect line = option.rect.adjusted(14, 6, -36, -6);
+        line.setHeight(option.fontMetrics.height() + 2);
+        const auto drawLine = [&](const QString &text, const QColor &color) {
+            if (text.isEmpty())
+                return;
+            painter->setPen(color);
+            const auto label =
+                painter->fontMetrics().elidedText(text, Qt::ElideMiddle, line.width());
+            painter->drawText(line, Qt::AlignVCenter | Qt::AlignLeft, label);
+            line.translate(0, line.height());
+        };
+        QFont name = option.font;
+        name.setWeight(QFont::DemiBold);
+        painter->setFont(name);
+        drawLine(index.data(NameRole).toString(), colors.text);
+        painter->setFont(option.font);
+        drawLine(queue(index), colors.secondary);
+        drawLine(index.data(Qt::AccessibleDescriptionRole).toString(), colors.warning);
+        painter->restore();
+    }
+
+private:
+    static QString queue(const QModelIndex &index)
+    {
+        const auto queueName = index.data(Qt::UserRole).toString();
+        return queueName == index.data(NameRole).toString() ? QString() : queueName;
+    }
+
+    const QComboBox &m_combo;
+};
+
 constexpr int libraryThumbnailSize = 192;
 
 class PhotoThumbnailDelegate : public QStyledItemDelegate
@@ -3230,8 +3321,10 @@ void MainWindow::buildUi()
 
     auto *printerLabel = new QLabel(QCoreApplication::translate("Printypo", "Printer:"), this);
     toolbar->addWidget(printerLabel);
-    m_printerCombo = new QComboBox(this);
+    m_printerCombo = new PrinterCombo(this);
     m_printerCombo->setObjectName(QStringLiteral("printerCombo"));
+    m_printerCombo->setItemDelegate(new PrinterRowDelegate(*m_printerCombo));
+    m_printerCombo->view()->setMinimumWidth(300);
     printerLabel->setBuddy(m_printerCombo);
     m_printerCombo->setMinimumContentsLength(9);
     m_printerCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
@@ -7025,7 +7118,8 @@ void MainWindow::showPrinterAvailability(const QString &detail)
             ? QCoreApplication::translate("Printypo", "Choose a printer.")
             : QString());
     m_printerCombo->setAccessibleDescription(detail);
-    m_printerCombo->setToolTip(detail.isEmpty() ? m_printerCombo->currentText() : detail);
+    const auto tooltip = m_printerCombo->currentData(Qt::ToolTipRole).toString();
+    m_printerCombo->setToolTip(tooltip.isEmpty() ? detail : tooltip);
     updatePrintButton();
 }
 
@@ -7101,11 +7195,25 @@ void MainWindow::applyDiscoveredPrinters(const QList<pp::PrinterCapabilities> &p
     m_printerCombo->clear();
     m_printerCombo->setEnabled(true);
     for (const PrinterCapabilities &printer : m_printers) {
-        const QString label =
-            displayNames.value(printer.displayName) > 1
-                ? QStringLiteral("%1 (%2)").arg(printer.displayName, printer.queueName)
-                : printer.displayName;
+        const QString name =
+            printer.displayName.isEmpty() ? printer.queueName : printer.displayName;
+        const QString label = displayNames.value(name) > 1 && name != printer.queueName
+                                  ? QStringLiteral("%1 · %2").arg(name, printer.queueName)
+                                  : name;
+        const int row = m_printerCombo->count();
         m_printerCombo->addItem(label, printer.queueName);
+        m_printerCombo->setItemData(row, name, PrinterRowDelegate::NameRole);
+        QString detail = name;
+        if (name != printer.queueName)
+            detail += QLatin1Char('\n') + printer.queueName;
+        m_printerCombo->setItemData(row, detail, Qt::AccessibleTextRole);
+        if (!printer.online) {
+            const auto warning = QCoreApplication::translate("Printypo", "Printer unavailable.");
+            m_printerCombo->setItemData(row, warning, Qt::AccessibleDescriptionRole);
+            m_printerCombo->setItemIcon(row, style()->standardIcon(QStyle::SP_MessageBoxWarning));
+            detail += QLatin1Char('\n') + warning;
+        }
+        m_printerCombo->setItemData(row, detail, Qt::ToolTipRole);
     }
     const int selected =
         m_queue.isEmpty() && !m_printers.isEmpty() ? 0 : m_printerCombo->findData(m_queue);
