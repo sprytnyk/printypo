@@ -238,6 +238,7 @@ void TestWindowSmoke::chooseBetweenQueuesForTheSamePrinter()
     QCOMPARE(window.document(), before);
 
     combo->showPopup();
+    QCOMPARE(list->currentIndex().row(), combo->currentIndex());
     QTest::keyClick(list, Qt::Key_Down);
     QTest::keyClick(list, Qt::Key_Return);
     QCOMPARE(combo->currentData(), printers.at(1).queueName);

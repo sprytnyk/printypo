@@ -904,6 +904,12 @@ class PrinterCombo final : public QComboBox
 public:
     using QComboBox::QComboBox;
 
+    void showPopup() override
+    {
+        view()->setCurrentIndex(model()->index(currentIndex(), modelColumn(), rootModelIndex()));
+        QComboBox::showPopup();
+    }
+
 protected:
     void paintEvent(QPaintEvent *event) override
     {
