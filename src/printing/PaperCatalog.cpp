@@ -190,7 +190,7 @@ QString paperMismatchWarning(const PrintTicket &ticket, const QList<LoadedPaper>
         const QString &type = loaded.mediaType;
         const bool typeMatches = requested.isEmpty() || requested == QLatin1String("auto") ||
                                  type.isEmpty() || type == QLatin1String("auto") ||
-                                 type == requested;
+                                 type == requested || loaded.alternateMediaType == requested;
         if (typeMatches && (matches(job.sheetSizeMm()) || matches(job.driverPageSizeMm())))
             return {};
         QString label = sizeLabelCm(size.width(), size.height());

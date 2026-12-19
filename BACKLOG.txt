@@ -11,6 +11,8 @@ Linux x64 · local changes on 94c6e84
 [x] Match the preview and clipping warning to the printed orientation.
 [x] Give each project its own bundled photos on Save As.
 [x] Show PP-201 and GP-501 by name in settings and warnings.
+[x] Avoid the false GP-501 warning on the E3600 for 10 × 15 cm and 4 × 6 in.
+[ ] Print on GP-501 and check the result on paper.
 [ ] Repeat the 5 mm portrait print.
 [ ] Print the grid in portrait and landscape with Crop without resizing.
 [ ] Check 5 mm landscape margins on Canon 4 × 6 in paper.
@@ -187,6 +189,19 @@ build tested at the time.
 
 Linux x64
 ---------
+
+2026-12-19, Linux x64, local changes on f2cf4f1. The Canon E3600 over
+USB reported 4 × 6 in with com.canon-mtgr. CUPS listed A4 and A5.
+Printypo reads the printer directly. Canon's E3600 manual says the LCD
+size sets the tray type to photo paper. It cannot distinguish GP-501
+from PP-201. IPP Validate-Job accepted both types with borders.
+
+Before the fix, a simulated E3600 triggered the GP-501 warning for both
+10 × 15 cm and 4 × 6 in. With the fix and the real printer's tray report,
+both sizes passed with and without borders. The prepared requests kept
+com.canon-mtglossy for GP-501 and com.canon-mtgr for PP-201. A4 and
+plain paper still triggered warnings. All 34 test targets passed.
+No job was sent.
 
 2026-12-18, Linux x64, Mac patch on 94c6e84. All 34 test targets passed.
 With the previous save logic, Undo lost a photo after another window

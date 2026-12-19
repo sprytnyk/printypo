@@ -83,6 +83,12 @@ QString normalizePrinterModel(QString name)
     return name.remove(separators).toCaseFolded();
 }
 
+QString reportedPrinterModel(ipp_t *response)
+{
+    auto *model = ippFindAttribute(response, "printer-make-and-model", IPP_TAG_TEXT);
+    return normalizePrinterModel(QString::fromUtf8(ippGetString(model, 0, nullptr)));
+}
+
 bool localScheduler()
 {
     const QString server = QString::fromLocal8Bit(cupsServer());
@@ -130,9 +136,7 @@ IppMessage deviceMedia(cups_dest_t *dest, const PrinterCapabilities &printer,
     if (response && ippGetStatusCode(response.get()) != IPP_STATUS_OK)
         response.reset();
     if (response) {
-        auto *model = ippFindAttribute(response.get(), "printer-make-and-model", IPP_TAG_TEXT);
-        const QString name =
-            normalizePrinterModel(QString::fromUtf8(ippGetString(model, 0, nullptr)));
+        const QString name = reportedPrinterModel(response.get());
         if (name.isEmpty() || (name != normalizePrinterModel(QString::fromUtf8(dest->name)) &&
                                name != normalizePrinterModel(printer.displayName) &&
                                name != normalizePrinterModel(printer.cupsMakeAndModel) &&
@@ -171,6 +175,7 @@ QSizeF namedPaperSize(const char *keyword)
 QList<LoadedPaper> readLoadedPaper(ipp_t *response)
 {
     QList<LoadedPaper> papers;
+    const bool canonE3600 = reportedPrinterModel(response) == QLatin1String("canone3600series");
     auto *ready = ippFindAttribute(response, "media-col-ready", IPP_TAG_BEGIN_COLLECTION);
     for (int i = 0; i < ippGetCount(ready); ++i) {
         auto *entry = ippGetCollection(ready, i);
@@ -185,7 +190,11 @@ QList<LoadedPaper> readLoadedPaper(ipp_t *response)
         if (dimensions.isEmpty())
             continue;
         auto *type = ippFindAttribute(entry, "media-type", IPP_TAG_KEYWORD);
-        papers.append({dimensions, QString::fromUtf8(ippGetString(type, 0, nullptr))});
+        LoadedPaper paper{dimensions, QString::fromUtf8(ippGetString(type, 0, nullptr))};
+        if (canonE3600 && paper.mediaType == QLatin1String("com.canon-mtgr") &&
+            samePaperSize(dimensions.width(), dimensions.height(), 101.6, 152.4))
+            paper.alternateMediaType = QStringLiteral("com.canon-mtglossy");
+        papers.append(paper);
     }
     auto *names = ippFindAttribute(response, "media-ready", IPP_TAG_ZERO);
     for (int i = 0; i < ippGetCount(names); ++i) {

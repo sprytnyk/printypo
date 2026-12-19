@@ -36,6 +36,7 @@ struct MediaTypeCapability {
 struct LoadedPaper {
     QSizeF sizeMm;
     QString mediaType;
+    QString alternateMediaType{};
 };
 
 struct PrinterCapabilities {

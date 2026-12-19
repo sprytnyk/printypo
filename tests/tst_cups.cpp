@@ -29,7 +29,8 @@ namespace {
 
 using Message = std::unique_ptr<ipp_t, decltype(&ippDelete)>;
 
-void addPrinter(ipp_t *response, const QByteArray &deviceUri, bool acceptingJobs)
+void addPrinter(ipp_t *response, const QByteArray &deviceUri, bool acceptingJobs,
+                const QByteArray &model)
 {
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_NAME, "printer-name", nullptr, "Studio");
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_TEXT, "printer-info", nullptr, "Studio Photos");
@@ -39,7 +40,7 @@ void addPrinter(ipp_t *response, const QByteArray &deviceUri, bool acceptingJobs
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_URI, "device-uri", nullptr,
                  deviceUri.constData());
     ippAddString(response, IPP_TAG_PRINTER, IPP_TAG_TEXT, "printer-make-and-model", nullptr,
-                 "Example Photo 1000");
+                 model.constData());
 }
 
 void addMedia(ipp_t *response, bool borderless, bool glossyOnly, QSize paper)
@@ -74,6 +75,7 @@ void addMedia(ipp_t *response, bool borderless, bool glossyOnly, QSize paper)
 }
 
 struct FakeQueue {
+    QByteArray model = "Example Photo 1000";
     QByteArray deviceUri = "file:/dev/null";
     QByteArray namedDeviceUri;
     bool acceptingJobs = true;
@@ -140,7 +142,7 @@ struct FakeQueue {
         Message response(ippNewResponse(request.get()), ippDelete);
         switch (ippGetOperation(request.get())) {
         case IPP_OP_CUPS_GET_PRINTERS:
-            addPrinter(response.get(), deviceUri, acceptingJobs);
+            addPrinter(response.get(), deviceUri, acceptingJobs, model);
             if (offline) {
                 const char *reasons[] = {"marker-supply-low-warning", "offline-report"};
                 ippAddStrings(response.get(), IPP_TAG_PRINTER, IPP_TAG_KEYWORD,
@@ -155,7 +157,7 @@ struct FakeQueue {
                 break;
             }
             addPrinter(response.get(), namedDeviceUri.isEmpty() ? deviceUri : namedDeviceUri,
-                       acceptingJobs);
+                       acceptingJobs, model);
             addMedia(response.get(), borderless, glossyOnly, paper);
             auto *fields = ippFindAttribute(request.get(), "requested-attributes", IPP_TAG_KEYWORD);
             if (ippContainsString(fields, "media-col-ready") &&
@@ -580,6 +582,49 @@ private slots:
         queue.readySizes = {{21000, 29700}};
         auto worker = queue.serve(server);
         QVERIFY(CupsBackend().loadedPaper(printer).isEmpty());
+    }
+
+    void canonGlossyPaper_data()
+    {
+        QTest::addColumn<QByteArray>("model");
+        QTest::addColumn<int>("paperIndex");
+        QTest::addColumn<QString>("selected");
+        QTest::addColumn<bool>("warn");
+        const QByteArray canon("Canon E3600 series");
+        const QString glossy = QStringLiteral("com.canon-mtglossy");
+        QTest::newRow("10x15 cm") << canon << 4 << glossy << false;
+        QTest::newRow("4x6 in") << canon << 5 << glossy << false;
+        QTest::newRow("wrong size") << canon << 0 << glossy << true;
+        QTest::newRow("matte") << canon << 5 << QStringLiteral("photographic-matte") << true;
+        QTest::newRow("other model") << QByteArray("Canon Other") << 5 << glossy << true;
+    }
+
+    void canonGlossyPaper()
+    {
+        QFETCH(QByteArray, model);
+        QFETCH(int, paperIndex);
+        QFETCH(QString, selected);
+        QFETCH(bool, warn);
+        FakeQueue device;
+        device.model = model;
+        device.readySizes = {{10160, 15240}};
+        device.readyTypes = {"com.canon-mtgr"};
+        auto worker = device.serve(server);
+        PrinterCapabilities printer;
+        printer.queueName = QStringLiteral("Studio");
+        printer.cupsMakeAndModel = QString::fromUtf8(model);
+        printer.deviceUri = QStringLiteral("implicitclass://Studio/");
+        printer.localIppPort = server.serverPort();
+        const auto ready = CupsBackend().loadedPaper(printer);
+        QCOMPARE(ready.size(), 1);
+        QCOMPARE(ready.first().mediaType, QStringLiteral("com.canon-mtgr"));
+
+        PrintTicket ticket;
+        ticket.driverIdentity = QStringLiteral("ipp");
+        ticket.geometry = PaperGeometry::forPaper(defaultPapers().at(paperIndex), false);
+        ticket.mediaTypeOption = selected;
+        const auto warning = paperMismatchWarning(ticket, ready);
+        QCOMPARE(!warning.isEmpty(), warn);
     }
 
     void paperCheck_data()
