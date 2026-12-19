@@ -1567,8 +1567,20 @@
         <translation>चुना हुआ तत्व हटाएँ</translation>
     </message>
     <message>
-        <source>Auto follows the printer and paper. Off may leave white margins. On may enlarge the page slightly and crop its edges.</source>
-        <translation>अपने-आप चुनी गई सेटिंग प्रिंटर और कागज़ पर निर्भर करती है। बंद होने पर सफ़ेद हाशिये रह सकते हैं। चालू होने पर पन्ना थोड़ा बड़ा होकर किनारों से कट सकता है।</translation>
+        <source>Automatic will print without borders.</source>
+        <translation>स्वचालित मोड में बिना हाशिये के छपाई होगी।</translation>
+    </message>
+    <message>
+        <source>Automatic will print with borders.</source>
+        <translation>स्वचालित मोड में हाशिये के साथ छपाई होगी।</translation>
+    </message>
+    <message>
+        <source>Automatic uses borderless printing only for supported photo sizes.</source>
+        <translation>स्वचालित मोड में सिर्फ़ उन फ़ोटो आकारों पर बिना हाशिये के छपाई होती है जिनके लिए यह सुविधा उपलब्ध है।</translation>
+    </message>
+    <message>
+        <source>Off may leave white margins. On may enlarge the page slightly and crop the edges.</source>
+        <translation>बंद होने पर सफ़ेद हाशिये रह सकते हैं। चालू होने पर पन्ना थोड़ा बड़ा होकर किनारों से कट सकता है।</translation>
     </message>
     <message>
         <source>On the page</source>

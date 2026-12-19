@@ -1581,8 +1581,20 @@
         <translation>Вилучити вибраний елемент</translation>
     </message>
     <message>
-        <source>Auto follows the printer and paper. Off may leave white margins. On may enlarge the page slightly and crop its edges.</source>
-        <translation>Автоматичний режим залежить від принтера й паперу. Якщо друк без полів вимкнено, можуть лишитися білі поля. Якщо його увімкнено, принтер може трохи збільшити сторінку й обрізати краї.</translation>
+        <source>Automatic will print without borders.</source>
+        <translation>В автоматичному режимі принтер надрукує без полів.</translation>
+    </message>
+    <message>
+        <source>Automatic will print with borders.</source>
+        <translation>В автоматичному режимі принтер надрукує з полями.</translation>
+    </message>
+    <message>
+        <source>Automatic uses borderless printing only for supported photo sizes.</source>
+        <translation>В автоматичному режимі принтер друкує без полів лише на підтримуваних форматах фотопаперу.</translation>
+    </message>
+    <message>
+        <source>Off may leave white margins. On may enlarge the page slightly and crop the edges.</source>
+        <translation>Якщо друк без полів вимкнено, можуть лишитися білі поля. Якщо його увімкнено, принтер може трохи збільшити сторінку й обрізати краї.</translation>
     </message>
     <message>
         <source>On the page</source>

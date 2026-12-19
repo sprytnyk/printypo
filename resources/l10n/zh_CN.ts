@@ -1553,8 +1553,20 @@
         <translation>移除所选元素</translation>
     </message>
     <message>
-        <source>Auto follows the printer and paper. Off may leave white margins. On may enlarge the page slightly and crop its edges.</source>
-        <translation>自动设置取决于打印机和纸张。关闭时可能留下白边。开启时页面可能稍微放大，边缘可能被裁掉。</translation>
+        <source>Automatic will print without borders.</source>
+        <translation>自动模式将使用无边距打印。</translation>
+    </message>
+    <message>
+        <source>Automatic will print with borders.</source>
+        <translation>自动模式将保留页边距。</translation>
+    </message>
+    <message>
+        <source>Automatic uses borderless printing only for supported photo sizes.</source>
+        <translation>自动模式仅对支持的照片尺寸使用无边距打印。</translation>
+    </message>
+    <message>
+        <source>Off may leave white margins. On may enlarge the page slightly and crop the edges.</source>
+        <translation>关闭时可能留下白边。开启时页面可能稍微放大，边缘可能被裁掉。</translation>
     </message>
     <message>
         <source>On the page</source>

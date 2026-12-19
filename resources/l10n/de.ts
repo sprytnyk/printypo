@@ -1567,8 +1567,20 @@
         <translation>Ausgewähltes Element entfernen</translation>
     </message>
     <message>
-        <source>Auto follows the printer and paper. Off may leave white margins. On may enlarge the page slightly and crop its edges.</source>
-        <translation>Die Automatik richtet sich nach Drucker und Papier. Aus kann weiße Ränder lassen. Ein kann die Seite etwas vergrößern und ihre Ränder abschneiden.</translation>
+        <source>Automatic will print without borders.</source>
+        <translation>Im Automatikmodus wird randlos gedruckt.</translation>
+    </message>
+    <message>
+        <source>Automatic will print with borders.</source>
+        <translation>Im Automatikmodus wird mit Rand gedruckt.</translation>
+    </message>
+    <message>
+        <source>Automatic uses borderless printing only for supported photo sizes.</source>
+        <translation>Im Automatikmodus wird nur bei unterstützten Fotoformaten randlos gedruckt.</translation>
+    </message>
+    <message>
+        <source>Off may leave white margins. On may enlarge the page slightly and crop the edges.</source>
+        <translation>Aus kann weiße Ränder lassen. Ein kann die Seite etwas vergrößern und ihre Ränder abschneiden.</translation>
     </message>
     <message>
         <source>On the page</source>

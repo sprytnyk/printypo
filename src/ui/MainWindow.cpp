@@ -753,6 +753,17 @@ private:
     QTextCharFormat m_value;
 };
 
+class PaperHintLabel final : public QLabel
+{
+public:
+    using QLabel::QLabel;
+
+    int heightForWidth(int width) const override
+    {
+        return QLabel::heightForWidth(width) + fontMetrics().descent();
+    }
+};
+
 class NoticeLabel final : public QLabel
 {
 public:
@@ -3140,6 +3151,7 @@ void MainWindow::addPrintSettings(QToolBar &toolbar)
     dialog->setObjectName(QStringLiteral("printSettingsDialog"));
     dialog->setWindowTitle(title);
     auto *layout = new QVBoxLayout(dialog);
+    layout->setSizeConstraint(QLayout::SetFixedSize);
     auto *form = new QFormLayout;
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     const auto addField = [form](const QString &label, QComboBox *combo) {
@@ -3195,19 +3207,11 @@ void MainWindow::addPrintSettings(QToolBar &toolbar)
     connect(m_colorCombo, &QComboBox::currentIndexChanged, this, &MainWindow::colorChanged);
     layout->addLayout(form);
 
-    auto *hint = new QLabel(
-        QCoreApplication::translate(
-            "Printypo", "Auto follows the printer and paper. Off may leave white margins. On may "
-                        "enlarge the page slightly and crop its edges."),
-        dialog);
-    hint->setWordWrap(true);
-    markSecondaryText(hint);
-    layout->addWidget(hint);
-
-    m_paperHint = new QLabel(dialog);
+    m_paperHint = new PaperHintLabel(dialog);
+    m_paperHint->setObjectName(QStringLiteral("paperHint"));
     m_paperHint->setWordWrap(true);
+    m_paperHint->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     markSecondaryText(m_paperHint);
-    m_paperHint->hide();
     layout->addWidget(m_paperHint);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
@@ -3255,6 +3259,7 @@ void MainWindow::buildUi()
     auto *paperLabel = new QLabel(QCoreApplication::translate("Printypo", "Paper size:"), this);
     toolbar->addWidget(paperLabel);
     m_paperCombo = new QComboBox(this);
+    m_paperCombo->setObjectName(QStringLiteral("paperSize"));
     paperLabel->setBuddy(m_paperCombo);
     m_paperCombo->setAccessibleName(paperLabel->text());
     m_paperCombo->setMinimumContentsLength(10);
@@ -6945,10 +6950,13 @@ void MainWindow::syncPrinterMargins()
 {
     const auto document = m_controller.document();
     const auto *printer = printerByQueue(m_queue);
-    QStringList hints;
+    QStringList hints{QCoreApplication::translate(
+        "Printypo",
+        "Off may leave white margins. On may enlarge the page slightly and crop the edges.")};
     QString sizeWarning;
     QRectF printable;
     bool supported = true;
+    std::optional<bool> borderless;
     if (printer && !document.pages.isEmpty()) {
         const Page &page = document.pages.at(document.currentPage);
         auto selection = printSelection(document);
@@ -6973,10 +6981,24 @@ void MainWindow::syncPrinterMargins()
                     "Printypo", "This paper cannot be printed without a border.");
         }
         const auto ticket = m_backend->resolve(*printer, selection);
+        if (ticket)
+            borderless = ticket->geometry.borderless;
         if (ticket && !ticket->geometry.borderless && ticket->geometry.imageableKnown) {
             printable = ticket->geometry.printableArea(page.landscape);
             hints << printerMargins(ticket->geometry, page.landscape);
         }
+    }
+    if (!document.pages.isEmpty() &&
+        document.pages.at(document.currentPage).borderlessOverride == BorderlessOverride::Auto) {
+        if (!borderless.has_value())
+            hints.prepend(QCoreApplication::translate(
+                "Printypo", "Automatic uses borderless printing only for supported photo sizes."));
+        else if (*borderless)
+            hints.prepend(
+                QCoreApplication::translate("Printypo", "Automatic will print without borders."));
+        else
+            hints.prepend(
+                QCoreApplication::translate("Printypo", "Automatic will print with borders."));
     }
     auto *model = qobject_cast<QStandardItemModel *>(m_borderlessCombo->model());
     if (model)
@@ -6989,7 +7011,6 @@ void MainWindow::syncPrinterMargins()
     m_paperCombo->setToolTip(paperTooltip);
     m_paperCombo->setAccessibleDescription(sizeWarning);
     m_paperHint->setText(hints.join(QLatin1Char('\n')));
-    m_paperHint->setVisible(!hints.isEmpty());
 }
 
 void MainWindow::showPrinterAvailability(const QString &detail)

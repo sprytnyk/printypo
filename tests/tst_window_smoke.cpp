@@ -60,6 +60,7 @@ private slots:
     void injectedBackendPrintsFromTheWindow();
     void refreshKeepsUnavailableQueueWithoutPrinting();
     void missingBorderlessDataKeepsKnownMargins();
+    void printSettingsShowAutomaticBorders();
     void reopeningProjectKeepsOneEditor();
     void rememberedChoicesComeBack();
     void batchPreviewAndPrinting_data();
@@ -257,6 +258,61 @@ void TestWindowSmoke::missingBorderlessDataKeepsKnownMargins()
     QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters",
                                       Q_ARG(QList<pp::PrinterCapabilities>, printers)));
     QVERIFY(!hint->text().contains(QStringLiteral("could not confirm")));
+}
+
+void TestWindowSmoke::printSettingsShowAutomaticBorders()
+{
+    MainWindow window(nullptr, std::make_shared<FakeCupsBackend>());
+    PrinterCapabilities printer;
+    printer.queueName = printer.displayName = QStringLiteral("Studio");
+    printer.pageSizes = {
+        {QStringLiteral("A4"), {}, 210, 297, false, {}},
+        {QStringLiteral("A4.Full"), {}, 210, 297, true, {}},
+        {QStringLiteral("4x6"), {}, 101.6, 152.4, false, QRectF(3, 5, 95.6, 142.4), true},
+        {QStringLiteral("4x6.Borderless"), {}, 101.6, 152.4, true, {}}};
+    printer.pageSizes.last().borderlessMediaTypes = {QStringLiteral("Glossy")};
+    printer.mediaTypes = {
+        {QStringLiteral("Glossy"), QStringLiteral("Glossy Photo Paper (GP-501)"), true},
+        {QStringLiteral("Plain"), QStringLiteral("Plain paper"), false}};
+    QList<PrinterCapabilities> printers{printer};
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters",
+                                      Q_ARG(QList<pp::PrinterCapabilities>, printers)));
+    auto *dialog = window.findChild<QDialog *>(QStringLiteral("printSettingsDialog"));
+    auto *button = window.findChild<QPushButton *>(QStringLiteral("printSettingsButton"));
+    auto *media = window.findChild<QComboBox *>(QStringLiteral("mediaType"));
+    auto *borderless = window.findChild<QComboBox *>(QStringLiteral("borderlessCombo"));
+    QVERIFY(dialog && button && media && borderless);
+    media->setCurrentIndex(media->findData(QStringLiteral("Glossy")));
+    button->click();
+    QTRY_VERIFY(dialog->isVisible());
+    auto *hint = dialog->findChild<QLabel *>(QStringLiteral("paperHint"));
+    QVERIFY(hint && hint->isVisible());
+    QVERIFY(hint->text().contains(QStringLiteral("Automatic will print with borders.")));
+    dialog->close();
+
+    auto *paper = window.findChild<QComboBox *>(QStringLiteral("paperSize"));
+    QVERIFY(paper);
+    const int photo = paper->findText(QStringLiteral("10 × 15 cm"), Qt::MatchStartsWith);
+    QVERIFY(photo >= 0);
+    paper->setCurrentIndex(photo);
+    button->click();
+    QTRY_VERIFY(dialog->isVisible());
+    QCOMPARE(borderless->currentData().toInt(), int(BorderlessOverride::Auto));
+    QVERIFY(hint->text().contains(QStringLiteral("Automatic will print without borders.")));
+    QTRY_VERIFY(hint->height() >= hint->heightForWidth(hint->width()));
+    const auto textBounds =
+        hint->fontMetrics().boundingRect(hint->contentsRect(), Qt::TextWordWrap, hint->text());
+    QVERIFY(hint->contentsRect().height() > textBounds.height());
+    QVERIFY(dialog->grab().save(evidenceDir() + QStringLiteral("/settings-photo.png")));
+    media->setCurrentIndex(media->findData(QStringLiteral("Plain")));
+    QVERIFY(hint->text().contains(QStringLiteral("Automatic will print with borders.")));
+    QVERIFY(hint->text().contains(QStringLiteral("Printer margins in mm")));
+    QTRY_VERIFY(hint->height() >= hint->heightForWidth(hint->width()));
+    QTRY_VERIFY(dialog->height() >= dialog->heightForWidth(dialog->width()));
+    QVERIFY(dialog->grab().save(evidenceDir() + QStringLiteral("/settings-plain.png")));
+    borderless->setCurrentIndex(borderless->findData(int(BorderlessOverride::Off)));
+    QVERIFY(!hint->text().contains(QStringLiteral("Automatic")));
+    QVERIFY(hint->text().contains(QStringLiteral("white margins")));
 }
 
 void TestWindowSmoke::injectedBackendPrintsFromTheWindow()

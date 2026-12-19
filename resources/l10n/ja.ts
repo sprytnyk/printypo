@@ -1553,8 +1553,20 @@
         <translation>選択した要素を削除</translation>
     </message>
     <message>
-        <source>Auto follows the printer and paper. Off may leave white margins. On may enlarge the page slightly and crop its edges.</source>
-        <translation>自動ではプリンターと用紙に合わせます。オフでは白い余白が残ることがあります。オンではページが少し拡大され、端が切れることがあります。</translation>
+        <source>Automatic will print without borders.</source>
+        <translation>自動では縁なしで印刷します。</translation>
+    </message>
+    <message>
+        <source>Automatic will print with borders.</source>
+        <translation>自動では縁ありで印刷します。</translation>
+    </message>
+    <message>
+        <source>Automatic uses borderless printing only for supported photo sizes.</source>
+        <translation>自動では、対応する写真用紙サイズの場合のみ縁なしで印刷します。</translation>
+    </message>
+    <message>
+        <source>Off may leave white margins. On may enlarge the page slightly and crop the edges.</source>
+        <translation>オフでは白い余白が残ることがあります。オンではページが少し拡大され、端が切れることがあります。</translation>
     </message>
     <message>
         <source>On the page</source>

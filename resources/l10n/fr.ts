@@ -1567,8 +1567,20 @@
         <translation>Supprimer l'élément sélectionné</translation>
     </message>
     <message>
-        <source>Auto follows the printer and paper. Off may leave white margins. On may enlarge the page slightly and crop its edges.</source>
-        <translation>Le mode automatique dépend de l’imprimante et du papier. Désactivé, il peut laisser des marges blanches. Activé, il peut agrandir un peu la page et rogner les bords.</translation>
+        <source>Automatic will print without borders.</source>
+        <translation>En mode automatique, l’impression se fera sans marge.</translation>
+    </message>
+    <message>
+        <source>Automatic will print with borders.</source>
+        <translation>En mode automatique, l’impression se fera avec des marges.</translation>
+    </message>
+    <message>
+        <source>Automatic uses borderless printing only for supported photo sizes.</source>
+        <translation>Le mode automatique ne permet l’impression sans marge que pour les formats photo compatibles.</translation>
+    </message>
+    <message>
+        <source>Off may leave white margins. On may enlarge the page slightly and crop the edges.</source>
+        <translation>Désactivé, il peut laisser des marges blanches. Activé, il peut agrandir un peu la page et rogner les bords.</translation>
     </message>
     <message>
         <source>On the page</source>

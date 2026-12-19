@@ -1553,8 +1553,20 @@
             <translation>Kiválasztott elem eltávolítása</translation>
         </message>
         <message>
-            <source>Auto follows the printer and paper. Off may leave white margins. On may enlarge the page slightly and crop its edges.</source>
-            <translation>Az automatikus beállítás a nyomtatótól és a papírtól függ. Kikapcsolva fehér szél maradhat. Bekapcsolva a nyomtató kissé nagyíthat, és a lap széléből levághat.</translation>
+            <source>Automatic will print without borders.</source>
+            <translation>Automatikus módban a nyomtatás szegély nélkül történik.</translation>
+        </message>
+        <message>
+            <source>Automatic will print with borders.</source>
+            <translation>Automatikus módban a nyomtatás szegéllyel történik.</translation>
+        </message>
+        <message>
+            <source>Automatic uses borderless printing only for supported photo sizes.</source>
+            <translation>Automatikus módban a nyomtató csak a támogatott fotóméreteknél nyomtat szegély nélkül.</translation>
+        </message>
+        <message>
+            <source>Off may leave white margins. On may enlarge the page slightly and crop the edges.</source>
+            <translation>Kikapcsolva fehér szél maradhat. Bekapcsolva a nyomtató kissé nagyíthat, és a lap széléből levághat.</translation>
         </message>
         <message>
             <source>On the page</source>
