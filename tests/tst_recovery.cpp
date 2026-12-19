@@ -59,6 +59,7 @@ class TestRecovery : public QObject
 private slots:
     void initTestCase();
     void simultaneousSessionsRecoverIndependently();
+    void portableReplacementKeepsPhotosInOtherSessions();
     void failedCheckpointKeepsPreviousWork();
     void reopenUnsavedWorkAndSaveIt();
     void failedSaveKeepsWindowOpen();
@@ -216,6 +217,40 @@ void TestRecovery::simultaneousSessionsRecoverIndependently()
     const auto saved = reopened.loadLatest();
     QVERIFY(saved);
     QCOMPARE(saved->document.pages.first().frames.first().cx, 120.0);
+}
+
+void TestRecovery::portableReplacementKeepsPhotosInOtherSessions()
+{
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    RecoveryStore first(root.path());
+    RecoveryStore second(root.path());
+    QVERIFY(first.beginSession());
+    QVERIFY(second.beginSession());
+    ImageStore images;
+    const auto photo = images.load(m_imagePath, ImportPolicy{});
+    QVERIFY(photo);
+    auto document = documentWith(photo.value(), 40);
+    const QString spare = root.filePath(QStringLiteral("spare.png"));
+    QVERIFY(QFile::copy(m_imagePath, spare));
+    document.pages.first().unusedPhotos.append({spare, m_sha});
+    const QString path = root.filePath(QStringLiteral("share.ppj"));
+    ProjectStore store;
+    QVERIFY(store.save(path, document, SaveMode::Portable));
+    const auto bundle = store.load(path);
+    QVERIFY(bundle);
+    QVERIFY(second.checkpoint(bundle->document));
+    DocumentSnapshot blank;
+    blank.pages.append(Page{});
+    QVERIFY(store.save(path, blank, SaveMode::Portable,
+                       RecoveryStore::checkpointPhotoPaths(root.path())));
+    const auto recovered = second.loadLatest();
+    QVERIFY(recovered && recovered->issues.isEmpty());
+    const auto &unused = recovered->document.pages.first().unusedPhotos;
+    QCOMPARE(unused.size(), 1);
+    QCOMPARE(fileSha256(unused.first().path), m_sha);
+    QVERIFY(second.clear());
+    QVERIFY(RecoveryStore::checkpointPhotoPaths(root.path()).isEmpty());
 }
 
 void TestRecovery::checkpointsReplaceEachOtherAtomically()

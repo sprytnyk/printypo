@@ -747,7 +747,7 @@ Result<void> PortableChanges::backUp(const QString &target)
     return Result<void>();
 }
 
-QHash<QString, QByteArray> previousPortablePhotos(const QFileInfo &projectFile)
+QList<QJsonObject> storedPhotos(const QFileInfo &projectFile)
 {
     QFile previous(projectFile.absoluteFilePath());
     if (!projectFile.isFile() || !previous.open(QIODevice::ReadOnly))
@@ -756,22 +756,27 @@ QHash<QString, QByteArray> previousPortablePhotos(const QFileInfo &projectFile)
     if (root.value(QStringLiteral("format")).toString() != kProjectFormat)
         return {};
 
-    QHash<QString, QByteArray> photos;
-    const QString prefix = projectFile.fileName() + QStringLiteral(".files/");
+    QList<QJsonObject> photos;
     for (const auto &page : root.value(QStringLiteral("pages")).toArray()) {
         const auto object = page.toObject();
         for (const auto &key : {QStringLiteral("frames"), QStringLiteral("unused")}) {
-            const auto entries = object.value(key).toArray();
-            for (const auto &entry : entries) {
-                const auto photo = entry.toObject();
-                const QString path = photo.value(QStringLiteral("source")).toString();
-                const QString name = QFileInfo(path).fileName();
-                const auto hash = photo.value(QStringLiteral("sha256")).toString().toLatin1();
-                if (!photo.contains(QStringLiteral("original")) && path == prefix + name &&
-                    !hash.isEmpty())
-                    photos.insert(name, hash);
-            }
+            for (const auto &entry : object.value(key).toArray())
+                photos.append(entry.toObject());
         }
+    }
+    return photos;
+}
+
+QHash<QString, QByteArray> previousPortablePhotos(const QFileInfo &projectFile)
+{
+    QHash<QString, QByteArray> photos;
+    const QString prefix = projectFile.fileName() + QStringLiteral(".files/");
+    for (const auto &photo : storedPhotos(projectFile)) {
+        const QString path = photo.value(QStringLiteral("source")).toString();
+        const QString name = QFileInfo(path).fileName();
+        const auto hash = photo.value(QStringLiteral("sha256")).toString().toLatin1();
+        if (!photo.contains(QStringLiteral("original")) && path == prefix + name && !hash.isEmpty())
+            photos.insert(name, hash);
     }
     return photos;
 }
@@ -962,6 +967,17 @@ QByteArray serializeProject(const DocumentSnapshot &document, const QDir &projec
     return QJsonDocument(root).toJson(QJsonDocument::Indented);
 }
 
+}
+
+QSet<QString> ProjectStore::originalPhotoPaths(const QString &path)
+{
+    QSet<QString> paths;
+    for (const auto &photo : storedPhotos(QFileInfo(path))) {
+        const QString original = photo.value(QStringLiteral("original")).toString();
+        if (QDir::isAbsolutePath(original))
+            paths.insert(original);
+    }
+    return paths;
 }
 
 QByteArray ProjectStore::serialize(const DocumentSnapshot &document, const QDir &projectDir,

@@ -247,6 +247,16 @@ Page fittedPage(const Page &page)
     return fitted;
 }
 
+void collectPhotoPaths(const DocumentSnapshot &document, QSet<QString> &paths)
+{
+    for (const Page &page : document.pages) {
+        for (const Frame &frame : page.frames)
+            paths.insert(frame.sourcePath);
+        for (const PhotoSource &photo : page.unusedPhotos)
+            paths.insert(photo.path);
+    }
+}
+
 class SnapshotCommand : public QUndoCommand
 {
 public:
@@ -276,16 +286,10 @@ public:
     void undo() override { m_controller->replaceSnapshot(m_before, m_keepSelection); }
     void redo() override { m_controller->replaceSnapshot(m_after, m_keepSelection); }
 
-    void collectPhotoPaths(QSet<QString> &paths) const
+    void collectHistoryPaths(QSet<QString> &paths) const
     {
-        for (const auto *snapshot : {&m_before, &m_after}) {
-            for (const Page &page : snapshot->pages) {
-                for (const Frame &frame : page.frames)
-                    paths.insert(frame.sourcePath);
-                for (const PhotoSource &photo : page.unusedPhotos)
-                    paths.insert(photo.path);
-            }
-        }
+        collectPhotoPaths(m_before, paths);
+        collectPhotoPaths(m_after, paths);
     }
 
     void updateSnapshots(const CanvasController::SnapshotChange &change) const
@@ -315,11 +319,12 @@ void CanvasController::setDocument(const DocumentSnapshot &document)
     emit documentChanged(m_document, Change::Load);
 }
 
-QSet<QString> CanvasController::historyPhotoPaths() const
+QSet<QString> CanvasController::retainedPhotoPaths() const
 {
     QSet<QString> paths;
+    collectPhotoPaths(m_document, paths);
     for (int i = 0; i < m_undo->count(); ++i)
-        static_cast<const SnapshotCommand *>(m_undo->command(i))->collectPhotoPaths(paths);
+        static_cast<const SnapshotCommand *>(m_undo->command(i))->collectHistoryPaths(paths);
     return paths;
 }
 

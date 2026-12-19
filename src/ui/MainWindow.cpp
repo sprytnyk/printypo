@@ -8223,9 +8223,11 @@ void MainWindow::savePortableCopy()
         return;
     ProjectStore store;
     QSet<QString> retainedPaths;
+    if (m_recovery.hasSession() && QDir(path + QStringLiteral(".files")).exists())
+        retainedPaths = RecoveryStore::checkpointPhotoPaths(RecoveryStore::defaultDirectory());
     for (QWidget *widget : QApplication::topLevelWidgets()) {
         if (auto *window = qobject_cast<MainWindow *>(widget))
-            retainedPaths.unite(window->m_controller.historyPhotoPaths());
+            retainedPaths.unite(window->m_controller.retainedPhotoPaths());
     }
     const auto *photo = dynamic_cast<const CopiedPhoto *>(QApplication::clipboard()->mimeData());
     if (photo)

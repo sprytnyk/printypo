@@ -38,6 +38,7 @@ public:
     Result<QHash<QString, QString>> save(const QString &path, const DocumentSnapshot &document,
                                          SaveMode mode, const QSet<QString> &retainedPaths = {});
     Result<LoadedProject> load(const QString &path);
+    static QSet<QString> originalPhotoPaths(const QString &path);
 
     static QByteArray serialize(const DocumentSnapshot &document, const QDir &projectDir,
                                 const QString &portableDir = QString());

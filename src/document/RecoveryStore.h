@@ -4,6 +4,7 @@
 #include "Result.h"
 
 #include <QLockFile>
+#include <QSet>
 #include <QString>
 
 #include <memory>
@@ -25,6 +26,7 @@ public:
 
     QString directory() const { return m_directory; }
     static QString defaultDirectory();
+    static QSet<QString> checkpointPhotoPaths(const QString &directory);
 
 private:
     QString slotName(int index) const;

@@ -149,7 +149,7 @@ public:
                              const QString &coalesceKey = QString());
 
     QUndoStack *undoStack() const { return m_undo; }
-    QSet<QString> historyPhotoPaths() const;
+    QSet<QString> retainedPhotoPaths() const;
     void remapPhotoPaths(const QHash<QString, QString> &paths);
     bool canUndo() const { return m_undo->canUndo(); }
     bool canRedo() const { return m_undo->canRedo(); }

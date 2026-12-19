@@ -187,6 +187,7 @@ private slots:
     void replacingPortableCopyPreservesUndo();
     void saveAsKeepsItsOwnBundledPhotos();
     void saveAsKeepsRemovedPhotoForUndo();
+    void replacingPortableCopyKeepsRecoveredPhotos();
     void pasteKeepsPhotoOnNarrowerPage();
     void immediateUndoRevertsWheelCrop();
     void undoDeleteRestoresPendingCrop();
@@ -1091,6 +1092,58 @@ void TestDailyFlow::saveAsKeepsRemovedPhotoForUndo()
     ImageStore images;
     PageRenderer renderer(images);
     QVERIFY(renderer.writePdf(window.document(), dir.filePath(QStringLiteral("undo.pdf"))));
+}
+
+void TestDailyFlow::replacingPortableCopyKeepsRecoveredPhotos()
+{
+    QTemporaryDir dir;
+    const auto photos = makePhotos(dir.path());
+    QCOMPARE(photos.size(), 3);
+    const QString share = dir.filePath(QStringLiteral("share.ppj"));
+    ProjectStore store;
+    MainWindow original;
+    original.addDroppedFiles({photos.first()});
+    auto source = original.document();
+    source.pages.first().unusedPhotos.append({photos[1], fileSha256(photos[1])});
+    QVERIFY(store.save(share, source, SaveMode::Portable));
+    const auto bundle = store.load(share);
+    QVERIFY(bundle);
+    RecoveryStore recovery(dir.filePath(QStringLiteral("recovery")));
+    QVERIFY(recovery.checkpoint(bundle->document));
+    const auto checkpoint = recovery.loadLatest();
+    QVERIFY(checkpoint);
+    MainWindow recovered;
+    recovered.show();
+    QVERIFY(QMetaObject::invokeMethod(&recovered, "applyLoadedProject",
+                                      Q_ARG(pp::LoadedProject, checkpoint.value()),
+                                      Q_ARG(bool, true)));
+    QVERIFY(recovered.waitForPreview());
+    QVERIFY(!recovered.undoStackForTest()->canUndo());
+
+    MainWindow replacement;
+    replacement.show();
+    replacement.addDroppedFiles({photos.last()});
+    QVERIFY(saveWithAnswer(replacement, dir, QStringLiteral("share"), true, QMessageBox::Yes));
+    const auto replaced = store.load(share);
+    QVERIFY(replaced && replaced->issues.isEmpty());
+    QCOMPARE(replaced->document.pages.first().frames.first().sourceSha256,
+             fileSha256(photos.last()));
+
+    ImageStore images;
+    RenderOptions options;
+    options.verifySources = true;
+    const auto pdf = PageRenderer(images).writePdf(recovered.document(),
+                                                   dir.filePath("rescued.pdf"), {}, options);
+    if (!pdf)
+        QFAIL(qPrintable(pdf.error().message));
+    const QString path = dir.filePath(QStringLiteral("rescued.ppj"));
+    QVERIFY(QMetaObject::invokeMethod(&recovered, "saveProjectTo", Q_ARG(QString, path)));
+    const auto saved = store.load(path);
+    QVERIFY(saved && saved->issues.isEmpty());
+    const Page &page = saved->document.pages.first();
+    QCOMPARE(fileSha256(page.frames.first().sourcePath), fileSha256(photos.first()));
+    QCOMPARE(page.unusedPhotos.size(), 1);
+    QCOMPARE(fileSha256(page.unusedPhotos.first().path), fileSha256(photos[1]));
 }
 
 void TestDailyFlow::pasteKeepsPhotoOnNarrowerPage()

@@ -20,6 +20,14 @@ const QString kManifest = QStringLiteral("latest.txt");
 
 bool isSlotName(const QString &name) { return name == kSlotA || name == kSlotB; }
 
+QStringList sessionDirectories(const QDir &root)
+{
+    QStringList directories{root.path()};
+    for (const QString &name :
+         root.entryList({QStringLiteral("session-*")}, QDir::Dirs | QDir::NoSymLinks))
+        directories.append(root.filePath(name));
+    return directories;
+}
 }
 
 QString RecoveryStore::defaultDirectory()
@@ -34,6 +42,17 @@ RecoveryStore::RecoveryStore(QString directory)
     m_nextSlot = nextSlotFromDisk();
 }
 
+QSet<QString> RecoveryStore::checkpointPhotoPaths(const QString &directory)
+{
+    QSet<QString> paths;
+    for (const QString &session : sessionDirectories(QDir(directory))) {
+        const QDir dir(session);
+        for (const auto &slot : {kSlotA, kSlotB})
+            paths.unite(ProjectStore::originalPhotoPaths(dir.filePath(slot)));
+    }
+    return paths;
+}
+
 bool RecoveryStore::beginSession()
 {
     if (m_lock)
@@ -41,10 +60,7 @@ bool RecoveryStore::beginSession()
     const QDir root(m_directory);
     if (!root.mkpath(QStringLiteral(".")))
         return false;
-    QStringList candidates{root.path()};
-    for (const QString &name :
-         root.entryList({QStringLiteral("session-*")}, QDir::Dirs | QDir::NoSymLinks))
-        candidates.append(root.filePath(name));
+    const auto candidates = sessionDirectories(root);
     const auto claim = [this](const QString &path) {
         auto lock =
             std::make_unique<QLockFile>(QDir(path).filePath(QStringLiteral("session.lock")));

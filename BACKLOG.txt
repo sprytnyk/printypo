@@ -17,6 +17,9 @@ Windows x64
 Intel Mac and Windows x64
 [ ] Open the same project in two separate launches. Check that the second
     cannot replace it and that closing the first lets the second open it.
+[ ] Recover a portable project. Replace the original copy in another
+    launch, then export the recovered project to PDF and reopen it after
+    Save As. Check the photos on the page and in the library.
 
 Deferred
 --------
