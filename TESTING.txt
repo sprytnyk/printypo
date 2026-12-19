@@ -267,3 +267,4 @@ Builds checked
 19 Dec   Intel Mac  Local changes on ae70b70, project locks, recovery and Wi-Fi
 19 Dec   Linux      Local changes on ae70b70, Copies and printer menu
 19 Dec   Intel Mac  a8c08d9, Copies, Canon queues and full test suite
+19 Dec   Linux      93f284e, 34 tests with CUPS, 31 without, release startup
