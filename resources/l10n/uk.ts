@@ -633,6 +633,10 @@
         <translation>Копія фотографії відрізняється від оригіналу.</translation>
     </message>
     <message>
+        <source>This project is open in another window.</source>
+        <translation>Цей проєкт відкрито в іншому вікні.</translation>
+    </message>
+    <message>
         <source>This project is open in another window. Choose a different name.</source>
         <translation>Цей проєкт відкрито в іншому вікні. Виберіть іншу назву.</translation>
     </message>

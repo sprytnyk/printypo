@@ -237,6 +237,7 @@ private slots:
     void saveAsConfirmsReplacementAfterAddingExtension();
     void savingCannotReplaceAnotherOpenProject_data();
     void savingCannotReplaceAnotherOpenProject();
+    void separateLaunchCannotReplaceOpenProject();
     void ctrlPTriggersPrint();
     void pdfUsesProjectDimensionsWithPhotoPrinter();
     void exportPdfFromPrintBarWithoutPrinter();
@@ -2921,6 +2922,51 @@ void TestDailyFlow::savingCannotReplaceAnotherOpenProject()
     const auto secondSaved = store.load(secondPath);
     QVERIFY(secondSaved);
     QCOMPARE(secondSaved->document.pages.size(), 2);
+}
+
+void TestDailyFlow::separateLaunchCannotReplaceOpenProject()
+{
+    const QString otherPath = qEnvironmentVariable("PRINTYPO_TEST_OPEN_PROJECT");
+    MainWindow window;
+    window.show();
+    if (!otherPath.isEmpty()) {
+        const auto before = window.document();
+        window.openProject(otherPath);
+        QCOMPARE(window.document(), before);
+        QCOMPARE(window.statusBar()->currentMessage(),
+                 QStringLiteral("This project is open in another window."));
+        QVERIFY(QMetaObject::invokeMethod(&window, "addPage"));
+        QVERIFY(QMetaObject::invokeMethod(&window, "saveProjectTo", Q_ARG(QString, otherPath)));
+        QCOMPARE(window.windowTitle(), QStringLiteral("Untitled *"));
+        QCOMPARE(
+            window.statusBar()->currentMessage(),
+            QStringLiteral("This project is open in another window. Choose a different name."));
+        return;
+    }
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("first.ppj"));
+    const QString next = dir.filePath(QStringLiteral("next.ppj"));
+    QVERIFY(QMetaObject::invokeMethod(&window, "saveProjectTo", Q_ARG(QString, path)));
+    QVERIFY(QMetaObject::invokeMethod(&window, "duplicatePage"));
+    QProcess other;
+    auto environment = QProcessEnvironment::systemEnvironment();
+    environment.insert(QStringLiteral("PRINTYPO_TEST_OPEN_PROJECT"), path);
+    other.setProcessEnvironment(environment);
+    other.start(QCoreApplication::applicationFilePath(),
+                {QString::fromLatin1(QTest::currentTestFunction())});
+    QVERIFY(other.waitForFinished());
+    QCOMPARE(other.exitStatus(), QProcess::NormalExit);
+    QVERIFY2(other.exitCode() == 0, other.readAllStandardOutput().constData());
+    const auto saved = ProjectStore().load(path);
+    QVERIFY(saved);
+    QCOMPARE(saved->document.pages.size(), 1);
+    QCOMPARE(window.document().pages.size(), 2);
+    QVERIFY(QMetaObject::invokeMethod(&window, "saveProjectTo", Q_ARG(QString, next)));
+    MainWindow reopened;
+    reopened.openProject(path);
+    QCOMPARE(reopened.windowTitle(), QStringLiteral("first"));
 }
 
 void TestDailyFlow::ctrlPTriggersPrint()

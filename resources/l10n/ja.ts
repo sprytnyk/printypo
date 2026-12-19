@@ -627,6 +627,10 @@
         <translation>写真のコピーが元のファイルと一致しません。</translation>
     </message>
     <message>
+        <source>This project is open in another window.</source>
+        <translation>このプロジェクトは別のウィンドウで開いています。</translation>
+    </message>
+    <message>
         <source>This project is open in another window. Choose a different name.</source>
         <translation>このプロジェクトは別のウィンドウで開いています。別の名前を選んでください。</translation>
     </message>

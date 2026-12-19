@@ -627,6 +627,10 @@
         <translation>照片副本与原文件不一致。</translation>
     </message>
     <message>
+        <source>This project is open in another window.</source>
+        <translation>此项目已在另一个窗口中打开。</translation>
+    </message>
+    <message>
         <source>This project is open in another window. Choose a different name.</source>
         <translation>此项目已在另一个窗口中打开。请选择其他名称。</translation>
     </message>

@@ -630,6 +630,10 @@
         <translation>Die Fotokopie stimmt nicht mit dem Original überein.</translation>
     </message>
     <message>
+        <source>This project is open in another window.</source>
+        <translation>Dieses Projekt ist in einem anderen Fenster geöffnet.</translation>
+    </message>
+    <message>
         <source>This project is open in another window. Choose a different name.</source>
         <translation>Dieses Projekt ist in einem anderen Fenster geöffnet. Wählen Sie einen anderen Namen.</translation>
     </message>

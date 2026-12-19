@@ -627,6 +627,10 @@
             <translation>A fotó másolata nem egyezik az eredetivel.</translation>
         </message>
         <message>
+            <source>This project is open in another window.</source>
+            <translation>Ez a projekt egy másik ablakban van megnyitva.</translation>
+        </message>
+        <message>
             <source>This project is open in another window. Choose a different name.</source>
             <translation>Ez a projekt egy másik ablakban van megnyitva. Válasszon másik nevet.</translation>
         </message>

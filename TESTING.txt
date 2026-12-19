@@ -146,6 +146,10 @@ Both platforms warned when I tried to save over a project open in another
 window. Editing photos kept the print settings. On the Mac, two windows
 kept separate settings through Undo, Redo, Refresh, Save and printing.
 
+On Linux I started Printypo twice. The second process could neither
+open the project nor save over it. After Save As in the first window,
+I could open the original again.
+
 Finder reopened the existing project window without losing unsaved edits.
 I checked Save project, Save project as and Save portable copy in the Mac
 File menu. Both Delete and Backspace removed the selected photo from the

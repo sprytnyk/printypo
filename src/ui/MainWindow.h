@@ -40,6 +40,7 @@ class QDragMoveEvent;
 class QDropEvent;
 class QKeyEvent;
 class QLabel;
+class QLockFile;
 class QMenu;
 class QMouseEvent;
 class QPlainTextEdit;
@@ -497,8 +498,8 @@ private:
     void setInspectorTab(int index);
     void syncImageRotationControls(const Frame &frame);
     void prepareForPageChange();
-    static MainWindow *findOpenProject(const QString &path, const MainWindow *except);
-    bool canSaveProjectTo(const QString &path);
+    enum class ProjectAccess { Open, Save };
+    std::shared_ptr<QLockFile> lockProject(const QString &path, ProjectAccess access);
     bool canReplaceProject(const QString &question);
     void syncPageTools();
     QString layoutDisplayName(const Page &page) const;
@@ -703,6 +704,7 @@ private:
     bool m_dirty = false;
     bool m_showOriginal = false;
     QString m_projectPath;
+    std::shared_ptr<QLockFile> m_projectLock;
     RecoveryStore m_recovery;
     QTimer *m_checkpointTimer = nullptr;
     std::shared_ptr<PrintBackend> m_backend;

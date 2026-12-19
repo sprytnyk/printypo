@@ -14,6 +14,10 @@ Windows x64
 [ ] Check SmartScreen, edit a project, save it and reopen it on Windows.
 [ ] Check input fields and selectors at 125% and 150% display scaling.
 
+Intel Mac and Windows x64
+[ ] Open the same project in two separate launches. Check that the second
+    cannot replace it and that closing the first lets the second open it.
+
 Deferred
 --------
 

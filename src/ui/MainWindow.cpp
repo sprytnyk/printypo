@@ -28,6 +28,7 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDebug>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -57,6 +58,7 @@
 #include <QLineEdit>
 #include <QLineF>
 #include <QListWidget>
+#include <QLockFile>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -8111,18 +8113,48 @@ void MainWindow::saveProject()
         saveProjectTo(m_projectPath);
 }
 
-bool MainWindow::canSaveProjectTo(const QString &path)
+std::shared_ptr<QLockFile> MainWindow::lockProject(const QString &path, ProjectAccess access)
 {
-    if (!findOpenProject(path, this))
-        return true;
-    showProblem(QCoreApplication::translate(
-        "Printypo", "This project is open in another window. Choose a different name."));
-    return false;
+    const QFileInfo file(path);
+    if (m_projectLock && QFileInfo(m_projectPath) == file)
+        return m_projectLock;
+
+    QString key = file.canonicalFilePath();
+    if (key.isEmpty()) {
+        const QString parent = file.dir().canonicalPath();
+        key = parent.isEmpty() ? file.absoluteFilePath() : QDir(parent).filePath(file.fileName());
+    }
+#ifdef Q_OS_WIN
+    key = key.toCaseFolded();
+#endif
+    const auto name = QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha256).toHex();
+    const QDir data(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
+    const QDir locks(data.filePath(QStringLiteral("project-locks")));
+    auto lock = std::make_shared<QLockFile>(locks.filePath(QString::fromLatin1(name)));
+    lock->setStaleLockTime(0);
+    if (locks.mkpath(QStringLiteral(".")) && lock->tryLock())
+        return lock;
+
+    if (lock->error() == QLockFile::LockFailedError) {
+        showProblem(
+            access == ProjectAccess::Open
+                ? QCoreApplication::translate("Printypo", "This project is open in another window.")
+                : QCoreApplication::translate(
+                      "Printypo",
+                      "This project is open in another window. Choose a different name."));
+    } else {
+        showProblem(
+            access == ProjectAccess::Open
+                ? QCoreApplication::translate("Printypo", "We cannot open this project right now.")
+                : QCoreApplication::translate("Printypo", "The project could not be saved."));
+    }
+    return {};
 }
 
 void MainWindow::saveProjectTo(const QString &path)
 {
-    if (!canSaveProjectTo(path))
+    auto lock = lockProject(path, ProjectAccess::Save);
+    if (!lock)
         return;
     finishPendingEdits();
     syncProjectPrintOptions();
@@ -8133,6 +8165,7 @@ void MainWindow::saveProjectTo(const QString &path)
         return;
     }
     m_projectPath = path;
+    m_projectLock = std::move(lock);
     m_controller.remapPhotoPaths(saved.value());
     m_dirty = false;
     if (const auto cleared = clearRecovery(); !cleared) {
@@ -8183,7 +8216,10 @@ void MainWindow::savePortableCopy()
                        suggestedFileBaseName(m_controller.document()) + QStringLiteral("-portable"),
                        QStringLiteral(".ppj"),
                        QCoreApplication::translate("Printypo", "Printypo project (*.ppj)"));
-    if (path.isEmpty() || !canSaveProjectTo(path))
+    if (path.isEmpty())
+        return;
+    const auto lock = lockProject(path, ProjectAccess::Save);
+    if (!lock)
         return;
     ProjectStore store;
     QSet<QString> retainedPaths;
@@ -8217,29 +8253,22 @@ bool MainWindow::canReplaceProject(const QString &question)
     return answer == QMessageBox::Discard;
 }
 
-MainWindow *MainWindow::findOpenProject(const QString &path, const MainWindow *except)
+bool MainWindow::activateOpenProject(const QString &path, const MainWindow *except)
 {
     const QFileInfo project(path);
     for (QWidget *widget : QApplication::topLevelWidgets()) {
         auto *window = qobject_cast<MainWindow *>(widget);
         if (!window || window == except || !window->isVisible())
             continue;
-        if (!window->m_projectPath.isEmpty() && QFileInfo(window->m_projectPath) == project)
-            return window;
+        if (window->m_projectPath.isEmpty() || QFileInfo(window->m_projectPath) != project)
+            continue;
+        if (window->isMinimized())
+            window->setWindowState(window->windowState() & ~Qt::WindowMinimized);
+        window->raise();
+        window->activateWindow();
+        return true;
     }
-    return nullptr;
-}
-
-bool MainWindow::activateOpenProject(const QString &path, const MainWindow *except)
-{
-    auto *window = findOpenProject(path, except);
-    if (!window)
-        return false;
-    if (window->isMinimized())
-        window->setWindowState(window->windowState() & ~Qt::WindowMinimized);
-    window->raise();
-    window->activateWindow();
-    return true;
+    return false;
 }
 
 void MainWindow::openProject(QString path)
@@ -8253,6 +8282,9 @@ void MainWindow::openProject(QString path)
     if (!canReplaceProject(QCoreApplication::translate(
             "Printypo", "The current work is not saved. Open the other one?")))
         return;
+    auto lock = lockProject(path, ProjectAccess::Open);
+    if (!lock)
+        return;
     ProjectStore store;
     const auto loaded = store.load(path);
     if (!loaded) {
@@ -8260,6 +8292,7 @@ void MainWindow::openProject(QString path)
         return;
     }
     m_projectPath = loaded->path;
+    m_projectLock = std::move(lock);
     applyLoadedProject(loaded.value());
 }
 
@@ -8280,6 +8313,7 @@ void MainWindow::applyLoadedProject(const LoadedProject &loaded, bool recovery)
         applyDiscoveredPrinters(m_printers);
     if (recovery) {
         m_projectPath.clear();
+        m_projectLock.reset();
         m_dirty = true;
         m_checkpointTimer->start();
     } else {
@@ -8407,6 +8441,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     }
     finishPendingEdits();
     if (!m_dirty) {
+        m_projectLock.reset();
         event->accept();
         return;
     }
@@ -8427,6 +8462,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     } else if (const auto cleared = clearRecovery(); !cleared) {
         qWarning() << "recovery cleanup failed:" << cleared.error().message;
     }
+    m_projectLock.reset();
     event->accept();
 }
 

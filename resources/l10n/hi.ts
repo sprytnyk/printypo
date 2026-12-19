@@ -630,6 +630,10 @@
         <translation>फ़ोटो की प्रतिलिपि मूल से मेल नहीं खाती।</translation>
     </message>
     <message>
+        <source>This project is open in another window.</source>
+        <translation>यह प्रोजेक्ट दूसरी विंडो में खुला है।</translation>
+    </message>
+    <message>
         <source>This project is open in another window. Choose a different name.</source>
         <translation>यह प्रोजेक्ट दूसरी विंडो में खुला है। कोई और नाम चुनें।</translation>
     </message>

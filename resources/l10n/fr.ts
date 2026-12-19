@@ -630,6 +630,10 @@
         <translation>La copie de la photo ne correspond pas à l&apos;original.</translation>
     </message>
     <message>
+        <source>This project is open in another window.</source>
+        <translation>Ce projet est ouvert dans une autre fenêtre.</translation>
+    </message>
+    <message>
         <source>This project is open in another window. Choose a different name.</source>
         <translation>Ce projet est ouvert dans une autre fenêtre. Choisissez un autre nom.</translation>
     </message>
