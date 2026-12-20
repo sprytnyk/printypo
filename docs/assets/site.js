@@ -2,6 +2,7 @@ const root = document.documentElement;
 const language = document.querySelector(".language a");
 const theme = document.querySelector("#theme");
 const system = matchMedia("(prefers-color-scheme: dark)");
+const screenshot = document.querySelector(".screenshot");
 
 function remember(key, value) {
   try {
@@ -12,6 +13,9 @@ function remember(key, value) {
 function showTheme(dark) {
   root.style.colorScheme = dark ? "dark" : "light";
   theme.setAttribute("aria-pressed", dark);
+  const file = dark ? "screenshot.jpg" : "screenshot-light.jpg";
+  screenshot.href = new URL(file, screenshot.href);
+  screenshot.querySelector("img").src = screenshot.href;
 }
 
 let preference;
