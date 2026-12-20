@@ -189,8 +189,8 @@ pre { margin: 0 0 20px; padding: 12px; background: var(--desk); white-space: pre
 footer { border-top: 1px solid var(--line); font-size: .88rem; }
 footer .wrap { flex-wrap: wrap; gap: 12px 24px; padding: 32px 0; }
 footer .brand { font-size: 1.1rem; color: var(--ink); }
-footer span { margin-left: auto; }
-footer span a { text-decoration: underline; }
+.credits { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-left: auto; }
+.credits a { text-decoration: underline; }
 
 @container (max-width: 490px) {
   figcaption:not([hidden]) { grid-template-columns: 1fr 1fr; gap: 12px 8%; }
@@ -215,7 +215,7 @@ footer span a { text-decoration: underline; }
   figure { margin: 36px 28px 0 4px; }
   .height { right: -24px; }
   figcaption:not([hidden]) { margin: 24px -24px 0 0; }
-  footer span { width: 100%; }
+  .credits { width: 100%; }
 }
 @media (max-width: 480px) {
   .bar { gap: 6px; }
@@ -226,4 +226,5 @@ footer span a { text-decoration: underline; }
   fieldset span { width: 40px; }
   fieldset span::before { display: none; }
   figcaption:not([hidden]) { font-size: .83rem; }
+  footer .brand { width: 100%; }
 }
