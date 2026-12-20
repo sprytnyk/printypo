@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Printypo | Photo printing for Linux, macOS and Windows</title>
+  <meta name="description" content="Crop and adjust photos in the print preview. Set margins in millimetres, then print or save a PDF on Linux, macOS and Windows.">
+  <link rel="icon" href="assets/icon.png">
+  <link rel="canonical" href="https://sprytnyk.github.io/printypo/">
+  <link rel="alternate" hreflang="en" href="https://sprytnyk.github.io/printypo/">
+  <link rel="alternate" hreflang="uk" href="https://sprytnyk.github.io/printypo/uk/">
+  <link rel="alternate" hreflang="x-default" href="https://sprytnyk.github.io/printypo/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="Printypo | Photo printing for Linux, macOS and Windows">
+  <meta property="og:description" content="Crop and adjust photos in the print preview. Set margins in millimetres, then print or save a PDF on Linux, macOS and Windows.">
+  <meta property="og:url" content="https://sprytnyk.github.io/printypo/">
+  <meta property="og:image" content="https://sprytnyk.github.io/printypo/assets/screenshot.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="./"><img src="assets/icon.png" width="40" height="40" alt="">Printypo</a>
+      <nav>
+        <a href="#features">Features</a>
+        <a href="#faq">Questions</a>
+        <a href="https://github.com/sprytnyk/printypo">GitHub</a>
+      </nav>
+      <div class="language">
+        <span aria-current="page">EN</span>
+        <a href="uk/" lang="uk" hreflang="uk" title="Українською">УКР</a>
+      </div>
+      <button id="theme" type="button" aria-label="Dark theme" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+          <path class="sun" d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+  <main>
+    <div class="hero">
+      <div class="wrap split">
+        <div class="intro">
+          <h1>Edit photos in<br>the print preview</h1>
+          <p>Choose your paper and margins once. Crop, rotate or brighten the photo right on the page. Print that layout or save it as a PDF.</p>
+          <div class="downloads">
+            <a class="download" href="https://github.com/sprytnyk/printypo/releases/latest">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+              <span>Download Printypo</span>
+            </a>
+          </div>
+          <p class="platforms">Free for Linux, macOS and Windows</p>
+        </div>
+        <figure aria-label="Interactive print preview">
+          <div class="preview">
+            <span class="width">15 cm</span>
+            <span class="height">10 cm</span>
+            <div class="paper" role="img" aria-label="Kachanivka Palace at sunset">
+              <svg viewBox="330 271 509 319" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+                <image href="assets/screenshot.jpg" width="1280" height="800"/>
+              </svg>
+            </div>
+          </div>
+          <figcaption hidden>
+            <fieldset>
+              <legend>Photos per sheet</legend>
+              <label><input type="radio" name="count" value="1" checked><span>1</span></label>
+              <label><input type="radio" name="count" value="2"><span>2</span></label>
+              <label><input type="radio" name="count" value="4"><span>4</span></label>
+            </fieldset>
+            <div class="margin">
+              <label for="margin">Margin</label>
+              <output for="margin">5 mm</output>
+              <input id="margin" type="range" min="0" max="15" value="5">
+            </div>
+            <div class="zoom">
+              <label for="zoom">Zoom</label>
+              <output for="zoom">100%</output>
+              <input id="zoom" type="range" min="100" max="200" value="100">
+            </div>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+    <section class="wrap split" id="features">
+      <div>
+        <h2>What fits on the paper?</h2>
+        <p>On a 10 × 15 cm sheet, a 5 mm margin leaves 9 × 14 cm for your photo. Zoom in to change the crop. The margins stay put.</p>
+        <h3>Choose what to keep</h3>
+        <p>Use <b>Fit</b> to keep the whole photo or <b>Fill</b> to reach the margins. Click <b>Adjust crop</b> and drag the photo inside its frame. Your printer, paper and quality settings stay the same.</p>
+        <h3>Put several photos on a sheet</h3>
+        <p>Drop JPEGs or PNGs onto the page and pick a layout in <b>Templates</b>. To print several copies of one photo, click <b>Duplicate…</b> on the <b>Photo</b> tab.</p>
+        <h3>Print a batch</h3>
+        <p>In the <b>File</b> menu, choose <b>Add as batch</b> to start a new project with one photo per page. All pages use the same paper size.</p>
+      </div>
+      <a class="screenshot" href="assets/screenshot.jpg">
+        <img src="assets/screenshot.jpg" width="1280" height="800" alt="Open the full Printypo screenshot showing a 5 mm margin around Kachanivka Palace">
+      </a>
+    </section>
+    <section class="wrap" id="faq">
+      <h2>Questions</h2>
+      <div>
+        <details>
+          <summary>Which download do I need?</summary>
+          <p>Open the <a href="https://github.com/sprytnyk/printypo/releases/latest">latest release</a> and choose the archive for your computer.</p>
+          <p>On <b>Linux</b>, choose <code>x86_64</code> or <code>aarch64</code> (ARM64). Extract the archive and open the AppImage.</p>
+          <p>On <b>macOS</b>, choose <code>macos-arm64</code> for Apple silicon or <code>macos-x86_64</code> for Intel. Extract the archive and drag Printypo to Applications.</p>
+          <p>On <b>Windows 10 or 11</b>, extract the entire <code>windows-x86_64.zip</code> archive and open <code>Printypo.exe</code> in the Printypo directory.</p>
+        </details>
+        <details>
+          <summary>What if macOS can't verify the developer?</summary>
+          <p>Apple hasn't notarized Printypo. If you trust your copy and got it from the <a href="https://github.com/sprytnyk/printypo/releases/latest">official release</a>, try opening it once. Then open <b>Privacy &amp; Security</b> in System Settings and click <a href="https://support.apple.com/en-us/102445">Open Anyway</a>.</p>
+          <p>Alternatively, run this in Terminal to remove the quarantine flag from Printypo. This skips the download check for this copy. Don't use it if macOS reports damage or malware.</p>
+          <pre><code>xattr -d com.apple.quarantine /Applications/Printypo.app</code></pre>
+        </details>
+        <details>
+          <summary>Can I save a PDF without a printer?</summary>
+          <p>Yes. Choose the paper size, arrange your photos and click <b>Save PDF…</b></p>
+        </details>
+        <details>
+          <summary>How do I share an editable project?</summary>
+          <p>A project links to your original photos. In the <b>File</b> menu, choose <b>Save portable copy</b> and give the copy a new name. Send the <code>.ppj</code> file and its <code>.ppj.files</code> directory together.</p>
+        </details>
+        <details>
+          <summary>Which printers and paper sizes have you tried?</summary>
+          <p>I tested a Canon E3600 series printer on Linux, macOS and Windows. On 10 × 15 cm paper, I set a 5 mm margin and measured 5 mm on all four sides. One 4 × 6 inch print sat 0.5 mm too high. See the <a href="https://github.com/sprytnyk/printypo/blob/master/TESTING.txt">measurements and paper tests</a>.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="./"><img src="assets/icon.png" width="32" height="32" alt="">Printypo</a>
+      <a href="https://github.com/sprytnyk/printypo">GitHub</a>
+      <a href="https://github.com/sprytnyk/printypo/releases">Releases</a>
+      <a href="https://github.com/sprytnyk/printypo/blob/master/LICENSE">MIT licence</a>
+      <span>Photo by <a href="https://unsplash.com/photos/kachanivka-palace-with-domed-roof-Plvv-rdsyuM">Vladyslav Krylasov</a></span>
+    </div>
+  </footer>
+</body>
+</html>

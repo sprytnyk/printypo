@@ -14,9 +14,9 @@
 
 *.pdf
 *.png
+!/docs/assets/icon.png
 !/resources/**/*.png
 !/tests/fixtures/**/*.png
 
-/docs/
 /planning/
 /planning-initial/
