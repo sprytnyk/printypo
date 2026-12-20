@@ -1,44 +1,22 @@
 #pragma once
 
-#include "Document.h"
-#include "Result.h"
-
-#include <QHash>
-#include <QList>
-#include <QSet>
-#include <QString>
+#include "ProjectRepository.h"
 
 class QDir;
 
 namespace pp {
 
-enum class SaveMode { Normal, Portable, Recovery };
-
-struct SourceIssue {
-    QString frameId;
-    QString path;
-    QString refusedPath;
-    QByteArray expectedSha256;
-    bool missing = false;
-    bool changed = false;
-    bool blocked = false;
-};
-
-struct LoadedProject {
-    DocumentSnapshot document;
-    QList<SourceIssue> issues;
-    QString path;
-};
-
-class ProjectStore
+class ProjectStore : public ProjectRepository
 {
 public:
     static constexpr int kFormatVersion = 2;
 
+    Result<std::shared_ptr<QLockFile>> lock(const QString &path, ProjectAccess access) override;
     Result<QHash<QString, QString>> save(const QString &path, const DocumentSnapshot &document,
-                                         SaveMode mode, const QSet<QString> &retainedPaths = {});
-    Result<LoadedProject> load(const QString &path);
-    static QSet<QString> originalPhotoPaths(const QString &path);
+                                         SaveMode mode,
+                                         const QSet<QString> &retainedPaths = {}) override;
+    Result<LoadedProject> load(const QString &path) override;
+    QSet<QString> originalPhotoPaths(const QString &path) const override;
 
     static QByteArray serialize(const DocumentSnapshot &document, const QDir &projectDir,
                                 const QString &portableDir = QString());

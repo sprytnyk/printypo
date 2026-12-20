@@ -36,19 +36,20 @@ QString RecoveryStore::defaultDirectory()
     return QDir(base).filePath(QStringLiteral("recovery"));
 }
 
-RecoveryStore::RecoveryStore(QString directory)
-    : m_directory(directory.isEmpty() ? defaultDirectory() : std::move(directory))
+RecoveryStore::RecoveryStore(QString directory, std::shared_ptr<ProjectRepository> projects)
+    : m_projects(std::move(projects)),
+      m_root(directory.isEmpty() ? defaultDirectory() : std::move(directory)), m_directory(m_root)
 {
     m_nextSlot = nextSlotFromDisk();
 }
 
-QSet<QString> RecoveryStore::checkpointPhotoPaths(const QString &directory)
+QSet<QString> RecoveryStore::checkpointPhotoPaths() const
 {
     QSet<QString> paths;
-    for (const QString &session : sessionDirectories(QDir(directory))) {
+    for (const QString &session : sessionDirectories(QDir(m_root))) {
         const QDir dir(session);
         for (const auto &slot : {kSlotA, kSlotB})
-            paths.unite(ProjectStore::originalPhotoPaths(dir.filePath(slot)));
+            paths.unite(m_projects->originalPhotoPaths(dir.filePath(slot)));
     }
     return paths;
 }
@@ -123,8 +124,8 @@ Result<void> RecoveryStore::checkpoint(const DocumentSnapshot &document)
 
     const int index = m_nextSlot;
     const QString slot = slotName(index);
-    ProjectStore store;
-    const auto saved = store.save(QDir(m_directory).filePath(slot), document, SaveMode::Recovery);
+    const auto saved =
+        m_projects->save(QDir(m_directory).filePath(slot), document, SaveMode::Recovery);
     if (!saved)
         return saved.error();
 
@@ -176,9 +177,8 @@ Result<LoadedProject> RecoveryStore::loadLatest()
                          return left.info.fileName() < right.info.fileName();
                      });
 
-    ProjectStore store;
     for (const Candidate &candidate : candidates) {
-        const auto loaded = store.load(candidate.info.absoluteFilePath());
+        const auto loaded = m_projects->load(candidate.info.absoluteFilePath());
         if (loaded)
             return loaded;
     }

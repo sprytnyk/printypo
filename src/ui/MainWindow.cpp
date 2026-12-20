@@ -28,7 +28,6 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QCoreApplication>
-#include <QCryptographicHash>
 #include <QDebug>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -58,7 +57,6 @@
 #include <QLineEdit>
 #include <QLineF>
 #include <QListWidget>
-#include <QLockFile>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -3184,8 +3182,10 @@ void PageView::dropEvent(QDropEvent *event)
     event->acceptProposedAction();
 }
 
-MainWindow::MainWindow(QWidget *parent, std::shared_ptr<PrintBackend> backend)
-    : QMainWindow(parent), m_backend(std::move(backend))
+MainWindow::MainWindow(QWidget *parent, std::shared_ptr<PrintBackend> backend,
+                       std::shared_ptr<ProjectRepository> projects)
+    : QMainWindow(parent), m_projects(std::move(projects)), m_recovery({}, m_projects),
+      m_backend(std::move(backend))
 {
     const QStyle *currentStyle = QApplication::style();
     if (currentStyle && !dynamic_cast<const ButtonFocusStyle *>(currentStyle))
@@ -8184,35 +8184,10 @@ std::shared_ptr<QLockFile> MainWindow::lockProject(const QString &path, ProjectA
     if (m_projectLock && QFileInfo(m_projectPath) == file)
         return m_projectLock;
 
-    QString key = file.canonicalFilePath();
-    if (key.isEmpty()) {
-        const QString parent = file.dir().canonicalPath();
-        key = parent.isEmpty() ? file.absoluteFilePath() : QDir(parent).filePath(file.fileName());
-    }
-#ifdef Q_OS_WIN
-    key = key.toCaseFolded();
-#endif
-    const auto name = QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha256).toHex();
-    const QDir data(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
-    const QDir locks(data.filePath(QStringLiteral("project-locks")));
-    auto lock = std::make_shared<QLockFile>(locks.filePath(QString::fromLatin1(name)));
-    lock->setStaleLockTime(0);
-    if (locks.mkpath(QStringLiteral(".")) && lock->tryLock())
-        return lock;
-
-    if (lock->error() == QLockFile::LockFailedError) {
-        showProblem(
-            access == ProjectAccess::Open
-                ? QCoreApplication::translate("Printypo", "This project is open in another window.")
-                : QCoreApplication::translate(
-                      "Printypo",
-                      "This project is open in another window. Choose a different name."));
-    } else {
-        showProblem(
-            access == ProjectAccess::Open
-                ? QCoreApplication::translate("Printypo", "We cannot open this project right now.")
-                : QCoreApplication::translate("Printypo", "The project could not be saved."));
-    }
+    const auto lock = m_projects->lock(path, access);
+    if (lock)
+        return lock.value();
+    showProblem(lock.error().message);
     return {};
 }
 
@@ -8223,8 +8198,7 @@ void MainWindow::saveProjectTo(const QString &path)
         return;
     finishPendingEdits();
     syncProjectPrintOptions();
-    ProjectStore store;
-    const auto saved = store.save(path, m_controller.document(), SaveMode::Normal);
+    const auto saved = m_projects->save(path, m_controller.document(), SaveMode::Normal);
     if (!saved) {
         showProblem(saved.error().message);
         return;
@@ -8292,10 +8266,9 @@ void MainWindow::savePortableCopy()
     const auto lock = lockProject(path, ProjectAccess::Save);
     if (!lock)
         return;
-    ProjectStore store;
     QSet<QString> retainedPaths;
     if (m_recovery.hasSession() && QDir(path + QStringLiteral(".files")).exists())
-        retainedPaths = RecoveryStore::checkpointPhotoPaths(RecoveryStore::defaultDirectory());
+        retainedPaths = m_recovery.checkpointPhotoPaths();
     for (QWidget *widget : QApplication::topLevelWidgets()) {
         if (auto *window = qobject_cast<MainWindow *>(widget))
             retainedPaths.unite(window->m_controller.retainedPhotoPaths());
@@ -8303,7 +8276,7 @@ void MainWindow::savePortableCopy()
     const auto *photo = dynamic_cast<const CopiedPhoto *>(QApplication::clipboard()->mimeData());
     if (photo)
         retainedPaths.insert(photo->frame.sourcePath);
-    const auto saved = store.save(path, projectForSave(), SaveMode::Portable, retainedPaths);
+    const auto saved = m_projects->save(path, projectForSave(), SaveMode::Portable, retainedPaths);
     if (!saved) {
         showProblem(saved.error().message);
         return;
@@ -8358,8 +8331,7 @@ void MainWindow::openProject(QString path)
     auto lock = lockProject(path, ProjectAccess::Open);
     if (!lock)
         return;
-    ProjectStore store;
-    const auto loaded = store.load(path);
+    const auto loaded = m_projects->load(path);
     if (!loaded) {
         showProblem(loaded.error().message);
         return;

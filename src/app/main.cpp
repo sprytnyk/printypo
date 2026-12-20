@@ -7,6 +7,7 @@
 #include "PageRenderer.h"
 #include "PrintBackend.h"
 #include "PrinterCatalog.h"
+#include "ProjectRepository.h"
 #include "Translation.h"
 #include "Version.h"
 
@@ -66,10 +67,11 @@ MemoryUsage memoryUsage()
     return usage;
 }
 
-void openFiles(const QStringList &paths, const std::shared_ptr<pp::PrintBackend> &backend)
+void openFiles(const QStringList &paths, const std::shared_ptr<pp::PrintBackend> &backend,
+               const std::shared_ptr<pp::ProjectRepository> &projects)
 {
-    const auto openWindow = [&backend] {
-        auto *window = new pp::MainWindow(nullptr, backend);
+    const auto openWindow = [&backend, &projects] {
+        auto *window = new pp::MainWindow(nullptr, backend, projects);
         window->setAttribute(Qt::WA_DeleteOnClose);
         window->showMaximized();
         return window;
@@ -95,6 +97,7 @@ public:
     using QApplication::QApplication;
 
     const std::shared_ptr<pp::PrintBackend> backend = pp::createPrintBackend();
+    const std::shared_ptr<pp::ProjectRepository> projects = pp::createProjectRepository();
 
     void open(const QStringList &paths)
     {
@@ -104,7 +107,7 @@ public:
         m_scheduled = true;
         QTimer::singleShot(0, this, [this] {
             m_scheduled = false;
-            openFiles(std::exchange(m_pending, {}), backend);
+            openFiles(std::exchange(m_pending, {}), backend, projects);
         });
     }
 
@@ -149,7 +152,7 @@ try {
     const QStringList arguments = app.arguments();
 
     if (arguments.contains(QStringLiteral("--startup-probe"))) {
-        pp::MainWindow window(nullptr, app.backend);
+        pp::MainWindow window(nullptr, app.backend, app.projects);
         window.showMaximized();
         QTimer::singleShot(350, &window, [&window] {
             QJsonObject result;

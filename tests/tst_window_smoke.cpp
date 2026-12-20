@@ -3,6 +3,7 @@
 #include "MainWindow.h"
 #include "PaperCatalog.h"
 #include "PhotoItem.h"
+#include "ProjectStore.h"
 #include "Translation.h"
 
 #include <QComboBox>

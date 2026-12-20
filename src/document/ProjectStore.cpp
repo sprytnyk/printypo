@@ -6,6 +6,7 @@
 #include "SlotLayoutEngine.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -14,10 +15,12 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
+#include <QLockFile>
 #include <QMap>
 #include <QPair>
 #include <QSaveFile>
 #include <QSet>
+#include <QStandardPaths>
 #include <QTemporaryFile>
 
 #include <algorithm>
@@ -612,14 +615,30 @@ ColorRecipe recipeFromJson(const QJsonObject &object)
     return sanitiseRecipe(recipe);
 }
 
-struct ParsedProject {
-    DocumentSnapshot document;
-    QList<SourceIssue> issues;
-};
-
-Result<ParsedProject> parseDocument(const QJsonObject &root, const QString &projectDir)
+Result<LoadedProject> parseDocument(const QByteArray &json, const QString &path)
 {
-    ParsedProject parsed;
+    QJsonParseError parseError;
+    const QJsonDocument jsonDocument = QJsonDocument::fromJson(json, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !jsonDocument.isObject())
+        return error(
+            QStringLiteral("project-corrupt"),
+            QCoreApplication::translate("Printypo", "We cannot open this project right now."));
+
+    const QJsonObject root = jsonDocument.object();
+    if (root.value(QStringLiteral("format")).toString() != kProjectFormat)
+        return error(
+            QStringLiteral("project-format"),
+            QCoreApplication::translate("Printypo", "We cannot open this project right now."));
+    const int version = root.value(QStringLiteral("version")).toInt(-1);
+    if (version < 1 || version > ProjectStore::kFormatVersion) {
+        return error(QStringLiteral("project-version"),
+                     QCoreApplication::translate("Printypo",
+                                                 "A newer version of the app made this project."));
+    }
+
+    const QString projectDir = path.isEmpty() ? QString() : QFileInfo(path).absolutePath();
+    LoadedProject parsed;
+    parsed.path = path;
     parsed.document.recipe = recipeFromJson(root.value(QStringLiteral("recipe")).toObject());
     parsed.document.currentPage = root.value(QStringLiteral("currentPage")).toInt(0);
     parsed.document.fineQuality = root.value(QStringLiteral("fineQuality")).toBool(true);
@@ -966,7 +985,47 @@ QByteArray serializeProject(const DocumentSnapshot &document, const QDir &projec
 
 }
 
-QSet<QString> ProjectStore::originalPhotoPaths(const QString &path)
+std::shared_ptr<ProjectRepository> createProjectRepository()
+{
+    return std::make_shared<ProjectStore>();
+}
+
+Result<std::shared_ptr<QLockFile>> ProjectStore::lock(const QString &path, ProjectAccess access)
+{
+    const QFileInfo file(path);
+    QString key = file.canonicalFilePath();
+    if (key.isEmpty()) {
+        const QString parent = file.dir().canonicalPath();
+        key = parent.isEmpty() ? file.absoluteFilePath() : QDir(parent).filePath(file.fileName());
+    }
+#ifdef Q_OS_WIN
+    key = key.toCaseFolded();
+#endif
+    const auto name = QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha256).toHex();
+    const QDir data(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
+    const QDir locks(data.filePath(QStringLiteral("project-locks")));
+    auto lock = std::make_shared<QLockFile>(locks.filePath(QString::fromLatin1(name)));
+    lock->setStaleLockTime(0);
+    if (locks.mkpath(QStringLiteral(".")) && lock->tryLock())
+        return lock;
+
+    if (lock->error() == QLockFile::LockFailedError) {
+        return error(
+            "project-locked",
+            access == ProjectAccess::Open
+                ? QCoreApplication::translate("Printypo", "This project is open in another window.")
+                : QCoreApplication::translate(
+                      "Printypo",
+                      "This project is open in another window. Choose a different name."));
+    }
+    return error(
+        "project-lock",
+        access == ProjectAccess::Open
+            ? QCoreApplication::translate("Printypo", "We cannot open this project right now.")
+            : QCoreApplication::translate("Printypo", "The project could not be saved."));
+}
+
+QSet<QString> ProjectStore::originalPhotoPaths(const QString &path) const
 {
     QSet<QString> paths;
     for (const auto &photo : storedPhotos(QFileInfo(path))) {
@@ -989,26 +1048,7 @@ QByteArray ProjectStore::serialize(const DocumentSnapshot &document, const QDir 
 
 Result<DocumentSnapshot> ProjectStore::deserialize(const QByteArray &json)
 {
-    QJsonParseError parseError;
-    const QJsonDocument parsed = QJsonDocument::fromJson(json, &parseError);
-    if (parseError.error != QJsonParseError::NoError || !parsed.isObject())
-        return error(
-            QStringLiteral("project-corrupt"),
-            QCoreApplication::translate("Printypo", "We cannot open this project right now."));
-
-    const QJsonObject root = parsed.object();
-    if (root.value(QStringLiteral("format")).toString() != kProjectFormat)
-        return error(
-            QStringLiteral("project-format"),
-            QCoreApplication::translate("Printypo", "We cannot open this project right now."));
-    const int version = root.value(QStringLiteral("version")).toInt(-1);
-    if (version < 1 || version > kFormatVersion) {
-        return error(QStringLiteral("project-version"),
-                     QCoreApplication::translate("Printypo",
-                                                 "A newer version of the app made this project."));
-    }
-
-    auto document = parseDocument(root, QString());
+    auto document = parseDocument(json, QString());
     if (!document)
         return document.error();
     return std::move(document.value().document);
@@ -1129,32 +1169,7 @@ Result<LoadedProject> ProjectStore::load(const QString &path)
     const QByteArray json = file.readAll();
     file.close();
 
-    QJsonParseError parseError;
-    const QJsonDocument parsed = QJsonDocument::fromJson(json, &parseError);
-    if (parseError.error != QJsonParseError::NoError || !parsed.isObject())
-        return error(
-            QStringLiteral("project-corrupt"),
-            QCoreApplication::translate("Printypo", "We cannot open this project right now."));
-    const QJsonObject root = parsed.object();
-    if (root.value(QStringLiteral("format")).toString() != kProjectFormat)
-        return error(
-            QStringLiteral("project-format"),
-            QCoreApplication::translate("Printypo", "We cannot open this project right now."));
-    const int version = root.value(QStringLiteral("version")).toInt(-1);
-    if (version < 1 || version > kFormatVersion)
-        return error(QStringLiteral("project-version"),
-                     QCoreApplication::translate("Printypo",
-                                                 "A newer version of the app made this project."));
-
-    const auto document = parseDocument(root, QFileInfo(path).absolutePath());
-    if (!document)
-        return document.error();
-
-    LoadedProject loaded;
-    loaded.path = QFileInfo(path).absoluteFilePath();
-    loaded.document = document.value().document;
-    loaded.issues = document.value().issues;
-    return loaded;
+    return parseDocument(json, QFileInfo(path).absoluteFilePath());
 }
 
 }

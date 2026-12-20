@@ -9,7 +9,7 @@
 #include "PagesPanel.h"
 #include "PaperCatalog.h"
 #include "PrintBackend.h"
-#include "ProjectStore.h"
+#include "ProjectRepository.h"
 #include "RecoveryStore.h"
 
 #include <QDateTime>
@@ -339,7 +339,8 @@ class MainWindow : public QMainWindow
 
 public:
     explicit MainWindow(QWidget *parent = nullptr,
-                        std::shared_ptr<PrintBackend> backend = createPrintBackend());
+                        std::shared_ptr<PrintBackend> backend = createPrintBackend(),
+                        std::shared_ptr<ProjectRepository> projects = createProjectRepository());
     ~MainWindow() override;
 
     static bool activateOpenProject(const QString &path, const MainWindow *except = nullptr);
@@ -499,7 +500,6 @@ private:
     void setInspectorTab(int index);
     void syncImageRotationControls(const Frame &frame);
     void prepareForPageChange();
-    enum class ProjectAccess { Open, Save };
     std::shared_ptr<QLockFile> lockProject(const QString &path, ProjectAccess access);
     bool canReplaceProject(const QString &question);
     void syncPageTools();
@@ -708,6 +708,7 @@ private:
     bool m_showOriginal = false;
     QString m_projectPath;
     std::shared_ptr<QLockFile> m_projectLock;
+    std::shared_ptr<ProjectRepository> m_projects;
     RecoveryStore m_recovery;
     QTimer *m_checkpointTimer = nullptr;
     std::shared_ptr<PrintBackend> m_backend;

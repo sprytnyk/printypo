@@ -63,6 +63,7 @@ private slots:
     void failedCheckpointKeepsPreviousWork();
     void reopenUnsavedWorkAndSaveIt();
     void failedSaveKeepsWindowOpen();
+    void failedSaveAsKeepsOriginalLockAndRecovery();
     void checkpointsReplaceEachOtherAtomically();
     void corruptNewestSlotFallsBackToTheOlderSnapshot();
     void restartDoesNotOverwriteTheNewestSlot();
@@ -190,6 +191,48 @@ void TestRecovery::failedSaveKeepsWindowOpen()
     QCOMPARE(saved->document.pages.size(), 2);
 }
 
+void TestRecovery::failedSaveAsKeepsOriginalLockAndRecovery()
+{
+    struct Projects : ProjectStore {
+        QString rejectedPath;
+        QString checkpoint;
+
+        Result<QHash<QString, QString>> save(const QString &path, const DocumentSnapshot &document,
+                                             SaveMode mode, const QSet<QString> &retained) override
+        {
+            if (path == rejectedPath)
+                return error("project-write", "Save failed");
+            if (mode == SaveMode::Recovery)
+                checkpoint = path;
+            return ProjectStore::save(path, document, mode, retained);
+        }
+    };
+
+    auto projects = std::make_shared<Projects>();
+    MainWindow window(nullptr, createPrintBackend(), projects);
+    const QString original = m_dir.filePath("original.ppj");
+    QVERIFY(QMetaObject::invokeMethod(&window, "saveProjectTo", Q_ARG(QString, original)));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage"));
+    QTRY_VERIFY_WITH_TIMEOUT(!projects->checkpoint.isEmpty(), 5000);
+
+    projects->rejectedPath = m_dir.filePath("other.ppj");
+    QVERIFY(QMetaObject::invokeMethod(&window, "saveProjectTo",
+                                      Q_ARG(QString, projects->rejectedPath)));
+    QCOMPARE(window.statusBar()->currentMessage(), QStringLiteral("Save failed"));
+    QCOMPARE(window.windowTitle(), QStringLiteral("original *"));
+    QVERIFY(!projects->lock(original, ProjectAccess::Open));
+    QVERIFY(projects->lock(projects->rejectedPath, ProjectAccess::Save));
+    const auto recovered = projects->load(projects->checkpoint);
+    QVERIFY(recovered);
+    QCOMPARE(recovered->document, window.document());
+
+    QVERIFY(QMetaObject::invokeMethod(&window, "saveProject"));
+    const auto saved = projects->load(original);
+    QVERIFY(saved);
+    QCOMPARE(saved->document, window.document());
+    QVERIFY(!QFileInfo::exists(projects->checkpoint));
+}
+
 void TestRecovery::simultaneousSessionsRecoverIndependently()
 {
     ImageStore store;
@@ -242,15 +285,14 @@ void TestRecovery::portableReplacementKeepsPhotosInOtherSessions()
     QVERIFY(second.checkpoint(bundle->document));
     DocumentSnapshot blank;
     blank.pages.append(Page{});
-    QVERIFY(store.save(path, blank, SaveMode::Portable,
-                       RecoveryStore::checkpointPhotoPaths(root.path())));
+    QVERIFY(store.save(path, blank, SaveMode::Portable, first.checkpointPhotoPaths()));
     const auto recovered = second.loadLatest();
     QVERIFY(recovered && recovered->issues.isEmpty());
     const auto &unused = recovered->document.pages.first().unusedPhotos;
     QCOMPARE(unused.size(), 1);
     QCOMPARE(fileSha256(unused.first().path), m_sha);
     QVERIFY(second.clear());
-    QVERIFY(RecoveryStore::checkpointPhotoPaths(root.path()).isEmpty());
+    QVERIFY(second.checkpointPhotoPaths().isEmpty());
 }
 
 void TestRecovery::checkpointsReplaceEachOtherAtomically()
