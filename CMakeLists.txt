@@ -143,6 +143,8 @@ add_custom_target(printypo_version
   VERBATIM)
 add_executable(printypo WIN32 src/app/main.cpp)
 if(WIN32)
+  target_sources(printypo PRIVATE resources/printypo.rc)
+  target_include_directories(printypo PRIVATE resources)
   set_target_properties(printypo PROPERTIES OUTPUT_NAME Printypo)
   if(MSVC)
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ".")
