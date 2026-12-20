@@ -3,14 +3,14 @@ What I tested in Printypo
 
 17 to 19 December 2026
 
-I tested development builds with a Canon E3600 series printer. On
-Windows 10 I opened Printypo and exported a PDF. The Windows preview
-has no printer support yet.
+I tested development builds with a Canon E3600 series printer.
 
 Platform                  Printer connection       Tested on paper
 Linux x64                 USB                      10 × 15 cm, 4 × 6 in
 Intel Mac, Sequoia 15.6   Wi-Fi and USB            A4, 10 × 15 cm
-Windows 10 x64            PDF export only          No
+Apple silicon Mac         Unknown                  10 × 15 cm
+Windows 10 x64            Wi-Fi                    A4, 10 × 15 cm
+Windows 10 x64            USB                      10 × 15 cm
 
 Prints on paper
 ---------------
@@ -50,6 +50,26 @@ The A4 grid also measured correctly with the photo margin set to 0 mm.
 With matching paper and driver sizes, the grid measurements agreed with
 Linux. Borderless printing worked too.
 
+Apple silicon Mac
+
+I printed on 10 × 15 cm paper and got the 5 mm margins I expected.
+
+Windows 10 x64
+
+I printed directly from Printypo over USB on 10 × 15 cm paper. I tried
+portrait and landscape with borderless printing on and off. The bordered
+photos had the expected 5 mm margins in both orientations.
+
+I cropped the 100 × 150 mm test grid with a 10 mm margin. The border
+on the print measured exactly 10 mm. Both the outer and inner rulers
+matched the markings on the grid.
+
+I also printed on 10 × 15 cm paper over Wi-Fi. The border lined up with
+the 5 mm mark on the ruler. Borderless printing worked too.
+
+I printed on plain A4 paper over Wi-Fi in greyscale at Draft quality.
+I set the margins to 10 mm and measured 10 mm on the print.
+
 Paper sizes and the print preview
 ---------------------------------
 
@@ -77,6 +97,10 @@ by name. On Linux the E3600 reported PP-201 for photo paper even when
 I chose GP-501. I used that tray report to check both photo sizes with
 and without borders. Printypo kept the selected type without a false
 warning. A4 and plain paper still triggered warnings.
+
+On Linux, Printypo found the Canon over USB and read A4 plain paper
+from the tray. A4 matched. Both 10 × 15 cm and 4 × 6 in triggered a
+mismatch in portrait and landscape. I sent no print job.
 
 On the Linux x64 desktop where the last line used to get cut off,
 the full Automatic borderless hint now fits.
@@ -229,11 +253,134 @@ The Canon reported 4 × 6 in paper in the tray. It listed A4 and
 4 × 6 in, with no separate 100 × 150 mm size. Printypo could prepare
 A4, 10 × 15 cm and 4 × 6 in jobs. I sent no print job.
 
+Windows 10 printing
+-------------------
+
+I printed the Windows test page over USB with Canon's Type 3 driver,
+version 3.80.5.20.
+
+I checked the Canon USB driver in Printypo without sending a job. The
+driver accepted A4, bordered 10 × 15 cm and borderless 4 × 6 in. It
+changed Draft to Normal on Photo Paper Plus Glossy II. Printypo refused
+that change. The driver reported A4 after I switched the printer to
+4 × 6 in. I reconnected the USB cable and woke the printer. Windows
+still reported A4 (210 × 297 mm).
+
+I asked both Windows queues to validate Draft on A4 and 4 × 6 in
+without printing. The driver kept Draft on plain paper and changed
+it to Normal on PP-201 and GP-501.
+
+I checked the Quality menu with both queues on A4, 10 × 15 cm and
+4 × 6 in. Draft was available on plain paper. When I selected PP-201
+or GP-501 with Draft selected, Printypo switched to Normal and greyed
+out Draft. Selecting plain paper made Draft available again. Both
+queues accepted Draft on plain paper and Normal on both glossy papers.
+
+I switched between 4 × 6 in and A4 on the printer and checked both
+Windows queues without printing.
+
+Panel setting   USB tray report   Wi-Fi tray report over IPP
+4 × 6 in        Unknown           101.6 × 152.4 mm, PP-201
+A4              Unknown           210 × 297 mm, plain paper
+
+Windows didn't expose tray details through either Canon queue. The
+printer had two IPP interfaces over USB, both inactive on this PC.
+Printypo now treats the loaded size as unknown over USB. The driver
+still accepted 10 × 15 cm.
+
+I could select borderless A4 with PP-201 on both queues. When I checked
+that combination without printing, the driver changed A4 to 4 × 6 in.
+Printypo now asks which sizes allow borderless printing for each paper
+type. Both queues now offer 17 paper modes across 9 paper types.
+
+I checked the menu offscreen with both drivers. On was greyed out for
+A4 with plain paper and PP-201. It was available for 10 × 15 cm and
+4 × 6 in with PP-201. Switching from borderless 10 × 15 cm to A4 set
+Borderless to Off and kept PP-201 selected. The Wi-Fi queue passed the
+job setup checks.
+I also confirmed on the Windows desktop that On was greyed out for A4.
+
+After reconnecting USB, I confirmed the Canon queue was online and
+checked A4, 10 × 15 cm and 4 × 6 in with plain paper, PP-201 and GP-501.
+The driver accepted bordered settings for all nine combinations.
+Printypo allowed borderless printing only on the two photo sizes with
+PP-201 or GP-501. The USB driver accepted all four. I sent no print
+jobs and the queue stayed empty.
+
+Over Wi-Fi, Printypo read the printer's settings directly using the
+address from the WSD queue. I checked the warnings against both live
+readings.
+
+Printer setting   Selected in Printypo           Warning
+4 × 6 in          10 × 15 cm, PP-201 or GP-501   No
+4 × 6 in          10 × 15 cm, plain paper        Yes
+A4 plain          A4 plain                       No
+A4 plain          A4, PP-201 or GP-501           Yes
+
+Over Wi-Fi, Printypo warned me when I selected a different paper size
+from the one set on the Canon. I also tried a different paper type
+with the same paper size. Printypo warned me, and the Windows print
+queue stayed empty when I cancelled.
+
+With a simulated printer I selected A4 GP-501 and loaded A4 plain
+paper. The warning named both types and defaulted to No. Cancelling
+sent no job and kept the document and paper choice unchanged.
+Printypo ignored empty and uninstalled trays.
+
+Windows 10 local release build
+------------------------------
+
+I built the local changes on 05269ab with GCC 16.2 and Qt 6.12.1.
+I extracted the ZIP to a path with spaces and checked all 127 files
+against the originals. The app started with only Windows on PATH.
+It opened a PNG and a JPEG with a Ukrainian filename and exported
+both to PDF. I haven't checked SmartScreen or the downloaded MSVC
+build with these changes.
+
+In the release tests, rotating a photo, undoing, redoing and saving
+kept the print settings. A second process couldn't replace an open
+project. I reopened the original after the first window saved a copy
+under a different name.
+
+With a simulated printer, switching from Automatic to Off on plain
+paper shrank Print settings from 411 × 291 to 338 × 278 in English.
+I reserved space for the explanation and repeated the check offscreen
+in English and all ten translations at 100%, 125%, 150% and 200% Qt
+scaling. I used A4 and 10 × 15 cm with plain and glossy paper. The
+window stayed in place, kept its size and showed the full explanation
+when I switched between Automatic, Off and On where available.
+
+Five tests failed when replacing photos in a portable copy. Windows
+kept a temporary file open, so Printypo couldn't use its name for the
+backup. I changed how Printypo removes that file. All five tests passed
+after rebuilding. I also checked recovery after replacing a portable
+copy. The recovered page exported to PDF and the saved project kept
+both the photo on the page and the unused photo in the library.
+
+The printer selector and Copies field passed offscreen checks at
+125% and 150%. The Windows PDF reader showed a 150 × 100 mm landscape
+photo. The mixed document had a 297 × 210 mm page followed by a
+210 × 297 mm page.
+
+I ran 129 offline checks with the extracted Qt libraries. All passed.
+Windows generated print settings for one and two pages per sheet.
+Printypo accepted one and rejected two. With a simulated printer,
+the landscape hint and warning both showed 2.0 / 3.4 / 3.0 / 1.6 mm.
+Cancelling sent no job.
+
+I opened five paper geometry tests in the Windows PDF reader.
+The 50 mm ruler measured 50.00 mm. The 5 mm mark measured 4.96 mm
+and moved to 6.16 mm with a 1.2 mm offset. The 100 × 150 mm sheet and
+both orientations of the 4 × 6 in page had the expected dimensions.
+
 Automated checks
 ----------------
 
 Linux x64, Qt 6.4.2
-All 34 test targets passed with CUPS and all 31 passed without it.
+All 35 test targets passed with CUPS and all 32 passed without it.
+I used a simulated Windows printer on Linux to check paper choices,
+clipping warnings and rejected driver changes. I checked the 5 mm
+margins in the images that Windows sends to GDI.
 Printypo started and exported both JPEG and PNG images to PDF.
 With a simulated printer, one job requested two copies and left the
 document unchanged.
@@ -259,6 +406,12 @@ Windows x64, build 7c0c241
 The window, project and paper geometry tests passed. The packaged app
 started after extraction and exported both JPEG and PNG images to PDF.
 
+Windows 10 x64, Qt 6.12.1 and GCC 16.2
+I drew portrait and landscape pages into a bitmap with Windows GDI.
+Both kept 5 mm margins on all four sides of the 100 × 150 mm sheet.
+The simulated print requested two copies in one job. The print recovery
+tests passed, including the check for an interrupted job after a restart.
+
 Builds checked
 --------------
 
@@ -277,3 +430,8 @@ Builds checked
 19 Dec   Intel Mac  a8c08d9, Copies, Canon queues and full test suite
 19 Dec   Linux      93f284e, 34 tests with CUPS, 31 without, release startup
 19 Dec   Linux      Local changes on 05269ab, batches and mixed print PDFs
+19 Dec   Windows    Local changes on a8c08d9, Canon driver and GDI drawing
+19 Dec   Windows    Local changes on 05269ab, offline printing and recovery,
+                    window, paper geometry and project files
+19 Dec   Linux      Local changes on 53edf5f, Windows printing tests,
+                    both Linux builds and the Canon USB tray report

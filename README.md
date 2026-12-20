@@ -13,8 +13,9 @@
   <img src="https://img.shields.io/badge/AI-assisted-orange" alt="AI-assisted">
 </p>
 
-Arrange photos on a page and save them as a PDF on Linux, macOS or Windows.
-Print directly on Linux and macOS. On Windows, print from your PDF reader.
+Arrange photos on a page, print them or save them as a PDF on Linux,
+macOS or Windows. Direct printing on Windows is available in development
+builds. With v2.2.0 on Windows, save a PDF and print it from your PDF reader.
 
 [What I tested](TESTING.txt) lists the systems, printers and paper sizes
 I tried. It separates measurements on paper from PDF checks.
