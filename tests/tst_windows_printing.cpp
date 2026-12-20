@@ -308,6 +308,63 @@ private slots:
         QCOMPARE(backend->submits, 0);
     }
 
+    void batchQualityFollowsPaper_data()
+    {
+        QTest::addColumn<QString>("paper");
+        QTest::addColumn<bool>("draft");
+        QTest::newRow("plain") << QStringLiteral("A4") << true;
+        QTest::newRow("glossy") << QStringLiteral("10 × 15 cm") << false;
+    }
+
+    void batchQualityFollowsPaper()
+    {
+        QFETCH(QString, paper);
+        QFETCH(bool, draft);
+        auto printer = photoPrinter();
+        printer.qualityOptions.append("Draft");
+        printer.draftMediaTypes = QStringList{"Plain"};
+        auto backend = std::make_shared<WindowsTestPrinter>();
+        backend->printers.append(printer);
+        MainWindow window(nullptr, backend);
+        if (qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS"))
+            QVERIFY(QMetaObject::invokeMethod(
+                &window, "applyDiscoveredPrinters",
+                Q_ARG(QList<pp::PrinterCapabilities>, backend->printers)));
+        auto *quality = window.findChild<QComboBox *>("qualityCombo");
+        auto *queue = window.findChild<QComboBox *>("printerCombo");
+        QVERIFY(quality && queue);
+        QTRY_COMPARE(queue->currentData().toString(), printer.queueName);
+        quality->setCurrentIndex(2);
+        QVERIFY(window.document().draftQuality);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath("before.ppj");
+        QVERIFY(QMetaObject::invokeMethod(&window, "saveProjectTo", Q_ARG(QString, path)));
+        QVERIFY(QFileInfo::exists(path));
+        QTimer::singleShot(0, &window, [&] {
+            auto *dialog = window.findChild<QDialog *>("batchPhotosDialog");
+            QVERIFY(dialog);
+            auto cancel = qScopeGuard([&] { dialog->reject(); });
+            auto *papers = dialog->findChild<QComboBox *>("batchPhotosPaper");
+            auto *create = dialog->findChild<QPushButton *>("batchPhotosCreate");
+            QVERIFY(papers && create);
+            const int index = papers->findData(paper);
+            QVERIFY(index >= 0);
+            papers->setCurrentIndex(index);
+            QTRY_VERIFY(create->isEnabled());
+            cancel.dismiss();
+            create->click();
+        });
+        const QStringList photos{":/icons/printypo-32.png"};
+        QVERIFY(QMetaObject::invokeMethod(&window, "createPhotoBatch", Q_ARG(QStringList, photos)));
+        const auto document = window.document();
+        QCOMPARE(document.pages.first().frames.size(), 1);
+        QCOMPARE(document.pages.first().paper.name, paper);
+        QCOMPARE(document.draftQuality, draft);
+        QVERIFY(!document.fineQuality);
+        QCOMPARE(quality->currentIndex(), draft ? 2 : 1);
+    }
+
     void checkWindowsMedia()
     {
         const auto printer = photoPrinter();

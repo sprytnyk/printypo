@@ -290,6 +290,7 @@ void MainWindow::createPhotoBatch(QStringList paths)
     m_projectLock.reset();
     m_dirty = true;
     m_controller.setDocument(batch);
+    useNormalIfDraftUnavailable();
     m_checkpointTimer->start();
     updateTitle();
 }

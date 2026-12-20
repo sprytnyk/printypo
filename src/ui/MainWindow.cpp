@@ -7106,8 +7106,11 @@ void MainWindow::useNormalIfDraftUnavailable()
     if (!printer || !document.draftQuality || document.pages.isEmpty())
         return;
     const auto &paper = document.pages.at(document.currentPage).paper;
-    if (!PrinterAdapter::supportsDraft(*printer, paper, m_mediaTypeCombo->currentData().toString()))
-        m_qualityCombo->setCurrentIndex(1);
+    if (PrinterAdapter::supportsDraft(*printer, paper, m_mediaTypeCombo->currentData().toString()))
+        return;
+    const auto result = m_controller.apply(SetPrintQualityEdit{false, false});
+    if (!result)
+        showProblem(result.error().message);
 }
 
 void MainWindow::turnOffUnsupportedBorderless()
