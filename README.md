@@ -13,12 +13,8 @@
   <img src="https://img.shields.io/badge/AI-assisted-orange" alt="AI-assisted">
 </p>
 
-Arrange photos on a page, print them or save them as a PDF on Linux,
-macOS or Windows. Direct printing on Windows is available in development
-builds. With v2.2.0 on Windows, save a PDF and print it from your PDF reader.
-
-[What I tested](TESTING.txt) lists the systems, printers and paper sizes
-I tried. It separates measurements on paper from PDF checks.
+Arrange photos on a page and print them directly from Printypo or save
+them as a PDF on Linux, macOS and Windows.
 
 ![Printypo showing Kachanivka Palace on 10 × 15 cm paper with a 5 mm margin on all sides](assets/screenshot.jpg)
 
@@ -58,6 +54,9 @@ Extract the whole ZIP and open `Printypo.exe` inside the
 `Printypo` directory. Keep the DLLs and plugins with it. SmartScreen may
 show a warning because the app has no publisher signature.
 
+Select your printer and click **Print** or press **Ctrl+P**. If you're
+using v2.2.0, save a PDF and print it from your PDF reader.
+
 ## Using Printypo
 
 Drag photos onto the page. On Linux and macOS, you can also use
@@ -85,6 +84,9 @@ photos into `layout.ppj.files`. Keep that directory with the project.
 To share a project, choose **File > Save portable copy** and send the
 `.ppj` file with its `.ppj.files` directory. Use a new name so the
 directory doesn't include photos you removed.
+
+[What I tested](TESTING.txt) lists the systems, printers and paper sizes
+I tried. It separates measurements on paper from PDF checks.
 
 ## Build and test
 

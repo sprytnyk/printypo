@@ -53,6 +53,8 @@ Linux. Borderless printing worked too.
 Apple silicon Mac
 
 I printed on 10 × 15 cm paper and got the 5 mm margins I expected.
+I measured a 10 × 15 cm landscape print with a ruler. The margins
+matched the settings.
 
 Windows 10 x64
 
@@ -100,7 +102,13 @@ warning. A4 and plain paper still triggered warnings.
 
 On Linux, Printypo found the Canon over USB and read A4 plain paper
 from the tray. A4 matched. Both 10 × 15 cm and 4 × 6 in triggered a
-mismatch in portrait and landscape. I sent no print job.
+mismatch in portrait and landscape.
+
+When I checked the USB queue again, the Canon reported 4 × 6 in PP-201.
+I replayed that report with the paper options from the Linux driver.
+Printypo missed the plain paper warning for 10 × 15 cm and 4 × 6 in.
+After the fix, it warned for plain paper and accepted PP-201 and GP-501
+in portrait and landscape. I sent no print job during either USB check.
 
 On the Linux x64 desktop where the last line used to get cut off,
 the full Automatic borderless hint now fits.
@@ -413,6 +421,18 @@ and turned off Borderless on plain paper. Both projects kept three
 copies after I saved and reopened them. Refreshing the printer list
 left the settings alone.
 
+With a simulated Windows queue, I started on A4 with Automatic paper
+type and Draft. Choosing 10 × 15 cm in Add as batch left Draft selected
+but greyed out. Printypo refused to print the reopened project. After
+the fix, the batch used Normal and the queue received one job with
+two pages and three copies. A plain A4 batch kept Draft.
+
+I tried to replace a project held open by v2.2.0 and repeated the
+check with the new build. Both attempts left the file unchanged.
+I could reopen it after the first process closed. I also simulated
+a failed Save As. The original stayed locked, the recovery copy kept
+the edit and Save still wrote to the original.
+
 Intel Mac, Sequoia 15.6.1, Qt 6.12.1
 I checked Copies at 1 and 99 in a native Mac window and offscreen at
 100%, 125%, 150% and 200% scaling. Both values had space on each side.
@@ -461,3 +481,5 @@ Builds checked
 19 Dec   Linux      Local changes on 53edf5f, Windows printing tests,
                     both Linux builds and the Canon USB tray report
 20 Dec   Linux      Local changes on f7dc128, switching Windows queues
+20 Dec   Linux      Local changes on 7e9f402, batch quality, project locks,
+                    recovery and Canon USB paper warnings
