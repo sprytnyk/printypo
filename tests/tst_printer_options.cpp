@@ -487,7 +487,7 @@ void TestPrinterOptions::driverlessOptionsPreservePaperAndMargins()
     ticket = PrinterAdapter::resolve(capabilities, selection);
     QVERIFY2(ticket.ok(), ticket ? "" : qPrintable(ticket.error().message));
     QCOMPARE(ticket.value().geometry.driverPageSizeMm(), QSizeF(210, 297));
-    QCOMPARE(ticket.value().ippPrintQuality, 4);
+    QCOMPARE(ticket.value().quality, PrintQuality::Normal);
     QCOMPARE(ticket.value().colorOption, QStringLiteral("monochrome"));
     QCOMPARE(ticket.value().mediaCollection,
              QStringLiteral("{media-size={x-dimension=21000 y-dimension=29700} "
@@ -504,7 +504,7 @@ void TestPrinterOptions::driverlessOptionsPreservePaperAndMargins()
     selection.draftQuality = true;
     ticket = PrinterAdapter::resolve(capabilities, selection);
     QVERIFY(ticket.ok());
-    QCOMPARE(ticket.value().ippPrintQuality, 3);
+    QCOMPARE(ticket.value().quality, PrintQuality::Draft);
     QVERIFY(ticket.value().geometry.borderless);
     QVERIFY(ticket.value().mediaCollection.contains(QStringLiteral("media-bottom-margin=0")));
 
@@ -721,7 +721,7 @@ void TestPrinterOptions::qualityChoiceMapsToTheHighAndNormalOptions()
     if (!fineIpp)
         QFAIL(qPrintable(fineIpp.error().message));
     QCOMPARE(fineIpp.value().qualityOption, QStringLiteral("High"));
-    QCOMPARE(fineIpp.value().ippPrintQuality, 5);
+    QCOMPARE(fineIpp.value().quality, PrintQuality::Fine);
 
     selection.fineQuality = false;
     const auto normalNative = PrinterAdapter::resolve(nativeCaps(), selection);
@@ -733,13 +733,13 @@ void TestPrinterOptions::qualityChoiceMapsToTheHighAndNormalOptions()
     if (!normalIpp)
         QFAIL(qPrintable(normalIpp.error().message));
     QCOMPARE(normalIpp.value().qualityOption, QStringLiteral("Normal"));
-    QCOMPARE(normalIpp.value().ippPrintQuality, 4);
+    QCOMPARE(normalIpp.value().quality, PrintQuality::Normal);
 
     selection.draftQuality = true;
     const auto draft = PrinterAdapter::resolve(ippCaps(), selection);
     QVERIFY(draft.ok());
     QCOMPARE(draft.value().qualityOption, QStringLiteral("Draft"));
-    QCOMPARE(draft.value().ippPrintQuality, 3);
+    QCOMPARE(draft.value().quality, PrintQuality::Draft);
 }
 
 void TestPrinterOptions::resolutionGroupIsRead()

@@ -105,7 +105,7 @@ RenderOptions printRenderOptions(const PrintTicket &ticket)
 {
     RenderOptions options;
     options.verifySources = true;
-    const bool fine = ticket.ippPrintQuality == 5;
+    const bool fine = ticket.quality == PrintQuality::Fine;
     double ppi = fine ? 1200.0 : 300.0;
     if (ticket.printResolutionDpi > 0)
         ppi = std::min(ppi, static_cast<double>(ticket.printResolutionDpi));
@@ -328,11 +328,12 @@ Result<void> JobController::writeManifest(const QString &path, const QUuid &id,
     manifest.insert(QStringLiteral("program"), QStringLiteral("Printypo"));
     manifest.insert(QStringLiteral("queue"), ticket.queueName);
     manifest.insert(QStringLiteral("driverIdentity"), ticket.driverIdentity);
-    manifest.insert(QStringLiteral("ppdFingerprint"), ticket.ppdFingerprint);
+    if (!ticket.ppdFingerprint.isEmpty())
+        manifest.insert(QStringLiteral("ppdFingerprint"), ticket.ppdFingerprint);
     manifest.insert(QStringLiteral("pageSizeOption"), ticket.driverPageSizeOption);
     manifest.insert(QStringLiteral("mediaTypeOption"), ticket.mediaTypeOption);
     manifest.insert(QStringLiteral("qualityOption"), ticket.qualityOption);
-    manifest.insert(QStringLiteral("printQuality"), ticket.ippPrintQuality);
+    manifest.insert(QStringLiteral("printQuality"), int(ticket.quality));
     manifest.insert(QStringLiteral("printResolutionDpi"), ticket.printResolutionDpi);
     manifest.insert(QStringLiteral("colorOption"), ticket.colorOption);
     manifest.insert(QStringLiteral("duplexOption"), ticket.duplexOption);

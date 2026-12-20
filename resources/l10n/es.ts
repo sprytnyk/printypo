@@ -12,6 +12,42 @@
         <translation>&amp;No</translation>
     </message>
     <message>
+        <source>Plain paper</source>
+        <translation>Papel normal</translation>
+    </message>
+    <message>
+        <source>Generic photo paper</source>
+        <translation>Papel fotográfico genérico</translation>
+    </message>
+    <message>
+        <source>Photo Paper Plus Glossy II (PP-201)</source>
+        <translation>Papel fotográfico satinado Plus II (PP-201)</translation>
+    </message>
+    <message>
+        <source>Glossy Photo Paper (GP-501)</source>
+        <translation>Papel fotográfico satinado (GP-501)</translation>
+    </message>
+    <message>
+        <source>Ink Jet Hagaki</source>
+        <translation>Hagaki para inyección de tinta</translation>
+    </message>
+    <message>
+        <source>Ink Jet Hagaki (A)</source>
+        <translation>Hagaki para inyección de tinta (A)</translation>
+    </message>
+    <message>
+        <source>Envelope</source>
+        <translation>Sobre</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Etiquetas</translation>
+    </message>
+    <message>
+        <source>Transparency</source>
+        <translation>Transparencia</translation>
+    </message>
+    <message>
         <source>Blank paper</source>
         <translation>Papel en blanco</translation>
     </message>

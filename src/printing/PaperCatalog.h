@@ -24,6 +24,9 @@ QString sizeLabelCm(double widthMm, double heightMm);
 
 struct LoadedPaper;
 struct PrintTicket;
+QString normalizePrinterModel(QString name);
+void completeIppPaperReport(QList<LoadedPaper> &papers, const QList<QSizeF> &sizes,
+                            const QString &normalizedModel);
 QString paperMismatchWarning(const PrintTicket &ticket, const QList<LoadedPaper> &ready);
 
 QString paperTypeLabel(PaperType type);

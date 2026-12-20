@@ -449,6 +449,7 @@ private:
     void syncPrinterMargins();
     void showNoPrinter(const QString &detail = {});
     void turnOffUnsupportedBorderless();
+    void useNormalIfDraftUnavailable();
     void showPrinterAvailability(const QString &detail = {});
     QList<PaperSpec> papersForQueue(const QString &queue) const;
     void buildUi();
@@ -699,6 +700,8 @@ private:
     CustomPaperStore m_customPaperStore;
     bool m_refreshingPrinters = false;
     QList<PrinterCapabilities> m_printers;
+    std::optional<PrintSelection> m_previewSelection;
+    std::optional<PrintTicket> m_previewTicket;
     QString m_queue;
     bool m_restoring = false;
     bool m_dirty = false;

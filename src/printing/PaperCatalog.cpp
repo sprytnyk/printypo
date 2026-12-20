@@ -10,6 +10,7 @@
 #include <QRegularExpression>
 #include <QSettings>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 
@@ -168,6 +169,37 @@ QString sizeLabelCm(double widthMm, double heightMm)
     return QStringLiteral("%1 × %2 cm").arg(cm(widthMm), cm(heightMm));
 }
 
+QString normalizePrinterModel(QString name)
+{
+    static const QRegularExpression driverSuffix(
+        QStringLiteral(R"((?:,\s*driverless\b.*|[\s_-]+(?:\(USB\)|USB|IPP Everywhere))$)"),
+        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression separators(QStringLiteral(R"([^\p{L}\p{N}]+)"));
+    name = name.trimmed();
+    name.remove(driverSuffix);
+    return name.remove(separators).toCaseFolded();
+}
+
+void completeIppPaperReport(QList<LoadedPaper> &papers, const QList<QSizeF> &sizes,
+                            const QString &normalizedModel)
+{
+    for (const QSizeF &size : sizes) {
+        const auto alreadyReported = [size](const LoadedPaper &paper) {
+            return samePaperSize(size.width(), size.height(), paper.sizeMm.width(),
+                                 paper.sizeMm.height());
+        };
+        if (!size.isEmpty() && std::none_of(papers.cbegin(), papers.cend(), alreadyReported))
+            papers.append({size, {}});
+    }
+    if (normalizedModel != QLatin1String("canone3600series"))
+        return;
+    for (auto &paper : papers) {
+        if (paper.mediaType == QLatin1String("com.canon-mtgr") &&
+            samePaperSize(paper.sizeMm.width(), paper.sizeMm.height(), 101.6, 152.4))
+            paper.alternateMediaType = QStringLiteral("com.canon-mtglossy");
+    }
+}
+
 QString paperMismatchWarning(const PrintTicket &ticket, const QList<LoadedPaper> &ready)
 {
     if (ready.isEmpty())
@@ -178,8 +210,9 @@ QString paperMismatchWarning(const PrintTicket &ticket, const QList<LoadedPaper>
             return label;
         return QStringLiteral("%1 · %2").arg(label, printerMediaTypeLabel({type, {}}));
     };
-    const QString requested =
-        ticket.driverIdentity == QLatin1String("ipp") ? ticket.mediaTypeOption : QString();
+    const QString &requested = ticket.driverIdentity == QLatin1String("ipp")
+                                   ? ticket.mediaTypeOption
+                                   : ticket.ippMediaType;
     QStringList labels;
     const auto papers = defaultPapers();
     for (const LoadedPaper &loaded : ready) {
@@ -224,10 +257,12 @@ QString paperTypeLabel(PaperType type)
 
 QString printerMediaTypeLabel(const MediaTypeCapability &media)
 {
-    const QString &option = media.option;
-    QString driverText = media.displayName.trimmed();
-    if (!driverText.isEmpty() && driverText.compare(option, Qt::CaseInsensitive) != 0)
-        return driverText;
+    const QString &option = media.ippMediaType.isEmpty() ? media.option : media.ippMediaType;
+    if (media.ippMediaType.isEmpty()) {
+        const QString driverText = media.displayName.trimmed();
+        if (!driverText.isEmpty() && driverText.compare(option, Qt::CaseInsensitive) != 0)
+            return driverText;
+    }
 
     if (option == QLatin1String("photographic-glossy"))
         return paperTypeLabel(PaperType::Glossy);
@@ -247,6 +282,9 @@ QString printerMediaTypeLabel(const MediaTypeCapability &media)
         {"com.canonmthagaki", QT_TRANSLATE_NOOP("Printypo", "Hagaki")},
         {"com.canonmthagakia", QT_TRANSLATE_NOOP("Printypo", "Hagaki (A)")},
         {"stationery", QT_TRANSLATE_NOOP("Printypo", "Plain paper")},
+        {"envelope", QT_TRANSLATE_NOOP("Printypo", "Envelope")},
+        {"labels", QT_TRANSLATE_NOOP("Printypo", "Labels")},
+        {"transparency", QT_TRANSLATE_NOOP("Printypo", "Transparency")},
         {"photographic", QT_TRANSLATE_NOOP("Printypo", "Generic photo paper")},
         {"auto", QT_TRANSLATE_NOOP("Printypo", "Automatic selection")},
     };

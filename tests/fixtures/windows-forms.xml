@@ -1,0 +1,26 @@
+<f:PrintCapabilities
+  xmlns:f="http://schemas.microsoft.com/windows/2003/08/printing/printschemaframework"
+  xmlns:k="http://schemas.microsoft.com/windows/2003/08/printing/printschemakeywords"
+  xmlns:v="urn:example"
+  xmlns:cn="http://www.canon.com/ns/printschema/inkjet/v100">
+  <f:Feature name="k:PageMediaType">
+    <f:Option name="k:Plain">
+      <f:Property name="f:DisplayName"><f:Value>Звичайний папір</f:Value></f:Property>
+    </f:Option>
+    <f:Option name="cn:GlossyPaperStandard"/>
+    <f:Option name="v:GlossyPaperStandard">
+      <f:Property name="f:DisplayName"><f:Value>Studio paper</f:Value></f:Property>
+    </f:Option>
+  </f:Feature>
+  <f:Feature name="k:PageMediaSize">
+    <f:Option name="k:ISOA3">
+      <f:ScoredProperty name="k:MediaSizeWidth"><f:Value>297000</f:Value></f:ScoredProperty>
+      <f:ScoredProperty name="k:MediaSizeHeight"><f:Value>420000</f:Value></f:ScoredProperty>
+    </f:Option>
+    <f:Option name="k:ISOA4">
+      <f:ScoredProperty name="k:MediaSizeWidth"><f:Value>210000</f:Value></f:ScoredProperty>
+      <f:ScoredProperty name="k:MediaSizeHeight"><f:Value>297000</f:Value></f:ScoredProperty>
+    </f:Option>
+  </f:Feature>
+  <f:Feature name="v:PageOutputMediaSize"><f:Option name="v:ISOA4"/></f:Feature>
+</f:PrintCapabilities>

@@ -12,6 +12,42 @@
         <translation>&amp;No</translation>
     </message>
     <message>
+        <source>Plain paper</source>
+        <translation>Carta comune</translation>
+    </message>
+    <message>
+        <source>Generic photo paper</source>
+        <translation>Carta fotografica generica</translation>
+    </message>
+    <message>
+        <source>Photo Paper Plus Glossy II (PP-201)</source>
+        <translation>Carta fotografica lucida Plus II (PP-201)</translation>
+    </message>
+    <message>
+        <source>Glossy Photo Paper (GP-501)</source>
+        <translation>Carta fotografica lucida (GP-501)</translation>
+    </message>
+    <message>
+        <source>Ink Jet Hagaki</source>
+        <translation>Hagaki per stampa a getto d’inchiostro</translation>
+    </message>
+    <message>
+        <source>Ink Jet Hagaki (A)</source>
+        <translation>Hagaki per stampa a getto d’inchiostro (A)</translation>
+    </message>
+    <message>
+        <source>Envelope</source>
+        <translation>Busta</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Etichette</translation>
+    </message>
+    <message>
+        <source>Transparency</source>
+        <translation>Lucido</translation>
+    </message>
+    <message>
         <source>Blank paper</source>
         <translation>Carta bianca</translation>
     </message>

@@ -285,7 +285,7 @@ SubmitOutcome CupsBackend::submit(const QString &queue, const ExportArtifact &ar
         ticket.scaleToFit ? QStringLiteral("fit") : QStringLiteral("none"));
     add(QStringLiteral("fit-to-page"),
         ticket.scaleToFit ? QStringLiteral("true") : QStringLiteral("false"));
-    add(QStringLiteral("print-quality"), QString::number(ticket.ippPrintQuality));
+    add(QStringLiteral("print-quality"), QString::number(int(ticket.quality)));
     if (ticket.lastPage >= ticket.firstPage)
         add(QStringLiteral("page-ranges"),
             QStringLiteral("%1-%2").arg(ticket.firstPage).arg(ticket.lastPage));

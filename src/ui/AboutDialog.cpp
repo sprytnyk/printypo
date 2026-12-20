@@ -78,7 +78,11 @@ QString aboutText()
     const QString version = QCoreApplication::applicationVersion();
     const QString description =
         QCoreApplication::translate("Printypo", "Arrange, crop and print photos on paper.");
+#if defined(Q_OS_WIN)
+    const QString printing = QStringLiteral("Windows GDI");
+#else
     const QString printing = PRINTYPO_WITH_CUPS ? QStringLiteral("CUPS") : QStringLiteral("PDF");
+#endif
     return QStringLiteral("<h2>Printypo %1</h2><p>%2</p>"
                           "<p>Qt 6 · LittleCMS2 · %3 · Phosphor Icons<br>© 2026 Sprytnyk</p>"
                           "<p><a href='https://sprytnyk.dev/'>sprytnyk.dev</a> · MIT License</p>")

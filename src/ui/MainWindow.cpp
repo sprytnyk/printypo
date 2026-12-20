@@ -123,11 +123,10 @@ bool automaticBorderless(const PrinterCapabilities *printer, const PaperSpec &pa
 
 QString printerMargins(const PaperGeometry &geometry, bool pageLandscape)
 {
-    const QRectF area = geometry.printableArea(pageLandscape);
-    QSizeF size =
-        geometry.rotateToPortraitFeed ? geometry.sheetSizeMm() : geometry.driverPageSizeMm();
+    QSizeF size = geometry.sheetSizeMm();
     if (pageLandscape != geometry.landscape)
         size.transpose();
+    const QRectF area = geometry.printableArea(pageLandscape).intersected(QRectF(QPointF(), size));
     const auto mm = [](double value) { return QLocale().toString(value, 'f', 1); };
     return QCoreApplication::translate(
                "Printypo", "Printer margins in mm (left, top, right, bottom)  %1 / %2 / %3 / %4")
@@ -135,9 +134,22 @@ QString printerMargins(const PaperGeometry &geometry, bool pageLandscape)
              mm(size.height() - area.bottom()));
 }
 
-QString printerMargins(const PaperGeometry &geometry)
+QString printerMargins(const PaperGeometry &geometry, const DocumentSnapshot &document,
+                       const QList<int> &pages = {})
 {
-    return printerMargins(geometry, geometry.landscape);
+    const int count = pages.isEmpty() ? document.pages.size() : pages.size();
+    const auto landscape = [&](int i) {
+        return document.pages.at(pages.isEmpty() ? i : pages.at(i) - 1).landscape;
+    };
+    const bool first = landscape(0);
+    for (int i = 1; i < count; ++i) {
+        if (landscape(i) != first)
+            return QCoreApplication::translate("Printypo", "Portrait") + "  " +
+                   printerMargins(geometry, false) + '\n' +
+                   QCoreApplication::translate("Printypo", "Landscape") + "  " +
+                   printerMargins(geometry, true);
+    }
+    return printerMargins(geometry, first);
 }
 
 QRectF driverPageForPreview(const PrintTicket &ticket, const Page &page)
@@ -616,6 +628,8 @@ QComboBox::down-arrow, QSpinBox::down-arrow, QDoubleSpinBox::down-arrow { image:
 QComboBox QAbstractItemView { border: 1px solid @border; background: @panel; color: @text; selection-background-color: @selected; selection-color: @text; }
 QComboBox QAbstractItemView::item { color: @text; min-height: 24px; padding: 5px 11px; }
 QComboBox QAbstractItemView::item:selected { background: @selected; color: @text; }
+QComboBox#borderlessCombo QAbstractItemView::item:disabled,
+QComboBox#qualityCombo QAbstractItemView::item:disabled { background: @hover; color: @disabled; }
 QPushButton, QToolButton { padding-left: 12px; padding-right: 12px; }
 QWidget#printBar QPushButton { padding-left: 8px; padding-right: 8px; }
 QToolBar QComboBox, QToolBar QPushButton { min-height: 24px; padding-top: 4px; padding-bottom: 4px; }
@@ -788,9 +802,17 @@ class PaperHintLabel final : public QLabel
 public:
     using QLabel::QLabel;
 
+    QSize sizeHint() const override
+    {
+        const int width = 30 * fontMetrics().height();
+        return {width, heightForWidth(width)};
+    }
+
     int heightForWidth(int width) const override
     {
-        return QLabel::heightForWidth(width) + fontMetrics().descent();
+        const auto metrics = fontMetrics();
+        const int hintHeight = 7 * metrics.lineSpacing();
+        return std::max(hintHeight, QLabel::heightForWidth(width)) + metrics.descent();
     }
 };
 
@@ -3297,6 +3319,7 @@ void MainWindow::addPrintSettings(QToolBar &toolbar)
             return;
         const QVariant media = m_mediaTypeCombo->currentData();
         m_mediaByQueue.insert(m_queue, media);
+        useNormalIfDraftUnavailable();
         turnOffUnsupportedBorderless();
         syncPrinterMargins();
         syncProjectPrintOptions();
@@ -3311,6 +3334,9 @@ void MainWindow::addPrintSettings(QToolBar &toolbar)
 
     m_borderlessCombo = new QComboBox(dialog);
     m_borderlessCombo->setObjectName(QStringLiteral("borderlessCombo"));
+#ifdef Q_OS_WIN
+    m_borderlessCombo->setItemDelegate(new QStyledItemDelegate(m_borderlessCombo));
+#endif
     m_borderlessCombo->addItem(QCoreApplication::translate("Printypo", "Automatic"),
                                int(BorderlessOverride::Auto));
     m_borderlessCombo->addItem(QCoreApplication::translate("Printypo", "Off"),
@@ -3323,6 +3349,9 @@ void MainWindow::addPrintSettings(QToolBar &toolbar)
 
     m_qualityCombo = new QComboBox(dialog);
     m_qualityCombo->setObjectName(QStringLiteral("qualityCombo"));
+#ifdef Q_OS_WIN
+    m_qualityCombo->setItemDelegate(new QStyledItemDelegate(m_qualityCombo));
+#endif
     m_qualityCombo->addItem(QCoreApplication::translate("Printypo", "Best"), true);
     m_qualityCombo->addItem(QCoreApplication::translate("Printypo", "Normal"), false);
     m_qualityCombo->addItem(QCoreApplication::translate("Printypo", "Draft"), false);
@@ -6647,6 +6676,7 @@ void MainWindow::paperChanged(int index)
         showProblem(result.error().message);
         return;
     }
+    useNormalIfDraftUnavailable();
     rememberPreference(QStringLiteral("paper/name"), chosen.name);
     refreshPhotoList();
 }
@@ -7052,7 +7082,7 @@ void MainWindow::syncMediaTypes()
     const PrinterCapabilities *printer = printerByQueue(m_queue);
     if (printer) {
         for (const MediaTypeCapability &media : printer->mediaTypes)
-            m_mediaTypeCombo->addItem(media.displayName, media.option);
+            m_mediaTypeCombo->addItem(printerMediaTypeLabel(media), media.option);
     }
     const QString savedMedia = m_mediaByQueue.value(m_queue).toString();
     int selected = m_mediaTypeCombo->findData(savedMedia);
@@ -7065,6 +7095,17 @@ void MainWindow::syncMediaTypes()
     m_mediaTypeCombo->setCurrentIndex(std::max(0, selected));
     m_mediaTypeCombo->setEnabled(m_mediaTypeCombo->count() > 1);
     syncPrinterMargins();
+}
+
+void MainWindow::useNormalIfDraftUnavailable()
+{
+    const auto *printer = printerByQueue(m_queue);
+    const auto document = m_controller.document();
+    if (!printer || !document.draftQuality || document.pages.isEmpty())
+        return;
+    const auto &paper = document.pages.at(document.currentPage).paper;
+    if (!PrinterAdapter::supportsDraft(*printer, paper, m_mediaTypeCombo->currentData().toString()))
+        m_qualityCombo->setCurrentIndex(1);
 }
 
 void MainWindow::turnOffUnsupportedBorderless()
@@ -7092,10 +7133,13 @@ void MainWindow::syncPrinterMargins()
     QRectF driverPage;
     QSizeF sheet;
     bool supported = true;
+    bool draftSupported = true;
     std::optional<bool> borderless;
     if (printer && !document.pages.isEmpty()) {
         const Page &page = document.pages.at(document.currentPage);
         auto selection = printSelection(document);
+        draftSupported =
+            PrinterAdapter::supportsDraft(*printer, selection.paper, selection.mediaTypeOption);
         supported = PrinterAdapter::supportsBorderless(
             *printer, selection.paper, selection.landscape, selection.mediaTypeOption);
         if (selection.paper.type == PaperType::Matte)
@@ -7116,7 +7160,12 @@ void MainWindow::syncPrinterMargins()
                 hints << QCoreApplication::translate(
                     "Printypo", "This paper cannot be printed without a border.");
         }
-        const auto ticket = m_backend->resolve(*printer, selection);
+        if (selection != m_previewSelection) {
+            m_previewSelection = selection;
+            const auto resolved = m_backend->resolve(*printer, selection);
+            m_previewTicket = resolved ? std::optional(resolved.value()) : std::nullopt;
+        }
+        const auto &ticket = m_previewTicket;
         if (ticket) {
             borderless = ticket->geometry.borderless;
             sheet = sheetSizeMm(page);
@@ -7144,6 +7193,8 @@ void MainWindow::syncPrinterMargins()
     if (model)
         model->item(m_borderlessCombo->findData(int(BorderlessOverride::On)))
             ->setEnabled(supported);
+    if (auto *quality = qobject_cast<QStandardItemModel *>(m_qualityCombo->model()))
+        quality->item(2)->setEnabled(draftSupported);
     m_pageView->setPrintPreview(printable, driverPage);
     QString paperTooltip = m_paperCombo->currentText();
     if (!sizeWarning.isEmpty())
@@ -7233,6 +7284,7 @@ void MainWindow::showNoPrinter(const QString &detail)
 
 void MainWindow::applyDiscoveredPrinters(const QList<pp::PrinterCapabilities> &printers)
 {
+    m_previewSelection.reset();
     m_printers = printers;
     QHash<QString, int> displayNames;
     for (const PrinterCapabilities &printer : m_printers)
@@ -7766,26 +7818,14 @@ void MainWindow::printNow()
     const QList<int> clipped = pagesOutsidePrintableArea(document, ticket->geometry);
     if (!clipped.isEmpty()) {
         QStringList numbers;
-        QList<bool> orientations;
-        for (int page : clipped) {
+        for (int page : clipped)
             numbers.append(QString::number(page));
-            const bool landscape = document.pages.at(page - 1).landscape;
-            if (!orientations.contains(landscape))
-                orientations.append(landscape);
-        }
-        QStringList margins;
-        for (bool landscape : std::as_const(orientations)) {
-            QString line = printerMargins(ticket->geometry, landscape);
-            if (orientations.size() > 1)
-                line.prepend(m_orientationCombo->itemText(int(landscape)) + QStringLiteral(" · "));
-            margins.append(line);
-        }
         const QString warning =
             QCoreApplication::translate(
                 "Printypo", "The printer may cut off content on these pages: %1. Print anyway?")
                 .arg(numbers.join(QStringLiteral(", ")));
         if (askQuestion(this, QCoreApplication::translate("Printypo", "Print"),
-                        margins.join(QLatin1Char('\n')) + QStringLiteral("\n\n") + warning,
+                        printerMargins(ticket->geometry, document, clipped) + "\n\n" + warning,
                         QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
             return;
     }
@@ -7819,11 +7859,12 @@ void MainWindow::printNow()
 void MainWindow::submitPrint(const DocumentSnapshot &document, const PrintTicket &ticket,
                              QString settings)
 {
-    settings += QStringLiteral("  driver  %1\n  driver page option  %2\n  IPP quality  %3\n")
-                    .arg(ticket.driverIdentity, ticket.driverPageSizeOption)
-                    .arg(ticket.ippPrintQuality);
+    settings += QStringLiteral("  driver  %1\n  driver page option  %2\n")
+                    .arg(ticket.driverIdentity, ticket.driverPageSizeOption);
+    if (ticket.driverIdentity == QLatin1String("ipp"))
+        settings += QStringLiteral("  IPP quality  %1\n").arg(int(ticket.quality));
     if (ticket.geometry.imageableKnown)
-        settings += QStringLiteral("  %1\n").arg(printerMargins(ticket.geometry));
+        settings += QStringLiteral("  %1\n").arg(printerMargins(ticket.geometry, document));
     if (!ticket.mediaCollection.isEmpty())
         settings += QStringLiteral("  media-col  %1\n").arg(ticket.mediaCollection);
     if (ticket.printResolutionDpi > 0)

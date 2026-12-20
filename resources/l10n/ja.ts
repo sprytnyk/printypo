@@ -12,6 +12,42 @@
         <translation>いいえ(&amp;N)</translation>
     </message>
     <message>
+        <source>Plain paper</source>
+        <translation>普通紙</translation>
+    </message>
+    <message>
+        <source>Generic photo paper</source>
+        <translation>一般写真用紙</translation>
+    </message>
+    <message>
+        <source>Photo Paper Plus Glossy II (PP-201)</source>
+        <translation>写真用紙・光沢 ゴールド (PP-201)</translation>
+    </message>
+    <message>
+        <source>Glossy Photo Paper (GP-501)</source>
+        <translation>キヤノン写真用紙・光沢 スタンダード (GP-501)</translation>
+    </message>
+    <message>
+        <source>Ink Jet Hagaki</source>
+        <translation>インクジェットはがき</translation>
+    </message>
+    <message>
+        <source>Ink Jet Hagaki (A)</source>
+        <translation>インクジェットはがき (A)</translation>
+    </message>
+    <message>
+        <source>Envelope</source>
+        <translation>封筒</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>ラベル用紙</translation>
+    </message>
+    <message>
+        <source>Transparency</source>
+        <translation>OHPフィルム</translation>
+    </message>
+    <message>
         <source>Blank paper</source>
         <translation>用紙の余白</translation>
     </message>

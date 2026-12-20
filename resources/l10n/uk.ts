@@ -12,6 +12,42 @@
         <translation>&amp;Ні</translation>
     </message>
     <message>
+        <source>Plain paper</source>
+        <translation>Звичайний папір</translation>
+    </message>
+    <message>
+        <source>Generic photo paper</source>
+        <translation>Фотопапір</translation>
+    </message>
+    <message>
+        <source>Photo Paper Plus Glossy II (PP-201)</source>
+        <translation>Глянцевий фотопапір Plus II (PP-201)</translation>
+    </message>
+    <message>
+        <source>Glossy Photo Paper (GP-501)</source>
+        <translation>Глянцевий фотопапір (GP-501)</translation>
+    </message>
+    <message>
+        <source>Ink Jet Hagaki</source>
+        <translation>Hagaki для струменевого друку</translation>
+    </message>
+    <message>
+        <source>Ink Jet Hagaki (A)</source>
+        <translation>Hagaki для струменевого друку (A)</translation>
+    </message>
+    <message>
+        <source>Envelope</source>
+        <translation>Конверт</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Етикетки</translation>
+    </message>
+    <message>
+        <source>Transparency</source>
+        <translation>Прозора плівка</translation>
+    </message>
+    <message>
         <source>Blank paper</source>
         <translation>Чиста ділянка паперу</translation>
     </message>

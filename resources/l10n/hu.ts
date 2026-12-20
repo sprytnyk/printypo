@@ -12,6 +12,42 @@
         <translation>&amp;Nem</translation>
     </message>
     <message>
+        <source>Plain paper</source>
+        <translation>Normál papír</translation>
+    </message>
+    <message>
+        <source>Generic photo paper</source>
+        <translation>Általános fotópapír</translation>
+    </message>
+    <message>
+        <source>Photo Paper Plus Glossy II (PP-201)</source>
+        <translation>Fényes fotópapír Plus II (PP-201)</translation>
+    </message>
+    <message>
+        <source>Glossy Photo Paper (GP-501)</source>
+        <translation>Fényes fotópapír (GP-501)</translation>
+    </message>
+    <message>
+        <source>Ink Jet Hagaki</source>
+        <translation>Tintasugaras Hagaki</translation>
+    </message>
+    <message>
+        <source>Ink Jet Hagaki (A)</source>
+        <translation>Tintasugaras Hagaki (A)</translation>
+    </message>
+    <message>
+        <source>Envelope</source>
+        <translation>Boríték</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Címkék</translation>
+    </message>
+    <message>
+        <source>Transparency</source>
+        <translation>Írásvetítő fólia</translation>
+    </message>
+    <message>
         <source>Blank paper</source>
         <translation>Üres papírfelület</translation>
     </message>

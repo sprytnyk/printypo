@@ -1,0 +1,34 @@
+<f:PrintCapabilities
+  xmlns:f="http://schemas.microsoft.com/windows/2003/08/printing/printschemaframework"
+  xmlns:k="http://schemas.microsoft.com/windows/2003/08/printing/printschemakeywords"
+  xmlns:cn="http://www.canon.com/ns/printschema/inkjet/v100">
+  <f:Feature name="k:PageMediaType">
+    <f:Option name="k:Plain">
+      <f:Property name="cn:BorderlessPrinting"><f:Value>None</f:Value></f:Property>
+    </f:Option>
+    <f:Option name="cn:PhotoPaperPlusGlossy2">
+      <f:Property name="cn:BorderlessPrinting"><f:Value>Supported</f:Value></f:Property>
+    </f:Option>
+    <f:Option name="cn:GlossyPaperStandard"/>
+  </f:Feature>
+  <f:Feature name="k:PageBorderless">
+    <f:Option name="k:None"/>
+    <f:Option name="k:Borderless" constrained="k:PrintTicketSettings"/>
+  </f:Feature>
+  <f:Feature name="k:PageMediaSize">
+    <f:Option name="k:ISOA4" constrained="k:None">
+      <f:ScoredProperty name="k:MediaSizeWidth"><f:Value>210000</f:Value></f:ScoredProperty>
+      <f:ScoredProperty name="k:MediaSizeHeight"><f:Value>297000</f:Value></f:ScoredProperty>
+    </f:Option>
+    <f:Option name="k:NorthAmerica4x6" constrained="k:None">
+      <f:ScoredProperty name="k:MediaSizeWidth"><f:Value>101600</f:Value></f:ScoredProperty>
+      <f:ScoredProperty name="k:MediaSizeHeight"><f:Value>152400</f:Value></f:ScoredProperty>
+    </f:Option>
+  </f:Feature>
+  <f:Feature name="k:PageOutputQuality">
+    <f:Option name="k:High"/>
+    <f:Option name="k:Normal"/>
+    <f:Option name="k:Draft" constrained="k:None"/>
+  </f:Feature>
+  <f:Feature name="k:PageOutputColor"><f:Option name="k:Color"/></f:Feature>
+</f:PrintCapabilities>

@@ -12,6 +12,42 @@
         <translation>&amp;नहीं</translation>
     </message>
     <message>
+        <source>Plain paper</source>
+        <translation>सादा कागज़</translation>
+    </message>
+    <message>
+        <source>Generic photo paper</source>
+        <translation>सामान्य फ़ोटो पेपर</translation>
+    </message>
+    <message>
+        <source>Photo Paper Plus Glossy II (PP-201)</source>
+        <translation>ग्लॉसी फ़ोटो पेपर प्लस II (PP-201)</translation>
+    </message>
+    <message>
+        <source>Glossy Photo Paper (GP-501)</source>
+        <translation>ग्लॉसी फ़ोटो पेपर (GP-501)</translation>
+    </message>
+    <message>
+        <source>Ink Jet Hagaki</source>
+        <translation>इंकजेट हागाकी</translation>
+    </message>
+    <message>
+        <source>Ink Jet Hagaki (A)</source>
+        <translation>इंकजेट हागाकी (A)</translation>
+    </message>
+    <message>
+        <source>Envelope</source>
+        <translation>लिफ़ाफ़ा</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>लेबल</translation>
+    </message>
+    <message>
+        <source>Transparency</source>
+        <translation>पारदर्शी शीट</translation>
+    </message>
+    <message>
         <source>Blank paper</source>
         <translation>खाली कागज़</translation>
     </message>

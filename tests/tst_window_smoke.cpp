@@ -93,7 +93,7 @@ void TestWindowSmoke::windowShowsTheRealPhoto()
     auto *print = window.findChild<QPushButton *>(QStringLiteral("printButton"));
     auto *pdf = window.findChild<QPushButton *>(QStringLiteral("savePdfButton"));
     QVERIFY(print && pdf);
-    QCOMPARE(print->isEnabled(), bool(PRINTYPO_WITH_CUPS));
+    QCOMPARE(print->isEnabled(), createPrintBackend()->canPrint());
     QVERIFY(pdf->isEnabled());
 
     const QPixmap shot = window.grab();
@@ -378,15 +378,30 @@ void TestWindowSmoke::printSettingsShowAutomaticBorders()
         hint->fontMetrics().boundingRect(hint->contentsRect(), Qt::TextWordWrap, hint->text());
     QVERIFY(hint->contentsRect().height() > textBounds.height());
     QVERIFY(dialog->grab().save(evidenceDir() + QStringLiteral("/settings-photo.png")));
+    QCoreApplication::processEvents();
+    const QRect initialGeometry = dialog->geometry();
+    const auto checkLayout = [&] {
+        QCoreApplication::processEvents();
+        QCOMPARE(dialog->geometry(), initialGeometry);
+        QVERIFY(hint->height() >= hint->heightForWidth(hint->width()));
+    };
+    for (auto mode : {BorderlessOverride::Off, BorderlessOverride::On, BorderlessOverride::Auto}) {
+        borderless->setCurrentIndex(borderless->findData(int(mode)));
+        checkLayout();
+    }
     media->setCurrentIndex(media->findData(QStringLiteral("Plain")));
     QVERIFY(hint->text().contains(QStringLiteral("Automatic will print with borders.")));
     QVERIFY(hint->text().contains(QStringLiteral("Printer margins in mm")));
     QTRY_VERIFY(hint->height() >= hint->heightForWidth(hint->width()));
     QTRY_VERIFY(dialog->height() >= dialog->heightForWidth(dialog->width()));
     QVERIFY(dialog->grab().save(evidenceDir() + QStringLiteral("/settings-plain.png")));
+    checkLayout();
     borderless->setCurrentIndex(borderless->findData(int(BorderlessOverride::Off)));
     QVERIFY(!hint->text().contains(QStringLiteral("Automatic")));
     QVERIFY(hint->text().contains(QStringLiteral("white margins")));
+    checkLayout();
+    borderless->setCurrentIndex(borderless->findData(int(BorderlessOverride::Auto)));
+    checkLayout();
 }
 
 void TestWindowSmoke::paperSizeExampleLeavesSettingsAlone_data()
@@ -484,11 +499,7 @@ void TestWindowSmoke::paperSizeExampleLeavesSettingsAlone()
     QVERIFY(!why->isDefault());
     QVERIFY(window.waitForPreview());
     QTRY_VERIFY(!view->compositionPending());
-    Qt::Edges expectedEdges = Qt::RightEdge | Qt::BottomEdge;
-#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
-    if (landscape)
-        expectedEdges = Qt::RightEdge | Qt::TopEdge;
-#endif
+    const Qt::Edges expectedEdges = Qt::RightEdge | (landscape ? Qt::TopEdge : Qt::BottomEdge);
     QCOMPARE(orangeEdges(), expectedEdges);
     const auto prefix = evidenceDir() + (landscape ? QStringLiteral("/landscape-paper-sizes")
                                                    : QStringLiteral("/paper-sizes"));

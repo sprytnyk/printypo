@@ -10,7 +10,6 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QHostAddress>
-#include <QRegularExpression>
 #include <QScopeGuard>
 #include <QUrlQuery>
 
@@ -70,17 +69,6 @@ QList<UsbPrinter> usbPrinters(const QDir &devices)
         });
     }
     return printers;
-}
-
-QString normalizePrinterModel(QString name)
-{
-    static const QRegularExpression driverSuffix(
-        QStringLiteral(R"((?:,\s*driverless\b.*|[\s_-]+(?:\(USB\)|USB|IPP Everywhere))$)"),
-        QRegularExpression::CaseInsensitiveOption);
-    static const QRegularExpression separators(QStringLiteral(R"([^\p{L}\p{N}]+)"));
-    name = name.trimmed();
-    name.remove(driverSuffix);
-    return name.remove(separators).toCaseFolded();
 }
 
 QString reportedPrinterModel(ipp_t *response)
@@ -175,7 +163,6 @@ QSizeF namedPaperSize(const char *keyword)
 QList<LoadedPaper> readLoadedPaper(ipp_t *response)
 {
     QList<LoadedPaper> papers;
-    const bool canonE3600 = reportedPrinterModel(response) == QLatin1String("canone3600series");
     auto *ready = ippFindAttribute(response, "media-col-ready", IPP_TAG_BEGIN_COLLECTION);
     for (int i = 0; i < ippGetCount(ready); ++i) {
         auto *entry = ippGetCollection(ready, i);
@@ -190,24 +177,13 @@ QList<LoadedPaper> readLoadedPaper(ipp_t *response)
         if (dimensions.isEmpty())
             continue;
         auto *type = ippFindAttribute(entry, "media-type", IPP_TAG_KEYWORD);
-        LoadedPaper paper{dimensions, QString::fromUtf8(ippGetString(type, 0, nullptr))};
-        if (canonE3600 && paper.mediaType == QLatin1String("com.canon-mtgr") &&
-            samePaperSize(dimensions.width(), dimensions.height(), 101.6, 152.4))
-            paper.alternateMediaType = QStringLiteral("com.canon-mtglossy");
-        papers.append(paper);
+        papers.append({dimensions, QString::fromUtf8(ippGetString(type, 0, nullptr))});
     }
     auto *names = ippFindAttribute(response, "media-ready", IPP_TAG_ZERO);
-    for (int i = 0; i < ippGetCount(names); ++i) {
-        const QSizeF size = namedPaperSize(ippGetString(names, i, nullptr));
-        if (size.isEmpty())
-            continue;
-        const auto alreadyReported = [size](const LoadedPaper &paper) {
-            return samePaperSize(size.width(), size.height(), paper.sizeMm.width(),
-                                 paper.sizeMm.height());
-        };
-        if (std::none_of(papers.cbegin(), papers.cend(), alreadyReported))
-            papers.append({size, {}});
-    }
+    QList<QSizeF> sizes;
+    for (int i = 0; i < ippGetCount(names); ++i)
+        sizes.append(namedPaperSize(ippGetString(names, i, nullptr)));
+    completeIppPaperReport(papers, sizes, reportedPrinterModel(response));
     return papers;
 }
 

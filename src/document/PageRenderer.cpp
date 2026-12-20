@@ -483,6 +483,26 @@ Result<QImage> PageRenderer::renderPageUsing(const DocumentSnapshot &snapshot, i
     return srgb;
 }
 
+QImage PageRaster::read(QIODevice &file) const
+{
+    if (!file.seek(offset))
+        return {};
+    const QByteArray compressed = file.read(length);
+    if (compressed.size() != length)
+        return {};
+    const qsizetype stride = qsizetype(pixels.width()) * 3;
+    QByteArray rgb(stride * pixels.height(), Qt::Uninitialized);
+    uLongf size = static_cast<uLongf>(rgb.size());
+    if (uncompress(reinterpret_cast<Bytef *>(rgb.data()), &size,
+                   reinterpret_cast<const Bytef *>(compressed.constData()),
+                   static_cast<uLong>(length)) != Z_OK ||
+        qsizetype(size) != rgb.size())
+        return {};
+    return QImage(reinterpret_cast<const uchar *>(rgb.constData()), pixels.width(), pixels.height(),
+                  stride, QImage::Format_RGB888)
+        .convertToFormat(QImage::Format_RGB32);
+}
+
 class StreamingPdfWriter
 {
 public:
@@ -587,21 +607,26 @@ public:
         if (!writeObject(contentObject, errorText))
             return false;
 
-        const QByteArray imageObject =
+        const QByteArray imageHeader =
             QByteArray("<< /Type /XObject /Subtype /Image /Width ") +
             QByteArray::number(page.width()) + QByteArray(" /Height ") +
             QByteArray::number(page.height()) + QByteArray(" /ColorSpace [ /ICCBased ") +
             QByteArray::number(iccNum) +
             QByteArray(" 0 R ] /BitsPerComponent 8 /Filter "
                        "/FlateDecode /Length ") +
-            QByteArray::number(imageData.size()) + QByteArray(" >>\nstream\n") + imageData +
-            QByteArray("\nendstream");
-        if (!writeObject(imageObject, errorText))
+            QByteArray::number(imageData.size()) + QByteArray(" >>\nstream\n");
+        if (!beginObject(errorText) || !write(imageHeader, errorText))
+            return false;
+        rasters.append(
+            {m_file.pos(), imageData.size(), page.size(), QRectF(offsetMm, sizeMm * contentScale)});
+        if (!write(imageData, errorText) || !write("\nendstream\nendobj\n", errorText))
             return false;
 
         ++m_writtenPages;
         return true;
     }
+
+    QList<PageRaster> rasters;
 
     bool finish(QString *errorText)
     {
@@ -683,14 +708,15 @@ private:
         return true;
     }
 
-    bool writeObject(const QByteArray &body, QString *errorText)
+    bool beginObject(QString *errorText)
     {
         m_offsets.append(m_file.pos());
-        if (!write(QByteArray::number(m_offsets.size()) + QByteArray(" 0 obj\n"), errorText))
-            return false;
-        if (!write(body, errorText))
-            return false;
-        return write(QByteArray("\nendobj\n"), errorText);
+        return write(QByteArray::number(m_offsets.size()) + QByteArray(" 0 obj\n"), errorText);
+    }
+
+    bool writeObject(const QByteArray &body, QString *errorText)
+    {
+        return beginObject(errorText) && write(body, errorText) && write("\nendobj\n", errorText);
     }
 
     QSaveFile m_file;
@@ -784,6 +810,7 @@ Result<ExportArtifact> PageRenderer::writePdf(const DocumentSnapshot &snapshot, 
                      QCoreApplication::translate("Printypo", "Saving the PDF did not work."));
 
     ExportArtifact artifact;
+    artifact.rasters = std::move(writer.rasters);
     artifact.path = path;
     artifact.sha256 = fileSha256(path);
     artifact.pageCount = int(snapshot.pages.size());

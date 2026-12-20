@@ -4,6 +4,7 @@
 #include "Result.h"
 
 #include <QList>
+#include <QMap>
 #include <QPointF>
 #include <QRectF>
 #include <QSizeF>
@@ -31,6 +32,7 @@ struct MediaTypeCapability {
     QString option;
     QString displayName;
     bool photo = false;
+    QString ippMediaType{};
 };
 
 struct LoadedPaper {
@@ -58,6 +60,8 @@ struct PrinterCapabilities {
     QList<PageSizeCapability> pageSizes;
     std::optional<QList<QRectF>> customMediaRangesMm;
     QList<MediaTypeCapability> mediaTypes;
+    std::optional<QMap<PaperType, QString>> automaticMedia;
+    std::optional<QStringList> draftMediaTypes;
     QList<QString> qualityOptions;
     QList<int> ippQualities;
     int defaultIppQuality = 4;
@@ -90,7 +94,11 @@ struct PrintSelection {
     int firstPage = 1;
     int lastPage = -1;
     bool scaleToFit = false;
+
+    bool operator==(const PrintSelection &) const = default;
 };
+
+enum class PrintQuality { Draft = 3, Normal = 4, Fine = 5 };
 
 struct PrintTicket {
     bool valid = false;
@@ -102,8 +110,9 @@ struct PrintTicket {
     QString driverPageSizeOption;
     QString mediaCollection;
     QString mediaTypeOption;
+    QString ippMediaType;
     QString qualityOption;
-    int ippPrintQuality = 5;
+    PrintQuality quality = PrintQuality::Fine;
     QString colorOption;
     QString duplexOption;
     QString resolutionOption;
@@ -129,8 +138,14 @@ public:
     static bool customSizeInRange(double widthMm, double heightMm);
 
     static bool supportsPaperSize(const PrinterCapabilities &capabilities, const PaperSpec &paper);
+    static bool supportsDraft(const PrinterCapabilities &capabilities, const PaperSpec &paper,
+                              const QString &mediaType);
     static bool supportsBorderless(const PrinterCapabilities &capabilities, const PaperSpec &paper,
                                    bool landscape, const QString &mediaType = {});
+
+    static Result<PrintTicket> resolvePaper(const PrinterCapabilities &capabilities,
+                                            const PrintSelection &selection,
+                                            PageSizeCapability *selectedPage = nullptr);
 
     static Result<PrintTicket> resolve(const PrinterCapabilities &capabilities,
                                        const PrintSelection &selection);

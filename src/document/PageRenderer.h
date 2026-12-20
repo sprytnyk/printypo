@@ -9,6 +9,7 @@
 #include <QImage>
 #include <QList>
 #include <QPointF>
+#include <QRectF>
 #include <QSet>
 #include <QSizeF>
 #include <QString>
@@ -19,6 +20,7 @@
 #include <optional>
 #include <stop_token>
 
+class QIODevice;
 class QPainter;
 
 namespace pp {
@@ -35,11 +37,21 @@ struct RenderOptions {
     bool verifySources = false;
 };
 
+struct PageRaster {
+    qint64 offset;
+    qsizetype length;
+    QSize pixels;
+    QRectF placementMm;
+
+    QImage read(QIODevice &file) const;
+};
+
 struct ExportArtifact {
     QString path;
     QByteArray sha256;
     int pageCount = 0;
     QSizeF firstPageSizeMm;
+    QList<PageRaster> rasters;
 };
 
 struct PageImages {

@@ -201,18 +201,9 @@ void TestI18n::sourceMessagesHaveTranslations()
              qPrintable(QStringLiteral("only %1 source messages extracted").arg(messages.size())));
 
     const QSet<QString> existingUntranslatedPaperLabels{
-        QStringLiteral("Automatic selection"),
-        QStringLiteral("Generic photo paper"),
-        QStringLiteral("Glossy Photo Paper (GP-501)"),
-        QStringLiteral("Hagaki"),
-        QStringLiteral("Hagaki (A)"),
-        QStringLiteral("Hagaki K"),
-        QStringLiteral("Hagaki K (A)"),
-        QStringLiteral("Ink Jet Hagaki"),
-        QStringLiteral("Ink Jet Hagaki (A)"),
-        QStringLiteral("Photo Paper Plus Glossy II (PP-201)"),
-        QStringLiteral("Plain paper"),
-        QStringLiteral("Square (%1)"),
+        QStringLiteral("Automatic selection"), QStringLiteral("Hagaki"),
+        QStringLiteral("Hagaki (A)"),          QStringLiteral("Hagaki K"),
+        QStringLiteral("Hagaki K (A)"),        QStringLiteral("Square (%1)"),
     };
 
     const QRegularExpression placeholders(QStringLiteral("%n|%L?[0-9]+"));

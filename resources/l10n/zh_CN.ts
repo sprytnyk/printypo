@@ -12,6 +12,42 @@
         <translation>否(&amp;N)</translation>
     </message>
     <message>
+        <source>Plain paper</source>
+        <translation>普通纸</translation>
+    </message>
+    <message>
+        <source>Generic photo paper</source>
+        <translation>通用照片纸</translation>
+    </message>
+    <message>
+        <source>Photo Paper Plus Glossy II (PP-201)</source>
+        <translation>高级光面照片纸 II (PP-201)</translation>
+    </message>
+    <message>
+        <source>Glossy Photo Paper (GP-501)</source>
+        <translation>光面照片纸 (GP-501)</translation>
+    </message>
+    <message>
+        <source>Ink Jet Hagaki</source>
+        <translation>喷墨明信片</translation>
+    </message>
+    <message>
+        <source>Ink Jet Hagaki (A)</source>
+        <translation>喷墨明信片 (A)</translation>
+    </message>
+    <message>
+        <source>Envelope</source>
+        <translation>信封</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>标签纸</translation>
+    </message>
+    <message>
+        <source>Transparency</source>
+        <translation>透明胶片</translation>
+    </message>
+    <message>
         <source>Blank paper</source>
         <translation>纸张空白区域</translation>
     </message>

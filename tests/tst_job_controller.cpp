@@ -661,7 +661,7 @@ void TestJobController::realAdapterSendsTheResolvedOptions()
     PrintTicket ticket = ticketFor(a4());
     ticket.duplexOption = QStringLiteral("DuplexNoTumble");
     ticket.scaleToFit = true;
-    ticket.ippPrintQuality = 3;
+    ticket.quality = PrintQuality::Draft;
     ticket.firstPage = 2;
     ticket.lastPage = 4;
     ExportArtifact artifact;
@@ -799,7 +799,7 @@ void TestJobController::driverQualityKeepsTheIppQuality()
         ticket.driverIdentity = QStringLiteral("unknown");
         ticket.driverPageSizeOption = paper;
         ticket.qualityOption = QStringLiteral("Draft");
-        ticket.ippPrintQuality = 3;
+        ticket.quality = PrintQuality::Draft;
         backend.submit(ticket.queueName, {}, ticket);
         const std::unique_ptr<ipp_t, decltype(&ippDelete)> request(
             RealCupsCall::makePrintRequest("ipp://localhost/printers/test", call.options, "test"),

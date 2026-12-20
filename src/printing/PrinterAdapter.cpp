@@ -224,6 +224,8 @@ QString pickOption(const QStringList &options, std::initializer_list<const char 
 
 QString pickMedia(const PrinterCapabilities &capabilities, PaperType type)
 {
+    if (capabilities.automaticMedia)
+        return capabilities.automaticMedia->value(type);
     if (capabilities.mediaTypes.isEmpty())
         return {};
 
@@ -301,6 +303,14 @@ bool PrinterAdapter::supportsPaperSize(const PrinterCapabilities &capabilities,
     return choosePrintPage(capabilities, selection).found;
 }
 
+bool PrinterAdapter::supportsDraft(const PrinterCapabilities &capabilities, const PaperSpec &paper,
+                                   const QString &mediaType)
+{
+    return !capabilities.draftMediaTypes ||
+           capabilities.draftMediaTypes->contains(
+               mediaType.isEmpty() ? pickMedia(capabilities, paper.type) : mediaType);
+}
+
 bool PrinterAdapter::supportsBorderless(const PrinterCapabilities &capabilities,
                                         const PaperSpec &paper, bool landscape,
                                         const QString &mediaType)
@@ -315,8 +325,9 @@ bool PrinterAdapter::supportsBorderless(const PrinterCapabilities &capabilities,
                        mediaType.isEmpty() ? pickMedia(capabilities, paper.type) : mediaType);
 }
 
-Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilities,
-                                            const PrintSelection &selection)
+Result<PrintTicket> PrinterAdapter::resolvePaper(const PrinterCapabilities &capabilities,
+                                                 const PrintSelection &selection,
+                                                 PageSizeCapability *selectedPage)
 {
     if (capabilities.queueName.isEmpty())
         return error(QStringLiteral("no-queue"),
@@ -363,10 +374,8 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
     }
 
     PrintTicket ticket;
-    ticket.valid = true;
     ticket.queueName = capabilities.queueName;
     ticket.driverIdentity = capabilities.driverIdentity;
-    ticket.ppdFingerprint = capabilities.ppdFingerprint;
     ticket.driverPageSizeOption = chosen.page.option;
     const auto &mediaTypes = capabilities.mediaTypes;
     ticket.mediaTypeOption = selection.mediaTypeOption.isEmpty()
@@ -384,19 +393,67 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
         return error(QStringLiteral("borderless-unsupported"),
                      QCoreApplication::translate("Printypo",
                                                  "This paper cannot be printed without a border."));
+    if (selection.draftQuality)
+        ticket.quality = PrintQuality::Draft;
+    else if (!selection.fineQuality)
+        ticket.quality = PrintQuality::Normal;
+    ticket.copies = selection.copies;
+    ticket.firstPage = std::max(1, selection.firstPage);
+    ticket.lastPage = selection.lastPage >= ticket.firstPage ? selection.lastPage : -1;
+    ticket.scaleToFit = selection.scaleToFit;
+
+    ticket.geometry = PaperGeometry::forPaper(paper, selection.landscape);
+    const bool wideMedia = chosen.page.widthMm > chosen.page.heightMm;
+    if (chosen.useOptionDimensions) {
+        QSizeF media(chosen.page.widthMm, chosen.page.heightMm);
+        if (wideMedia != (paper.sheetWidthMm > paper.sheetHeightMm))
+            media.transpose();
+        ticket.geometry.paper.driverPageWidthMm = media.width();
+        ticket.geometry.paper.driverPageHeightMm = media.height();
+    }
+    ticket.geometry.driverPageSizeOption = chosen.page.option;
+    ticket.geometry.borderless = chosen.page.borderless;
+    ticket.geometry.imageableMm = chosen.page.imageableMm;
+    ticket.geometry.imageableKnown = chosen.page.imageableKnown;
+    if (selectedPage)
+        *selectedPage = chosen.page;
+    return ticket;
+}
+
+Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilities,
+                                            const PrintSelection &selection)
+{
+    PageSizeCapability media;
+    auto resolved = resolvePaper(capabilities, selection, &media);
+    if (!resolved)
+        return resolved.error();
+    PrintTicket &ticket = resolved.value();
+    auto &geometry = ticket.geometry;
+    const auto &paper = selection.paper;
+    const QSizeF sheet = geometry.sheetSizeMm();
+    geometry.rotateToPortraitFeed =
+        !media.borderless && paper.sheetWidthMm == 100 && paper.sheetHeightMm == 150 &&
+        sameMillimetres(media.widthMm, 101.6) && sameMillimetres(media.heightMm, 152.4);
+    QRectF area = media.imageableMm;
+    if (media.imageableKnown && geometry.rotateToPortraitFeed && selection.landscape) {
+        area = QRectF(area.top(), sheet.height() - area.right(), area.height(), area.width());
+    } else if (media.imageableKnown && media.widthMm != media.heightMm &&
+               (media.widthMm > media.heightMm) != (sheet.width() > sheet.height())) {
+        area = QRectF(media.heightMm - area.bottom(), area.left(), area.height(), area.width());
+    }
+    geometry.imageableMm = area.translated(-geometry.sheetOriginInDriverPageMm);
+
+    ticket.ppdFingerprint = capabilities.ppdFingerprint;
     if (selection.draftQuality) {
-        ticket.ippPrintQuality = 3;
         ticket.qualityOption = pickOption(capabilities.qualityOptions, {"Draft", "Fast"});
     } else if (selection.fineQuality) {
-        ticket.ippPrintQuality = 5;
         ticket.qualityOption = pickOption(capabilities.qualityOptions, {"Fine", "High", "Best"});
     } else {
-        ticket.ippPrintQuality = 4;
         ticket.qualityOption = pickOption(capabilities.qualityOptions, {"Normal", "Standard"});
     }
     const bool hasIppQuality = !capabilities.ippQualities.isEmpty();
     const bool missingIppQuality =
-        hasIppQuality && !capabilities.ippQualities.contains(ticket.ippPrintQuality);
+        hasIppQuality && !capabilities.ippQualities.contains(int(ticket.quality));
     const bool checkDriverQuality =
         capabilities.driverIdentity != QLatin1String("ipp") || !hasIppQuality;
     const bool missingDriverQuality = checkDriverQuality &&
@@ -407,8 +464,7 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
                      QCoreApplication::translate(
                          "Printypo", "This printer does not support the selected print quality."));
     }
-    if (chosen.page.ippMedia && chosen.page.imageableKnown) {
-        const PageSizeCapability &media = chosen.page;
+    if (media.ippMedia && media.imageableKnown) {
         const auto hundredths = [](double mm) { return qRound(std::max(0.0, mm) * 100.0); };
         ticket.mediaCollection =
             QStringLiteral("{media-size={x-dimension=%1 y-dimension=%2} media-left-margin=%3 "
@@ -423,7 +479,7 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
             ticket.mediaCollection += QStringLiteral(" media-type=") + ticket.mediaTypeOption;
         ticket.mediaCollection += QLatin1Char('}');
     }
-    const int wantedDpi = ticket.ippPrintQuality == 5 ? 1200 : 300;
+    const int wantedDpi = ticket.quality == PrintQuality::Fine ? 1200 : 300;
     if (!capabilities.resolutionOptions.isEmpty()) {
         int chosenDpi = 0;
         QString chosenKeyword;
@@ -469,38 +525,7 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
                      QCoreApplication::translate(
                          "Printypo", "This printer does not support single-sided printing."));
     }
-    ticket.copies = selection.copies;
-    ticket.firstPage = std::max(1, selection.firstPage);
-    ticket.lastPage = selection.lastPage >= ticket.firstPage ? selection.lastPage : -1;
-    ticket.scaleToFit = selection.scaleToFit;
-
-    ticket.geometry = PaperGeometry::forPaper(paper, selection.landscape);
-    const bool wideMedia = chosen.page.widthMm > chosen.page.heightMm;
-    if (chosen.useOptionDimensions) {
-        QSizeF media(chosen.page.widthMm, chosen.page.heightMm);
-        if (wideMedia != (paper.sheetWidthMm > paper.sheetHeightMm))
-            media.transpose();
-        ticket.geometry.paper.driverPageWidthMm = media.width();
-        ticket.geometry.paper.driverPageHeightMm = media.height();
-    }
-    ticket.geometry.driverPageSizeOption = chosen.page.option;
-    ticket.geometry.borderless = chosen.page.borderless;
-    QRectF area = chosen.page.imageableMm;
-    const QSizeF sheet = ticket.geometry.sheetSizeMm();
-#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
-    ticket.geometry.rotateToPortraitFeed =
-        !chosen.page.borderless && paper.sheetWidthMm == 100 && paper.sheetHeightMm == 150 &&
-        sameMillimetres(chosen.page.widthMm, 101.6) && sameMillimetres(chosen.page.heightMm, 152.4);
-#endif
-    if (chosen.page.imageableKnown && ticket.geometry.rotateToPortraitFeed && selection.landscape) {
-        area = QRectF(area.top(), sheet.height() - area.right(), area.height(), area.width());
-    } else if (chosen.page.imageableKnown && chosen.page.widthMm != chosen.page.heightMm &&
-               wideMedia != (sheet.width() > sheet.height())) {
-        area =
-            QRectF(chosen.page.heightMm - area.bottom(), area.left(), area.height(), area.width());
-    }
-    ticket.geometry.imageableMm = area.translated(-ticket.geometry.sheetOriginInDriverPageMm);
-    ticket.geometry.imageableKnown = chosen.page.imageableKnown;
+    ticket.valid = true;
     return ticket;
 }
 

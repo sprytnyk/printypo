@@ -100,6 +100,12 @@ if(PRINTYPO_WITH_CUPS)
     src/printing/PrinterCatalog.cpp)
   target_include_directories(printypo_core PUBLIC ${CUPS_INCLUDE_DIR})
   target_link_libraries(printypo_core PUBLIC ${CUPS_LIBRARY})
+elseif(WIN32)
+  target_sources(printypo_core PRIVATE
+    src/printing/WindowsBackend.cpp
+    src/printing/WindowsIpp.cpp
+    src/printing/WindowsPrintSchema.cpp)
+  target_link_libraries(printypo_core PRIVATE winspool gdi32 ole32 prntvpt)
 else()
   target_sources(printypo_core PRIVATE src/printing/PdfOnlyBackend.cpp)
 endif()
@@ -232,6 +238,12 @@ if(BUILD_TESTING)
     add_dependencies(tst_cups printypo)
     target_compile_definitions(tst_cups PRIVATE PRINTYPO_BINARY="$<TARGET_FILE:printypo>")
     set_tests_properties(tst_cups PROPERTIES TIMEOUT 30)
+  endif()
+  printypo_test(tst_windows_printing)
+  if(NOT WIN32)
+    target_sources(tst_windows_printing PRIVATE
+      src/printing/WindowsIpp.cpp
+      src/printing/WindowsPrintSchema.cpp)
   endif()
   printypo_test(tst_paper_geometry)
   printypo_test(tst_composition)
