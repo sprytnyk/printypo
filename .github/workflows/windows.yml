@@ -77,7 +77,7 @@ jobs:
             "-DZLIB_LIBRARY:FILEPATH=$($zlib.FullName)" "-DLCMS2_LIBRARY:FILEPATH=$($lcms.FullName)" `
             "-DCMAKE_PREFIX_PATH=$env:QT_PREFIX;$env:DEPS" "-DPRINTYPO_VERSION=$env:VERSION"
           cmake --build build/windows --config Release --parallel 3 `
-            --target printypo tst_window_smoke tst_project_store tst_paper_geometry
+            --target printypo tst_window_smoke tst_project_store tst_paper_geometry tst_windows_printing tst_job_recovery
 
       - name: Test the window, project files and paper geometry
         env:
@@ -85,14 +85,16 @@ jobs:
           PRINTYPO_NO_SETTINGS: '1'
           PRINTYPO_NO_RECOVERY: '1'
           PRINTYPO_NO_UPDATE_CHECK: '1'
+          PRINTYPO_NO_CUPS: '1'
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          ctest --test-dir build/windows -C Release --output-on-failure --no-tests=error -R '^tst_version$'
+          ctest --test-dir build/windows -C Release --output-on-failure --no-tests=error -R '^tst_(version|windows_printing|job_recovery)$'
           ./build/windows/Release/tst_paper_geometry.exe physicalAndLogicalSizesStaySeparate `
             orientationSwapsBothRectangles degenerateSizesAreNormalised logicalFallbackKeepsTheSheetWhole
           $env:PRINTYPO_TEST_PHOTO = "$env:RUNNER_TEMP\Фото 1.jpg"
           Copy-Item assets/screenshot.jpg $env:PRINTYPO_TEST_PHOTO
-          ./build/windows/Release/tst_window_smoke.exe windowShowsTheRealPhoto printChoicesReachTheDocument
+          ./build/windows/Release/tst_window_smoke.exe windowShowsTheRealPhoto printChoicesReachTheDocument `
+            injectedBackendPrintsFromTheWindow refreshKeepsUnavailableQueueWithoutPrinting
           ./build/windows/Release/tst_project_store.exe roundTripKeepsEveryTransform portableCopyDoesNotStoreAbsolutePaths
 
       - name: Package and test the extracted app
