@@ -87,43 +87,46 @@ async function latestRelease() {
 }
 
 async function downloads() {
+  const platform = [navigator.userAgentData?.platform, navigator.platform, navigator.userAgent].join(" ");
+  if (/android|iphone|ipad|ipod/i.test(platform)) return;
+
+  const uk = root.lang === "uk";
+  const downloadFor = uk ? "Завантажити для" : "Download for";
+  let options;
+  if (/win/i.test(platform)) {
+    options = [[`${downloadFor} Windows`, "windows-x86_64.zip"]];
+  } else if (/mac/i.test(platform)) {
+    options = [
+      ["macOS · Apple Silicon", "macos-arm64.tar.gz"],
+      ["macOS · Intel", "macos-x86_64.tar.gz"],
+    ];
+  } else if (/linux|x11|cros/i.test(platform)) {
+    const arch = /aarch64|arm64/i.test(platform) ? "aarch64" : "x86_64";
+    options = [[`${downloadFor} Linux`, `linux-${arch}.tar.gz`]];
+  } else {
+    return;
+  }
+
   const release = await latestRelease().catch(() => null);
   if (!release) return;
 
   const { files, version, date, url } = release;
-  const uk = root.lang === "uk";
-  const downloadFor = uk ? "Завантажити для" : "Download for";
-  const platform = [navigator.userAgentData?.platform, navigator.platform, navigator.userAgent].join(" ");
-  const linux = files["linux-x86_64.tar.gz"] || files["x86_64.tar.gz"];
-  const arm = files["linux-aarch64.tar.gz"] || files["aarch64.tar.gz"];
-  const windows = files["windows-x86_64.zip"];
-  const mac = [
-    ["macOS · Apple Silicon", files["macos-arm64.tar.gz"]],
-    ["macOS · Intel", files["macos-x86_64.tar.gz"]],
-  ];
-  let options = [["Linux · x64", linux], ["Linux · ARM64", arm], ["Windows", windows], ...mac];
-  if (!/android|iphone|ipad|ipod/i.test(platform)) {
-    if (/win/i.test(platform)) options = [[`${downloadFor} Windows`, windows]];
-    else if (/mac/i.test(platform)) options = mac;
-    else if (/linux|x11|cros/i.test(platform)) {
-      options = [[`${downloadFor} Linux`, /aarch64|arm64/i.test(platform) ? arm : linux]];
-    }
-  }
-
-  const buttons = document.querySelector(".downloads");
-  const template = buttons.querySelector(".download");
-  for (const [label, href] of options) {
+  const template = document.querySelector(".downloads .download");
+  const links = [];
+  for (const [label, file] of options) {
+    const href = files[file] || files[file.replace(/^linux-/, "")];
     if (!href) continue;
     const link = template.cloneNode(true);
     link.href = href;
     link.querySelector("span").textContent = label;
-    buttons.append(link);
+    links.push(link);
   }
+  if (!links.length) return;
+
   const all = document.createElement("a");
   all.href = url;
   all.textContent = uk ? "Усі завантаження" : "All downloads";
-  buttons.append(all);
-  template.remove();
+  template.replaceWith(...links, all);
 
   const when = new Date(date).toLocaleDateString(uk ? "uk-UA" : "en-GB", { dateStyle: "long" }).replace(/\.$/, "");
   document.querySelector(".platforms").textContent = uk
