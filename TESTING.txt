@@ -8,7 +8,7 @@ I tested development builds with a Canon E3600 series printer.
 Platform                  Printer connection       Tested on paper
 Linux x64                 USB                      10 × 15 cm, 4 × 6 in
 Intel Mac, Sequoia 15.6   Wi-Fi and USB            A4, 10 × 15 cm
-Apple silicon Mac         Unknown                  10 × 15 cm
+Apple silicon Mac         USB                      10 × 15 cm
 Windows 10 x64            Wi-Fi                    A4, 10 × 15 cm
 Windows 10 x64            USB                      10 × 15 cm
 
@@ -52,9 +52,8 @@ Linux. Borderless printing worked too.
 
 Apple silicon Mac
 
-I printed on 10 × 15 cm paper and got the 5 mm margins I expected.
-I measured a 10 × 15 cm landscape print with a ruler. The margins
-matched the settings.
+I printed a landscape photo over USB on 10 × 15 cm paper. I set the
+margins to 5 mm and measured 5 mm with a ruler.
 
 Windows 10 x64
 
