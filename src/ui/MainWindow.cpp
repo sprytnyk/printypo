@@ -3183,9 +3183,9 @@ void PageView::dropEvent(QDropEvent *event)
 }
 
 MainWindow::MainWindow(QWidget *parent, std::shared_ptr<PrintBackend> backend,
-                       std::shared_ptr<ProjectRepository> projects)
+                       std::shared_ptr<ProjectRepository> projects, PrinterPresetRepository presets)
     : QMainWindow(parent), m_projects(std::move(projects)), m_recovery({}, m_projects),
-      m_backend(std::move(backend))
+      m_backend(std::move(backend)), m_presets(std::move(presets))
 {
     const QStyle *currentStyle = QApplication::style();
     if (currentStyle && !dynamic_cast<const ButtonFocusStyle *>(currentStyle))
@@ -6738,15 +6738,12 @@ bool MainWindow::wantBorderless(const Page &page) const
 
 void MainWindow::managePrinterPresets()
 {
-    const bool persist = !qEnvironmentVariableIsSet("PRINTYPO_NO_SETTINGS");
-    const QString key = QStringLiteral("printer/presets");
-    QVariantMap presets = persist ? appSettings().value(key).toMap() : QVariantMap{};
     QDialog dialog(this);
     dialog.setWindowTitle(QCoreApplication::translate("Printypo", "Printer presets"));
     auto *layout = new QVBoxLayout(&dialog);
     auto *list = new QListWidget(&dialog);
     list->setAccessibleName(dialog.windowTitle());
-    list->addItems(presets.keys());
+    list->addItems(m_presets.names());
     list->setMinimumSize(380, 160);
     layout->addWidget(list);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
@@ -6755,132 +6752,140 @@ void MainWindow::managePrinterPresets()
     auto *save =
         buttons->addButton(QCoreApplication::translate("Printypo", "Save current settings…"),
                            QDialogButtonBox::ActionRole);
+    auto *rename = buttons->addButton(QCoreApplication::translate("Printypo", "Rename…"),
+                                      QDialogButtonBox::ActionRole);
     auto *remove = buttons->addButton(QCoreApplication::translate("Printypo", "Delete"),
                                       QDialogButtonBox::ActionRole);
     layout->addWidget(buttons);
     save->setEnabled(printerByQueue(m_queue));
-    apply->setEnabled(false);
-    remove->setEnabled(false);
+    apply->setDefault(true);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    connect(list, &QListWidget::currentItemChanged, &dialog, [=](QListWidgetItem *item) {
+    const auto updateButtons = [=](QListWidgetItem *item) {
         apply->setEnabled(item);
+        rename->setEnabled(item);
         remove->setEnabled(item);
-    });
-    connect(save, &QPushButton::clicked, &dialog, [&] {
-        const DocumentSnapshot document = m_controller.document();
-        if (document.pages.isEmpty())
-            return;
+    };
+    connect(list, &QListWidget::currentItemChanged, &dialog, updateButtons);
+    updateButtons(list->currentItem());
+
+    const auto promptName = [&](const QString &initial, const QString &oldName = {}) {
         bool accepted = false;
         const QString name = QInputDialog::getText(&dialog, dialog.windowTitle(),
                                                    QCoreApplication::translate("Printypo", "Name"),
-                                                   QLineEdit::Normal, QString(), &accepted)
+                                                   QLineEdit::Normal, initial, &accepted)
                                  .trimmed();
-        if (!accepted || name.isEmpty())
-            return;
-        if (presets.contains(name) &&
+        if (!accepted || name.isEmpty() || name == oldName)
+            return QString();
+        if (m_presets.names().contains(name) &&
             askQuestion(
                 &dialog, dialog.windowTitle(),
                 QCoreApplication::translate("Printypo", "Replace the printer preset \"%1\"?")
-                    .arg(name)) != QMessageBox::Yes)
-            return;
-        const Page &page = document.pages.at(document.currentPage);
-        presets.insert(name, QVariantMap{
-                                 {QStringLiteral("queue"), m_queue},
-                                 {QStringLiteral("paper"), page.paper.name},
-                                 {QStringLiteral("media"), m_mediaTypeCombo->currentData()},
-                                 {QStringLiteral("width"), page.paper.sheetWidthMm},
-                                 {QStringLiteral("height"), page.paper.sheetHeightMm},
-                                 {QStringLiteral("automaticOrientation"), m_autoOrientation},
-                                 {QStringLiteral("landscape"), page.landscape},
-                                 {QStringLiteral("borderless"), int(page.borderlessOverride)},
-                                 {QStringLiteral("quality"), m_qualityCombo->currentIndex()},
-                                 {QStringLiteral("grey"), document.recipe.grayscale},
-                                 {QStringLiteral("copies"), m_copiesSpin->value()},
-                             });
-        if (persist)
-            appSettings().setValue(key, presets);
+                    .arg(name),
+                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+            return QString();
+        return name;
+    };
+    const auto selectPreset = [&](const QString &name) {
+        const auto names = m_presets.names();
         list->clear();
-        list->addItems(presets.keys());
-        list->setCurrentRow(int(presets.keys().indexOf(name)));
-    });
-    connect(remove, &QPushButton::clicked, &dialog, [&] {
-        if (auto *item = list->currentItem()) {
-            presets.remove(item->text());
-            delete item;
-            if (persist)
-                appSettings().setValue(key, presets);
-        }
-    });
-    connect(apply, &QPushButton::clicked, &dialog, [&] {
-        const auto *item = list->currentItem();
-        if (!item)
-            return;
-        const QVariantMap preset = presets.value(item->text()).toMap();
-        const int queue = m_printerCombo->findData(preset.value(QStringLiteral("queue")));
-        const QString queueName =
-            queue >= 0 ? m_printerCombo->itemData(queue).toString() : QString();
-        const PrinterCapabilities *printer = printerByQueue(queueName);
-        const QList<PaperSpec> papers = papersForQueue(queueName);
-        const auto paper =
-            std::find_if(papers.cbegin(), papers.cend(), [&](const PaperSpec &entry) {
-                return entry.name == preset.value(QStringLiteral("paper")).toString() &&
-                       sameMillimetres(entry.sheetWidthMm,
-                                       preset.value(QStringLiteral("width")).toDouble()) &&
-                       sameMillimetres(entry.sheetHeightMm,
-                                       preset.value(QStringLiteral("height")).toDouble());
-            });
-        if (!printer || paper == papers.cend()) {
-            showWarning(&dialog, dialog.windowTitle(),
-                        QCoreApplication::translate(
-                            "Printypo", "The printer or paper for this preset is unavailable."));
-            return;
-        }
-        const int quality = std::clamp(preset.value(QStringLiteral("quality")).toInt(), 0, 2);
-        const auto borderless = static_cast<BorderlessOverride>(
-            std::clamp(preset.value(QStringLiteral("borderless")).toInt(), 0, 2));
-        PrintSelection selection;
-        selection.queueName = queueName;
-        selection.paper = *paper;
-        selection.mediaTypeOption = preset.value(QStringLiteral("media")).toString();
-        const bool automatic = preset.value(QStringLiteral("automaticOrientation")).toBool();
+        list->addItems(names);
+        list->setCurrentRow(int(names.indexOf(name)));
+        list->setFocus();
+    };
+    connect(save, &QPushButton::clicked, &dialog, [&] {
         const auto document = m_controller.document();
         if (document.pages.isEmpty())
             return;
-        selection.landscape = automatic ? document.pages.first().landscape
-                                        : preset.value(QStringLiteral("landscape")).toBool();
-        selection.borderless = borderless == BorderlessOverride::On ||
-                               (borderless == BorderlessOverride::Auto &&
-                                automaticBorderless(printer, selection.paper, selection.landscape,
-                                                    selection.mediaTypeOption));
-        selection.fineQuality = quality == 0;
-        selection.draftQuality = quality == 2;
-        selection.color = !preset.value(QStringLiteral("grey")).toBool();
-        const auto ticket = m_backend->resolve(*printer, selection);
-        if (!ticket) {
-            showWarning(&dialog, dialog.windowTitle(), ticket.error().message);
+        const Page &page = document.pages.at(document.currentPage);
+        const PrinterPreset preset{currentPrintOptions(),    page.paper,
+                                   page.landscape,           page.borderlessOverride,
+                                   document.fineQuality,     document.draftQuality,
+                                   document.recipe.grayscale};
+        const QString name = promptName(preset.suggestedName(m_mediaTypeCombo->currentText()));
+        if (name.isEmpty())
             return;
-        }
-        const auto applied = m_controller.apply(SetPrintSetupEdit{
-            *paper, automatic ? std::nullopt : std::optional{selection.landscape}, borderless,
-            selection.fineQuality, selection.draftQuality, !selection.color});
-        if (!applied) {
-            showWarning(&dialog, dialog.windowTitle(), applied.error().message);
-            return;
-        }
-        m_mediaByQueue.insert(queueName, selection.mediaTypeOption);
-        m_printerCombo->setCurrentIndex(queue);
-        rebuildPaperCombo(paper->name);
-        syncMediaTypes();
-        m_landscape =
-            automatic ? document.pages.at(document.currentPage).landscape : selection.landscape;
-        m_autoOrientation = automatic;
-        const QSignalBlocker orientationBlocker(m_orientationCombo);
-        m_orientationCombo->setCurrentIndex(m_autoOrientation ? 2 : int(m_landscape));
-        m_copiesSpin->setValue(preset.value(QStringLiteral("copies"), 1).toInt());
-        syncProjectPrintOptions();
-        dialog.accept();
+        m_presets.save(name, preset);
+        selectPreset(name);
     });
+    connect(rename, &QPushButton::clicked, &dialog, [&] {
+        const QString oldName = list->currentItem()->text();
+        const QString name = promptName(oldName, oldName);
+        if (name.isEmpty())
+            return;
+        m_presets.rename(oldName, name);
+        selectPreset(name);
+    });
+    connect(remove, &QPushButton::clicked, &dialog, [&] {
+        auto *item = list->currentItem();
+        m_presets.remove(item->text());
+        delete item;
+    });
+    connect(apply, &QPushButton::clicked, &dialog, [&] {
+        const auto applied = applyPrinterPreset(m_presets.load(list->currentItem()->text()));
+        if (applied)
+            dialog.accept();
+        else
+            showWarning(&dialog, dialog.windowTitle(), applied.error().message);
+    });
+    connect(list, &QListWidget::itemDoubleClicked, apply, &QPushButton::click);
+    auto *enter = new QShortcut(list);
+    enter->setKeys({Qt::Key_Return, Qt::Key_Enter});
+    enter->setContext(Qt::WidgetShortcut);
+    connect(enter, &QShortcut::activated, apply, &QPushButton::click);
     dialog.exec();
+}
+
+Result<void> MainWindow::applyPrinterPreset(const PrinterPreset &preset)
+{
+    const auto &options = preset.options;
+    const int queue = m_printerCombo->findData(options.queueName);
+    const PrinterCapabilities *printer = printerByQueue(options.queueName);
+    const QList<PaperSpec> papers = papersForQueue(options.queueName);
+    const auto paper = std::find_if(papers.cbegin(), papers.cend(), [&](const PaperSpec &entry) {
+        return entry.name == preset.paper.name &&
+               sameMillimetres(entry.sheetWidthMm, preset.paper.sheetWidthMm) &&
+               sameMillimetres(entry.sheetHeightMm, preset.paper.sheetHeightMm);
+    });
+    if (queue < 0 || !printer || paper == papers.cend())
+        return error("preset-unavailable",
+                     QCoreApplication::translate(
+                         "Printypo", "The printer or paper for this preset is unavailable."));
+    const auto document = m_controller.document();
+    if (document.pages.isEmpty())
+        return error("empty",
+                     QCoreApplication::translate("Printypo", "There is nothing to print."));
+    const bool automatic = options.automaticOrientation;
+    PrintSelection selection;
+    selection.queueName = options.queueName;
+    selection.paper = *paper;
+    selection.mediaTypeOption = options.mediaType;
+    selection.landscape = automatic ? document.pages.first().landscape : preset.landscape;
+    selection.borderless =
+        preset.borderless == BorderlessOverride::On ||
+        (preset.borderless == BorderlessOverride::Auto &&
+         automaticBorderless(printer, *paper, selection.landscape, options.mediaType));
+    selection.fineQuality = preset.fineQuality;
+    selection.draftQuality = preset.draftQuality;
+    selection.color = !preset.grayscale;
+    const auto ticket = m_backend->resolve(*printer, selection);
+    if (!ticket)
+        return ticket.error();
+    const auto applied = m_controller.apply(SetPrintSetupEdit{
+        *paper, automatic ? std::nullopt : std::optional{preset.landscape}, preset.borderless,
+        preset.fineQuality, preset.draftQuality, preset.grayscale});
+    if (!applied)
+        return applied.error();
+    m_mediaByQueue.insert(options.queueName, options.mediaType);
+    m_printerCombo->setCurrentIndex(queue);
+    rebuildPaperCombo(paper->name);
+    syncMediaTypes();
+    m_landscape = automatic ? document.pages.at(document.currentPage).landscape : preset.landscape;
+    m_autoOrientation = automatic;
+    const QSignalBlocker orientationBlocker(m_orientationCombo);
+    m_orientationCombo->setCurrentIndex(m_autoOrientation ? 2 : int(m_landscape));
+    m_copiesSpin->setValue(options.copies);
+    syncProjectPrintOptions();
+    return {};
 }
 
 void MainWindow::manageCustomPapers()

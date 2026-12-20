@@ -1843,6 +1843,10 @@
         <translation>प्रिंटर प्रीसेट “%1” बदलें?</translation>
     </message>
     <message>
+        <source>Rename…</source>
+        <translation>नाम बदलें…</translation>
+    </message>
+    <message>
         <source>Save current settings…</source>
         <translation>वर्तमान सेटिंग सहेजें…</translation>
     </message>

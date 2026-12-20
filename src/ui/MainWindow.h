@@ -9,6 +9,7 @@
 #include "PagesPanel.h"
 #include "PaperCatalog.h"
 #include "PrintBackend.h"
+#include "PrinterPresetRepository.h"
 #include "ProjectRepository.h"
 #include "RecoveryStore.h"
 
@@ -340,7 +341,8 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr,
                         std::shared_ptr<PrintBackend> backend = createPrintBackend(),
-                        std::shared_ptr<ProjectRepository> projects = createProjectRepository());
+                        std::shared_ptr<ProjectRepository> projects = createProjectRepository(),
+                        PrinterPresetRepository presets = {});
     ~MainWindow() override;
 
     static bool activateOpenProject(const QString &path, const MainWindow *except = nullptr);
@@ -446,6 +448,7 @@ private:
     std::optional<TextItem> selectedText() const;
     void syncTextActions();
     void managePrinterPresets();
+    Result<void> applyPrinterPreset(const PrinterPreset &preset);
     void syncMediaTypes();
     void syncPrinterMargins();
     void showNoPrinter(const QString &detail = {});
@@ -712,6 +715,7 @@ private:
     RecoveryStore m_recovery;
     QTimer *m_checkpointTimer = nullptr;
     std::shared_ptr<PrintBackend> m_backend;
+    PrinterPresetRepository m_presets;
     std::unique_ptr<JobController> m_jobController;
     QList<PrintAttempt> m_printAttempts;
     bool m_printInProgress = false;

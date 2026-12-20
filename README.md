@@ -77,6 +77,13 @@ page.
 Use one paper size per print job or PDF. You can export a PDF without a
 printer.
 
+Choose **File > Printer presets** to save or rename a preset. Double-click
+a preset or select it and press **Enter** to apply it.
+
+You can edit the suggested name before saving. For example,
+`10x15-L-GP501-B-B-C` means 10 × 15 cm, landscape, GP-501 paper, borders,
+best quality and colour. `Auto` keeps the corresponding setting automatic.
+
 Projects link to the original photos. If you open a portable copy and use
 **Save project as** to create `layout.ppj`, Printypo copies the bundled
 photos into `layout.ppj.files`. Keep that directory with the project.

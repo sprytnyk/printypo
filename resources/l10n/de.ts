@@ -1843,6 +1843,10 @@
         <translation>Druckervorgabe „%1“ ersetzen?</translation>
     </message>
     <message>
+        <source>Rename…</source>
+        <translation>Umbenennen…</translation>
+    </message>
+    <message>
         <source>Save current settings…</source>
         <translation>Aktuelle Einstellungen speichern…</translation>
     </message>

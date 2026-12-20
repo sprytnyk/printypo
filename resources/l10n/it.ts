@@ -1843,6 +1843,10 @@
         <translation>Sostituire la preimpostazione «%1»?</translation>
     </message>
     <message>
+        <source>Rename…</source>
+        <translation>Rinomina…</translation>
+    </message>
+    <message>
         <source>Save current settings…</source>
         <translation>Salva impostazioni correnti…</translation>
     </message>

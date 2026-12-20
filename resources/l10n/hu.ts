@@ -1829,6 +1829,10 @@
             <translation>Lecseréli ezt a nyomtatóbeállítást: „%1”?</translation>
         </message>
         <message>
+            <source>Rename…</source>
+            <translation>Átnevezés…</translation>
+        </message>
+        <message>
             <source>Save current settings…</source>
             <translation>Jelenlegi beállítások mentése…</translation>
         </message>

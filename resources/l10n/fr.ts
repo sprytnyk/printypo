@@ -1843,6 +1843,10 @@
         <translation>Remplacer le préréglage d’impression « %1 » ?</translation>
     </message>
     <message>
+        <source>Rename…</source>
+        <translation>Renommer…</translation>
+    </message>
+    <message>
         <source>Save current settings…</source>
         <translation>Enregistrer les réglages actuels…</translation>
     </message>

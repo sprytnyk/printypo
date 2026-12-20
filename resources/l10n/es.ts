@@ -1843,6 +1843,10 @@
         <translation>¿Reemplazar el preajuste de impresora «%1»?</translation>
     </message>
     <message>
+        <source>Rename…</source>
+        <translation>Cambiar nombre…</translation>
+    </message>
+    <message>
         <source>Save current settings…</source>
         <translation>Guardar los ajustes actuales…</translation>
     </message>

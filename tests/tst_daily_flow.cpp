@@ -49,6 +49,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <limits>
 
 using namespace pp;
@@ -154,6 +155,73 @@ bool saveWithAnswer(MainWindow &window, const QTemporaryDir &directory, const QS
     return sawExpectedPrompt;
 }
 
+void withPrinterPresets(MainWindow &window,
+                        const std::function<void(QDialog &, QListWidget &)> &use)
+{
+    auto *menu = window.findChild<QMenu *>(QStringLiteral("fileMenu"));
+    QVERIFY(menu);
+    QAction *presets = nullptr;
+    for (auto *action : menu->actions())
+        if (action->text() == QStringLiteral("Printer presets"))
+            presets = action;
+    QVERIFY(presets);
+    bool opened = false;
+    QTimer::singleShot(0, &window, [&] {
+        auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        QVERIFY(dialog);
+        const auto close = qScopeGuard([dialog] {
+            if (dialog->isVisible())
+                dialog->reject();
+        });
+        auto *list = dialog->findChild<QListWidget *>();
+        QVERIFY(list);
+        opened = true;
+        use(*dialog, *list);
+    });
+    presets->trigger();
+    QVERIFY(opened);
+}
+
+QAbstractButton *presetButton(QDialog &dialog, const QString &text)
+{
+    for (auto *button : dialog.findChild<QDialogButtonBox *>()->buttons())
+        if (button->text() == text)
+            return button;
+    return nullptr;
+}
+
+void enterPresetName(QAbstractButton *button, const QString &expected, const QString &name,
+                     QMessageBox::StandardButton replace = QMessageBox::NoButton)
+{
+    QVERIFY(button && button->isEnabled());
+    QObject interaction;
+    QString initial;
+    bool asked = false;
+    QTimer::singleShot(0, &interaction, [&] {
+        auto *input = qobject_cast<QInputDialog *>(QApplication::activeModalWidget());
+        QVERIFY(input);
+        initial = input->textValue();
+        input->setTextValue(name);
+        input->accept();
+        QTimer::singleShot(0, &interaction, [&] {
+            auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            QVERIFY(box);
+            asked = true;
+            const auto close = qScopeGuard([box] {
+                if (box->isVisible())
+                    box->reject();
+            });
+            QVERIFY(box->text().contains(name));
+            QCOMPARE(box->defaultButton(), box->button(QMessageBox::No));
+            QVERIFY(box->button(replace));
+            box->button(replace)->click();
+        });
+    });
+    button->click();
+    QCOMPARE(initial, expected);
+    QCOMPARE(asked, replace != QMessageBox::NoButton);
+}
+
 bool overlaps(const Frame &a, const Frame &b)
 {
     const QRectF ra(a.cx - a.width / 2.0, a.cy - a.height / 2.0, a.width, a.height);
@@ -184,6 +252,10 @@ private slots:
     void automaticOrientationOnWidePaper();
     void keyboardNudgeAndUndoWork();
     void automaticPresetKeepsMixedPages();
+    void presetNameReflectsPrintSettings();
+    void replacingPresetNeedsConfirmation();
+    void renameAndApplyPreset_data();
+    void renameAndApplyPreset();
     void oversizedCaptionShowsWarning();
     void pasteUsesAutomaticOrientationOnBlankPage();
     void pasteOnBlankPageKeepsPosition();
@@ -821,45 +893,141 @@ void TestDailyFlow::automaticPresetKeepsMixedPages()
     auto *orientation = window.findChild<QComboBox *>(QStringLiteral("pageOrientation"));
     QVERIFY(orientation);
     orientation->setCurrentText(QStringLiteral("Automatic"));
-    auto *menu = window.findChild<QMenu *>(QStringLiteral("fileMenu"));
-    QVERIFY(menu);
-    QAction *presets = nullptr;
-    for (auto *action : menu->actions())
-        if (action->text() == QStringLiteral("Printer presets"))
-            presets = action;
-    QVERIFY(presets);
-    bool applied = false;
-    QTimer::singleShot(0, &window, [&] {
-        auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
-        if (!dialog)
-            return;
-        auto *buttons = dialog->findChild<QDialogButtonBox *>();
-        for (auto *button : buttons->buttons()) {
-            if (button->text() == QStringLiteral("Save current settings…")) {
-                QTimer::singleShot(0, dialog, [] {
-                    auto *input = qobject_cast<QInputDialog *>(QApplication::activeModalWidget());
-                    if (input) {
-                        input->setTextValue(QStringLiteral("Mixed"));
-                        input->accept();
-                    }
-                });
-                button->click();
-            }
-        }
-        for (auto *button : buttons->buttons()) {
-            if (button->text() == QStringLiteral("Apply") && button->isEnabled()) {
-                button->click();
-                applied = dialog->result() == QDialog::Accepted;
-            }
-        }
-        if (!applied)
-            dialog->reject();
+    withPrinterPresets(window, [](QDialog &dialog, QListWidget &) {
+        enterPresetName(presetButton(dialog, "Save current settings…"), "A4-Auto-Auto-Auto-B-C",
+                        "Mixed");
+        auto *apply = presetButton(dialog, "Apply");
+        QVERIFY(apply && apply->isEnabled());
+        apply->click();
+        QCOMPARE(dialog.result(), QDialog::Accepted);
     });
-    presets->trigger();
-    QVERIFY(applied);
     QCOMPARE(orientation->currentText(), QStringLiteral("Automatic"));
     QVERIFY(!window.document().pages.first().landscape);
     QVERIFY(window.document().pages.last().landscape);
+}
+
+void TestDailyFlow::presetNameReflectsPrintSettings()
+{
+    PrinterPreset preset;
+    preset.paper.name = "A4";
+    preset.options.mediaType = "stationery";
+    preset.fineQuality = false;
+    preset.draftQuality = true;
+    preset.grayscale = true;
+    preset.borderless = BorderlessOverride::Off;
+    QCOMPARE(preset.suggestedName("Plain paper"), "A4-P-Plain-B-D-G");
+
+    preset.paper.name = sizeLabelCm(101.6, 152.4);
+    preset.paper.sheetWidthMm = 101.6;
+    preset.paper.sheetHeightMm = 152.4;
+    preset.options.mediaType = "com.canon-mtgr";
+    preset.draftQuality = false;
+    preset.borderless = BorderlessOverride::On;
+    QCOMPARE(preset.suggestedName("Photo Paper Plus Glossy II (PP-201)"), "4x6in-P-PP201-BL-N-G");
+}
+
+void TestDailyFlow::replacingPresetNeedsConfirmation()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString file = directory.filePath("presets.ini");
+    const QString key = "printer/presets";
+    const QVariantMap original{{"queue", "Studio"}, {"copies", 3}, {"quality", 2}, {"grey", true}};
+    const QVariantMap existing{{"First", original}, {"Second", QVariantMap{{"copies", 1}}}};
+    QSettings settings(file, QSettings::IniFormat);
+    settings.setValue(key, existing);
+    settings.sync();
+    MainWindow window(nullptr, std::make_shared<FakeCupsBackend>(), createProjectRepository(),
+                      PrinterPresetRepository(file));
+    window.show();
+    const auto before = window.document();
+    withPrinterPresets(window, [&](QDialog &dialog, QListWidget &list) {
+        QCOMPARE(list.count(), 2);
+        list.setCurrentRow(0);
+        auto *rename = presetButton(dialog, "Rename…");
+        QVERIFY(rename && rename->isEnabled());
+        enterPresetName(rename, "First", "Second", QMessageBox::No);
+        QCOMPARE(settings.value(key).toMap(), existing);
+        enterPresetName(rename, "First", "Second", QMessageBox::Yes);
+        QCOMPARE(list.count(), 1);
+        QCOMPARE(list.currentItem()->text(), "Second");
+        QCOMPARE(settings.value(key).toMap(), QVariantMap({{"Second", original}}));
+        auto *remove = presetButton(dialog, "Delete");
+        QVERIFY(remove && remove->isEnabled());
+        remove->click();
+        QVERIFY(!rename->isEnabled());
+        QVERIFY(settings.value(key).toMap().isEmpty());
+    });
+    QCOMPARE(window.document(), before);
+}
+
+void TestDailyFlow::renameAndApplyPreset_data()
+{
+    QTest::addColumn<int>("key");
+    QTest::newRow("return") << int(Qt::Key_Return);
+    QTest::newRow("enter") << int(Qt::Key_Enter);
+    QTest::newRow("double-click") << 0;
+}
+
+void TestDailyFlow::renameAndApplyPreset()
+{
+    QFETCH(int, key);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString file = directory.filePath("presets.ini");
+    MainWindow window(nullptr, std::make_shared<FakeCupsBackend>(), createProjectRepository(),
+                      PrinterPresetRepository(file));
+    window.show();
+    PrinterCapabilities printer;
+    printer.queueName = "Studio";
+    printer.pageSizes = {{"A4", {}, 210, 297}, {"4x6", {}, 101.6, 152.4}};
+    printer.mediaTypes = {{"Com.canonMtglossy", {}, true}};
+    const QList<PrinterCapabilities> printers{printer};
+    QVERIFY(QMetaObject::invokeMethod(&window, "applyDiscoveredPrinters",
+                                      Q_ARG(QList<pp::PrinterCapabilities>, printers)));
+    auto *paper = window.findChild<QComboBox *>("paperSize");
+    auto *orientation = window.findChild<QComboBox *>("pageOrientation");
+    auto *media = window.findChild<QComboBox *>("mediaType");
+    auto *borderless = window.findChild<QComboBox *>("borderlessCombo");
+    auto *copies = window.findChild<QSpinBox *>("printCopies");
+    QVERIFY(paper && orientation && media && borderless && copies);
+    paper->setCurrentIndex(paper->findData(QStringLiteral("10 × 15 cm")));
+    orientation->setCurrentText("Landscape");
+    media->setCurrentIndex(1);
+    borderless->setCurrentIndex(borderless->findData(int(BorderlessOverride::Off)));
+    copies->setValue(3);
+    const auto saved = window.document();
+    withPrinterPresets(window, [](QDialog &dialog, QListWidget &list) {
+        enterPresetName(presetButton(dialog, "Save current settings…"), "10x15-L-GP501-B-B-C",
+                        "Original");
+        QCOMPARE(list.count(), 1);
+    });
+    orientation->setCurrentText("Portrait");
+    copies->setValue(1);
+    const auto beforeRename = window.document();
+    withPrinterPresets(window, [&](QDialog &dialog, QListWidget &list) {
+        QCOMPARE(list.count(), 1);
+        list.setCurrentRow(0);
+        enterPresetName(presetButton(dialog, "Rename…"), "Original", "  Studio  ");
+        QCOMPARE(list.count(), 1);
+        QVERIFY(list.currentItem());
+        QCOMPARE(list.currentItem()->text(), "Studio");
+        QCOMPARE(window.document(), beforeRename);
+    });
+    withPrinterPresets(window, [&](QDialog &dialog, QListWidget &list) {
+        QCOMPARE(list.count(), 1);
+        QCOMPARE(list.item(0)->text(), "Studio");
+        const auto point = list.visualItemRect(list.item(0)).center();
+        QTest::mouseClick(list.viewport(), Qt::LeftButton, Qt::NoModifier, point);
+        QCOMPARE(window.document(), beforeRename);
+        if (key)
+            QTest::keyClick(&list, Qt::Key(key));
+        else
+            QTest::mouseDClick(list.viewport(), Qt::LeftButton, Qt::NoModifier, point);
+        QCOMPARE(dialog.result(), QDialog::Accepted);
+    });
+    QCOMPARE(copies->value(), 3);
+    QCOMPARE(window.document(), saved);
 }
 
 void TestDailyFlow::oversizedCaptionShowsWarning()

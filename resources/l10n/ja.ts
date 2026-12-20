@@ -1829,6 +1829,10 @@
         <translation>プリンタープリセット「%1」を置き換えますか？</translation>
     </message>
     <message>
+        <source>Rename…</source>
+        <translation>名前を変更…</translation>
+    </message>
+    <message>
         <source>Save current settings…</source>
         <translation>現在の設定を保存…</translation>
     </message>

@@ -1843,6 +1843,10 @@
         <translation>Substituir a predefinição «%1»?</translation>
     </message>
     <message>
+        <source>Rename…</source>
+        <translation>Renomear…</translation>
+    </message>
+    <message>
         <source>Save current settings…</source>
         <translation>Guardar definições atuais…</translation>
     </message>

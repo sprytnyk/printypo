@@ -1829,6 +1829,10 @@
         <translation>替换打印机预设“%1”？</translation>
     </message>
     <message>
+        <source>Rename…</source>
+        <translation>重命名…</translation>
+    </message>
+    <message>
         <source>Save current settings…</source>
         <translation>保存当前设置…</translation>
     </message>

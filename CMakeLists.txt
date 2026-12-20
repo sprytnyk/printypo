@@ -50,6 +50,7 @@ add_library(printypo_core STATIC
   src/printing/JobJournal.cpp
   src/printing/JobController.cpp
   src/printing/PaperCatalog.cpp
+  src/printing/PrinterPresetRepository.cpp
   src/document/PaperGeometry.cpp
   src/printing/PrinterCapabilities.cpp
   src/printing/PrinterAdapter.cpp

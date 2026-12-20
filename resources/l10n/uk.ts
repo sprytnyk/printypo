@@ -1857,6 +1857,10 @@
         <translation>Замінити набір налаштувань «%1»?</translation>
     </message>
     <message>
+        <source>Rename…</source>
+        <translation>Перейменувати…</translation>
+    </message>
+    <message>
         <source>Save current settings…</source>
         <translation>Зберегти поточні налаштування…</translation>
     </message>
