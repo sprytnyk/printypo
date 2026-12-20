@@ -258,6 +258,17 @@ QString pickMedia(const PrinterCapabilities &capabilities, PaperType type)
     return {};
 }
 
+QString ippTypeForPpdOption(const QString &option)
+{
+    if (option == QLatin1String("Stationery"))
+        return QStringLiteral("stationery");
+    if (option == QLatin1String("Com.canonMtgr"))
+        return QStringLiteral("com.canon-mtgr");
+    if (option == QLatin1String("Com.canonMtglossy"))
+        return QStringLiteral("com.canon-mtglossy");
+    return {};
+}
+
 bool allowsMedia(const PrinterCapabilities &printer, const PageSizeCapability &page,
                  const QString &media)
 {
@@ -444,6 +455,7 @@ Result<PrintTicket> PrinterAdapter::resolve(const PrinterCapabilities &capabilit
     geometry.imageableMm = area.translated(-geometry.sheetOriginInDriverPageMm);
 
     ticket.ppdFingerprint = capabilities.ppdFingerprint;
+    ticket.ippMediaType = ippTypeForPpdOption(ticket.mediaTypeOption);
     if (selection.draftQuality) {
         ticket.qualityOption = pickOption(capabilities.qualityOptions, {"Draft", "Fast"});
     } else if (selection.fineQuality) {

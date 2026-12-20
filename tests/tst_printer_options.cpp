@@ -1,5 +1,6 @@
 #include "CupsBackend.h"
 #include "LegacyPpdReader.h"
+#include "PaperCatalog.h"
 #include "PrintTicket.h"
 #include "PrinterCatalog.h"
 
@@ -125,6 +126,7 @@ private slots:
     void brotherGlossyMatchesBorderlessPhotoPaper();
     void landscapePrintableAreaFollowsTheSheet();
     void deviceLimitsBorderlessBySizeAndType();
+    void canonPpdChecksLoadedPaperType();
     void driverlessOptionsPreservePaperAndMargins();
     void unknownPaperIsRejected();
     void unknownImageableAreaStaysUnknown();
@@ -440,6 +442,39 @@ void TestPrinterOptions::deviceLimitsBorderlessBySizeAndType()
     QVERIFY(!offline.borderlessSupported());
     QVERIFY(offline.borderlessUnverified);
     QVERIFY(PrinterAdapter::resolve(offline, selection));
+}
+
+void TestPrinterOptions::canonPpdChecksLoadedPaperType()
+{
+    const auto printer = PrinterCatalog::fromPpdText(QStringLiteral("Photo_USB"), R"(
+*PageSize 4x6: ""
+*PaperDimension 4x6: "288 432"
+*MediaType Stationery: ""
+*MediaType Com.canonMtgr: ""
+*MediaType Com.canonMtglossy: ""
+)");
+    QVERIFY(printer);
+    const QSizeF size(101.6, 152.4);
+    const LoadedPaper glossy{size, "com.canon-mtgr", "com.canon-mtglossy"};
+    const LoadedPaper plain{size, "stationery"};
+    auto selection = photoSelection();
+    selection.mediaTypeOption = QStringLiteral("Stationery");
+    const auto ticket = PrinterAdapter::resolve(printer.value(), selection);
+    QVERIFY(ticket);
+    const auto warning = paperMismatchWarning(ticket.value(), {glossy});
+    QVERIFY(warning.contains("Plain paper"));
+    QVERIFY(warning.contains("PP-201"));
+    QVERIFY(paperMismatchWarning(ticket.value(), {plain}).isEmpty());
+
+    for (const auto &option :
+         {QStringLiteral("Com.canonMtgr"), QStringLiteral("Com.canonMtglossy")}) {
+        selection.mediaTypeOption = option;
+        const auto photo = PrinterAdapter::resolve(printer.value(), selection);
+        QVERIFY(photo);
+        QCOMPARE(photo->mediaTypeOption, option);
+        QVERIFY(paperMismatchWarning(photo.value(), {glossy}).isEmpty());
+        QVERIFY(!paperMismatchWarning(photo.value(), {plain}).isEmpty());
+    }
 }
 
 void TestPrinterOptions::landscapePrintableAreaFollowsTheSheet()
