@@ -728,11 +728,8 @@ QString unusedBackupPath(const QString &directory)
     QTemporaryFile probe(QDir(directory).filePath(QStringLiteral(".ppj-previous-XXXXXX")));
     if (!probe.open())
         return QString();
-    probe.setAutoRemove(false);
     const QString path = probe.fileName();
-    probe.close();
-    QFile::remove(path);
-    return path;
+    return probe.remove() ? path : QString();
 }
 
 Result<void> PortableChanges::backUp(const QString &target)
