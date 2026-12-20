@@ -85,8 +85,13 @@ QMessageBox::StandardButton askQuestion(QWidget *parent, const QString &title, c
 {
     QMessageBox box(QMessageBox::NoIcon, title, text, buttons, parent);
     box.setAttribute(Qt::WA_WindowPropagation);
+    box.setTextFormat(Qt::PlainText);
     if (defaultButton != QMessageBox::NoButton)
         box.setDefaultButton(defaultButton);
+    if (auto *yes = box.button(QMessageBox::Yes))
+        yes->setText(QCoreApplication::translate("Printypo", "&Yes"));
+    if (auto *no = box.button(QMessageBox::No))
+        no->setText(QCoreApplication::translate("Printypo", "&No"));
     if (auto *save = box.button(QMessageBox::Save))
         save->setText(QCoreApplication::translate("Printypo", "Save"));
     if (auto *discard = box.button(QMessageBox::Discard))

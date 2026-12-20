@@ -4,6 +4,14 @@
 <context>
     <name>Printypo</name>
     <message>
+        <source>&amp;Yes</source>
+        <translation>是(&amp;Y)</translation>
+    </message>
+    <message>
+        <source>&amp;No</source>
+        <translation>否(&amp;N)</translation>
+    </message>
+    <message>
         <source>Blank paper</source>
         <translation>纸张空白区域</translation>
     </message>

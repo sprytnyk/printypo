@@ -4,6 +4,14 @@
 <context>
     <name>Printypo</name>
     <message>
+        <source>&amp;Yes</source>
+        <translation>&amp;Ja</translation>
+    </message>
+    <message>
+        <source>&amp;No</source>
+        <translation>&amp;Nein</translation>
+    </message>
+    <message>
         <source>Blank paper</source>
         <translation>Freie Papierfläche</translation>
     </message>

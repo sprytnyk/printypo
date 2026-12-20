@@ -104,9 +104,10 @@ void selectNormalQuality(MainWindow &window)
 }
 
 bool saveWithAnswer(MainWindow &window, const QTemporaryDir &directory, const QString &typedName,
-                    bool portable, QMessageBox::StandardButton answer)
+                    bool portable, QMessageBox::StandardButton answer,
+                    QStringList *labels = nullptr)
 {
-    const QString fileName = typedName + QStringLiteral(".ppj");
+    const QString fileName = typedName.endsWith(".ppj") ? typedName : typedName + ".ppj";
     QTimer dialogTimer;
     QTimer deadline;
     bool enteredFileName = false;
@@ -115,6 +116,9 @@ bool saveWithAnswer(MainWindow &window, const QTemporaryDir &directory, const QS
         auto *modal = QApplication::activeModalWidget();
         if (auto *prompt = qobject_cast<QMessageBox *>(modal)) {
             auto *no = prompt->button(QMessageBox::No);
+            auto *yes = prompt->button(QMessageBox::Yes);
+            if (labels && yes && no)
+                *labels = {yes->text().remove('&'), no->text().remove('&')};
             sawExpectedPrompt =
                 no && prompt->defaultButton() == no && prompt->text().contains(fileName);
             if (auto *button = prompt->button(answer))
@@ -239,6 +243,7 @@ private slots:
     void projectNamesAndReopenedThumbnail();
     void saveAsConfirmsReplacementAfterAddingExtension_data();
     void saveAsConfirmsReplacementAfterAddingExtension();
+    void ukrainianReplacementButtons();
     void savingCannotReplaceAnotherOpenProject_data();
     void savingCannotReplaceAnotherOpenProject();
     void separateLaunchCannotReplaceOpenProject();
@@ -3054,6 +3059,33 @@ void TestDailyFlow::saveAsConfirmsReplacementAfterAddingExtension()
     QVERIFY(replaced);
     QCOMPARE(replaced.value().document.pages.size(), 2);
     QCOMPARE(window.windowTitle(), portable ? QStringLiteral("Untitled *") : typedName);
+}
+
+void TestDailyFlow::ukrainianReplacementButtons()
+{
+    QVERIFY(i18n::installLanguage("uk"));
+    const auto restore = qScopeGuard([] { i18n::installLanguage("en"); });
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    MainWindow window;
+    window.show();
+    const auto path = directory.filePath("demo.ppj");
+    ProjectStore store;
+    QVERIFY(store.save(path, window.document(), SaveMode::Normal));
+    QVERIFY(QMetaObject::invokeMethod(&window, "addPage"));
+    QStringList names{QStringLiteral("demo")};
+#ifdef Q_OS_WIN
+    names << QStringLiteral("demo.ppj");
+#endif
+    for (const auto &name : names) {
+        QStringList labels;
+        const bool asked = saveWithAnswer(window, directory, name, false, QMessageBox::No, &labels);
+        QCOMPARE(labels, QStringList({QStringLiteral("Так"), QStringLiteral("Ні")}));
+        QVERIFY(asked);
+        const auto kept = store.load(path);
+        QVERIFY(kept);
+        QCOMPARE(kept->document.pages.size(), 1);
+    }
 }
 
 void TestDailyFlow::savingCannotReplaceAnotherOpenProject_data()

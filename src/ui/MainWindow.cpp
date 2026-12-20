@@ -8199,22 +8199,28 @@ void MainWindow::saveProjectTo(const QString &path)
 QString MainWindow::chooseSavePath(const QString &title, const QString &baseName,
                                    const QString &suffix, const QString &filter)
 {
-    QString path = QFileDialog::getSaveFileName(this, title, baseName + suffix, filter);
-    if (path.isEmpty() || path.endsWith(suffix, Qt::CaseInsensitive))
+    QFileDialog::Options options;
+#ifdef Q_OS_WIN
+    options |= QFileDialog::DontConfirmOverwrite;
+#endif
+    QString path =
+        QFileDialog::getSaveFileName(this, title, baseName + suffix, filter, nullptr, options);
+    if (path.isEmpty())
         return path;
 
-    path += suffix;
+    if (!path.endsWith(suffix, Qt::CaseInsensitive))
+        path += suffix;
+    else if (!options.testFlag(QFileDialog::DontConfirmOverwrite))
+        return path;
     const QFileInfo target(path);
     if (!target.isFile())
         return path;
 
     const QString question =
         QCoreApplication::translate("Printypo", "Replace \"%1\"?").arg(target.fileName());
-    QMessageBox prompt(QMessageBox::NoIcon, title, question, QMessageBox::Yes | QMessageBox::No,
-                       this);
-    prompt.setTextFormat(Qt::PlainText);
-    prompt.setDefaultButton(QMessageBox::No);
-    return prompt.exec() == QMessageBox::Yes ? path : QString();
+    const auto answer =
+        askQuestion(this, title, question, QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    return answer == QMessageBox::Yes ? path : QString();
 }
 
 void MainWindow::saveProjectAs()
