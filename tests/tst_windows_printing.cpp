@@ -181,6 +181,8 @@ private slots:
 
         auto backend = std::make_shared<WindowsTestPrinter>();
         backend->printers.append(printer);
+        printer.queueName = "USB";
+        backend->printers.append(printer);
         MainWindow window(nullptr, backend);
         if (qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS"))
             QVERIFY(QMetaObject::invokeMethod(
@@ -189,7 +191,8 @@ private slots:
         auto *paper = window.findChild<QComboBox *>("paperSize");
         auto *media = window.findChild<QComboBox *>("mediaType");
         auto *borders = window.findChild<QComboBox *>("borderlessCombo");
-        QVERIFY(paper && media && borders);
+        auto *queue = window.findChild<QComboBox *>("printerCombo");
+        QVERIFY(paper && media && borders && queue);
         QTRY_VERIFY(media->findData(glossy) >= 0);
         const int on = borders->findData(int(BorderlessOverride::On));
         QVERIFY(on >= 0);
@@ -208,6 +211,20 @@ private slots:
         QVERIFY(!enabled());
         QCOMPARE(borders->currentData().toInt(), int(BorderlessOverride::Off));
         QCOMPARE(media->currentData().toString(), glossy);
+
+        paper->setCurrentIndex(paper->findData(small.name));
+        QTest::keyClick(queue, Qt::Key_Down);
+        media->setCurrentIndex(media->findData("Plain"));
+        QTest::keyClick(queue, Qt::Key_Up);
+        QCOMPARE(media->currentData().toString(), glossy);
+        QVERIFY(enabled());
+        borders->setCurrentIndex(on);
+        QCOMPARE(window.document().pages.first().borderlessOverride, BorderlessOverride::On);
+        QTest::keyClick(queue, Qt::Key_Down);
+        QCOMPARE(media->currentData().toString(), QStringLiteral("Plain"));
+        QVERIFY(!enabled());
+        QCOMPARE(borders->currentData().toInt(), int(BorderlessOverride::Off));
+        QCOMPARE(window.document().pages.first().borderlessOverride, BorderlessOverride::Off);
         QCOMPARE(backend->submits, 0);
     }
 
@@ -242,6 +259,8 @@ private slots:
 
         auto backend = std::make_shared<WindowsTestPrinter>();
         backend->printers.append(printer);
+        printer.queueName = "USB";
+        backend->printers.append(printer);
         MainWindow window(nullptr, backend);
         if (qEnvironmentVariableIsSet("PRINTYPO_NO_CUPS"))
             QVERIFY(QMetaObject::invokeMethod(
@@ -250,7 +269,8 @@ private slots:
         auto *media = window.findChild<QComboBox *>("mediaType");
         auto *quality = window.findChild<QComboBox *>("qualityCombo");
         auto *paper = window.findChild<QComboBox *>("paperSize");
-        QVERIFY(media && quality && paper);
+        auto *queue = window.findChild<QComboBox *>("printerCombo");
+        QVERIFY(media && quality && paper && queue);
         QTRY_VERIFY(media->findData(gp501) >= 0);
         const auto draftEnabled = [&] {
             return quality->model()->index(2, 0).flags().testFlag(Qt::ItemIsEnabled);
@@ -270,6 +290,18 @@ private slots:
         QVERIFY(draftEnabled());
         quality->setCurrentIndex(2);
         paper->setCurrentIndex(paper->findData(defaultPapers().at(4).name));
+        QVERIFY(!draftEnabled());
+        QCOMPARE(quality->currentIndex(), 1);
+        QVERIFY(!window.document().draftQuality && !window.document().fineQuality);
+
+        media->setCurrentIndex(media->findData(pp201));
+        QTest::keyClick(queue, Qt::Key_Down);
+        media->setCurrentIndex(media->findData("Plain"));
+        QVERIFY(draftEnabled());
+        quality->setCurrentIndex(2);
+        QVERIFY(window.document().draftQuality);
+        QTest::keyClick(queue, Qt::Key_Up);
+        QCOMPARE(media->currentData().toString(), pp201);
         QVERIFY(!draftEnabled());
         QCOMPARE(quality->currentIndex(), 1);
         QVERIFY(!window.document().draftQuality && !window.document().fineQuality);

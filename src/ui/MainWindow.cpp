@@ -3402,6 +3402,8 @@ void MainWindow::buildUi()
     connect(m_printerCombo, &QComboBox::currentIndexChanged, this, &MainWindow::printerChanged);
     connect(m_printerCombo, &QComboBox::activated, this, [this](int index) {
         rememberPreference(QStringLiteral("printer/queue"), m_printerCombo->itemData(index));
+        useNormalIfDraftUnavailable();
+        turnOffUnsupportedBorderless();
         syncProjectPrintOptions();
     });
 
