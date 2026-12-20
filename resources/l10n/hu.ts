@@ -823,8 +823,8 @@
             <translation>A Printypo naprakész.</translation>
         </message>
         <message>
-            <source>Arrange, crop and print photos on paper.</source>
-            <translation>Fotók rendezése, vágása és nyomtatása papírra.</translation>
+            <source>Crop and adjust photos in the print preview.</source>
+            <translation>Fotók vágása és szerkesztése a nyomtatási előnézetben.</translation>
         </message>
         <message>
             <source>Close</source>

@@ -77,7 +77,7 @@ QString aboutText()
 {
     const QString version = QCoreApplication::applicationVersion();
     const QString description =
-        QCoreApplication::translate("Printypo", "Arrange, crop and print photos on paper.");
+        QCoreApplication::translate("Printypo", "Crop and adjust photos in the print preview.");
 #if defined(Q_OS_WIN)
     const QString printing = QStringLiteral("Windows GDI");
 #else

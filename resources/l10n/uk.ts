@@ -829,8 +829,8 @@
         <translation>У вас актуальна версія Printypo.</translation>
     </message>
     <message>
-        <source>Arrange, crop and print photos on paper.</source>
-        <translation>Розміщуйте, обрізайте й друкуйте фотографії на папері.</translation>
+        <source>Crop and adjust photos in the print preview.</source>
+        <translation>Кадруйте й редагуйте фото прямо у вікні перегляду перед друком.</translation>
     </message>
     <message>
         <source>Close</source>

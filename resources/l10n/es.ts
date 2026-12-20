@@ -826,8 +826,8 @@
         <translation>Printypo está al día.</translation>
     </message>
     <message>
-        <source>Arrange, crop and print photos on paper.</source>
-        <translation>Ordena, recorta e imprime fotos en papel.</translation>
+        <source>Crop and adjust photos in the print preview.</source>
+        <translation>Recorta y ajusta las fotos en la vista previa de impresión.</translation>
     </message>
     <message>
         <source>Close</source>

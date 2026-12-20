@@ -826,8 +826,8 @@
         <translation>O Printypo está atualizado.</translation>
     </message>
     <message>
-        <source>Arrange, crop and print photos on paper.</source>
-        <translation>Organize, recorte e imprima fotos em papel.</translation>
+        <source>Crop and adjust photos in the print preview.</source>
+        <translation>Recorte e ajuste as fotos na pré-visualização de impressão.</translation>
     </message>
     <message>
         <source>Close</source>

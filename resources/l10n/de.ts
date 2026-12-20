@@ -826,8 +826,8 @@
         <translation>Printypo ist auf dem neuesten Stand.</translation>
     </message>
     <message>
-        <source>Arrange, crop and print photos on paper.</source>
-        <translation>Fotos anordnen, zuschneiden und auf Papier drucken.</translation>
+        <source>Crop and adjust photos in the print preview.</source>
+        <translation>Fotos direkt in der Druckvorschau zuschneiden und bearbeiten.</translation>
     </message>
     <message>
         <source>Close</source>

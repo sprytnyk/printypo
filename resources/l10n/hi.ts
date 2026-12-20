@@ -826,8 +826,8 @@
         <translation>Printypo अद्यतित है।</translation>
     </message>
     <message>
-        <source>Arrange, crop and print photos on paper.</source>
-        <translation>फ़ोटो को कागज़ पर सजाएँ, काटें और प्रिंट करें।</translation>
+        <source>Crop and adjust photos in the print preview.</source>
+        <translation>प्रिंट प्रीव्यू में ही फ़ोटो क्रॉप करें और उनमें बदलाव करें।</translation>
     </message>
     <message>
         <source>Close</source>

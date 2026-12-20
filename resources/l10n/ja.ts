@@ -823,8 +823,8 @@
         <translation>Printypo は最新版です。</translation>
     </message>
     <message>
-        <source>Arrange, crop and print photos on paper.</source>
-        <translation>写真を並べて切り抜き、紙に印刷します。</translation>
+        <source>Crop and adjust photos in the print preview.</source>
+        <translation>印刷プレビューで写真を切り抜いたり調整したりできます。</translation>
     </message>
     <message>
         <source>Close</source>
