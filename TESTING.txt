@@ -483,3 +483,10 @@ Builds checked
 20 Dec   Linux      Local changes on f7dc128, switching Windows queues
 20 Dec   Linux      Local changes on 7e9f402, batch quality, project locks,
                     recovery and Canon USB paper warnings
+
+Brother DCP-T730DW in PhotoPrint 1.0.0
+--------------------------------------
+
+On 30 October 2026, Laszlo Toth (lavx) recorded a successful print on
+10 × 15 cm photo paper with a Brother DCP-T730DW (commit e5c78f2).
+The Brother still needs a paper test with Printypo.
