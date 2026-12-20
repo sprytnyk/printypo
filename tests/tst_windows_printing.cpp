@@ -164,11 +164,11 @@ private slots:
         auto printer = win::capabilities(xml, {}, query);
         printer.queueName = "Studio";
         const auto a4 = defaultPapers().first();
-        const auto small = defaultPapers().at(4);
+        const auto photoPaper = defaultPapers().at(4);
         const QString glossy = canon + "PhotoPaperPlusGlossy2";
         QVERIFY(!PrinterAdapter::supportsBorderless(printer, a4, false, glossy));
-        QVERIFY(!PrinterAdapter::supportsBorderless(printer, small, false, "Plain"));
-        QVERIFY(PrinterAdapter::supportsBorderless(printer, small, true, glossy));
+        QVERIFY(!PrinterAdapter::supportsBorderless(printer, photoPaper, false, "Plain"));
+        QVERIFY(PrinterAdapter::supportsBorderless(printer, photoPaper, true, glossy));
         PrintSelection selection;
         selection.paper = a4;
         selection.mediaTypeOption = glossy;
@@ -204,7 +204,7 @@ private slots:
         QVERIFY(!enabled());
         media->setCurrentIndex(media->findData(glossy));
         QVERIFY(!enabled());
-        paper->setCurrentIndex(paper->findData(small.name));
+        paper->setCurrentIndex(paper->findData(photoPaper.name));
         QVERIFY(enabled());
         borders->setCurrentIndex(on);
         paper->setCurrentIndex(paper->findData(a4.name));
@@ -212,7 +212,7 @@ private slots:
         QCOMPARE(borders->currentData().toInt(), int(BorderlessOverride::Off));
         QCOMPARE(media->currentData().toString(), glossy);
 
-        paper->setCurrentIndex(paper->findData(small.name));
+        paper->setCurrentIndex(paper->findData(photoPaper.name));
         QTest::keyClick(queue, Qt::Key_Down);
         media->setCurrentIndex(media->findData("Plain"));
         QTest::keyClick(queue, Qt::Key_Up);
