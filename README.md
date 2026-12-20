@@ -13,12 +13,24 @@
   <img src="https://img.shields.io/badge/AI-assisted-orange" alt="AI-assisted">
 </p>
 
-Arrange photos on a page and print them directly from Printypo or save
-them as a PDF on Linux, macOS and Windows.
+In Printypo, the page you edit is your print preview. Choose your paper
+size and margins, then crop, rotate or brighten the photo right on the
+page. Your print settings stay the same as you edit.
+
+Print directly or save the page as a PDF on Linux, macOS and Windows.
 
 ![Printypo showing Kachanivka Palace on 10 × 15 cm paper with a 5 mm margin on all sides](assets/screenshot.jpg)
 
 Photo by [Vladyslav Krylasov on Unsplash](https://unsplash.com/photos/kachanivka-palace-with-domed-roof-Plvv-rdsyuM).
+
+On the 10 × 15 cm sheet above, a 5 mm margin leaves 9 × 14 cm for the
+photo. Choose **Fill** to cover that area. Click **Adjust crop** and
+drag the photo to choose which part to keep. Choose **Fit** if you
+want the whole photo, even if that leaves wider margins on two sides.
+
+I [measured the margins on paper](TESTING.txt) with a Canon E3600 series
+printer. On 10 × 15 cm paper, I set 5 mm and measured 5 mm on all four
+sides in both portrait and landscape.
 
 ## Install
 
@@ -36,8 +48,6 @@ The version number replaces `X.Y.Z`.
 
 ### Linux
 
-In v2.2.0 and earlier, the Linux filenames omit `linux-`.
-
 Extract the archive and open the AppImage. The first launch
 adds Printypo to your applications menu. If FUSE is unavailable, run the
 AppImage with `--appimage-extract-and-run`.
@@ -48,26 +58,38 @@ Extract the archive and drag `Printypo.app` to Applications.
 The app has an ad hoc signature and Apple hasn't notarized it. Gatekeeper
 may block the first launch.
 
+If macOS can't verify the developer, first check that you downloaded
+Printypo from the [official release](https://github.com/sprytnyk/printypo/releases/latest).
+If you trust the copy, open **Privacy & Security** in System Settings
+and click [Open Anyway](https://support.apple.com/en-us/102445).
+
+Alternatively, run this in Terminal to remove the quarantine flag from
+Printypo. This skips the download check for this copy. Don't use it if
+macOS reports damage or malware.
+
+```sh
+xattr -d com.apple.quarantine /Applications/Printypo.app
+```
+
 ### Windows
 
 Extract the whole ZIP and open `Printypo.exe` inside the
 `Printypo` directory. Keep the DLLs and plugins with it. SmartScreen may
 show a warning because the app has no publisher signature.
 
-Select your printer and click **Print** or press **Ctrl+P**. If you're
-using v2.2.0, save a PDF and print it from your PDF reader.
+Select your printer and click **Print** or press **Ctrl+P**.
 
 ## Using Printypo
 
-Drag photos onto the page. On Linux and macOS, you can also use
-**Open With > Printypo** in your file manager. Selected JPEGs and PNGs
-share a page. Each `.ppj` project opens in its own window.
+Drag photos onto the page. On Linux and macOS, you can also choose
+**Printypo** from the **Open With** menu in your file manager. Selected
+JPEGs and PNGs share a page. Each `.ppj` project opens in its own window.
 
 | To print | Choose |
 |---|---|
 | Several photos on one sheet | **Templates** |
-| Multiple copies of one photo | **Photo > Duplicate…** |
-| One photo per page in a new project | **File > Add as batch** |
+| Multiple copies of one photo | **Duplicate…** in the **Photo** tab |
+| One photo per page in a new project | **Add as batch** in the **File** menu |
 
 For a batch, choose **Portrait** or **Landscape** in the main window.
 **Automatic** uses the first photo in filename order to orient the whole
@@ -77,8 +99,8 @@ page.
 Use one paper size per print job or PDF. You can export a PDF without a
 printer.
 
-Choose **File > Printer presets** to save or rename a preset. Double-click
-a preset or select it and press **Enter** to apply it.
+Choose **Printer presets** in the **File** menu to save or rename a preset.
+Double-click a preset or select it and press **Enter** to apply it.
 
 You can edit the suggested name before saving. For example,
 `10x15-L-GP501-B-B-C` means 10 × 15 cm, landscape, GP-501 paper, borders,
@@ -88,12 +110,9 @@ Projects link to the original photos. If you open a portable copy and use
 **Save project as** to create `layout.ppj`, Printypo copies the bundled
 photos into `layout.ppj.files`. Keep that directory with the project.
 
-To share a project, choose **File > Save portable copy** and send the
-`.ppj` file with its `.ppj.files` directory. Use a new name so the
-directory doesn't include photos you removed.
-
-[What I tested](TESTING.txt) lists the systems, printers and paper sizes
-I tried. It separates measurements on paper from PDF checks.
+To share a project, choose **Save portable copy** in the **File** menu.
+Use a new name so the directory doesn't include photos you removed.
+Send the `.ppj` file with its `.ppj.files` directory.
 
 ## Build and test
 
