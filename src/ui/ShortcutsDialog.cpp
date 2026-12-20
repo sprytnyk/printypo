@@ -73,7 +73,7 @@ QList<ShortcutRow> boundShortcuts(const QObject &owner)
     for (const QShortcut *shortcut : owner.findChildren<QShortcut *>()) {
         const QString label = shortcut->whatsThis();
         if (!label.isEmpty())
-            rows.append({label, keyText(shortcut->keys()), {}});
+            rows.append(ShortcutRow{label, keyText(shortcut->keys()), {}});
     }
     return rows;
 }
