@@ -201,11 +201,13 @@ footer .brand { font-size: 1.1rem; color: var(--ink); }
 @media (max-width: 960px) {
   .intro > p:first-of-type { font-size: 1.08rem; }
 }
-@media (max-width: 800px) {
-  .wrap { max-width: 600px; }
+@media (max-width: 940px) {
   .bar { min-height: 68px; gap: 12px; }
   nav a[href^="#"] { display: none; }
   .language { padding-left: 12px; }
+}
+@media (max-width: 800px) {
+  .wrap { max-width: 600px; }
   .hero { padding: 48px 0; }
   .split, #faq { grid-template-columns: 1fr; gap: 32px; }
   .intro { text-align: center; }
