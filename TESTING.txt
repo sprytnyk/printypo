@@ -1,7 +1,7 @@
 What I tested in Printypo
 =========================
 
-17 to 19 December 2026
+17 to 20 December 2026
 
 I tested development builds with a Canon E3600 series printer.
 
@@ -353,9 +353,12 @@ when I switched between Automatic, Off and On where available.
 Five tests failed when replacing photos in a portable copy. Windows
 kept a temporary file open, so Printypo couldn't use its name for the
 backup. I changed how Printypo removes that file. All five tests passed
-after rebuilding. I also checked recovery after replacing a portable
-copy. The recovered page exported to PDF and the saved project kept
-both the photo on the page and the unused photo in the library.
+after rebuilding.
+
+I recovered a portable project in one process and replaced the original
+copy in another. I exported the recovered page to PDF, saved the project
+and reopened it. The photo on the page and the unused photo in the
+library both matched the originals.
 
 The printer selector and Copies field passed offscreen checks at
 125% and 150%. The Windows PDF reader showed a 150 × 100 mm landscape
@@ -373,6 +376,22 @@ The 50 mm ruler measured 50.00 mm. The 5 mm mark measured 4.96 mm
 and moved to 6.16 mm with a 1.2 mm offset. The 100 × 150 mm sheet and
 both orientations of the 4 × 6 in page had the expected dimensions.
 
+I ran 193 offline checks with the Qt libraries from the local ZIP.
+I opened both PDFs from the extracted app in the Windows PDF reader.
+Each had one A4 page with the image inside the 150 × 100 mm frame.
+
+I used the arrow keys to switch between two simulated Canon queues.
+Printypo kept Draft selected on PP-201 and left Borderless on for
+plain paper. It rejected both jobs. After the fix, I repeated the
+switches, saved both projects and reopened them. The first used Normal
+quality and the second had Borderless off. Both kept three copies.
+
+I switched from a simulated queue to the Canon E3600 over USB. With
+Draft selected, I switched to PP-201 and GP-501 on A4, 10 × 15 cm and
+4 × 6 in. On both photo sizes, I turned on Borderless for each glossy
+paper and switched to plain paper. The driver accepted all ten setups.
+Refreshing the printer list kept the settings. The queue stayed empty.
+
 Automated checks
 ----------------
 
@@ -387,6 +406,12 @@ document unchanged.
 I checked Copies at 1 and 99 and reopened the printer menu after Escape
 at 100%, 125%, 150% and 200% display scaling. The digits had space on
 both sides and the menu highlighted the selected queue.
+
+I switched between two simulated Windows queues. Printypo kept each
+setting the new queue supported. It changed unsupported Draft to Normal
+and turned off Borderless on plain paper. Both projects kept three
+copies after I saved and reopened them. Refreshing the printer list
+left the settings alone.
 
 Intel Mac, Sequoia 15.6.1, Qt 6.12.1
 I checked Copies at 1 and 99 in a native Mac window and offscreen at
@@ -435,3 +460,4 @@ Builds checked
                     window, paper geometry and project files
 19 Dec   Linux      Local changes on 53edf5f, Windows printing tests,
                     both Linux builds and the Canon USB tray report
+20 Dec   Linux      Local changes on f7dc128, switching Windows queues
