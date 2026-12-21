@@ -15,12 +15,16 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QDoubleSpinBox>
+#include <QGraphicsDropShadowEffect>
+#include <QGraphicsPixmapItem>
+#include <QGraphicsScene>
 #include <QImage>
 #include <QImageReader>
 #include <QImageWriter>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
@@ -49,6 +53,48 @@ QString evidenceDir()
 #endif
     QDir().mkpath(dir);
     return dir;
+}
+
+QImage framedScreenshot(const QPixmap &window, const QPalette &palette)
+{
+    QImage image(window.size(), QImage::Format_RGB32);
+    const QRect frame = image.rect().adjusted(128, 80, -128, -80);
+    QPixmap rounded(frame.size());
+    rounded.fill(Qt::transparent);
+    QPainter painter(&rounded);
+    painter.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+    QPainterPath outline;
+    outline.addRoundedRect(rounded.rect(), 20, 20);
+    painter.setClipPath(outline);
+    painter.drawPixmap(rounded.rect(), window, window.rect());
+    painter.end();
+
+    const bool dark = palette.color(QPalette::Window).lightness() < 128;
+    QGraphicsScene scene(image.rect());
+    scene.setBackgroundBrush(palette.window());
+    const auto tint = [&](QPointF centre, QColor colour) {
+        QRadialGradient gradient(centre, 0.8 * image.width());
+        for (int step = 0; step <= 10; ++step) {
+            const double s = step / 10.0;
+            colour.setAlphaF((dark ? 0.45 : 0.25) * (1 - s * s * (3 - 2 * s)));
+            gradient.setColorAt(s, colour);
+        }
+        scene.addRect(image.rect(), Qt::NoPen, gradient);
+    };
+    tint({0, 0}, dark ? QColor(0xa7, 0x8b, 0xfa) : QColor(0x7c, 0x3a, 0xed));
+    tint(image.rect().topRight(), palette.color(QPalette::Link));
+    tint(image.rect().bottomRight(), dark ? QColor(0x7d, 0xd3, 0xae) : QColor(0x04, 0x78, 0x57));
+
+    auto *item = scene.addPixmap(rounded);
+    item->setPos(frame.topLeft());
+    auto *shadow = new QGraphicsDropShadowEffect;
+    shadow->setColor(QColor(0, 0, 0, dark ? 140 : 75));
+    shadow->setBlurRadius(64);
+    shadow->setOffset(0, 16);
+    item->setGraphicsEffect(shadow);
+    QPainter canvas(&image);
+    scene.render(&canvas);
+    return image;
 }
 
 QString makePhoto(const QString &directory, const QString &name, const QColor &colour, QSize size)
@@ -207,7 +253,8 @@ void TestUiScreens::captureReadme()
         QVERIFY(screenshot.save(evidenceDir() + QStringLiteral("/ui-readme.jpg"), "JPEG", 94));
     } else {
         QCOMPARE(screenshot.size(), QSize(2560, 1600));
-        QVERIFY2(screenshot.save(output, "PNG"), qPrintable(output));
+        const QImage preview = framedScreenshot(screenshot, window.palette());
+        QVERIFY2(preview.save(output, "PNG"), qPrintable(output));
     }
 }
 

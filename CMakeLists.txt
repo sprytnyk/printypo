@@ -231,7 +231,7 @@ if(BUILD_TESTING)
   set(screen_capture "${CMAKE_CURRENT_BINARY_DIR}/screenshot.png")
   set(screen_environment ${ui_test_environment} QT_SCALE_FACTOR=2
     "PRINTYPO_TEST_PHOTO=${screen_photo}" "PRINTYPO_SCREENSHOT=${screen_capture}")
-  set(screen_palette "split[a][b];[a]palettegen=reserve_transparent=0[p];[b][p]paletteuse")
+  set(screen_palette "split[a][b];[a]palettegen=reserve_transparent=0[p];[b][p]paletteuse=dither=bayer:bayer_scale=4")
   add_custom_target(screens
     COMMAND ffmpeg -loglevel error -y -i "${screen_assets}/kachanivka.webp" -frames:v 1 "${screen_photo}"
     COMMAND "${CMAKE_COMMAND}" -E env ${screen_environment} PRINTYPO_THEME=dark
