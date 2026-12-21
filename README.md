@@ -19,7 +19,10 @@ page. Your print settings stay the same as you edit.
 
 Print directly or save the page as a PDF on Linux, macOS and Windows.
 
-![Printypo showing Kachanivka Palace on 10 × 15 cm paper with a 5 mm margin on all sides](assets/screenshot.jpg)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshot-light.png">
+  <img src="docs/assets/screenshot.png" alt="Printypo showing Kachanivka Palace on 10 × 15 cm paper with a 5 mm margin on all sides">
+</picture>
 
 Photo by [Vladyslav Krylasov on Unsplash](https://unsplash.com/photos/kachanivka-palace-with-domed-roof-Plvv-rdsyuM).
 
@@ -132,6 +135,9 @@ cmake --build --preset dev
 python3 tests/fixtures/make_print_sample.py /tmp/printypo-test-photo.png
 PRINTYPO_TEST_PHOTO=/tmp/printypo-test-photo.png ctest --preset dev
 ```
+
+Run `make screens` to refresh the dark and light screenshots in `docs/assets/`.
+It uses ffmpeg to convert the demo photo and captures Printypo at 2560 × 1600.
 
 Run `build/dev/printypo --version` to see what you built. A clean checkout
 of `v2.0.0` reports `2.0.0`. Later builds include the commit count and short

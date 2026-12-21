@@ -15,6 +15,8 @@
 *.pdf
 *.png
 !/docs/assets/icon.png
+!/docs/assets/screenshot.png
+!/docs/assets/screenshot-light.png
 !/resources/**/*.png
 !/tests/fixtures/**/*.png
 

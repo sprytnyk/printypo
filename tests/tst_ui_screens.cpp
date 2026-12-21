@@ -16,6 +16,7 @@
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QImage>
+#include <QImageReader>
 #include <QImageWriter>
 #include <QListWidget>
 #include <QMessageBox>
@@ -166,7 +167,7 @@ void TestUiScreens::captureReadme()
 {
     const QString path =
         qEnvironmentVariable("PRINTYPO_TEST_PHOTO", QStringLiteral("/tmp/printypo-test-photo.jpg"));
-    QVERIFY(QFileInfo::exists(path));
+    QVERIFY2(QImageReader(path).canRead(), qPrintable(path));
     MainWindow window;
     window.resize(1280, 800);
     window.show();
@@ -200,7 +201,14 @@ void TestUiScreens::captureReadme()
     QVERIFY(composed.pixelColor(composed.rect().center()) != QColor(Qt::white));
     const Frame frame = window.document().pages.first().frames.first();
     QCOMPARE(PhotoItem::frameQuadMm(frame).boundingRect(), QRectF(5.0, 5.0, 140.0, 90.0));
-    QVERIFY(window.grab().save(evidenceDir() + QStringLiteral("/ui-readme.jpg"), "JPEG", 94));
+    const QPixmap screenshot = window.grab();
+    const QString output = qEnvironmentVariable("PRINTYPO_SCREENSHOT");
+    if (output.isEmpty()) {
+        QVERIFY(screenshot.save(evidenceDir() + QStringLiteral("/ui-readme.jpg"), "JPEG", 94));
+    } else {
+        QCOMPARE(screenshot.size(), QSize(2560, 1600));
+        QVERIFY2(screenshot.save(output, "PNG"), qPrintable(output));
+    }
 }
 
 void TestUiScreens::captureDiagnostics()

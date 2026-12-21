@@ -226,6 +226,24 @@ if(BUILD_TESTING)
     "${ui_test_environment};QT_SCALE_FACTOR=2")
 
   printypo_test(tst_ui_screens)
+  set(screen_assets "${CMAKE_SOURCE_DIR}/docs/assets")
+  set(screen_photo "${CMAKE_CURRENT_BINARY_DIR}/kachanivka.png")
+  set(screen_capture "${CMAKE_CURRENT_BINARY_DIR}/screenshot.png")
+  set(screen_environment ${ui_test_environment} QT_SCALE_FACTOR=2
+    "PRINTYPO_TEST_PHOTO=${screen_photo}" "PRINTYPO_SCREENSHOT=${screen_capture}")
+  set(screen_palette "split[a][b];[a]palettegen=reserve_transparent=0[p];[b][p]paletteuse")
+  add_custom_target(screens
+    COMMAND ffmpeg -loglevel error -y -i "${screen_assets}/kachanivka.webp" -frames:v 1 "${screen_photo}"
+    COMMAND "${CMAKE_COMMAND}" -E env ${screen_environment} PRINTYPO_THEME=dark
+      $<TARGET_FILE:tst_ui_screens> captureReadme
+    COMMAND ffmpeg -loglevel error -y -i "${screen_capture}" -filter_complex "${screen_palette}"
+      -compression_level 9 -frames:v 1 "${screen_assets}/screenshot.png"
+    COMMAND "${CMAKE_COMMAND}" -E env ${screen_environment} PRINTYPO_THEME=light
+      $<TARGET_FILE:tst_ui_screens> captureReadme
+    COMMAND ffmpeg -loglevel error -y -i "${screen_capture}" -filter_complex "${screen_palette}"
+      -compression_level 9 -frames:v 1 "${screen_assets}/screenshot-light.png"
+    VERBATIM)
+
   printypo_test(tst_first_sheet_pdf)
   printypo_test(tst_template_browser)
   printypo_test(tst_window_smoke)
